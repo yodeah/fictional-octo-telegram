@@ -1,24 +1,29 @@
 # Ash & Obol: prompts for the next stages
 
-Stage 1 (playable offline grind) is live at https://yodeah.github.io/fictional-octo-telegram/idle/.
+Stages 1 and 2 are live at https://yodeah.github.io/fictional-octo-telegram/idle/: the offline grind,
+watched hunts in the arena (the sim's `stats` block, `rules/build.ts`, `FightView`), the Cinder Pit
+(stakes on random bouts), the Infamy board (bots only so far), the painted menu and a PWA that
+installs on an iPhone and picks up each deploy.
 Paste one prompt per new session, in order. Each starts in the same worktree and ends deployed. The
 backend (plan §14) stays out of scope.
 
 Every prompt starts with this block:
 
-> Work in the worktree `/Users/anemeth/Documents/ChatGPT/gladiator 3d manager/.claude/worktrees/idle-rpg-6210f4` on branch `claude/idle-rpg-6210f4`. The game is the Ash & Obol PWA in `idle/` (React + Vite + TS); the rules live in `idle/src/rules/`. Read `AGENTS.md` and the plan section named below in `docs/idle-rpg-plan.md` first. No backend work. When done: run `npm test`, `npm run typecheck` and `npm run build` in `idle/`; play it with `npm run preview` (port 8164) and check the console; commit; push the branch; then deploy with `gh workflow run pages.yml --ref swords-and-sandals` (a push to this branch alone doesn't deploy), wait for the run to succeed and check `/idle/` live. Remove anything you implement from `ideas.md` and add new ideas you notice.
+> Work in the worktree `/Users/anemeth/Documents/ChatGPT/gladiator 3d manager/.claude/worktrees/idle-rpg-6210f4` on branch `claude/idle-rpg-6210f4`. The game is the Ash & Obol PWA in `idle/` (React + Vite + TS); the rules live in `idle/src/rules/`. Read `AGENTS.md` and the plan section named below in `docs/idle-rpg-plan.md` first. No backend work. When done: run `npm test`, `npm run typecheck` and `npm run build` in `idle/`; play it with `npm run preview` (port 8164) and check the console; commit; push the branch; then deploy with `gh workflow run pages.yml --ref swords-and-sandals` (a push to this branch alone doesn't deploy), wait for the run to succeed and check `/idle/` live. Commit, push and deploy after each playable step so I can check it on my iPhone, and check every screen at 375 px with no sideways scrolling. Remove anything you implement from `ideas.md` and add new ideas you notice. When the context fills up or the stage is done, give me the next stage's prompt.
 
-## Stage 2: watch your hunts in the arena (plan §3.9, milestone 4)
+## Stage 2: watch your hunts in the arena (done)
 
-> [block above] Let me watch a hunt as a real bout. Add the optional `stats` block to `hades/sim.js` so an RPG build drives hp, the hit roll (a miss is a 25% "Glance"), damage, armor and stance. Without `stats` the sim must stay bit-identical: prove it with `tools/hades-balance.js` output before and after. Build a fighter from the shade and from each enemy (`rules/build.ts`), add a `FightView` that mounts `HadesRender` on a canvas, and put a "Watch a kill" button on the Hunt card. Add a headless check that 200 seeded bouts all end and that a level L+10 shade beats level L at least 75% of the time. Have a read-only subagent review the sim diff (timing, hit detection, resources).
+Shipped in `7c8ef7b`, with the phone and PWA pass, the menu art, the Cinder Pit and the Infamy board
+after it. Calibration notes for later stages: watched kills take 1.3–1.9× the idle formula's time
+(ENGAGE is too high), and bow mirror bouts run about 100 s. Both are at the top of `ideas.md`.
 
-## Stage 3: the Pale Coliseum and your Sworn (plan §6, milestone 7)
+## Stage 3: PK in the Gloam, 1v1 (plan §5, milestone 8, first half) — next
 
-> [block above] Add the Pale Coliseum: six tiers of five named NPC gladiators, climbed one rung at a time. Each fight is a watched sim bout with seeds drawn from the save. Add first-clear gold and arena marks, three paid repeat wins a day, a guaranteed tier item from each final rung, a quartermaster who sells charms for marks, and Varro and Cassian at the top. Let me recruit a Sworn companion here. Add the Coliseum board to Highscores, with bots placed on it by level.
+> [block above] Add PK against the 240 bots, 1v1 for now, so my Infamy on the Highscores board finally moves. Split gold into the purse and the Vault (1% deposit fee). Add 4 grudges a day reset at 00:00 UTC, the 12 h Bloodmark (2.5× losses, no deposits), new-shade protection (72 h and below CL 10), level brackets with the XP and Infamy factors, and gold-loss caps. Build each bot's fighter with `rules/build.ts` from its archetype, kit and tier, and fight it as a watched bout on the map of the zone it hunts, with the seed drawn from the save. Add bot attacks on me while I'm away, applied in time order, with a Watch button for the last 10. My `shade.infamy` feeds the Infamy board; switch the bots' board numbers to the same rules if that's cheap. Test every rule in `idle/tests/`.
 
-## Stage 4: PK in the Gloam against the bots (plan §5, milestone 8)
+## Stage 4: the Pale Coliseum, your Sworn and 2v2 PK (plan §6, milestone 7)
 
-> [block above] Add PK against the 240 bots. Split gold into the purse and the Vault (1% deposit fee). Add 4 grudges a day reset at 00:00 UTC, the 12 h Bloodmark (2.5× losses, no deposits), new-shade protection, level brackets with the XP and Infamy factors, gold-loss caps, 1v1 and 2v2 with Sworn, and bot attacks on me while I'm away, applied in time order with a Watch button for the last 10. Add the Infamy board. Test every rule in `idle/tests/`.
+> [block above] Add the Pale Coliseum: six tiers of five named NPC gladiators, climbed one rung at a time. Each fight is a watched sim bout with seeds drawn from the save. Add first-clear gold and arena marks, three paid repeat wins a day, a guaranteed tier item from each final rung, a quartermaster who sells charms for marks, and Varro and Cassian at the top. Let me recruit a Sworn companion here. Add the Coliseum board to Highscores, with bots placed on it by level. Then turn on 2v2 PK in the Gloam: me and my Sworn against a bot and theirs, for one grudge.
 
 ## Stage 5: save codes and device accounts (plan §12, milestone 2)
 
@@ -30,4 +35,4 @@ Every prompt starts with this block:
 
 ## Stage 7: polish and phone pass (milestone 10)
 
-> [block above] Do a phone pass: layout at 375 px and on a laptop, tap targets, frame rate during watched fights, an install prompt and an "update ready" banner from the service worker, and a README section. Then work through the top of the Ash & Obol table in `ideas.md`.
+> [block above] Do a polish pass: tap targets, frame rate during watched fights on a phone (the sprite cache and canvas size), landscape full-screen bouts, and a README section. Then work through the top of the Ash & Obol table in `ideas.md`.
