@@ -7,7 +7,7 @@ import { MAX_LEVEL, MAX_STAT, pointsAt, totalXpAt, xpToNext } from './curve.ts';
 import { enemies, type Enemy } from './enemies.ts';
 import { huntInfo } from './farm.ts';
 import { tierForLevel, type StatKey } from './gear.ts';
-import { Rng } from './rng.ts';
+import { hash, Rng } from './rng.ts';
 
 const HOUR = 3600000, DAY = 24 * HOUR;
 export const BOT_COUNT = 240;
@@ -131,4 +131,17 @@ export function botAt(bot: Bot, now: number): BotView | null {
   const leveledAt = bot.joined + hoursToReach(level) / bot.diligence * HOUR;
   const hunting = [...enemies].reverse().find(e => e.level <= level + 1) ?? enemies[0];
   return { bot, level, totalXp, stats, cl: combatLevel(stats), tier, leveledAt, hunting };
+}
+
+/**
+ * PK points (Infamy, plan §5) a bot has won in the Gloam by `now`. A bot raids once it is past its
+ * 72 hours of protection and CL 10, at a pace set by an aggression drawn from its name, so the
+ * board needs no extra state and old saves keep the same world. Most bots rarely raid.
+ */
+export function botInfamy(bot: Bot, now: number): number {
+  const aggression = ((hash(`${bot.name}:infamy`) >>> 0) / 4294967296) ** 2.2;
+  const start = Math.max(bot.joined + 72 * HOUR, bot.joined + hoursToReach(10) / bot.diligence * HOUR);
+  const days = Math.max(0, (now - start) / DAY);
+  // Four grudges a day, a little over half of them won, about 10 Infamy a win.
+  return Math.round(days * 4 * aggression * .55 * 10);
 }

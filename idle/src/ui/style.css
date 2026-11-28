@@ -270,3 +270,4 @@ body.locked { overflow: hidden; }
 .wide { width: 100%; }
 .pit-more { margin-top: 8px; }
 .pit-more button { display: inline-flex; gap: 6px; align-items: center; }
+@media (max-width: 480px) { .seg button { padding: 6px 7px; font-size: 13px; } }
