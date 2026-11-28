@@ -11,6 +11,7 @@ import { Hunt } from './Hunt.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { Pack, Sutler } from './Pack.tsx';
 import { Pit } from './Pit.tsx';
+import { Gloam } from './Gloam.tsx';
 import { ShadeSheet } from './ShadeSheet.tsx';
 
 export function Grind({ start }: { start?: Tab }) {
@@ -49,11 +50,12 @@ function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
   );
 }
 
-export type Tab = 'hunt' | 'shade' | 'pack' | 'sutler' | 'pit' | 'board';
+export type Tab = 'hunt' | 'shade' | 'pack' | 'sutler' | 'pit' | 'gloam' | 'board';
 const tabs: { id: Tab; label: string; short: string; icon: IconName }[] = [
   { id: 'hunt', label: 'Hunt', short: 'Hunt', icon: 'hunt' }, { id: 'shade', label: 'Shade', short: 'Shade', icon: 'shade' },
   { id: 'pack', label: 'Pack', short: 'Pack', icon: 'pack' }, { id: 'sutler', label: 'Sutler', short: 'Sutler', icon: 'sutler' },
-  { id: 'pit', label: 'Cinder Pit', short: 'Pit', icon: 'pit' }, { id: 'board', label: 'Highscores', short: 'Ranks', icon: 'board' }
+  { id: 'pit', label: 'Cinder Pit', short: 'Pit', icon: 'pit' },
+  { id: 'gloam', label: 'Gloam', short: 'PK', icon: 'skull' }, { id: 'board', label: 'Highscores', short: 'Ranks', icon: 'board' }
 ];
 
 function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab; onDelete: () => void }) {
@@ -73,7 +75,7 @@ function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab; onDele
         <a className="back" href="#">&larr; Menu</a>
         <div className="who">
           <h1>{shade.name}</h1>
-          <p>Level <b>{shade.level}</b> · CL {combatLevel(shade.stats)} · <span className="gold">{fmt(shade.purse)} obols</span></p>
+          <p>Level <b>{shade.level}</b> · CL {combatLevel(shade.stats)} · <span className="gold">{fmt(shade.purse)} obols</span>{shade.vault ? <span className="muted"> · {fmt(shade.vault)} banked</span> : null}</p>
         </div>
         <div className="xp" title={`${fmt(shade.xp)} / ${fmt(need)} XP`}>
           <i style={{ width: `${shade.level >= MAX_LEVEL ? 100 : Math.min(100, shade.xp / need * 100)}%` }} />
@@ -94,6 +96,7 @@ function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab; onDele
       {tab === 'pack' && <Pack game={game} say={say} />}
       {tab === 'sutler' && <Sutler game={game} say={say} />}
       {tab === 'pit' && <Pit game={game} say={say} />}
+      {tab === 'gloam' && <Gloam game={game} say={say} />}
       {tab === 'board' && <Board game={game} />}
       {toast && <div className="toast" role="status">{toast}</div>}
       {game.away && <Away report={game.away} game={game} />}

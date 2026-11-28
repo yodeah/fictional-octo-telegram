@@ -36,6 +36,17 @@ export interface Shade {
   wager?: { n: number; around: number; side: 0 | 1; stake: number; payout: number } | null;
   /** PK points, earned in the Gloam once PK arrives; the Infamy board ranks them. */
   infamy?: number;
+  /** The Vault: gold safe from PK (rules/pk.ts). */
+  vault?: number;
+  /** PK state: grudges, the Bloodmark and the record (rules/pk.ts). */
+  pk?: PkState;
+}
+
+export interface PkState {
+  day: number; grudges: number; markedUntil: number; attacked: boolean; n: number;
+  won: number; lost: number; taken: number;
+  /** When each bot was last robbed, so its purse starts again from zero. */
+  robbed: Record<number, number>;
 }
 
 export const PACK_SLOTS = 32;

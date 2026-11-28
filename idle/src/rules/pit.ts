@@ -67,8 +67,8 @@ export function pitCard(shade: Shade, n = pitRecord(shade).n, around = shade.lev
 export const gearLine = (f: PitFighter) => [f.weapon, f.shield, f.armor].filter((k): k is string => !!k).map(itemName).join(' · ');
 
 /** Runs a bout to its end without drawing it. Returns the winning side, or null for a draw. */
-export function runBout(sim: SimApi, slots: LineupSlot[], seed: number): number | null {
-  const duel = sim.createBattle(slots, seed, PIT_MAP);
+export function runBout(sim: SimApi, slots: LineupSlot[], seed: number, map = PIT_MAP): number | null {
+  const duel = sim.createBattle(slots, seed, map);
   while (duel.winner === null && duel.time < BOUT_LIMIT) {
     sim.step(duel, STEP);
     duel.events.length = 0;

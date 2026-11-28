@@ -271,3 +271,7 @@ body.locked { overflow: hidden; }
 .pit-more { margin-top: 8px; }
 .pit-more button { display: inline-flex; gap: 6px; align-items: center; }
 @media (max-width: 480px) { .seg button { padding: 6px 7px; font-size: 13px; } }
+.targets { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.targets li { display: flex; align-items: center; gap: 10px; background: #071820; padding: 8px 10px; border-radius: 4px; }
+.targets li > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.targets li span { font-size: 12px; overflow-wrap: anywhere; }

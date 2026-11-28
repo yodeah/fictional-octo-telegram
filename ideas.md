@@ -29,6 +29,8 @@ Ideas beyond the version 1 plan in `docs/idle-rpg-plan.md`. Same scoring, best f
 
 | Idea | Impact | Est. tokens | Score |
 | --- | --- | --- | --- |
+| Keep the Gloam record hidden behind the watched bout until it ends (the result is applied up front so closing can't dodge a loss) | 2 | 3k | 6.7 |
+| Win odds on Gloam targets from a few trial bouts, like the Pit (equal-CL bots won 3 of 4 against a tier-behind test shade) | 4 | 8k | 5.0 |
 | Measure ENGAGE in the sim: watched kills take 1.3–1.9× the idle formula's time-to-kill, so the 0.5 swing share is high | 3 | 6k | 5.0 |
 | Watched bouts fill the screen in landscape on a phone (rotate hint, hide the card chrome) | 2 | 4k | 5.0 |
 | Cinder Pit board: net winnings and biggest single win on the highscores | 2 | 4k | 5.0 |
