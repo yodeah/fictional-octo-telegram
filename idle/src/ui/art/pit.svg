@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0503"/><stop offset=".7" stop-color="#3a0d06"/><stop offset="1" stop-color="#120302"/></linearGradient>
+    <radialGradient id="lava" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd36b"/><stop offset=".45" stop-color="#ff6a1f"/><stop offset="1" stop-color="#5a0d05"/></radialGradient>
+    <radialGradient id="heat" cx=".5" cy=".7" r=".6"><stop offset="0" stop-color="#ff7a2a" stop-opacity=".55"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="400" height="150" fill="url(#bg)"/>
+  <rect width="400" height="150" fill="url(#heat)"/>
+  <g fill="#0f0302"><path d="M0 70 L20 40 40 66 62 30 84 64 106 44 130 70 V90 H0Z"/><path d="M400 70 L380 36 358 64 336 28 314 62 292 42 270 70 V90 H400Z"/></g>
+  <g fill="#120403"><circle cx="40" cy="84" r="9"/><circle cx="64" cy="80" r="8"/><circle cx="88" cy="86" r="9"/><circle cx="312" cy="86" r="9"/><circle cx="336" cy="80" r="8"/><circle cx="360" cy="84" r="9"/>
+    <path d="M33 78 l-4 -9 7 6zM47 78 l4 -9 -7 6zM305 80 l-4 -9 7 6zM319 80 l4 -9 -7 6z"/></g>
+  <ellipse cx="200" cy="122" rx="190" ry="40" fill="#2a0804"/>
+  <ellipse cx="200" cy="124" rx="70" ry="16" fill="url(#lava)"/>
+  <path d="M184 112 c-6 -14 4 -22 2 -36 c10 8 16 18 10 30 c4 -4 6 -10 4 -16 c8 8 8 18 2 24z" fill="#ff9a4a" opacity=".85"/>
+  <path d="M212 114 c-4 -10 2 -16 0 -26 c8 6 12 14 8 22z" fill="#ffd36b" opacity=".8"/>
+  <g fill="#050101">
+    <path d="M110 132 l5 -30 c-7 -5 -6 -16 3 -19 c9 -3 15 4 12 12 l9 9 -5 28z"/><path d="M138 100 l28 -18" stroke="#050101" stroke-width="4" stroke-linecap="round"/>
+    <path d="M290 132 l-5 -30 c7 -5 6 -16 -3 -19 c-9 -3 -15 4 -12 12 l-9 9 5 28z"/><path d="M262 100 l-26 -22 M236 78 l-6 4" stroke="#050101" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g stroke="#3a1a10" stroke-width="3" fill="none"><path d="M150 0 q10 30 0 54 M250 0 q-10 30 0 54"/></g>
+</svg>

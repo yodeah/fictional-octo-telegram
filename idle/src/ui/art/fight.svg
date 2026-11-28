@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b2a33"/><stop offset="1" stop-color="#061317"/></linearGradient>
+    <radialGradient id="sand" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3b6464"/><stop offset="1" stop-color="#173a3e"/></radialGradient>
+    <radialGradient id="fire" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#bff6ff" stop-opacity=".9"/><stop offset="1" stop-color="#5fd6e6" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="400" height="150" fill="url(#bg)"/>
+  <g fill="#0e353b"><rect x="30" y="20" width="16" height="70"/><rect x="120" y="14" width="16" height="70"/><rect x="264" y="14" width="16" height="70"/><rect x="354" y="20" width="16" height="70"/></g>
+  <path d="M0 78 Q200 40 400 78 V96 Q200 58 0 96Z" fill="#7a5a26"/>
+  <ellipse cx="200" cy="120" rx="210" ry="48" fill="url(#sand)"/>
+  <ellipse cx="200" cy="120" rx="170" ry="36" fill="none" stroke="#d9a84e" stroke-opacity=".35" stroke-width="2"/>
+  <circle cx="38" cy="22" r="22" fill="url(#fire)"/><circle cx="362" cy="22" r="22" fill="url(#fire)"/>
+  <g fill="#03090c">
+    <!-- left: shield and short blade -->
+    <path d="M150 128 l6 -34 c-8 -6 -8 -18 2 -22 c10 -4 18 4 14 14 l10 10 -6 32z"/>
+    <ellipse cx="146" cy="104" rx="11" ry="16"/>
+    <path d="M176 96 l26 -10" stroke="#03090c" stroke-width="4" stroke-linecap="round"/>
+    <!-- right: drawn bow -->
+    <path d="M246 128 l-6 -34 c8 -6 8 -18 -2 -22 c-10 -4 -18 4 -14 14 l-10 10 6 32z"/>
+    <path d="M206 72 q-12 26 0 52" stroke="#03090c" stroke-width="3" fill="none"/>
+  </g>
+  <path d="M198 84 l10 -4" stroke="#ffd98a" stroke-width="2" stroke-linecap="round"/>
+  <g fill="#b8232f" opacity=".7"><circle cx="196" cy="128" r="3"/><circle cx="206" cy="132" r="2"/><circle cx="188" cy="134" r="1.6"/></g>
+</svg>

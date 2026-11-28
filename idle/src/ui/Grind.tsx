@@ -8,13 +8,14 @@ import { load, save, useGame, wipe, type Game } from '../state/store.ts';
 import { Board } from './Board.tsx';
 import { duration, fmt } from './format.ts';
 import { Hunt } from './Hunt.tsx';
+import { Icon, type IconName } from './icons.tsx';
 import { Pack, Sutler } from './Pack.tsx';
 import { ShadeSheet } from './ShadeSheet.tsx';
 
-export function Grind() {
+export function Grind({ start }: { start?: Tab }) {
   const [shade, setShade] = useState<Shade | null>(() => load());
   if (!shade) return <NewShade onCreate={s => { save(s); setShade(s); }} />;
-  return <Playing key={shade.created} shade={shade} onDelete={() => { wipe(); setShade(null); }} />;
+  return <Playing key={shade.created} shade={shade} start={start} onDelete={() => { wipe(); setShade(null); }} />;
 }
 
 function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
@@ -47,15 +48,16 @@ function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
   );
 }
 
-type Tab = 'hunt' | 'shade' | 'pack' | 'sutler' | 'board';
-const tabs: { id: Tab; label: string }[] = [
-  { id: 'hunt', label: 'Hunt' }, { id: 'shade', label: 'Shade' }, { id: 'pack', label: 'Pack' },
-  { id: 'sutler', label: 'Sutler' }, { id: 'board', label: 'Highscores' }
+export type Tab = 'hunt' | 'shade' | 'pack' | 'sutler' | 'board';
+const tabs: { id: Tab; label: string; short: string; icon: IconName }[] = [
+  { id: 'hunt', label: 'Hunt', short: 'Hunt', icon: 'hunt' }, { id: 'shade', label: 'Shade', short: 'Shade', icon: 'shade' },
+  { id: 'pack', label: 'Pack', short: 'Pack', icon: 'pack' }, { id: 'sutler', label: 'Sutler', short: 'Sutler', icon: 'sutler' },
+  { id: 'board', label: 'Highscores', short: 'Ranks', icon: 'board' }
 ];
 
-function Playing({ shade, onDelete }: { shade: Shade; onDelete: () => void }) {
+function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab; onDelete: () => void }) {
   const game = useGame(shade);
-  const [tab, setTab] = useState<Tab>('hunt');
+  const [tab, setTab] = useState<Tab>(() => tabs.some(t => t.id === start) ? start! : 'hunt');
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -79,8 +81,10 @@ function Playing({ shade, onDelete }: { shade: Shade; onDelete: () => void }) {
       </header>
       <nav className="tabs">
         {tabs.map(t => (
-          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
-            {t.label}{t.id === 'shade' && shade.unspent > 0 ? <em className="badge">{shade.unspent}</em> : null}
+          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-label={t.label}>
+            <Icon name={t.icon} size={20} />
+            <span className="long">{t.label}</span><span className="short">{t.short}</span>
+            {t.id === 'shade' && shade.unspent > 0 ? <em className="badge">{shade.unspent}</em> : null}
           </button>
         ))}
       </nav>
