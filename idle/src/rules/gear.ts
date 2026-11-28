@@ -30,6 +30,8 @@ export const weapons: Record<string, WeaponDef> = {
   sling: { name: 'Sling', style: 'ranged', damage: 12, windup: .42, recover: .3, factor: .9 },
   crossbow: { name: 'Crossbow', style: 'ranged', damage: 23, windup: .54, recover: .48, factor: 1.15 },
   staff: { name: 'Staff', style: 'magic', damage: 8, windup: .42, recover: .42, spellPower: 1.3, factor: 1.1 },
+  katar: { name: 'Katar', style: 'melee', damage: 11, windup: .20, recover: .27, factor: 1 },
+  glaive: { name: 'Crescent glaive', style: 'melee', damage: 23, windup: .49, recover: .49, twoHanded: true, factor: 1.35 },
   // The two champions' gear: Pit Champion drops only.
   gladius: { name: 'Gladius', style: 'melee', damage: 13, windup: .29, recover: .32, factor: 1.4, champion: true },
   sica: { name: 'Sica', style: 'melee', damage: 12, windup: .23, recover: .29, factor: 1.4, champion: true },

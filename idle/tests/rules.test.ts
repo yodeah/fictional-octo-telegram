@@ -181,6 +181,22 @@ test('the Sutler restocks at midnight UTC, sells at value and buys at 40%', () =
   assert.equal(s.stats.a, 1);
 });
 
+test('a returning shade can buy the new weapons without resetting sold-out stock', () => {
+  const s = fresh();
+  s.purse = 1000;
+  restock(s, T0);
+  s.shop.stock['sword@1'] = 0;
+  for (const key of ['katar@1', 'glaive@1']) delete s.shop.stock[key];
+  for (const key of ['katar@1', 'glaive@1']) {
+    assert.equal(buy(s, key, T0), null);
+    assert.equal(s.shop.stock[key], 4);
+    assert.equal(equip(s, key), null);
+    assert.equal(s.equip.weapon, key);
+    assert.equal(s.equip.shield, key === 'katar@1' ? 'round@1' : null);
+  }
+  assert.equal(s.shop.stock['sword@1'], 0);
+});
+
 test('bots: the same world for a seed, climbing over time, level 100 takes months', () => {
   assert.deepEqual(makeBots(7, T0).map(b => b.name), makeBots(7, T0).map(b => b.name));
   const days = hoursToReach(100) / 24;

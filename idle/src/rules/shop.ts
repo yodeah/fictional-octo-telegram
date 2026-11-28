@@ -21,7 +21,11 @@ export const shopItems: string[] = SHOP_TIERS.flatMap(tier => [
 
 export function restock(shade: Shade, now: number) {
   const day = utcDay(now);
-  if (shade.shop.day === day) return;
+  if (shade.shop.day === day) {
+    // A save from before a catalog expansion still has today's purchases.
+    for (const key of shopItems) shade.shop.stock[key] ??= STOCK;
+    return;
+  }
   shade.shop.day = day;
   shade.shop.stock = Object.fromEntries(shopItems.map(key => [key, STOCK]));
 }

@@ -4,6 +4,8 @@
 (function (root) {
   // shape: arc (sweep), thrust (narrow lunge), slam (circle where the weapon lands), bolt (projectile).
   const weapons = {
+    katar: { name: 'Katar', style: 'melee', shape: 'thrust', reach: 1.65, spread: .55, damage: 11, energy: 10, windup: .20, recover: .27, stance: 16, block: .20 },
+    glaive: { name: 'Crescent glaive', style: 'melee', shape: 'arc', reach: 2.65, spread: 1.35, damage: 23, energy: 22, windup: .49, recover: .49, stance: 38, block: .28, heavy: true, twoHanded: true },
     sword: { name: 'Sword', style: 'melee', shape: 'arc', reach: 2.0, spread: 1.15, damage: 13, energy: 14, windup: .30, recover: .34, stance: 29, block: .25 },
     spear: { name: 'Spear', style: 'melee', shape: 'thrust', reach: 2.8, spread: .42, damage: 14, energy: 14, windup: .31, recover: .38, stance: 27, block: .30 },
     axe: { name: 'Axe', style: 'melee', shape: 'arc', reach: 1.85, spread: 1.05, damage: 19, energy: 18, windup: .40, recover: .44, stance: 36, block: .31, breaks: true },
@@ -36,6 +38,8 @@
   // backhand cut, spin a full turn that hits all round. push below zero drags the rival in;
   // guardBreak keeps a shield down that long; pierce ignores armor; lob flies over pillars.
   const techniques = {
+    katar: { name: 'Counter jab', use: 'winding', shape: 'thrust', reach: 1.75, spread: .6, damage: 8, energy: 12, windup: .15, recover: .33, stance: 18, interrupt: true, cooldown: 3 },
+    glaive: { name: 'Clearing sweep', use: 'crowded', shape: 'arc', reach: 2, spread: 2.1, damage: 12, energy: 16, windup: .33, recover: .45, stance: 30, push: 1.5, cooldown: 3.4 },
     // Just past reach: a long lunge after a rival who steps back.
     sword: { name: 'Lunge', use: 'lunge', shape: 'thrust', reach: 2.75, spread: .4, damage: 14, energy: 15, windup: .27, recover: .48, stance: 24, cooldown: 2.4 },
     // Too close for the point: sweep the shaft and shove the rival back out to spear range.

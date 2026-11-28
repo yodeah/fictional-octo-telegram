@@ -67,7 +67,7 @@
     if (weapon === 'spear' || weapon === 'trident') { p.yaw = .3; p.pitch = .16; }
     if (weapon === 'pilum') { p.yaw = .38; p.pitch = .22; p.high = 1.08; }
     if (weapon === 'sling') { p.yaw = .5; p.pitch = 0; p.high = .9; }
-    if (['maul', 'greatsword', 'mace', 'axe', 'flail', 'falx', 'hammer'].includes(weapon)) { p.yaw = .5; p.pitch = .7; p.high = 1.05; }
+    if (['glaive', 'maul', 'greatsword', 'mace', 'axe', 'flail', 'falx', 'hammer'].includes(weapon)) { p.yaw = .5; p.pitch = .7; p.high = 1.05; }
     // A war maul is too heavy to hold up: its head rests low in front, the haft across the body.
     if (weapon === 'maul') { p.yaw = .28; p.pitch = -.12; p.high = .98; }
     if (weapon === 'staff') { p.yaw = .75; p.pitch = 1.38; }
@@ -205,7 +205,7 @@
     j.handR = P(shift + Math.cos(p.yaw) * reach - p.swing * .14, Math.sin(p.yaw) * reach + .08, handZ + Math.abs(p.swing) * .03);
     j.aim = vector(Math.cos(p.yaw) * Math.cos(p.pitch), Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch));
     j.side = vector(-Math.sin(p.yaw), Math.cos(p.yaw), 0);
-    const twoHanded = ['maul', 'greatsword', 'spear', 'trident', 'falx', 'crossbow', 'bow', 'recurve'].includes(spec.weapon);
+    const twoHanded = ['glaive', 'maul', 'greatsword', 'spear', 'trident', 'falx', 'crossbow', 'bow', 'recurve'].includes(spec.weapon);
     j.handL = spec.shield ? P(shift + .4 - p.droop * .14 + (shape === 'bash' ? p.lunge : 0) + lean * .4, -.3 - p.droop * .08, 1.04 + chestUp - p.crouch + p.bob - p.droop * .3)
       : twoHanded && anim !== 'dead' ? add(j.handR, j.aim.map(v => v * (spec.weapon === 'recurve' ? BRACE : ['crossbow', 'bow'].includes(spec.weapon) ? .42 : spec.weapon === 'maul' ? .34 : .26)))
         : P(shift + .12 - st * .3 + p.swing * .1, fine ? -.42 : -.48, .9 + tall * .6 + p.bob + (anim === 'run' ? .1 : 0));
@@ -376,7 +376,7 @@
     }
   }
 
-  const weaponLength = { sling: .7, hammer: 1.15, falx: 1.4, flail: 1.05, trident: 2.0, gladius: .95, pilum: 1.25, recurve: .9, sica: .95, sword: 1.2, greatsword: 1.75, spear: 1.85, axe: 1.15, mace: 1.05, maul: 1.4, staff: 1.15, crossbow: .85, bow: .85 };
+  const weaponLength = { katar: .75, glaive: 1.95, sling: .7, hammer: 1.15, falx: 1.4, flail: 1.05, trident: 2.0, gladius: .95, pilum: 1.25, recurve: .9, sica: .95, sword: 1.2, greatsword: 1.75, spear: 1.85, axe: 1.15, mace: 1.05, maul: 1.4, staff: 1.15, crossbow: .85, bow: .85 };
 
   // along(d, w): d from the hand toward the point, w across.
   function weapon(kind, hand, aim, side, look, charge) {
@@ -955,6 +955,19 @@
   }
 
   const championGear = {
+    katar(al, aim, side, look) {
+      for (const w of [-.10, .10]) taper(al(-.30, w), al(.12, w), .04, .055, '#be8941');
+      taper(al(-.08, -.10), al(-.08, .10), .055, .055, look.main);
+      poly([al(.07, -.14), al(.73), al(.07, .14)], metal.steel);
+      poly([al(.07), al(.73), al(.07, .14)], metal.iron, false);
+    },
+    glaive(al, aim, side, look) {
+      taper(al(-.76), al(1.13), .062, .048, '#80492e');
+      taper(al(-.16), al(.13), .077, .073, look.main);
+      taper(al(1.02), al(1.19), .085, .08, '#bc8a47');
+      poly([al(1.13, -.06), al(1.55, -.07), al(1.94, -.16), al(1.72, .08), al(1.46, .18), al(1.20, .12)], metal.steel);
+      fine([al(1.20, .12), al(1.46, .18), al(1.72, .08), al(1.94, -.16)], metal.edge, .024);
+    },
     gladius(al, aim, side, look) {
       // A short, broad stabbing blade with a ball pommel and an oval guard.
       taper(al(-.2), al(.05), .075, .07, '#5b3322');
