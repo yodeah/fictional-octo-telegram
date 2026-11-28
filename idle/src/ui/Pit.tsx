@@ -1,0 +1,163 @@
+// The Cinder Pit tab: pick a side, stake obols and watch the bout on the Molten Forge.
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { loadHades } from '../fight/FightView.tsx';
+import {
+  gearLine, HOUSE_CUT, maxStake, nextCard, oddsFrom, PIT_MAP, pitCard, pitRecord, placeWager, runBout, settle,
+  trialSeed, TRIALS, type PitCard, type PitFighter, type Settlement, type SimApi
+} from '../rules/pit.ts';
+import type { Game } from '../state/store.ts';
+import { fmt } from './format.ts';
+import { Icon } from './icons.tsx';
+import { Watch } from './Watch.tsx';
+
+const simApi = async (): Promise<SimApi> => (await loadHades()).Sim as unknown as SimApi;
+
+// Odds for a card take a couple dozen headless bouts; run them a few at a time so the page stays
+// smooth, and keep the answer for the session.
+const oddsCache = new Map<number, [number, number]>();
+async function oddsFor(card: PitCard): Promise<[number, number]> {
+  const known = oddsCache.get(card.seed);
+  if (known) return known;
+  const sim = await simApi();
+  let left = 0;
+  for (let i = 0; i < TRIALS; i++) {
+    const w = runBout(sim, card.slots, trialSeed(card, i));
+    left += w === 0 ? 1 : w === null ? .5 : 0;
+    if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
+  }
+  const odds = oddsFrom(left, TRIALS);
+  oddsCache.set(card.seed, odds);
+  return odds;
+}
+
+interface Show { card: PitCard; side: 0 | 1 | null; stake: number }
+
+export function Pit({ game, say }: { game: Game; say: (m: string | null) => void }) {
+  const { shade } = game;
+  const rec = pitRecord(shade);
+  const card = useMemo(() => pitCard(shade, rec.n), [shade.seed, rec.n, shade.level]);
+  const [odds, setOdds] = useState<[number, number] | null>(() => oddsCache.get(card.seed) ?? null);
+  const [side, setSide] = useState<0 | 1>(0);
+  const cap = Math.min(shade.purse, maxStake(shade));
+  const [stake, setStake] = useState(() => Math.max(1, Math.floor(cap / 10)));
+  const [show, setShow] = useState<Show | null>(null);
+  const [result, setResult] = useState<Settlement | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    setOdds(oddsCache.get(card.seed) ?? null);
+    oddsFor(card).then(o => {
+      if (!alive) return;
+      setOdds(o);
+      // Start on a side that takes bets.
+      setSide(s => o[s] ? s : (1 - s) as 0 | 1);
+    }).catch(error => console.error(error));
+    return () => { alive = false; };
+  }, [card]);
+
+  // A wager left open by a closed tab or a reload is settled from the same seed it was placed on.
+  useEffect(() => {
+    if (!shade.wager || show) return;
+    simApi().then(sim => {
+      let done: Settlement | null = null;
+      game.act((s, now) => { done = settle(s, sim, now); });
+      if (done) say(verdictOf(done, pitCard(shade, (done as Settlement).wager.n, (done as Settlement).wager.around)));
+    });
+  }, [shade.wager, show]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const stakeNow = Math.max(0, Math.min(Math.floor(stake) || 0, cap));
+  const back = () => {
+    if (!odds) return;
+    const error = game.act(s => placeWager(s, side, stakeNow, odds));
+    if (error) return say(error);
+    setResult(null);
+    setShow({ card, side, stake: stakeNow });
+  };
+  const watchFree = () => {
+    game.act(s => nextCard(s));
+    setResult(null);
+    setShow({ card, side: null, stake: 0 });
+  };
+  const ended = useCallback(() => {
+    simApi().then(sim => {
+      let done: Settlement | null = null;
+      game.act((s, now) => { done = settle(s, sim, now); });
+      if (done) setResult(done);
+    });
+  }, [game]);
+  const close = useCallback(() => {
+    setShow(null);
+    setResult(null);
+  }, []);
+
+  const net = rec.returned - rec.staked;
+  return (
+    <section className="stack pit">
+      <div className="card pit-hero">
+        <h2><Icon name="pit" /> The Cinder Pit</h2>
+        <p>Two of the damned are chained in the Molten Forge. Back one, stake your obols and watch them fight it out. The odds come from {TRIALS} trial bouts; the house keeps {Math.round(HOUSE_CUT * 100)}%.</p>
+      </div>
+      <div className="card">
+        <div className="row"><h2>Bout {rec.n + 1}</h2><span className="muted">{odds ? 'Odds set' : 'Reading the embers…'}</span></div>
+        <div className="pit-pair">
+          {card.fighters.map((f, i) => (
+            <Side key={f.name} f={f} i={i as 0 | 1} odds={odds?.[i]} on={side === i} pick={() => setSide(i as 0 | 1)} />
+          ))}
+        </div>
+        <div className="stake">
+          <label>Stake <input type="number" inputMode="numeric" min={1} max={cap} value={stake} onChange={e => setStake(Number(e.target.value))} /></label>
+          <div className="chips">
+            {[.1, .25, .5, 1].map(share => (
+              <button key={share} onClick={() => setStake(Math.max(1, Math.floor(cap * share)))} disabled={cap < 1}>{share === 1 ? 'Max' : `${share * 100}%`}</button>
+            ))}
+          </div>
+        </div>
+        <button className="primary wide" disabled={!odds || !odds[side] || stakeNow < 1 || !!shade.wager} onClick={back}>
+          {!odds ? 'Reading the embers…' : !odds[side] ? `No bets on ${card.fighters[side].name.split(' ')[0]}: too sure a thing`
+            : `Stake ${fmt(stakeNow)} on ${card.fighters[side].name.split(' ')[0]} · wins ${fmt(Math.floor(stakeNow * odds[side]))}`}
+        </button>
+        <div className="row pit-more">
+          <button onClick={watchFree} disabled={!!shade.wager}><Icon name="eye" size={18} /> Watch without a stake</button>
+          <button onClick={() => game.act(s => nextCard(s))} disabled={!!shade.wager}>Next pair →</button>
+        </div>
+        <p className="fine">You can stake up to {fmt(maxStake(shade))} obols at your level. A draw returns the stake.</p>
+      </div>
+      <div className="card">
+        <h2>Your record</h2>
+        <dl className="facts">
+          <div><dt>Bouts backed</dt><dd>{fmt(rec.bouts)}</dd></div>
+          <div><dt>Won</dt><dd>{fmt(rec.won)}</dd></div>
+          <div><dt>Net</dt><dd className={net >= 0 ? 'gold' : 'warn'}>{net >= 0 ? '+' : ''}{fmt(net)}</dd></div>
+          <div><dt>Best win</dt><dd className="gold">+{fmt(rec.best)}</dd></div>
+        </dl>
+      </div>
+      {show && (
+        <Watch title={`${show.card.fighters[0].name} vs ${show.card.fighters[1].name}`} slots={show.card.slots} map={PIT_MAP}
+          seed={show.card.seed} again={false} onClose={close} onEnd={show.side === null ? undefined : ended}
+          verdict={end => show.side === null || !result
+            ? (end.winner === null ? 'A draw.' : `${show.card.fighters[end.winner].name} wins.`)
+            : verdictOf(result, show.card)}
+          note={show.side === null ? 'No stake on this one.' : `Your stake: ${fmt(show.stake)} on ${show.card.fighters[show.side].name}.`}
+          after={<button className="primary" onClick={close}>Back to the Pit</button>} />
+      )}
+    </section>
+  );
+}
+
+function verdictOf(done: Settlement, card: PitCard): string {
+  if (done.winner === null) return `A draw. Your ${fmt(done.wager.stake)} obols come back.`;
+  const winner = card.fighters[done.winner].name;
+  return done.returned ? `${winner} wins! You collect ${fmt(done.returned)} obols.` : `${winner} wins. Your ${fmt(done.wager.stake)} obols burn.`;
+}
+
+function Side({ f, i, odds, on, pick }: { f: PitFighter; i: 0 | 1; odds?: number; on: boolean; pick: () => void }) {
+  return (
+    <button className={`pit-side team${i}${on ? ' on' : ''}`} onClick={pick} aria-pressed={on}>
+      <strong>{f.name}</strong>
+      <small>Lv {f.level} · CL {f.cl} · {f.build}</small>
+      <small>{gearLine(f)}</small>
+      <span className="odds">{odds === undefined ? '…' : odds ? `× ${odds.toFixed(2)}` : 'No bets'}</span>
+    </button>
+  );
+}

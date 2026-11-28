@@ -59,20 +59,24 @@ interface Props {
   /** Playback speed; changing it doesn't restart the bout. */
   speed?: number;
   onEnd?: (end: BoutEnd) => void;
+  /** Raise to jump to the result: the same steps run without being drawn. */
+  skip?: number;
 }
 
-export const FightView = memo(function FightView({ slots, seed, map, speed = 1, onEnd }: Props) {
+export const FightView = memo(function FightView({ slots, seed, map, speed = 1, onEnd, skip = 0 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const bars = useRef<(HTMLDivElement | null)[]>([]);
   const ending = useRef(onEnd);
   ending.current = onEnd;
   const pace = useRef(speed);
   pace.current = speed;
+  const skipped = useRef(skip);
+  skipped.current = skip;
 
   useEffect(() => {
     let alive = true, frame = 0, last = 0;
     let duel: Duel | null = null, hades: Hades | null = null;
-    let accumulator = 0, pause = 0, slow = 0, settle = -1, idle = -1, stopped = false;
+    let accumulator = 0, pause = 0, slow = 0, settle = -1, idle = -1, stopped = false, seen = skipped.current;
 
     const handle = () => {
       for (const e of duel!.events) {
@@ -104,6 +108,17 @@ export const FightView = memo(function FightView({ slots, seed, map, speed = 1, 
       const real = last ? Math.min(.05, Math.max(0, (now - last) / 1000)) : 0;
       last = now;
       let dt = 0;
+      if (skipped.current !== seen && settle < 0) {
+        // Run the rest unseen; only the fall is shown.
+        seen = skipped.current;
+        while (duel.winner === null && duel.time < LIMIT) {
+          hades.Sim.step(duel, STEP);
+          for (const e of duel.events) if (e.type === 'death') hades.Render.onEvent(e, duel);
+          duel.events.length = 0;
+        }
+        pause = slow = 0;
+        settle = 0;
+      }
       if (pause > 0) pause -= real;
       else {
         let factor = pace.current;

@@ -69,6 +69,8 @@ function untilt(event: PointerEvent<HTMLElement>) {
 const modes: { href: string; icon: IconName; art: string; title: string; tag?: string; text: string }[] = [
   { href: '#grind', icon: 'lantern', art: 'farm', title: 'Ash & Obol', tag: 'offline',
     text: 'Raise a shade that farms 24/7, even while the app is closed. Level up, shop at the Sutler and climb past 240 rival shades.' },
+  { href: '#grind/pit', icon: 'pit', art: 'pit', title: 'The Cinder Pit',
+    text: 'Stake obols on two of the damned, drawn fresh for every bout, and watch them fight it out on the Molten Forge.' },
   { href: './fight.html', icon: 'arena', art: 'fight', title: 'Fight Sim',
     text: 'Watch 1v1 or 2v2 bouts in the Underworld Duel arena. Pick gear, map and speed.' }
 ];

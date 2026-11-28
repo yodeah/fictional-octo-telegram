@@ -38,7 +38,6 @@ Ideas beyond the version 1 plan in `docs/idle-rpg-plan.md`. Same scoring, best f
 | Loadout presets: switch between a farming build and a PK build in one tap | 3 | 10k | 3.0 |
 | Bout recap: damage by weapon, glances, blocks and stance breaks after each fight | 3 | 10k | 3.0 |
 | Bounties: put obols on a marked shade's head; bots claim them too | 3 | 12k | 2.5 |
-| Bet on Coliseum bouts between bots, with odds from 40 trial sims and a 20% house cut (salvaged from Salt & Sand) | 3 | 12k | 2.5 |
 | Feats (achievements) with titles shown on the highscores | 3 | 15k | 2.0 |
 | Seasonal Infamy board that resets monthly | 2 | 10k | 2.0 |
 | Events: a Blood Moon weekend with double PK gold in the Gloam, or a Coliseum tournament | 4 | 25k | 1.6 |

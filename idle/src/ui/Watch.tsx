@@ -1,7 +1,7 @@
 // A watched bout in a full-screen overlay. It reads the build once when opened and never touches
 // the save, so the idle hunt goes on exactly as before.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { FightView, type BoutEnd } from '../fight/FightView.tsx';
 import type { LineupSlot } from '../rules/build.ts';
 
@@ -19,12 +19,17 @@ interface Props {
   /** Lets the viewer start another bout with a new seed. */
   again?: boolean;
   onEnd?: (end: BoutEnd) => void;
+  /** The first bout's seed; a new random one when left out. */
+  seed?: number;
+  /** Extra controls under the verdict once the bout is over. */
+  after?: ReactNode;
 }
 
-export function Watch({ title, slots, map, verdict, note, onClose, again = true, onEnd }: Props) {
-  const [bout, setBout] = useState(() => ({ n: 1, seed: newSeed() }));
+export function Watch({ title, slots, map, verdict, note, onClose, again = true, onEnd, seed, after }: Props) {
+  const [bout, setBout] = useState(() => ({ n: 1, seed: seed ?? newSeed() }));
   const [speed, setSpeed] = useState(0);
   const [end, setEnd] = useState<BoutEnd | null>(null);
+  const [skip, setSkip] = useState(0);
   const finished = useCallback((result: BoutEnd) => { setEnd(result); onEnd?.(result); }, [onEnd]);
 
   useEffect(() => {
@@ -41,17 +46,19 @@ export function Watch({ title, slots, map, verdict, note, onClose, again = true,
         <div className="row">
           <h2>{title}</h2>
           <div className="watch-tools">
+            {!end && <button onClick={() => setSkip(n => n + 1)} title="Skip to the result">Skip ⏭</button>}
             <button onClick={() => setSpeed((speed + 1) % speeds.length)} aria-label="Playback speed">{speeds[speed]}×</button>
             <button onClick={onClose}>Close</button>
           </div>
         </div>
-        <FightView key={bout.n} slots={slots} seed={bout.seed} map={map} speed={speeds[speed]} onEnd={finished} />
+        <FightView key={bout.n} slots={slots} seed={bout.seed} map={map} speed={speeds[speed]} onEnd={finished} skip={skip} />
         <div className="watch-foot">
           {end ? (
             <>
               <p className="verdict">{verdict ? verdict(end) : end.winner === null ? 'A draw.' : `${slots[end.winner].name} wins in ${Math.round(end.time)} s.`}</p>
               <p className="muted">Damage dealt {end.fighters.map(f => Math.round(f.dealt)).join(' – ')} · glances {glances.join(' – ')}</p>
               {again && <button className="primary" onClick={() => { setEnd(null); setBout(b => ({ n: b.n + 1, seed: newSeed() })); }}>Watch another</button>}
+              {after}
             </>
           ) : <p className="muted">Fighting… Blows that miss their roll land as grey <b>GLANCE</b>s for a quarter of the damage.</p>}
           {note && <p className="fine">{note}</p>}

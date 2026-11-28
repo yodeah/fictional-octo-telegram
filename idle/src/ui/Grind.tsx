@@ -10,6 +10,7 @@ import { duration, fmt } from './format.ts';
 import { Hunt } from './Hunt.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { Pack, Sutler } from './Pack.tsx';
+import { Pit } from './Pit.tsx';
 import { ShadeSheet } from './ShadeSheet.tsx';
 
 export function Grind({ start }: { start?: Tab }) {
@@ -48,11 +49,11 @@ function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
   );
 }
 
-export type Tab = 'hunt' | 'shade' | 'pack' | 'sutler' | 'board';
+export type Tab = 'hunt' | 'shade' | 'pack' | 'sutler' | 'pit' | 'board';
 const tabs: { id: Tab; label: string; short: string; icon: IconName }[] = [
   { id: 'hunt', label: 'Hunt', short: 'Hunt', icon: 'hunt' }, { id: 'shade', label: 'Shade', short: 'Shade', icon: 'shade' },
   { id: 'pack', label: 'Pack', short: 'Pack', icon: 'pack' }, { id: 'sutler', label: 'Sutler', short: 'Sutler', icon: 'sutler' },
-  { id: 'board', label: 'Highscores', short: 'Ranks', icon: 'board' }
+  { id: 'pit', label: 'Cinder Pit', short: 'Pit', icon: 'pit' }, { id: 'board', label: 'Highscores', short: 'Ranks', icon: 'board' }
 ];
 
 function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab; onDelete: () => void }) {
@@ -92,6 +93,7 @@ function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab; onDele
       {tab === 'shade' && <ShadeSheet game={game} say={say} onDelete={onDelete} />}
       {tab === 'pack' && <Pack game={game} say={say} />}
       {tab === 'sutler' && <Sutler game={game} say={say} />}
+      {tab === 'pit' && <Pit game={game} say={say} />}
       {tab === 'board' && <Board game={game} />}
       {toast && <div className="toast" role="status">{toast}</div>}
       {game.away && <Away report={game.away} game={game} />}

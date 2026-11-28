@@ -98,7 +98,7 @@ button.danger { border-color: #8a2d2d; color: #ffb3a8; margin-top: 10px; }
 .shortcuts a:active { transform: scale(.94); }
 @keyframes wiggle { 30% { transform: rotate(-12deg); } 70% { transform: rotate(9deg); } }
 .menu footer { color: var(--muted); font-size: 12px; text-shadow: 0 1px 3px #000; }
-@media (min-width: 700px) { .modes { grid-template-columns: 1fr 1fr; } .mode { grid-template-areas: "icon title go" "text text text"; padding-top: 104px; } .mode-art { height: 140px; } }
+@media (min-width: 700px) { .modes { grid-template-columns: 1fr 1fr; } .mode.farm { grid-column: 1 / -1; } .mode { grid-template-areas: "icon title go" "text text text"; padding-top: 104px; } .mode-art { height: 140px; } }
 @media (prefers-reduced-motion: reduce) {
   .menu-bg i { display: none; }
   .crest, .menu h1 { animation: none; }
@@ -242,3 +242,31 @@ body.locked { overflow: hidden; }
   display: flex; gap: 10px; align-items: center; background: #2a2210; border: 1px solid var(--gold-hi); border-radius: 8px;
   padding: 8px 10px 8px 14px; box-shadow: 0 8px 24px #000a; max-width: calc(100vw - 20px); }
 .update span { font-size: 13px; }
+
+/* The Cinder Pit */
+.pit .card { border-left-color: #c2412f; }
+.pit-hero { position: relative; overflow: hidden; padding-top: 96px; background: #1a0503; }
+.pit-hero::before { content: ""; position: absolute; inset: 0 0 auto; height: 130px; background: url(./art/pit.svg) center / cover;
+  -webkit-mask-image: linear-gradient(#000 50%, #0000); mask-image: linear-gradient(#000 50%, #0000); }
+.pit-hero > * { position: relative; }
+.pit-hero h2 { color: #ffb36b; display: flex; gap: 8px; align-items: center; }
+.pit-hero p { color: #f0d6c8; }
+.pit-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.pit-side { display: grid; gap: 3px; text-align: left; white-space: normal; padding: 10px; border-radius: 8px; position: relative;
+  background: #130806; border: 2px solid #3a1a10; transition: transform .12s, border-color .15s, box-shadow .15s; }
+.pit-side strong { font-family: var(--serif); letter-spacing: .04em; line-height: 1.2; }
+.pit-side.team0 strong { color: #ff9a7a; }
+.pit-side.team1 strong { color: #7fd0ff; }
+.pit-side small { font-size: 11px; }
+.pit-side .odds { font: 800 20px var(--serif); color: var(--gold-hi); margin-top: 4px; }
+.pit-side:active { transform: scale(.97); }
+.pit-side.on { border-color: var(--gold-hi); box-shadow: 0 0 0 1px var(--gold-hi) inset, 0 0 18px #ff8a3a44; }
+.pit-side.on::after { content: "Backed"; position: absolute; bottom: 10px; right: 8px; font-size: 10px; font-weight: 800; color: #1d1204;
+  background: var(--gold-hi); border-radius: 8px; padding: 1px 6px; }
+.stake { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin: 12px 0 10px; }
+.stake label { display: grid; gap: 3px; color: var(--muted); font-size: 12px; flex: 1 1 120px; }
+.chips { display: flex; gap: 4px; }
+.chips button { padding: 7px 9px; }
+.wide { width: 100%; }
+.pit-more { margin-top: 8px; }
+.pit-more button { display: inline-flex; gap: 6px; align-items: center; }

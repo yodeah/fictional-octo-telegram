@@ -31,6 +31,9 @@ export interface Shade {
   log: { at: number; kind: LogKind; text: string }[];
   kills: number;
   earned: number;
+  /** The Cinder Pit: which pair is on the sand and the wagering record (rules/pit.ts). */
+  pit?: { n: number; bouts: number; won: number; staked: number; returned: number; best: number };
+  wager?: { n: number; around: number; side: 0 | 1; stake: number; payout: number } | null;
 }
 
 export const PACK_SLOTS = 32;
