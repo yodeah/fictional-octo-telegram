@@ -1,0 +1,120 @@
+// Turns a shade or an enemy into an Underworld Duel fighter (plan §3.9). The numbers are the same
+// ones the idle hunt uses (combat.ts); the sim's optional stats block carries them into a bout.
+// Pure data: no DOM, and nothing here changes the shade.
+
+import { effectiveStats, powerMul, type Loadout, type Stats } from './combat.ts';
+import { maxHP, pointsAt } from './curve.ts';
+import { enemyTier, type Enemy } from './enemies.ts';
+import { accBonus, armorMul, item, styleStat, tierForLevel, type Style } from './gear.ts';
+import { newShade, paths, spendByPreset, type Path, type Shade } from './shade.ts';
+
+/** The stats block hades/sim.js reads (see createFighter there). */
+export interface SimStats {
+  hp: number;
+  mana: number;
+  ar: number;
+  dr: number;
+  d: number;
+  armor: number;
+  shield: number;
+  power: Record<Style, number>;
+  stance: Record<Style, number>;
+}
+
+/** A sim lineup entry's fighter: a kit, its gear and the stats block. */
+export interface SimEntry {
+  kit: string;
+  weapon: string;
+  reserve: string;
+  shield: string;
+  armor: string;
+  spells?: string[];
+  stats: SimStats;
+}
+
+export interface SimFighter { name: string; entry: SimEntry }
+export interface LineupSlot { entry: SimEntry; team: number; name: string }
+
+// Only the two painted champions are drawn at full detail, so every RPG fighter wears one of their
+// bodies: the murmillo for a blade, the archer for a bow or a staff.
+const body: Record<Style, string> = { melee: 'murmillo', ranged: 'sagittarius', magic: 'sagittarius' };
+// Staff enemies keep the spellbook of the kit they are drawn from (hades/data.js kits).
+export const spellbooks: Record<string, string[]> = {
+  emberpriest: ['ember', 'ward', 'heal'],
+  frostmage: ['frost', 'barrage', 'shell'],
+  stormmage: ['arc', 'thunder', 'tailwind'],
+  bloodmage: ['drain', 'surge', 'pact']
+};
+// Bare hands: the sim has no fists, so an unarmed fighter swings a sica at half power, about the
+// idle rules' 6-damage punch.
+const FIST_WEAPON = 'sica', FIST_POWER = .5;
+
+/** A sim fighter for any level, stats and gear. hp defaults to a shade's life at that level. */
+export function fighterFrom(name: string, level: number, baseStats: Stats, loadout: Loadout, hp = maxHP(level), spells?: string[]): SimFighter {
+  const stats = effectiveStats(baseStats, loadout.charm);
+  const w = loadout.weapon ? item(loadout.weapon) : null;
+  const weapon = w && w.kind === 'weapon' ? w : null;
+  const a = loadout.armor ? item(loadout.armor) : null;
+  const armor = a && a.kind === 'armor' ? a : null;
+  const s = loadout.shield ? item(loadout.shield) : null;
+  const shield = s && s.kind === 'shield' ? s : null;
+  const style: Style = weapon ? weapon.def.style : 'melee';
+  const wTier = weapon ? weapon.tier : 1;
+  const power = {} as Record<Style, number>;
+  for (const st of ['melee', 'ranged', 'magic'] as Style[]) {
+    power[st] = powerMul(stats[styleStat[st]], st === style ? wTier : 1) * (weapon ? 1 : st === 'melee' ? FIST_POWER : 1);
+  }
+  const key = weapon ? weapon.type : FIST_WEAPON;
+  return {
+    name,
+    entry: {
+      kit: body[style],
+      // One weapon in the RPG, so the backup is the same weapon and the fighter never swaps.
+      weapon: key, reserve: key,
+      shield: shield ? shield.type : 'none',
+      // No armor draws as the champion's own outfit (leather) but adds no armor rating.
+      armor: armor ? armor.type : 'leather',
+      ...(style === 'magic' ? { spells: spells ?? spellbooks.emberpriest } : null),
+      stats: {
+        hp,
+        mana: 70 + stats.m / 2,
+        ar: (stats.a + 8) * (1 + accBonus(wTier)),
+        dr: (stats.d + 8) * (1 + (armor ? armor.def.evasion : 0)),
+        d: stats.d,
+        armor: (armor ? armor.def.defense * armorMul(armor.tier) : 0) + .4 * stats.d,
+        shield: shield ? shield.def.defense * armorMul(shield.tier) : 0,
+        power,
+        stance: { melee: 1 + (stats.s - 1) / 150, ranged: 1 + (stats.r - 1) / 300, magic: 1 }
+      }
+    }
+  };
+}
+
+export const shadeFighter = (shade: Shade): SimFighter =>
+  fighterFrom(shade.name, shade.level, shade.stats, shade.equip);
+
+/** An enemy fights with every stat at its level, gear one tier down and 60% of a shade's life. */
+export function enemyFighter(e: Enemy): SimFighter {
+  const t = enemyTier(e), stat = Math.min(99, e.level);
+  return fighterFrom(e.name, e.level, { a: stat, s: stat, d: stat, r: stat, m: stat }, {
+    weapon: `${e.weapon}@${t}`, shield: e.shield ? `${e.shield}@${t}` : null, armor: `${e.armor}@${t}`, charm: null
+  }, Math.round(.6 * maxHP(e.level)), spellbooks[e.kit]);
+}
+
+/** Two fighters as a sim lineup: the first on the left (team 0), the second on the right. */
+export const lineup = (a: SimFighter, b: SimFighter): LineupSlot[] =>
+  [{ entry: a.entry, team: 0, name: a.name }, { entry: b.entry, team: 1, name: b.name }];
+
+/** A shade of any level on a path, with points spent by the path's preset and gear at its tier. */
+export function sampleShade(name: string, level: number, path: Path, seed = 1): Shade {
+  const shade = newShade(name, path, 0, seed);
+  shade.level = level;
+  shade.unspent = pointsAt(level);
+  spendByPreset(shade, paths[path].preset);
+  const t = tierForLevel(level);
+  for (const slot of ['weapon', 'shield', 'armor'] as const) {
+    const key = shade.equip[slot];
+    if (key) shade.equip[slot] = key.replace(/@\d$/, `@${t}`);
+  }
+  return shade;
+}

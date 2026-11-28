@@ -1,0 +1,168 @@
+// Shows one Underworld Duel bout in the arena renderer. The sim and renderer are the plain scripts
+// in hades/, loaded once on first use. There is one canvas for the whole page: HadesRender.init adds
+// a resize listener, so it runs once, and the canvas moves into whichever FightView is showing.
+// React renders only the empty host and the HUD frame; the loop updates both by hand.
+
+import { memo, useEffect, useRef } from 'react';
+import type { LineupSlot } from '../rules/build.ts';
+
+export interface SimEvent { type: string; who?: number; by?: number; damage?: number; glance?: boolean; critical?: boolean; heavy?: boolean; perfect?: boolean }
+export interface SimFighterState { name: string; team: number; hp: number; maxHP: number; dead: boolean; dealt: number; glances: number }
+export interface Duel { time: number; winner: number | null; map: string; events: SimEvent[]; fighters: SimFighterState[] }
+interface Hades {
+  Sim: { createBattle(lineup: LineupSlot[], seed: number, map: string): Duel; step(duel: Duel, dt: number): void };
+  Render: { init(canvas: HTMLCanvasElement): void; draw(duel: Duel, dt: number, options?: object): void; onEvent(e: SimEvent, duel: Duel): void; reset(): void };
+}
+
+const STEP = 1 / 60;
+// A bout that runs this long without a winner is called a draw.
+const LIMIT = 150;
+// After the last fall the picture keeps going this long before the result is reported, and stops
+// this long after that to save the battery.
+const SETTLE = 1.6, IDLE = 5;
+
+let hades: Promise<Hades> | null = null;
+
+/** Loads hades/*.js in the order the Fight Sim page uses. */
+export function loadHades(): Promise<Hades> {
+  hades ??= ['data', 'sim', 'sprites', 'render'].reduce((ready, name) => ready.then(() => new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = `./hades/${name}.js`;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error(`Could not load hades/${name}.js`));
+    document.head.append(script);
+  })), Promise.resolve()).then(() => {
+    const w = window as unknown as { HadesSim: Hades['Sim']; HadesRender: Hades['Render'] };
+    return { Sim: w.HadesSim, Render: w.HadesRender };
+  });
+  hades.catch(() => { hades = null; });
+  return hades;
+}
+
+let canvas: HTMLCanvasElement | null = null;
+function arenaCanvas(render: Hades['Render']): HTMLCanvasElement {
+  if (!canvas) {
+    canvas = document.createElement('canvas');
+    canvas.className = 'arena';
+    canvas.setAttribute('aria-label', 'The bout in the arena, seen from above at an angle');
+    render.init(canvas);
+  }
+  return canvas;
+}
+
+export interface BoutEnd { winner: number | null; time: number; fighters: SimFighterState[] }
+
+interface Props {
+  slots: LineupSlot[];
+  seed: number;
+  map: string;
+  /** Playback speed; changing it doesn't restart the bout. */
+  speed?: number;
+  onEnd?: (end: BoutEnd) => void;
+}
+
+export const FightView = memo(function FightView({ slots, seed, map, speed = 1, onEnd }: Props) {
+  const host = useRef<HTMLDivElement>(null);
+  const bars = useRef<(HTMLDivElement | null)[]>([]);
+  const ending = useRef(onEnd);
+  ending.current = onEnd;
+  const pace = useRef(speed);
+  pace.current = speed;
+
+  useEffect(() => {
+    let alive = true, frame = 0, last = 0;
+    let duel: Duel | null = null, hades: Hades | null = null;
+    let accumulator = 0, pause = 0, slow = 0, settle = -1, idle = -1, stopped = false;
+
+    const handle = () => {
+      for (const e of duel!.events) {
+        hades!.Render.onEvent(e, duel!);
+        // A beat of stillness sells a heavy contact; the killing blow plays in slow motion.
+        if (e.type === 'hit') pause = Math.max(pause, e.heavy ? .08 : e.critical ? .055 : .02);
+        else if (e.type === 'block' && e.perfect) pause = Math.max(pause, .07);
+        else if (e.type === 'death' && duel!.winner !== null && settle < 0) { pause = .14; slow = 1.1; settle = SETTLE; }
+      }
+      duel!.events.length = 0;
+    };
+
+    const showBars = () => {
+      duel!.fighters.forEach((f, i) => {
+        const bar = bars.current[i];
+        if (!bar) return;
+        const fill = bar.firstElementChild as HTMLElement, label = bar.lastElementChild as HTMLElement;
+        const width = `${Math.max(0, f.hp / f.maxHP * 100).toFixed(1)}%`;
+        if (fill.style.width !== width) fill.style.width = width;
+        const text = `${Math.max(0, Math.ceil(f.hp))} / ${f.maxHP}`;
+        if (label.textContent !== text) label.textContent = text;
+      });
+    };
+
+    const tick = (now: number) => {
+      frame = 0;
+      if (!alive || !duel || !hades) return;
+      // The first frame after a pause or a hidden tab starts the clock again.
+      const real = last ? Math.min(.05, Math.max(0, (now - last) / 1000)) : 0;
+      last = now;
+      let dt = 0;
+      if (pause > 0) pause -= real;
+      else {
+        let factor = pace.current;
+        if (slow > 0) { slow -= real; factor *= .3; }
+        dt = real * factor;
+        accumulator += dt;
+        while (accumulator >= STEP) {
+          // After the winner is settled the sim keeps running so the fall and stray bolts play out.
+          hades.Sim.step(duel, STEP);
+          accumulator -= STEP;
+          if (duel.events.length) handle();
+          if (pause > 0) { accumulator = 0; break; }
+        }
+      }
+      if (duel.winner === null && duel.time >= LIMIT && settle < 0) settle = 0;
+      hades.Render.draw(duel, dt);
+      showBars();
+      if (settle >= 0 && idle < 0 && (settle -= real) < 0) {
+        idle = IDLE;
+        ending.current?.({ winner: duel.winner, time: duel.time, fighters: duel.fighters.map(f => ({ ...f })) });
+      }
+      if (idle >= 0 && (idle -= real) < 0) { stopped = true; return; }
+      frame = requestAnimationFrame(tick);
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) { cancelAnimationFrame(frame); frame = 0; }
+      else if (!frame && !stopped && duel) { last = 0; frame = requestAnimationFrame(tick); }
+    };
+
+    loadHades().then(loaded => {
+      if (!alive || !host.current) return;
+      hades = loaded;
+      host.current.append(arenaCanvas(loaded.Render));
+      loaded.Render.reset();
+      duel = loaded.Sim.createBattle(slots, seed, map);
+      showBars();
+      if (!document.hidden) frame = requestAnimationFrame(tick);
+    }).catch(error => console.error(error));
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      alive = false;
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (canvas && canvas.parentElement === host.current) canvas.remove();
+    };
+  }, [slots, seed, map]);
+
+  return (
+    <div className="fight">
+      <div className="arena-host" ref={host} />
+      <div className="fight-hud">
+        {slots.map((slot, i) => (
+          <div key={i} className={`fight-side team${slot.team}`}>
+            <b>{slot.name}</b>
+            <div className="bar" ref={el => { bars.current[i] = el; }}><i /><span /></div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+});

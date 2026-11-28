@@ -1,10 +1,13 @@
-import { enemies, enemyById, enemyCombatant, zones } from '../rules/enemies.ts';
+import { useCallback, useState } from 'react';
+import { enemyFighter, lineup, shadeFighter } from '../rules/build.ts';
+import { enemies, enemyById, enemyCombatant, zones, type Enemy } from '../rules/enemies.ts';
 import { huntInfo, phase } from '../rules/farm.ts';
 import { weapons } from '../rules/gear.ts';
-import { combatOf } from '../rules/shade.ts';
+import { combatOf, type Shade } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { useWorld } from './Board.tsx';
 import { clock, duration, fmt } from './format.ts';
+import { Watch } from './Watch.tsx';
 
 type Go = (tab: 'shade' | 'board') => void;
 
@@ -79,12 +82,18 @@ function Current({ game }: { game: Game }) {
   const foe = enemyCombatant(enemy);
   const info = huntInfo(me, enemy, foe);
   const now = phase(info, shade.carry);
+  const [watching, setWatching] = useState(false);
+  const close = useCallback(() => setWatching(false), []);
   return (
     <div className="card current">
       <div className="row">
         <h2>Hunting {enemy.name} <span className="lvl">Lv {enemy.level}</span></h2>
-        <button onClick={() => game.act(s => { s.hunt = null; s.carry = 0; })}>Stop</button>
+        <div className="row-tools">
+          <button className="watch-btn" onClick={() => setWatching(true)}>Watch a kill</button>
+          <button onClick={() => game.act(s => { s.hunt = null; s.carry = 0; })}>Stop</button>
+        </div>
       </div>
+      {watching && <WatchHunt shade={shade} enemy={enemy} onClose={close} />}
       <div className="duel">
         <Bar label={shade.name} value={now.myHp} max={me.hp} kind="me" />
         <span className={`phase ${now.label.toLowerCase()}`}>{now.label}</span>
@@ -107,5 +116,17 @@ function Bar({ label, value, max, kind }: { label: string; value: number; max: n
       <small>{label}</small>
       <div className="bar"><i style={{ width: `${Math.max(0, value) * 100}%` }} /><span>{Math.max(0, Math.round(value * max))} / {max}</span></div>
     </div>
+  );
+}
+
+// One bout against the enemy being hunted, built from the shade as it is now. Watching changes
+// nothing: the hunt's XP and obols come from the odds in rules/farm.ts.
+function WatchHunt({ shade, enemy, onClose }: { shade: Shade; enemy: Enemy; onClose: () => void }) {
+  const [slots] = useState(() => lineup(shadeFighter(shade), enemyFighter(enemy)));
+  return (
+    <Watch title={`${shade.name} vs ${enemy.name}`} slots={slots} map={enemy.zone} onClose={onClose}
+      verdict={end => end.winner === 0 ? `A kill in ${Math.round(end.time)} s.`
+        : end.winner === 1 ? `${enemy.name} wins this one. Your hunt still goes by the odds.` : 'Neither falls. A draw.'}
+      note="Just for watching: your hunt's XP, obols and drops follow the odds, not this bout." />
   );
 }

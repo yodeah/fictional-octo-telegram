@@ -27,23 +27,35 @@
 
   // entry is a kit key, or { kit, weapon, reserve, armor } to change that kit's gear. A fighter who
   // picks up a staff without a spellbook of their own gets the Ember Priest's.
+  // An RPG build (Ash & Obol, idle/src/rules/build.ts) adds a stats block:
+  //   { hp, mana,            life (replaces the kit's) and starting mana; the pool tops out 30 higher
+  //     ar, dr,              Attack and Defence ratings for the hit roll
+  //     d,                   Defence, which raises the stance limit by 0.3 a point
+  //     armor, shield,       armor rating of the body armor (with 0.4 x Defence) and of a raised shield
+  //     power: { melee, ranged, magic },    damage multiplier by the style of the blow
+  //     stance: { melee, ranged, magic } }  stance damage multiplier by style
+  // A fighter's own numbers (hp, mana, stance limit, heals and wards) apply whenever it has the block;
+  // the hit roll, damage and stance of a blow use it only when both sides have one. Without any
+  // stats the sim is exactly what it was.
   function createFighter(index, entry, name, team = index, slot = 0, size = 1) {
-    const { kit: kitKey, ...gear } = typeof entry === 'string' ? { kit: entry } : entry;
+    const { kit: kitKey, stats = null, ...gear } = typeof entry === 'string' ? { kit: entry } : entry;
     const kit = { ...kits[kitKey] };
     for (const [slot, key] of Object.entries(gear)) if (key) kit[slot] = key;
     if (!kit.spells && [kit.weapon, kit.reserve].some(key => weapons[key].style === 'magic')) kit.spells = kits.emberpriest.spells;
     const move = moves[kit.move];
     // Teams start on opposite sides; teammates stand a little apart.
     const x = team ? 6 : -6, y = size > 1 ? (slot - (size - 1) / 2) * 3.2 : 0;
+    const hp = stats ? Math.round(stats.hp) : kit.hp, mana = stats ? stats.mana : 70;
     return {
       index, team, name, kitKey, kit, weapon: kit.weapon, swapReady: 1.2, shots: 0, x, y, vx: 0, vy: 0, facing: team ? Math.PI : 0,
       target: null, retargetAt: 0,
-      hp: kit.hp, maxHP: kit.hp, mana: 70, energy: 100, stance: 0, ward: 0, wardUntil: 0,
+      hp, maxHP: hp, mana, maxMana: mana + 30, energy: 100, stance: 0, ward: 0, wardUntil: 0,
       shieldHits: shields[kit.shield].durability, move: kit.move, charges: move.charges, rechargeAt: 0,
       action: null, dash: null, readyAt: .5 + index * .12, stunnedUntil: 0, frozenUntil: 0, chilledUntil: 0,
       hastedUntil: 0, safeUntil: 0, detour: 0, fleetUntil: 0, hinderedUntil: 0, counterUntil: 0, riposte: false, lastStanceHit: -9, lastHurt: -9,
       cooldowns: {}, novaReady: 0, strafe: index ? 1 : -1, strafeUntil: 0, threatSeen: null, stride: 0, gait: 0,
-      dead: false, dealt: 0, escapes: 0, nextClose: 0, kickReady: 2, bashReady: 2, altReady: 1.5, guardDownUntil: 0
+      dead: false, dealt: 0, escapes: 0, nextClose: 0, kickReady: 2, bashReady: 2, altReady: 1.5, guardDownUntil: 0,
+      stats, glances: 0
     };
   }
 
@@ -110,7 +122,15 @@
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const shieldUp = f => f.shieldHits > 0 && !weapons[f.weapon].twoHanded;
   const defense = f => 30 + armors[f.kit.armor].defense + (shieldUp(f) ? shields[f.kit.shield].defense : 0);
-  const stanceLimit = f => 59 + defense(f) * .23;
+  const stanceLimit = f => f.stats ? 59 + defense(f) * .23 + .3 * f.stats.d : 59 + defense(f) * .23;
+  // A rated blow (both sides have stats): the chance it lands cleanly, as in idle/src/rules/combat.ts
+  // hitChance. Equal ratings give 75%; a miss still lands, as a glance.
+  const hitChance = (ar, dr) => Math.min(.97, Math.max(.05, 1 / (1 + (dr / ar) ** 1.5 / 3)));
+  // Share of a rated blow that gets through: 100 / (100 + Armor). Magic and piercing blows meet half.
+  const through = (f, hit) => {
+    const rating = f.stats.armor + (shieldUp(f) ? f.stats.shield : 0);
+    return 100 / (100 + (hit.style === 'magic' || hit.pierce ? rating / 2 : rating));
+  };
   const mobility = (duel, f) => armors[f.kit.armor].mobility * (shieldUp(f) ? shields[f.kit.shield].mobility : 1)
     * (f.hastedUntil > duel.time ? 1.18 : 1) * (f.fleetUntil > duel.time ? 1.25 : 1)
     * (f.hinderedUntil > duel.time ? .62 : 1) * (f.chilledUntil > duel.time ? .66 : 1);
@@ -398,17 +418,19 @@
 
   function applySupport(duel, f, spell) {
     let text;
+    // A rated caster's Magic scales heals and wards like spell damage.
+    const boost = f.stats ? f.stats.power.magic : 1;
     if (spell.heal) {
-      const amount = Math.min(Math.round(spell.heal * armors[f.kit.armor].power * 1.2), f.maxHP - f.hp);
+      const amount = Math.min(Math.round(spell.heal * armors[f.kit.armor].power * 1.2 * boost), f.maxHP - f.hp);
       f.hp += amount;
       text = '+' + amount;
     } else if (spell.absorb) {
-      f.ward = Math.round(spell.absorb * 1.3);
+      f.ward = Math.round(spell.absorb * 1.3 * boost);
       f.wardUntil = duel.time + spell.duration;
       f.wardColor = spell.color;
       text = 'WARDED';
     } else if (spell.manaRestore) {
-      f.mana = Math.min(100, f.mana + spell.manaRestore);
+      f.mana = Math.min(f.maxMana, f.mana + spell.manaRestore);
       f.hp = Math.max(1, f.hp - spell.hpCost);
       text = '+MANA';
     } else {
@@ -439,6 +461,12 @@
   // Resolves one blow. dir is the direction it travels, used for blocking, knockback and blood.
   function strike(duel, attacker, defender, hit) {
     if (defender.dead || attacker.dead && !hit.projectile) return 'none';
+    // Rated blows roll Attack against Defence first. A miss is a glance: a quarter of the damage and
+    // half the stance, never critical, and it neither freezes nor knocks a windup aside, so a watched
+    // blow never passes through a body.
+    const rated = !!(attacker.stats && defender.stats);
+    const glance = rated && duel.random() >= hitChance(attacker.stats.ar, defender.stats.dr);
+    if (rated) hit = { ...hit, stance: hit.stance * attacker.stats.stance[hit.style] * (glance ? .5 : 1) };
     const facingBlow = Math.abs(angleDiff(defender.facing, Math.atan2(-hit.dirY, -hit.dirX))) < 1.25;
     const guard = shields[defender.kit.shield];
     const busy = defender.action && (defender.action.t < defender.action.windup + defender.action.active || !['attack', 'alt'].includes(defender.action.kind));
@@ -447,12 +475,17 @@
       return blocked(duel, attacker, defender, hit);
     }
     const armor = armors[defender.kit.armor];
-    const absorption = hit.style === 'magic' || hit.pierce ? 1 : 1 - Math.max(0, defense(defender) - 45) / 275;
+    const absorption = rated || hit.style === 'magic' || hit.pierce ? 1 : 1 - Math.max(0, defense(defender) - 45) / 275;
     const rear = Math.abs(angleDiff(defender.facing, Math.atan2(hit.dirY, hit.dirX))) < .9;
-    const critical = rear || duel.random() < .09;
-    let damage = Math.max(1, Math.round((hit.damage + duel.random() * 4) * armor.taken[hit.style] * absorption
-      * (armors[attacker.kit.armor].style === hit.style ? armors[attacker.kit.armor].power : 1)
-      * (critical ? 1.28 : 1) * (defender.stunnedUntil > duel.time ? 1.15 : 1) * frenzy(duel)));
+    const critical = !glance && (rear || duel.random() < .09);
+    let damage = rated
+      ? Math.max(1, Math.round((hit.damage + duel.random() * 4) * attacker.stats.power[hit.style] * through(defender, hit)
+        * armor.taken[hit.style] * (armors[attacker.kit.armor].style === hit.style ? armors[attacker.kit.armor].power : 1)
+        * (critical ? 1.28 : 1) * (defender.stunnedUntil > duel.time ? 1.15 : 1) * frenzy(duel) * (glance ? .25 : 1)))
+      : Math.max(1, Math.round((hit.damage + duel.random() * 4) * armor.taken[hit.style] * absorption
+        * (armors[attacker.kit.armor].style === hit.style ? armors[attacker.kit.armor].power : 1)
+        * (critical ? 1.28 : 1) * (defender.stunnedUntil > duel.time ? 1.15 : 1) * frenzy(duel)));
+    if (glance) attacker.glances++;
     const warded = Math.min(defender.ward, damage);
     defender.ward -= warded;
     damage = Math.min(damage - warded, defender.hp);
@@ -462,11 +495,11 @@
     const spell = spells[hit.spellKey];
     emit(duel, 'hit', {
       who: defender.index, by: attacker.index, damage, warded, critical, rear, style: hit.style, color: spell?.color,
-      dirX: hit.dirX, dirY: hit.dirY, heavy: hit.heavy, kick: hit.kick, x: defender.x, y: defender.y
+      dirX: hit.dirX, dirY: hit.dirY, heavy: hit.heavy, kick: hit.kick, x: defender.x, y: defender.y, ...(rated ? { glance } : null)
     });
     if (spell && damage) {
       if (spell.chill) defender.chilledUntil = duel.time + spell.chill;
-      if (spell.freeze) {
+      if (spell.freeze && !glance) {
         defender.frozenUntil = duel.time + spell.freeze;
         defender.action = null;
         defender.dash = null;
@@ -482,7 +515,7 @@
     if (hit.guardBreak) lowerGuard(duel, defender, hit.guardBreak);
     // Bashes and kicks knock a windup out of the rival's hands.
     const busyWith = defender.action;
-    if (hit.interrupt && busyWith && busyWith.t < busyWith.windup && !defender.dead) {
+    if (hit.interrupt && !glance && busyWith && busyWith.t < busyWith.windup && !defender.dead) {
       defender.action = null;
       defender.readyAt = Math.max(defender.readyAt, duel.time + .3);
       emit(duel, 'interrupt', { who: defender.index, name: busyWith.name });
@@ -931,7 +964,7 @@
     const rival = other(duel, f);
     const kit = f.kit, move = moves[f.move];
     if (!f.dead) {
-      f.mana = Math.min(100, f.mana + dt * (weapons[kit.weapon].style === 'magic' ? 6 : 3));
+      f.mana = Math.min(f.maxMana, f.mana + dt * (weapons[kit.weapon].style === 'magic' ? 6 : 3));
       f.energy = clamp(f.energy + dt * 11, 0, 100);
       if (f.charges < move.charges && duel.time >= f.rechargeAt) {
         f.charges++;
@@ -1027,7 +1060,7 @@
     stepProjectiles(duel, dt);
   }
 
-  const api = { createDuel, createBattle, step, radius, stanceLimit };
+  const api = { createDuel, createBattle, step, radius, stanceLimit, hitChance };
   if (typeof module !== 'undefined') module.exports = api;
   else root.HadesSim = api;
 })(this);

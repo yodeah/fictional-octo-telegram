@@ -29,7 +29,10 @@ Ideas beyond the version 1 plan in `docs/idle-rpg-plan.md`. Same scoring, best f
 
 | Idea | Impact | Est. tokens | Score |
 | --- | --- | --- | --- |
+| Measure ENGAGE in the sim: watched kills take 1.3–1.9× the idle formula's time-to-kill, so the 0.5 swing share is high | 3 | 6k | 5.0 |
+| Watched bouts fill the screen in landscape on a phone (rotate hint, hide the card chrome) | 2 | 4k | 5.0 |
 | Ferryman's Lantern: an upgrade that raises the offline cap from 24 h to 48 h | 2 | 5k | 4.0 |
+| Bow mirror bouts drag to ~100 s in the sim (both champion archers juke every arrow); tune before PK | 3 | 8k | 3.8 |
 | Daily login gift with a 7-day streak (obols, then a charm on day 7) | 3 | 8k | 3.8 |
 | Shareable bout codes: a seed plus both builds, so anyone can watch a fight | 3 | 8k | 3.8 |
 | Loadout presets: switch between a farming build and a PK build in one tap | 3 | 10k | 3.0 |

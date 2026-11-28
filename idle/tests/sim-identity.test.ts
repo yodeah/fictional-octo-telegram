@@ -1,0 +1,36 @@
+// The Fight Sim's own bouts (no stats block) must not change when the RPG work touches hades/sim.js
+// (plan §3.9 rule 1). This hashes every event of 100 mixed bouts: 1v1 and 2v2, every map, varied gear.
+// If you change the unrated sim on purpose, check `node tools/hades-balance.js` and update HASH.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+
+const load = createRequire(import.meta.url);
+const { kits, weapons, armors, maps } = load('../../hades/data.js');
+const sim = load('../../hades/sim.js');
+const HASH = '60f9679f8a7a5482';
+
+test('unrated bouts are bit-identical to the Fight Sim before stats existed', () => {
+  const h = createHash('sha256');
+  const keys = Object.keys(kits), wk = Object.keys(weapons), ak = Object.keys(armors), mk = Object.keys(maps);
+  for (let seed = 1; seed <= 100; seed++) {
+    const r = (i: number) => (seed * 7919 + i * 104729) % 1000003;
+    const size = seed % 3 === 0 ? 4 : 2;
+    const lineup = [];
+    for (let i = 0; i < size; i++) {
+      const kit = keys[r(i) % keys.length];
+      const entry = seed % 2 ? kit : { kit, weapon: wk[r(i + 10) % wk.length], reserve: wk[r(i + 20) % wk.length], armor: ak[r(i + 30) % ak.length] };
+      lineup.push({ entry, team: i % 2, name: 'F' + i });
+    }
+    const duel = sim.createBattle(lineup, seed, mk[seed % mk.length]);
+    while (duel.winner === null && duel.time < 150) {
+      sim.step(duel, 1 / 60);
+      for (const e of duel.events) h.update(JSON.stringify(e));
+      duel.events.length = 0;
+    }
+    for (const f of duel.fighters) h.update([f.hp, f.x, f.y, f.energy, f.mana, f.stance, f.dealt].join(','));
+    h.update(String(duel.winner) + duel.time);
+  }
+  assert.equal(h.digest('hex').slice(0, 16), HASH);
+});

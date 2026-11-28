@@ -2186,14 +2186,15 @@
     // Small blows alone never stack into a full cheer; only a death holds it.
     excitement = e.type === 'death' ? thrill : Math.min(.9, excitement + thrill);
     if (e.type === 'hit') {
-      const rgb = e.color || (e.critical ? '#ffd23f' : '#fff4e6');
+      // A glance (a rated blow that missed its roll) reads grey and draws little blood.
+      const rgb = e.color || (e.critical ? '#ffd23f' : e.glance ? '#b8c4c8' : '#fff4e6');
       if (e.damage) {
         floater(who, String(e.damage), rgb, damageSize(e.damage, e.critical),
-          e.rear ? 'BACKSTAB' : e.critical ? 'CRITICAL' : e.warded ? e.warded + ' WARDED' : '');
+          e.rear ? 'BACKSTAB' : e.critical ? 'CRITICAL' : e.glance ? 'GLANCE' : e.warded ? e.warded + ' WARDED' : '');
       } else floater(who, 'ABSORBED', who.wardColor || '#fff', .9);
       if (e.style !== 'magic' && e.damage) {
-        spray(who.x, who.y, 1.2, Math.min(40, 8 + e.damage), bloods, { dirX: e.dirX, dirY: e.dirY, speed: e.heavy ? 5.5 : 3.5, stain: true, size: .075, life: .8 });
-        for (let i = 0; i < (e.heavy ? 12 : 6); i++) {
+        spray(who.x, who.y, 1.2, Math.min(40, (e.glance ? 3 : 8) + e.damage), bloods, { dirX: e.dirX, dirY: e.dirY, speed: e.heavy ? 5.5 : 3.5, stain: true, size: .075, life: .8 });
+        for (let i = 0; i < (e.glance ? 2 : e.heavy ? 12 : 6); i++) {
           const d = rand(.3, e.heavy ? 2.4 : 1.5);
           stain(who.x + e.dirX * d + rand(-.25, .25), who.y + e.dirY * d + rand(-.25, .25), rand(.03, .16));
         }
