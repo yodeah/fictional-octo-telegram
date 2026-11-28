@@ -13,10 +13,12 @@ const publicDir = resolve(import.meta.dirname, 'public');
 
 function fightPage(): string {
   const html = readFileSync(join(repo, 'index.html'), 'utf8');
-  const back = '<a class="menu-back" href="./" style="position:fixed;bottom:12px;right:12px;box-shadow:0 4px 14px #000a;z-index:9;margin:0;padding:6px 12px;' +
+  const back = '<a class="menu-back" href="./" style="position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));right:calc(12px + env(safe-area-inset-right));box-shadow:0 4px 14px #000a;z-index:9;margin:0;padding:6px 12px;' +
     'background:#0d2a31;border:1px solid #8b6c33;border-radius:4px;color:#ffd98a;text-decoration:none">&larr; Menu</a>';
   return html
-    .replace('<title>Underworld Duel</title>', '<title>Fight Sim · Ash &amp; Obol</title>\n  <link rel="manifest" href="./manifest.webmanifest">')
+    .replace('<title>Underworld Duel</title>', '<title>Fight Sim · Ash &amp; Obol</title>\n  <link rel="manifest" href="./manifest.webmanifest">'
+      + '\n  <link rel="apple-touch-icon" href="./icons/icon-180.png">\n  <meta name="apple-mobile-web-app-capable" content="yes">'
+      + '\n  <meta name="apple-mobile-web-app-title" content="Ash &amp; Obol">')
     .replace('<body>', '<body>\n  ' + back);
 }
 
@@ -99,10 +101,30 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
-  event.respondWith(caches.open(CACHE).then(cache => cache.match(request, { ignoreSearch: true }).then(hit => hit
-    || fetch(request).catch(() => request.mode === 'navigate' ? cache.match('./index.html') : Response.error()))));
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== location.origin) return;
+  // Hashed build files never change, so they come from the cache. Everything else (the pages, the
+  // sim in hades/, the manifest) comes from the network first, so a new deploy shows on the next
+  // load and a page never asks for files an older cache no longer has. Offline, the cache answers.
+  // ignoreVary: a module script asks with an Origin header that the precached copy didn't have.
+  if (url.pathname.includes('/assets/')) {
+    event.respondWith(caches.match(request, { ignoreVary: true }).then(hit => hit || fetch(request)));
+    return;
+  }
+  event.respondWith(fresh(url.href).then(response => {
+    if (response.ok) {
+      const copy = response.clone();
+      caches.open(CACHE).then(cache => cache.put(url.origin + url.pathname, copy));
+    }
+    return response;
+  }).catch(() => caches.open(CACHE).then(cache => cache.match(request, { ignoreSearch: true, ignoreVary: true })
+    .then(hit => hit || (request.mode === 'navigate' ? cache.match('./index.html', { ignoreVary: true }) : Response.error())))));
 });
+// A slow network counts as offline after four seconds.
+function fresh(href) {
+  return Promise.race([fetch(href, { cache: 'no-cache', credentials: 'same-origin' }),
+    new Promise((_, reject) => setTimeout(() => reject(new Error('slow network')), 4000))]);
+}
 `;
 }
 

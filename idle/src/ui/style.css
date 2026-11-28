@@ -6,6 +6,9 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+/* Nothing on a phone may be wider than the screen, so the page never pans sideways. */
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; -webkit-tap-highlight-color: transparent; }
+body { overflow-x: clip; }
 body {
   background: radial-gradient(circle at 50% 0, #123b42, #06121a 65%) fixed; color: var(--text); min-height: 100vh;
   font: 15px/1.45 "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
@@ -22,6 +25,8 @@ button, select, input {
   font: inherit; color: inherit; background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 7px 12px;
 }
 input { background: #041016; width: 100%; }
+/* iOS zooms in on any field under 16px when it gets focus. */
+input, select, textarea { font-size: 16px; }
 button { cursor: pointer; white-space: nowrap; touch-action: manipulation; }
 button:hover:enabled { background: #16434a; }
 button:disabled, select:disabled { opacity: .4; cursor: default; }
@@ -64,7 +69,8 @@ button.danger { border-color: #8a2d2d; color: #ffb3a8; margin-top: 10px; }
 .xp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#9b7fff, #5c3fcf); transition: width .25s; }
 .xp span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 700; text-shadow: 0 1px 2px #000; }
 .tabs { display: flex; gap: 4px; margin: 12px 0; overflow-x: auto; position: sticky; top: 0; z-index: 5; padding: 6px 0; background: #071820ee; }
-.tabs button { flex: 1; border-radius: 4px; position: relative; padding: 8px 10px; }
+.tabs button { flex: 1 1 0; min-width: 0; border-radius: 4px; position: relative; padding: 8px 4px; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 420px) { .tabs button { font-size: 13px; } }
 .tabs button.on { background: linear-gradient(#e6b757, #a7762c); color: #1d1204; font-weight: 800; }
 .badge { font-style: normal; background: #ff6f5a; color: #fff; border-radius: 9px; padding: 0 6px; font-size: 11px; margin-left: 5px; font-weight: 800; }
 .stack { display: grid; gap: 12px; }
@@ -173,3 +179,13 @@ body.locked { overflow: hidden; }
 .watch-foot { margin-top: 8px; }
 .watch-foot .verdict { font: 700 18px var(--serif); color: var(--gold-hi); letter-spacing: .05em; }
 .watch-foot .primary { margin-top: 6px; }
+
+/* Install and update */
+.install { margin: 0 auto 18px; max-width: 520px; display: flex; gap: 10px; align-items: center; text-align: left;
+  background: #0f2c33; border: 1px solid #2f6f6f; border-radius: 8px; padding: 10px 12px; }
+.install p { margin: 0; flex: 1; font-size: 13px; color: #c7ddd6; }
+.install .share { display: inline-block; vertical-align: -3px; }
+.update { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 40;
+  display: flex; gap: 10px; align-items: center; background: #2a2210; border: 1px solid var(--gold-hi); border-radius: 8px;
+  padding: 8px 10px 8px 14px; box-shadow: 0 8px 24px #000a; max-width: calc(100vw - 20px); }
+.update span { font-size: 13px; }

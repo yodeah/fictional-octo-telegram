@@ -68,3 +68,9 @@ a { color: #8fd8c8; margin-left: auto; }
   .hud h2 { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .banner, .result { animation-duration: .01s; } .banner { display: none; } }
+
+/* Phones: 16px fields so iOS doesn't zoom in on focus (which leaves the page panning sideways), and
+   nothing wider than the screen. */
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+body { overflow-x: clip; }
+@media (pointer: coarse) { select, input { font-size: 16px; } }
