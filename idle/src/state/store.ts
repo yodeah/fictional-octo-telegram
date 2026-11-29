@@ -7,6 +7,7 @@ import { makeBots, type Bot } from '../rules/bots.ts';
 import { catchUp, type Report } from '../rules/farm.ts';
 import type { SimApi } from '../rules/pit.ts';
 import { catchUpWithRaids, type RaidRecord } from '../rules/raid.ts';
+import { seenNow } from '../rules/seen.ts';
 import { restock } from '../rules/shop.ts';
 import { note, stowUnqualified, type Shade } from '../rules/shade.ts';
 
@@ -21,6 +22,7 @@ export function load(): Shade | null {
     const shade = JSON.parse(raw) as Shade;
     if (!shade || shade.v !== 1 || typeof shade.level !== 'number') return null;
     stowUnqualified(shade);
+    shade.seen ??= seenNow(shade);
     return shade;
   } catch {
     return null;

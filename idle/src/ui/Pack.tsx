@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { describe, item, itemName, requirement, sellPrice, tiers, value } from '../rules/gear.ts';
 import { shadeFighter } from '../rules/build.ts';
+import { newItems } from '../rules/seen.ts';
 import { ChampionPreview, EquippedGear } from './ChampionPreview.tsx';
 import { equip, PACK_SLOTS, slotsUsed, unequip } from '../rules/shade.ts';
 import { buy, drinkLethe, lethePrice, sell, shopItems, untilReset } from '../rules/shop.ts';
@@ -22,6 +23,9 @@ export function Pack({ game, say }: { game: Game; say: (m: string | null) => voi
   const scrap = keys.filter(k => k.startsWith('scrap.'));
   const scrapValue = scrap.reduce((sum, k) => sum + sellPrice(k) * shade.pack[k], 0);
   const used = slotsUsed(shade.pack);
+  // Gear that was new on arrival, or landed during this visit, stays marked until you leave.
+  const fresh = useRef(new Set<string>()).current;
+  for (const key of newItems(shade)) fresh.add(key);
   return (
     <section className="stack">
       <div className="card">
@@ -58,7 +62,7 @@ export function Pack({ game, say }: { game: Game; say: (m: string | null) => voi
               return (
                 <li key={key}>
                   <div>
-                    <strong>{itemName(key)}{shade.pack[key] > 1 ? ` × ${shade.pack[key]}` : ''}</strong>
+                    <strong>{itemName(key)}{shade.pack[key] > 1 ? ` × ${shade.pack[key]}` : ''}{fresh.has(key) ? <em className="badge" title="New">!</em> : null}</strong>
                     <small>{describe(key)}{need ? ` · Requires ${need.label}` : ''}</small>
                   </div>
                   {gear && <button data-tutor={item(key)?.kind === 'weapon' ? 'equip' : undefined} disabled={!!need && shade.stats[need.stat] < need.minimum} onClick={() => say(game.act(s => equip(s, key)))}>Equip</button>}

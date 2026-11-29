@@ -59,6 +59,8 @@ export interface Shade {
   ladder2v2?: number;
   /** The bot id you've recruited as your Sworn for 2v2 PK (rules/ladder.ts). */
   sworn?: number;
+  /** What you have already looked at, for the "!" marks (rules/seen.ts). */
+  seen?: import('./seen.ts').Seen;
 }
 
 export interface PkState {
@@ -95,7 +97,7 @@ export function newShade(name: string, path: Path, now: number, seed: number, ap
     stats: ones(), unspent: pointsAt(1), auto: null, purse: 25,
     appearance: { ...appearance }, equip: { weapon: null, armor: null, shield: null, charm: null }, pack: {}, hunt: null, carry: 0, lastSeen: now,
     shop: { day: -1, stock: {} }, log: [{ at: now, kind: 'info', text: `${name} wakes on the black sand of Lanternfall.` }],
-    kills: 0, earned: 0
+    kills: 0, earned: 0, seen: { items: {} }
   };
 }
 

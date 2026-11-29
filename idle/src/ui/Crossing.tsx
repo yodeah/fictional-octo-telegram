@@ -41,7 +41,7 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
         setSlots(lineup(shadeFighter(shade), { ...keeper, name: 'The Tollkeeper' }));
       }}>Challenge the Tollkeeper</button> :
         <button data-tutor={ready ? 'crossing' : undefined} className="primary" disabled={!ready} onClick={() => say(game.act((s, t) => claimCrossing(s, chapter, t)) ?? `${quest.title} complete.`)}>
-          {chapter === 1 ? 'Deliver buckler' : 'Claim reward'}
+          {chapter === 1 ? 'Deliver buckler' : 'Claim reward'}{ready && <em className="badge" aria-hidden="true">!</em>}
         </button>}
     </div>
     {slots && <Watch title="The Tollkeeper" slots={slots} map="temple" seed={6210} again={false} onClose={() => setSlots(null)}

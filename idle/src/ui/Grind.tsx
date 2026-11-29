@@ -4,6 +4,7 @@ import { xpToNext, MAX_LEVEL } from '../rules/curve.ts';
 import { OFFLINE_CAP } from '../rules/farm.ts';
 import { itemName } from '../rules/gear.ts';
 import type { RaidRecord } from '../rules/raid.ts';
+import { look, news } from '../rules/seen.ts';
 import { newShade, type Shade } from '../rules/shade.ts';
 import { load, save, useGame, wipe, type AwayReport, type Game } from '../state/store.ts';
 import { defaultAppearance, hairColors, skinTones, type Appearance } from '../rules/appearance.ts';
@@ -92,6 +93,12 @@ function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab | 'tuto
     return () => clearTimeout(id);
   }, [toast]);
   const say = (message: string | null) => { if (message) setToast(message); };
+  // Acknowledge the state this tab rendered. Catch-up can add more during act().
+  const seen = game.ready && !game.away ? look(game.shade, tab, game.now) : null;
+  useEffect(() => {
+    if (seen && document.visibilityState === 'visible') game.act(s => { s.seen = seen; });
+  });
+  const waiting: Partial<Record<Tab, boolean>> = news(game.shade, game.now);
   const need = xpToNext(shade.level);
   // No screen, and so no action, before the first catch-up can include raids.
   if (!game.ready) return <main className="grind"><p className="muted" role="status">Waking your shade…</p></main>;
@@ -109,13 +116,17 @@ function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab | 'tuto
         </div>
       </header>
       <nav className="tabs">
-        {tabs.map(t => (
-          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-label={t.label} data-tutor={`tab-${t.id}`}>
+        {tabs.map(t => {
+          const fresh = tab !== t.id && !!waiting[t.id];
+          const points = t.id === 'shade' ? shade.unspent : 0;
+          const label = fresh ? `${t.label}, something new` : points > 0 ? `${t.label}, ${points} unspent stat points` : t.label;
+          return <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-label={label} data-tutor={`tab-${t.id}`}>
             <Icon name={t.icon} size={20} />
             <span className="long">{t.label}</span><span className="short">{t.short}</span>
-            {t.id === 'shade' && shade.unspent > 0 ? <em className="badge">{shade.unspent}</em> : null}
-          </button>
-        ))}
+            {points > 0 ? <em className="badge" aria-hidden="true">{points}</em> : null}
+            {fresh ? <em className="badge" aria-hidden="true">!</em> : null}
+          </button>;
+        })}
       </nav>
       {lesson !== null && <TutorialBar index={lesson} shade={game.shade} now={game.now} tab={tab} onTab={setTab} go={visitLesson} />}
       {tab === 'hunt' && <Hunt game={game} say={say} go={setTab} />}

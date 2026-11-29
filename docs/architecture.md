@@ -64,6 +64,8 @@ The same build is resolved two different ways.
   **deleting a top-level field inside `act` doesn't stick**; set it to `null`.
 - Rules functions mutate the shade they are given and return an error string or `null`.
 - Daily resets (shop, grudges) use the UTC day.
+- `shade.seen` remembers what you have looked at, for the "!" marks on the tabs (`rules/seen.ts`). `load()`
+  sets a baseline for older saves before offline catch-up, so gains while away can still be marked.
 - Item keys are `type@tier`; a reinforced weapon adds `+N` (`sword@3+2`, `rules/gear.ts`). +0 has no suffix, so
   old saves are unchanged. Reinforcement adds `PLUS_POWER` per level to weapon power in both combat models
   and draws from `shade.rng`, so a failed gamble can't be rerolled by reloading.

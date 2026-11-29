@@ -43,7 +43,7 @@ export function Workshop({ game, say }: { game: Game; say: (m: string | null) =>
   return (
     <div className="card">
       <h2><Icon name="forge" /> Workshop</h2>
-      <h3>Mining · {mining}</h3>
+      <h3>Mining · {mining}{cart >= CART_SIZE ? <em className="badge" title="The cart is full">!</em> : null}</h3>
       <p className="muted">{progress(shade.miningXp)} · The cart fills by one every {MINING_INTERVAL / 1000} seconds, even while away, and holds {CART_SIZE}. Swing the pick yourself to fill it faster: strike in the bright band for 2 scrap.</p>
       {shade.mine ? <>
         <div className="cart-meter" aria-label={`Cart ${cart} of ${CART_SIZE}`}><i style={{ width: `${cart / CART_SIZE * 100}%` }} /></div>

@@ -39,7 +39,6 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 | --- | --- | --- | --- | --- |
 | A "what next" strip on Hunt: the next enemy you can farm, the next gear tier, the open quest step | 4 | 6k | 6.7 | `claude-sonnet-5-5` |
 | Away report highlight: offer to watch the closest bot raid instead of only listing them | 3 | 5k | 6.0 | `claude-sonnet-5-5` |
-| "New" badges: a small +1 or ! on a tab or button when something waits there (a drop in the Pack, a level-up point, a quest step ready, a tutorial step), cleared once seen | 4 | 8k | 5.0 | `claude-sonnet-5-5` |
 | Win odds on Gloam targets from a few trial bouts, like the Pit (equal-CL bots won 3 of 4 against a tier-behind test shade) | 4 | 8k | 5.0 | `claude-sonnet-5-5` |
 | Measure ENGAGE in the sim: watched kills take 1.3–1.9× the idle formula's time-to-kill, so the 0.5 swing share is high | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Blood magic as a fourth spellbook: the engine already has Drain, Surge and Pact, but nothing in the game uses them | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
