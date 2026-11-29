@@ -13,26 +13,20 @@
   const progress = { idle: 0, windup: .85, active: .5, recover: .55 };
   const rigs = ['original', 'new'];
   const frames = new Map();
-  const manifestUrl = new URL('../sprites/blender-varro/manifest.json', document.currentScript.src);
+  const directions = new Set([...facing.options].map(option => Number(option.value)));
   let anim = 'idle';
   let loadFailed = false;
   let duel;
 
   async function loadFrames() {
     try {
-      const response = await fetch(manifestUrl);
-      if (!response.ok) throw new Error('Blender Varro manifest could not load');
-      const { pixelsPerUnit, frames: entries } = await response.json();
-      await Promise.all(entries.map(async ({ facing: direction, pose, image: file, anchor }) => {
-        const image = new Image();
-        image.src = new URL(file, manifestUrl).href;
-        await image.decode();
-        frames.set(`${direction}:${pose}`, {
-          image, x: -anchor[0] / pixelsPerUnit, y: -anchor[1] / pixelsPerUnit,
-          w: image.naturalWidth / pixelsPerUnit, h: image.naturalHeight / pixelsPerUnit,
-        });
-        if (direction === Number(facing.value) && pose === anim) draw();
-      }));
+      await window.HadesVarroFrames.load(
+        entry => directions.has(entry.facing) && Object.hasOwn(progress, entry.pose),
+        (direction, pose, frame) => {
+          frames.set(`${direction}:${pose}`, frame);
+          if (direction === Number(facing.value) && pose === anim) draw();
+        },
+      );
     } catch {
       loadFailed = true;
       draw();

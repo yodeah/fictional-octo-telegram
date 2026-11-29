@@ -205,6 +205,7 @@ for y in (-.22, .22):
 
 
 def pose(name):
+    stride = {"step-a": 1, "step-b": -1}.get(name, 0)
     # Chest load, sword elbow/hand/direction and shield elbow/hand/yaw.
     shift, rise, lean, sword_elbow, sword_hand, point, shield_elbow, shield_hand, guard = {
         "idle": (.00, .00, .07, (-.16, -.52, 1.40), (.23, -.48, 1.55), (.12, -.40, .92),
@@ -215,7 +216,7 @@ def pose(name):
                    (.20, .57, 1.24), (.52, .50, 1.27), -.49),
         "recover": (.12, -.05, .11, (.00, -.56, 1.31), (.40, -.46, 1.29), (.72, .41, .39),
                     (.05, .54, 1.29), (.39, .43, 1.36), -.34),
-    }[name]
+    }["idle" if stride else name]
     hips.location = (shift, 0, 1.01 + rise)
     torso.rotation_euler.y = lean
     head.rotation_euler.y = -lean * .7
@@ -223,8 +224,11 @@ def pose(name):
     inverse = varro.matrix_world.inverted()
     for i, side in enumerate((-1, 1)):
         thigh, shin, greave, plate, foot = legs[i]
+        foot.location.x = side * .29 + stride * side * .33
+        foot.location.z = .077 + (.15 if stride * side < 0 else 0)
         knee = (.23 + shift * .57 if side == 1 else -.18 + shift * .4, side * .27, .51)
-        ankle = (foot.location.x - .07, foot.location.y, .15)
+        knee = (knee[0] + stride * side * .15, knee[1], knee[2])
+        ankle = (foot.location.x - .07, foot.location.y, foot.location.z + .073)
         place_limb(thigh, hips.location + Vector((0, side * .205, 0)), knee)
         place_limb(shin, knee, ankle)
         place_limb(greave, Vector(knee) + Vector((.041, 0, -.04)),
@@ -283,9 +287,9 @@ scene.render.image_settings.color_mode = "RGBA"
 scene.render.image_settings.compression = 85
 
 manifest = {"pixelsPerUnit": 32, "frames": []}
-for facing in ((2,) if idle_only else (2, 4, 0, 10)):
+for facing in ((2,) if idle_only else range(0, 16, 2)):
     varro.rotation_euler.z = -facing * math.tau / 16
-    for name in (("idle",) if idle_only else ("idle", "windup", "active", "recover")):
+    for name in (("idle",) if idle_only else ("idle", "windup", "active", "recover", "step-a", "step-b")):
         pose(name)
         filename = f"{facing}-{name}.png"
         scene.render.filepath = str(output / filename)

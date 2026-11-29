@@ -4,13 +4,15 @@
   const Sim = window.HadesSim, Render = window.HadesRender;
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
+  const preset = params.get('preset');
+  const blenderBout = preset === 'varro-blender';
   const step = 1 / 60;
   const speeds = [1, 2, .5];
   const wins = [0, 0];
   const teamNames = ['Red', 'Blue'];
 
   let duel, state = 'ready', speed = 0, bout = 1, accumulator = 0, pause = 0, slow = 0, rematch = 0;
-  let matchup, rigs;
+  let matchup, rigs, blenderFrames;
   // Only the two detailed champions can be picked. The older classes stay in data.js but their
   // sprites are not up to the same standard, so they are left out of the menus. Each fighter's
   // weapons can be changed from the champion's own.
@@ -31,7 +33,7 @@
   const lineup = () => roster.slice(0, mode === '2v2' ? 4 : 2);
   const championOf = entry => entry.kit === 'murmillo' && entry.rig === 'new' ? 'new-varro' : entry.kit;
   const rigName = entry => entry.kit === 'murmillo'
-    ? (entry.rig === 'new' ? 'New Varro' : 'Original Varro') : entry.name;
+    ? ({ blender: 'Blender Varro', new: 'New Varro' }[entry.rig] ?? 'Original Varro') : entry.name;
   const teamColors = ['#ff8a6a', '#7fd0ff'];
   const teamLabel = team => mode === '2v2' ? teamNames[team] : matchup.find(l => l.team === team).name;
 
@@ -153,6 +155,7 @@
   }
 
   function updateControls() {
+    $('play').disabled = blenderBout && !blenderFrames;
     $('play').textContent = { ready: 'Begin duel', running: 'Pause', paused: 'Resume', finished: 'Rematch' }[state];
     const locked = state === 'running' || state === 'paused';
     $('generate').disabled = locked;
@@ -319,15 +322,29 @@
   // ?map=forge or ?map=garden starts on another map,
   // ?a=murmillo&b=murmillo pins the first two champions in their own gear (a mirror match),
   // ?seed=7 repeats the loadouts and the bout, ?debug draws collision shapes.
-  const preset = params.get('preset');
-  if (preset === 'varro-team' || preset === 'varro-mirror') {
+  if (blenderBout) {
+    mode = '1v1';
+    Object.assign(roster[0], gearOf('murmillo'), { rig: 'blender' });
+    Object.assign(roster[1], gearOf('murmillo'));
+    for (const id of ['generate', 'shuffle', 'mode-control', 'loadouts']) $(id).hidden = true;
+    const note = $('blender-bout-note');
+    note.hidden = false;
+    note.textContent = 'Loading Blender Varro…';
+    window.HadesVarroFrames.load().then(frames => {
+      blenderFrames = frames;
+      note.textContent = 'Blender Varro uses baked gladius and scutum poses. Backup weapons, broken shields and falls use procedural sprites.';
+      updateControls();
+    }).catch(() => {
+      note.textContent = 'Blender Varro could not load. Reload the page to retry.';
+    });
+  } else if (preset === 'varro-team' || preset === 'varro-mirror') {
     mode = preset === 'varro-team' ? '2v2' : '1v1';
     Object.assign(roster[mode === '2v2' ? 2 : 1], gearOf('murmillo'), { rig: 'new' });
     Object.assign(roster[3], gearOf('sagittarius'), { weapon: 'sica', reserve: 'trident', armor: 'scale' });
   } else {
     shuffleRoster(params.has('seed') ? seeded(Number(params.get('seed'))) : Math.random);
   }
-  roster.slice(0, 2).forEach((entry, i) => {
+  if (!blenderBout) roster.slice(0, 2).forEach((entry, i) => {
     const key = params.get(i ? 'b' : 'a');
     if (key === 'new-varro') Object.assign(entry, gearOf('murmillo'), { rig: 'new' });
     else if (keys.includes(key)) Object.assign(entry, gearOf(key));
@@ -350,7 +367,7 @@
   });
 
   Render.init($('arena'));
-  buildLoadouts();
+  if (!blenderBout) buildLoadouts();
   newMatchup();
   setup(params.has('seed') ? Number(params.get('seed')) : undefined);
 
@@ -368,6 +385,20 @@
     since = now;
   }
 
+  function fighterSprite(fighter, facing, anim, shape) {
+    if (rigs[fighter.index] !== 'blender' || !blenderFrames || fighter.dead ||
+        fighter.weapon !== 'gladius' || fighter.shieldHits <= 0) return;
+    const direction = ((Math.round(facing * 8 / (Math.PI * 2)) % 8) + 8) % 8 * 2;
+    const walk = Math.floor(fighter.stride * 2 / 2.1) % 2;
+    const pose = anim === 'run' ? (walk ? 'step-b' : 'step-a')
+      : ['windup', 'active', 'recover'].includes(anim) && shape !== 'bash' && shape !== 'kick' ? anim : 'idle';
+    return blenderFrames.get(`${direction}:${pose}`);
+  }
+
+  function draw(dt, debug = false) {
+    Render.draw(duel, dt, { rigs, debug, fighterSprite: blenderBout ? fighterSprite : undefined });
+  }
+
   let last = performance.now();
   function frame(now) {
     // The first animation frame can be stamped before the page started its clock.
@@ -375,7 +406,7 @@
     last = now;
     const dt = advance(real);
     const before = performance.now();
-    Render.draw(duel, dt, { rigs, debug: params.has('debug') });
+    draw(dt, params.has('debug'));
     if (params.has('fps')) report(now, performance.now() - before);
     updateHud();
     requestAnimationFrame(frame);
@@ -388,7 +419,7 @@
     get state() { return state; },
     // Plays real time forward through the page clock and picture (hidden tabs throttle animation frames).
     play(seconds) {
-      for (let t = 0; t < seconds; t += step) Render.draw(duel, advance(step), { rigs });
+      for (let t = 0; t < seconds; t += step) draw(advance(step));
       updateHud();
       return { state, bout, time: duel.time };
     },
@@ -397,7 +428,7 @@
       for (let t = 0; t < seconds && state === 'running'; t += step) {
         Sim.step(duel, step);
         if (duel.events.length) handleEvents();
-        if (Math.round(t / step) % 6 === 0) Render.draw(duel, step * 6, { rigs });
+        if (Math.round(t / step) % 6 === 0) draw(step * 6);
       }
       return { state, time: duel.time, winner: duel.winner };
     }

@@ -15,6 +15,7 @@
   <script src="./engine/sim.js" defer></script>
   <script src="./engine/sprites.js" defer></script>
   <script src="./engine/render.js" defer></script>
+  <script src="./engine/varro-frames.js" defer></script>
   <script src="./engine/main.js" defer></script>
 </head>
 <body>
@@ -37,14 +38,16 @@
       <button id="play" class="primary">Begin duel</button>
       <button id="generate">Swap sides</button>
       <button id="shuffle">Shuffle</button>
-      <label>Mode <select id="mode"><option value="2v2">2 v 2</option><option value="1v1">1 v 1</option></select></label>
+      <label id="mode-control">Mode <select id="mode"><option value="2v2">2 v 2</option><option value="1v1">1 v 1</option></select></label>
       <label>Map <select id="map"></select></label>
       <button id="speed" aria-label="Playback speed">1×</button>
       <label><input id="repeat" type="checkbox"> Auto-rematch</label>
     </section>
+    <p id="blender-bout-note" role="status" hidden></p>
     <nav class="comparison-links" aria-label="Varro comparisons">
       <a href="?preset=varro-team&amp;seed=7">Varro comparison · 2v2</a>
       <a href="?preset=varro-mirror&amp;seed=7">Varro mirror · 1v1</a>
+      <a href="?preset=varro-blender&amp;seed=7">Blender Varro · 1v1</a>
       <a href="./sprite-preview.html">Sprite Preview</a>
       <a href="./">&larr; Menu</a>
     </nav>

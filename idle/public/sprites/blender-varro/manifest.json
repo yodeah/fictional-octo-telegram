@@ -2,6 +2,60 @@
   "pixelsPerUnit": 32,
   "frames": [
     {
+      "facing": 0,
+      "pose": "idle",
+      "image": "0-idle.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 0,
+      "pose": "windup",
+      "image": "0-windup.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 0,
+      "pose": "active",
+      "image": "0-active.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 0,
+      "pose": "recover",
+      "image": "0-recover.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 0,
+      "pose": "step-a",
+      "image": "0-step-a.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 0,
+      "pose": "step-b",
+      "image": "0-step-b.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
       "facing": 2,
       "pose": "idle",
       "image": "2-idle.png",
@@ -32,6 +86,24 @@
       "facing": 2,
       "pose": "recover",
       "image": "2-recover.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 2,
+      "pose": "step-a",
+      "image": "2-step-a.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 2,
+      "pose": "step-b",
+      "image": "2-step-b.png",
       "anchor": [
         96,
         132
@@ -74,36 +146,126 @@
       ]
     },
     {
-      "facing": 0,
+      "facing": 4,
+      "pose": "step-a",
+      "image": "4-step-a.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 4,
+      "pose": "step-b",
+      "image": "4-step-b.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 6,
       "pose": "idle",
-      "image": "0-idle.png",
+      "image": "6-idle.png",
       "anchor": [
         96,
         132
       ]
     },
     {
-      "facing": 0,
+      "facing": 6,
       "pose": "windup",
-      "image": "0-windup.png",
+      "image": "6-windup.png",
       "anchor": [
         96,
         132
       ]
     },
     {
-      "facing": 0,
+      "facing": 6,
       "pose": "active",
-      "image": "0-active.png",
+      "image": "6-active.png",
       "anchor": [
         96,
         132
       ]
     },
     {
-      "facing": 0,
+      "facing": 6,
       "pose": "recover",
-      "image": "0-recover.png",
+      "image": "6-recover.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 6,
+      "pose": "step-a",
+      "image": "6-step-a.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 6,
+      "pose": "step-b",
+      "image": "6-step-b.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 8,
+      "pose": "idle",
+      "image": "8-idle.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 8,
+      "pose": "windup",
+      "image": "8-windup.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 8,
+      "pose": "active",
+      "image": "8-active.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 8,
+      "pose": "recover",
+      "image": "8-recover.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 8,
+      "pose": "step-a",
+      "image": "8-step-a.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 8,
+      "pose": "step-b",
+      "image": "8-step-b.png",
       "anchor": [
         96,
         132
@@ -140,6 +302,132 @@
       "facing": 10,
       "pose": "recover",
       "image": "10-recover.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 10,
+      "pose": "step-a",
+      "image": "10-step-a.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 10,
+      "pose": "step-b",
+      "image": "10-step-b.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 12,
+      "pose": "idle",
+      "image": "12-idle.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 12,
+      "pose": "windup",
+      "image": "12-windup.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 12,
+      "pose": "active",
+      "image": "12-active.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 12,
+      "pose": "recover",
+      "image": "12-recover.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 12,
+      "pose": "step-a",
+      "image": "12-step-a.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 12,
+      "pose": "step-b",
+      "image": "12-step-b.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 14,
+      "pose": "idle",
+      "image": "14-idle.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 14,
+      "pose": "windup",
+      "image": "14-windup.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 14,
+      "pose": "active",
+      "image": "14-active.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 14,
+      "pose": "recover",
+      "image": "14-recover.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 14,
+      "pose": "step-a",
+      "image": "14-step-a.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 14,
+      "pose": "step-b",
+      "image": "14-step-b.png",
       "anchor": [
         96,
         132

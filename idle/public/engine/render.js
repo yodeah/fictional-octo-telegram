@@ -2004,7 +2004,7 @@
     ctx.drawImage(sprite.image, sx(x) + sprite.x * unit, sy(y) + sprite.y * unit, sprite.w * unit, sprite.h * unit);
   }
 
-  function drawFighter(duel, f, pose, rig) {
+  function drawFighter(duel, f, pose, rig, fighterSprite) {
     const [anim, shapeName, progress] = pose
       ? [pose.anim, pose.anim === 'idle' ? null : weapons[f.weapon].shape, pose.progress]
       : animation(duel, f);
@@ -2012,7 +2012,8 @@
     // A falling body keeps facing the blow that felled it, so it topples along it.
     // A whirlwind turns the whole body once round during the blow.
     const facing = fall ? Math.atan2(-fall.y, -fall.x) : f.facing + (shapeName === 'spin' && anim === 'active' ? progress * Math.PI * 2 : 0);
-    const sprite = Sprites.get(specOf(duel, f, rig), facing, anim, shapeName, progress);
+    const sprite = fighterSprite?.(f, facing, anim, shapeName)
+      ?? Sprites.get(specOf(duel, f, rig), facing, anim, shapeName, progress);
     shown[f.index] = sprite;
     blit(sprite, f.x, f.y);
     const hurt = 1 - (duel.time - f.lastHurt) / .13;
@@ -2546,7 +2547,7 @@
     camera.zoom += (zoom - camera.zoom) * follow;
   }
 
-  function draw(duel, dt, { debug = false, pose, rigs, previewSprite } = {}) {
+  function draw(duel, dt, { debug = false, pose, rigs, previewSprite, fighterSprite } = {}) {
     // A bout on another map repaints the scenery for it.
     if (duel.map && duel.map !== mapKey && maps[duel.map]) {
       mapKey = duel.map;
@@ -2584,7 +2585,7 @@
     duel.fighters.forEach(telegraph);
     duel.fighters.forEach(footing);
 
-    const items = duel.fighters.map(f => ({ y: f.y, draw: () => drawFighter(duel, f, pose, rigs?.[f.index]) }));
+    const items = duel.fighters.map(f => ({ y: f.y, draw: () => drawFighter(duel, f, pose, rigs?.[f.index], fighterSprite) }));
     for (const piece of obstacleArt) {
       items.push({
         y: piece.depth,

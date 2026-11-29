@@ -50,7 +50,7 @@ public/fight.html ── <script> tags ─────────────�
    captures cover [gladius](captures/varro/gladius-390.png), [spear](captures/varro/spear-390.png)
    and [greatsword](captures/varro/greatsword-390.png). The Blender pilot's
    [four three-quarter poses](captures/varro/blender-390.png) use the same preview.
-   From the repository root, rebake the 16 transparent PNGs and their ground anchors with
+   From the repository root, rebake the transparent PNGs and their ground anchors with
 
    ```bash
    /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/bake-varro.py
@@ -58,7 +58,12 @@ public/fight.html ── <script> tags ─────────────�
 
    The Blender source stays in `tools/`. The manifest in `idle/public/sprites/blender-varro/`
    records the image and pixel anchor for each facing and pose. Sprite Preview loads those frames
-   and passes them to the renderer's pose-only path.
+   for its four facing options and passes them to the renderer's pose-only path. The same bake
+   includes eight facings and two running poses for the
+   [Blender Varro duel](http://localhost:8164/fight.html?preset=varro-blender&seed=7).
+   That preset runs the standard murmillo mirror bout. Blender Varro uses the red team and
+   baked frames while holding gladius and scutum, with procedural sprites for unsupported
+   gear and falls.
 3. Edit shapes and materials in [`sprites.js`](../idle/public/engine/sprites.js). Start with
    `championFigure`, `murmilloHead` and `archerHead` for the body and helmet, and `posture` for
    visual poses. Keep armor and weapon art attached to the rig's joints so it follows each
