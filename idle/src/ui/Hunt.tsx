@@ -58,7 +58,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
                   {info.dangerous ? <span className="tag">{far ? 'Far beyond you' : 'Too dangerous'}</span> : (
                     <div className="rates"><span>{fmt(info.xpPerHour)} XP/h</span><span className="gold">{fmt(info.goldPerHour)} ob/h</span></div>
                   )}
-                  <button disabled={info.dangerous || on} onClick={() => say(game.act(s => { s.hunt = e.id; s.huntStartKills = s.kills; s.carry = 0; }))}>
+                  <button data-tutor="hunt" disabled={info.dangerous || on} onClick={() => say(game.act(s => { s.hunt = e.id; s.huntStartKills = s.kills; s.carry = 0; }))}>
                     {on ? 'Hunting' : 'Hunt'}
                   </button>
                 </li>

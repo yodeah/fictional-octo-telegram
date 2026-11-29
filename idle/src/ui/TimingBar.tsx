@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 
 /** A marker sweeps back and forth; pressing while it is inside the bright band is a clean strike. */
-export function TimingBar({ label, period = 1100, band = .22, disabled, onStrike }: {
-  label: string; period?: number; band?: number; disabled?: boolean; onStrike: (clean: boolean) => void;
+export function TimingBar({ label, period = 1100, band = .22, disabled, onStrike, tutor }: {
+  label: string; tutor?: string; period?: number; band?: number; disabled?: boolean; onStrike: (clean: boolean) => void;
 }) {
   const marker = useRef<HTMLElement>(null);
   const start = useRef(performance.now());
@@ -22,6 +22,6 @@ export function TimingBar({ label, period = 1100, band = .22, disabled, onStrike
       <span className="timing-band" style={{ left: `${(.5 - band / 2) * 100}%`, width: `${band * 100}%` }} />
       <i ref={marker} />
     </div>
-    <button disabled={disabled} onClick={strike}>{label}</button>
+    <button data-tutor={tutor} disabled={disabled} onClick={strike}>{label}</button>
   </div>;
 }

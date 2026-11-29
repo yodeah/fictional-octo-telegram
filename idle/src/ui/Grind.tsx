@@ -10,6 +10,7 @@ import { defaultAppearance, hairColors, skinTones, type Appearance } from '../ru
 import { shadeFighter } from '../rules/build.ts';
 import { ChampionPreview } from './ChampionPreview.tsx';
 import { lessons } from './Encyclopedia.tsx';
+import { TutorialBar } from './Tutorial.tsx';
 import { Board } from './Board.tsx';
 import { duration, fmt } from './format.ts';
 import { Hunt } from './Hunt.tsx';
@@ -91,7 +92,7 @@ function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab | 'tuto
   // No screen, and so no action, before the first catch-up can include raids.
   if (!game.ready) return <main className="grind"><p className="muted" role="status">Waking your shade…</p></main>;
   return (
-    <main className="grind">
+    <main className={`grind${lesson !== null ? ' touring' : ''}`}>
       <header className="top">
         <div className="row"><a className="back" href="#">&larr; Menu</a><a href="#encyclopedia">Encyclopedia</a></div>
         <div className="who">
@@ -105,19 +106,14 @@ function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab | 'tuto
       </header>
       <nav className="tabs">
         {tabs.map(t => (
-          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-label={t.label}>
+          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-label={t.label} data-tutor={`tab-${t.id}`}>
             <Icon name={t.icon} size={20} />
             <span className="long">{t.label}</span><span className="short">{t.short}</span>
             {t.id === 'shade' && shade.unspent > 0 ? <em className="badge">{shade.unspent}</em> : null}
           </button>
         ))}
       </nav>
-      {lesson !== null && <aside className="card lesson" aria-label="Optional tutorial">
-        <small>Tutorial · {lesson + 1} of {lessons.length}</small><h2>{lessons[lesson].title}</h2><p>{lessons[lesson].text}</p>
-        <div className="row-tools"><button disabled={lesson === 0} onClick={() => visitLesson(lesson - 1)}>Back</button>
-          <button className="primary" onClick={() => visitLesson(lesson + 1 < lessons.length ? lesson + 1 : null)}>{lesson + 1 === lessons.length ? 'Finish' : 'Next'}</button>
-          <button onClick={() => visitLesson(null)}>Leave tutorial</button></div>
-      </aside>}
+      {lesson !== null && <TutorialBar index={lesson} shade={game.shade} now={game.now} tab={tab} onTab={setTab} go={visitLesson} />}
       {tab === 'hunt' && <Hunt game={game} say={say} go={setTab} />}
       {tab === 'shade' && <ShadeSheet game={game} say={say} onDelete={onDelete} />}
       {tab === 'pack' && <Pack game={game} say={say} />}

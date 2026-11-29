@@ -118,7 +118,7 @@ export function Pit({ game, say }: { game: Game; say: (m: string | null) => void
             : `Stake ${fmt(stakeNow)} on ${card.fighters[side].name.split(' ')[0]} · wins ${fmt(Math.floor(stakeNow * odds[side]))}`}
         </button>
         <div className="row pit-more">
-          <button onClick={watchFree} disabled={!!shade.wager}><Icon name="eye" size={18} /> Watch without a stake</button>
+          <button data-tutor="pit" onClick={watchFree} disabled={!!shade.wager}><Icon name="eye" size={18} /> Watch without a stake</button>
           <button onClick={() => game.act(s => nextCard(s))} disabled={!!shade.wager}>Next pair →</button>
         </div>
         <p className="fine">You can stake up to {fmt(maxStake(shade))} obols at your level. A draw returns the stake.</p>

@@ -24,7 +24,7 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
     <p>The keeper rings your little bell from the far bank. For a heartbeat you see sunlight on the river. Then the arena horn sounds.</p>
   </details>;
   const ready = questReady(shade, chapter);
-  return <div className="card quest-card">
+  return <div className="card quest-card" data-tutor="crossing-card">
     <div className="quest-art">
       <img src={scenes[chapter].src} alt={scenes[chapter].alt} width="760" height="428" />
       <div className="quest-caption"><span>The Last Crossing · {chapter + 1}/{crossing.length}</span><h2>{quest.title}</h2></div>
@@ -35,12 +35,12 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
       {chapter === 1 && <p>Deliver one bronze buckler from your Pack. Mine four bronze scrap in the Workshop and forge a buckler, or bring one you already own.</p>}
       {chapter === 2 && <p>{ready ? 'The toll is paid. Collect your reward.' : 'Defeat the Tollkeeper at the Drowned Temple. You can challenge him again if you fall.'}</p>}
       <p className="quest-reward"><Icon name="coin" size={18} /> {quest.reward} obols{chapter === 2 && ' · Ferry Bell (+2 Defence)'}</p>
-      {chapter === 1 && !ready && <button onClick={workshop}>Open Workshop</button>}
-      {chapter === 2 && !ready ? <button className="primary" onClick={() => {
+      {chapter === 1 && !ready && <button data-tutor="crossing" onClick={workshop}>Open Workshop</button>}
+      {chapter === 2 && !ready ? <button data-tutor="crossing" className="primary" onClick={() => {
         const keeper = enemyFighter(enemyById('reaver')!);
         setSlots(lineup(shadeFighter(shade), { ...keeper, name: 'The Tollkeeper' }));
       }}>Challenge the Tollkeeper</button> :
-        <button className="primary" disabled={!ready} onClick={() => say(game.act((s, t) => claimCrossing(s, chapter, t)) ?? `${quest.title} complete.`)}>
+        <button data-tutor={ready ? 'crossing' : undefined} className="primary" disabled={!ready} onClick={() => say(game.act((s, t) => claimCrossing(s, chapter, t)) ?? `${quest.title} complete.`)}>
           {chapter === 1 ? 'Deliver buckler' : 'Claim reward'}
         </button>}
     </div>

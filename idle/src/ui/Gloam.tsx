@@ -111,7 +111,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
                     <span className="muted">CL {v.cl} {v.bot.arch.name} · {zones.find(z => z.id === v.hunting.zone)?.name}</span>
                     <span className="muted">Purse ~{fmt(purse)} · win {fmt(goldTaken(purse, v.cl, false))} obols, {fmt(pkXp(myCL, v.cl))} XP, {pkInfamy(myCL, v.cl)} Infamy{f === 0 ? ' (too weak to count)' : ''}</span>
                   </div>
-                  <button className="primary" disabled={busy || pk.grudges <= 0} onClick={() => attack(v.bot)}>Attack</button>
+                  <button data-tutor="attack" className="primary" disabled={busy || pk.grudges <= 0} onClick={() => attack(v.bot)}>Attack</button>
                 </li>
               );
             })}

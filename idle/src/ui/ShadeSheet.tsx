@@ -36,7 +36,7 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
             <li key={k}>
               <div><strong>{statNames[k]}</strong><small>{statHelp[k]}</small></div>
               <b className="value">{shade.stats[k]}{bonus(k) ? <em> +{bonus(k)}</em> : null}</b>
-              <button disabled={!shade.unspent || shade.stats[k] >= MAX_STAT} onClick={() => game.act(s => { allocate(s, k, 1); })}>+1</button>
+              <button data-tutor="stat" disabled={!shade.unspent || shade.stats[k] >= MAX_STAT} onClick={() => game.act(s => { allocate(s, k, 1); })}>+1</button>
               <button disabled={shade.unspent < 2 || shade.stats[k] >= MAX_STAT} onClick={() => game.act(s => { allocate(s, k, 5); })}>+5</button>
             </li>
           ))}

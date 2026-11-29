@@ -61,7 +61,7 @@ export function Pack({ game, say }: { game: Game; say: (m: string | null) => voi
                     <strong>{itemName(key)}{shade.pack[key] > 1 ? ` × ${shade.pack[key]}` : ''}</strong>
                     <small>{describe(key)}{need ? ` · Requires ${need.label}` : ''}</small>
                   </div>
-                  {gear && <button disabled={!!need && shade.stats[need.stat] < need.minimum} onClick={() => say(game.act(s => equip(s, key)))}>Equip</button>}
+                  {gear && <button data-tutor={item(key)?.kind === 'weapon' ? 'equip' : undefined} disabled={!!need && shade.stats[need.stat] < need.minimum} onClick={() => say(game.act(s => equip(s, key)))}>Equip</button>}
                   <button onClick={() => game.act(s => { sell(s, key, 1); })}>Sell {fmt(sellPrice(key))}</button>
                 </li>
               );
@@ -110,7 +110,7 @@ export function Sutler({ game, say }: { game: Game; say: (m: string | null) => v
                       <strong>{itemName(key)}{worn ? ' · worn' : ''}</strong>
                       <small>{describe(key)} · Requires {requirement(key)?.label} · {stock} left</small>
                     </div>
-                    <button disabled={!stock || shade.purse < price} onClick={() => say(game.act((s, now) => buy(s, key, now)) ?? `Bought ${itemName(key)}. Equip it from your Pack.`)}>
+                    <button data-tutor="buy" disabled={!stock || shade.purse < price} onClick={() => say(game.act((s, now) => buy(s, key, now)) ?? `Bought ${itemName(key)}. Equip it from your Pack.`)}>
                       {fmt(price)}
                     </button>
                   </li>

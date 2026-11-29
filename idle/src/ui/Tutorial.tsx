@@ -1,0 +1,92 @@
+// The optional tutorial: a small bar at the bottom that names the next action, flashes the button
+// that does it and ticks the step off once the save shows it was done.
+import { useEffect, useRef, useState } from 'react';
+import { combatLevel } from '../rules/combat.ts';
+import { item } from '../rules/gear.ts';
+import type { Shade } from '../rules/shade.ts';
+import { cartYield, METAL_COST } from '../rules/trades.ts';
+import { lessons } from './Encyclopedia.tsx';
+import type { Tab } from './Grind.tsx';
+
+/** The current action of a lesson: what to do, which data-tutor element to flash, and whether it's done. */
+interface Step { hint: string; target?: string; done?: boolean }
+type Guide = (s: Shade, start: Shade, now: number) => Step;
+
+const owns = (s: Shade, kind: string) => Object.keys(s.pack).some(k => s.pack[k] > 0 && item(k)?.kind === kind);
+
+/** One guide per entry in `lessons`, in the same order. */
+const guides: Guide[] = [
+  s => s.hunt ? { hint: 'Your shade is hunting. Kills, loot and rests repeat on their own, even while the app is closed.', done: true }
+    : { hint: 'Tap Hunt beside the Restless Shade.', target: 'hunt' },
+  (s, start) => s.unspent < start.unspent || !start.unspent ? { hint: start.unspent ? 'Point spent. Each level brings more.' : 'No points to spend yet. Each level brings more.', done: true }
+    : { hint: 'Tap +1 beside a stat. Strength powers a sword.', target: 'stat' },
+  (s, _, now) => {
+    if (s.equip.weapon) return { hint: 'A weapon in hand. Later, reinforce it in the Workshop.', done: true };
+    if (owns(s, 'weapon')) return { hint: 'Tap Equip on your new weapon in the Pack below.', target: 'equip' };
+    if ((s.pack['scrap.1'] ?? 0) >= METAL_COST) return { hint: 'Pick a pattern, then tap Forge.', target: 'forge' };
+    if (s.mine && (s.pack['scrap.1'] ?? 0) + cartYield(s, now) >= METAL_COST) return { hint: 'Enough ore. Tap Collect.', target: 'collect' };
+    if (s.mine) return { hint: 'Tap Swing as the marker crosses the bright band: 2 scrap for a clean strike.', target: 'swing' };
+    return { hint: 'Tap Mine Bronze to start a cart.', target: 'mine' };
+  },
+  (s, start) => s.purse < start.purse ? { hint: 'Bought. Equip it from your Pack.', done: true }
+    : { hint: 'Each price shows what the item needs. Buy one you can wear and afford, or tap Next.', target: 'buy' },
+  (s, start) => {
+    const chapter = s.crossingChapter ?? 0, from = start.crossingChapter ?? 0;
+    if (chapter > from || chapter >= 3) return { hint: chapter >= 3 ? 'The crossing is complete.' : 'Chapter claimed. The next one waits on Hunt.', done: true };
+    if (chapter === 0) return s.kills >= 3 ? { hint: 'Three kills. Tap Claim reward.', target: 'crossing' }
+      : { hint: s.hunt ? `Let your hunt run: ${s.kills} / 3 kills.` : 'Start a hunt first: tap Hunt on the Restless Shade.', target: s.hunt ? 'crossing-card' : 'hunt' };
+    if (chapter === 1) return (s.pack['buckler@1'] ?? 0) > 0 ? { hint: 'Tap Deliver buckler.', target: 'crossing' }
+      : { hint: 'Forge a bronze buckler: tap Open Workshop.', target: 'crossing' };
+    return s.crossingWon ? { hint: 'The toll is paid. Tap Claim reward for the Ferry Bell.', target: 'crossing' }
+      : { hint: 'Tap Challenge the Tollkeeper and watch the duel.', target: 'crossing' };
+  },
+  (s, start) => (s.pit?.bouts ?? 0) > (start.pit?.bouts ?? 0) ? { hint: 'Wager settled. Check the payout in your journal.', done: true }
+    : { hint: 'Tap Watch without a stake for a free bout, or pick a side and stake.', target: 'pit' },
+  s => combatLevel(s.stats) < 10 ? { hint: 'PK opens at combat level 10. Come back later.', done: true }
+    : { hint: 'Bank your purse, then tap Attack on a rival.', target: 'attack' },
+  () => ({ hint: 'Tap a rival’s name to inspect their gear.', target: 'rival' })
+];
+
+/** Adds the flashing class to the first enabled element with this data-tutor name, and keeps it there. */
+function useFlash(target: string | undefined) {
+  const scrolled = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!target) return;
+    let el: Element | null = null;
+    const find = () => {
+      const next = document.querySelector(`[data-tutor="${target}"]:not(:disabled)`);
+      if (next !== el) { el?.classList.remove('tutor-flash'); el = next; }
+      el?.classList.add('tutor-flash');
+      if (el && scrolled.current !== target) { scrolled.current = target; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    };
+    find();
+    const id = setInterval(find, 400);
+    return () => { clearInterval(id); el?.classList.remove('tutor-flash'); };
+  }, [target]);
+}
+
+export function TutorialBar({ index, shade, now, tab, onTab, go }: {
+  index: number; shade: Shade; now: number; tab: Tab; onTab: (t: Tab) => void; go: (i: number | null) => void;
+}) {
+  const lesson = lessons[index];
+  const [start, setStart] = useState(() => structuredClone(shade));
+  const [open, setOpen] = useState(false);
+  useEffect(() => { setStart(structuredClone(shade)); setOpen(false); }, [index]);
+  const step = guides[index](shade, start, now);
+  const away = tab !== lesson.tab;
+  useFlash(away ? `tab-${lesson.tab}` : step.done ? 'tutor-next' : step.target);
+  const last = index + 1 === lessons.length;
+  return <aside className={`tutor-bar${step.done ? ' done' : ''}`} aria-label="Optional tutorial" aria-live="polite">
+    <div className="tutor-head">
+      <small>{index + 1}/{lessons.length}</small>
+      <button className="tutor-title" onClick={() => setOpen(o => !o)} aria-expanded={open}><strong>{step.done ? '✓ ' : ''}{lesson.title}</strong> <span aria-hidden="true">{open ? '▾' : 'ⓘ'}</span></button>
+      <button className="tutor-close" onClick={() => go(null)} aria-label="Leave tutorial">✕</button>
+    </div>
+    {open && <p className="tutor-more">{lesson.text}</p>}
+    <p className="tutor-hint">{away ? <button className="linkish" onClick={() => onTab(lesson.tab)}>Open the flashing tab ↑</button> : step.hint}</p>
+    <div className="tutor-nav">
+      <button disabled={index === 0} onClick={() => go(index - 1)}>Back</button>
+      <button className="primary" data-tutor="tutor-next" onClick={() => go(last ? null : index + 1)}>{last ? 'Finish' : step.done ? 'Next →' : 'Skip'}</button>
+    </div>
+  </aside>;
+}

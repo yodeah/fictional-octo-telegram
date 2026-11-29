@@ -107,7 +107,7 @@ function Row({ rank, entry, board, gap, inspect }: { rank: number; entry: Entry;
       {gap && <tr className="gap"><td colSpan={4}>…</td></tr>}
       <tr className={entry.you ? 'you' : ''}>
         <td>{rank}</td>
-        <td><button className="shade-link" onClick={inspect}>{entry.name}</button><small>{entry.you ? 'you' : entry.style}</small></td>
+        <td><button className="shade-link" data-tutor={entry.you ? undefined : 'rival'} onClick={inspect}>{entry.name}</button><small>{entry.you ? 'you' : entry.style}</small></td>
         <td>{board === 'overall' ? `${entry.level}` : board === 'infamy' ? fmt(entry.infamy) : entry.stats[board]}<small>{board === 'infamy' ? `Lv ${entry.level}` : `CL ${entry.cl}`}</small></td>
         <td className="num">{fmt(entry.totalXp)}</td>
       </tr>

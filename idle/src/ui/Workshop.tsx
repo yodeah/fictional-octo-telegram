@@ -47,11 +47,11 @@ export function Workshop({ game, say }: { game: Game; say: (m: string | null) =>
       <p className="muted">{progress(shade.miningXp)} · The cart fills by one every {MINING_INTERVAL / 1000} seconds, even while away, and holds {CART_SIZE}. Swing the pick yourself to fill it faster: strike in the bright band for 2 scrap.</p>
       {shade.mine ? <>
         <div className="cart-meter" aria-label={`Cart ${cart} of ${CART_SIZE}`}><i style={{ width: `${cart / CART_SIZE * 100}%` }} /></div>
-        <TimingBar label={`Swing the pick · ${tiers[shade.mine.tier]!.name}`} disabled={cart >= CART_SIZE} onStrike={swing} />
-        <button disabled={!cart} onClick={() => say(game.act(collectCart))}>Collect {cart} × {itemName(`scrap.${shade.mine.tier}`)}</button>
+        <TimingBar tutor="swing" label={`Swing the pick · ${tiers[shade.mine.tier]!.name}`} disabled={cart >= CART_SIZE} onStrike={swing} />
+        <button data-tutor="collect" disabled={!cart} onClick={() => say(game.act(collectCart))}>Collect {cart} × {itemName(`scrap.${shade.mine.tier}`)}</button>
       </> :
         <div className="row-tools workshop-tools">{tiers.slice(1, mining + 1).map((tier, i) =>
-          <button key={i} onClick={() => say(game.act((s, t) => startMining(s, i + 1, t)))}>Mine {tier!.name}</button>)}</div>}
+          <button key={i} data-tutor={i === 0 ? 'mine' : undefined} onClick={() => say(game.act((s, t) => startMining(s, i + 1, t)))}>Mine {tier!.name}</button>)}</div>}
       <h3>Smithing · {smithing}</h3>
       <p className="muted">{progress(shade.smithingXp)} · Each skill rank unlocks the next metal.</p>
       <div className="row-tools workshop-tools">
@@ -61,7 +61,7 @@ export function Workshop({ game, say }: { game: Game; say: (m: string | null) =>
           <option key={type} value={type}>{(weapons[type] ?? shields[type] ?? armors[type]).name}</option>)}</select></label>
       </div>
       <p>{itemName(gear)} · Requires {requirement(gear)?.label} to equip</p>
-      <button disabled={(shade.pack[material] ?? 0) < METAL_COST} onClick={() => say(game.act(s => smith(s, metal, pattern)) ?? `Forged ${itemName(gear)}.`)}>
+      <button data-tutor="forge" disabled={(shade.pack[material] ?? 0) < METAL_COST} onClick={() => say(game.act(s => smith(s, metal, pattern)) ?? `Forged ${itemName(gear)}.`)}>
         Forge · {shade.pack[material] ?? 0} / {METAL_COST} {itemName(material)}
       </button>
       <h3>Reinforce</h3>

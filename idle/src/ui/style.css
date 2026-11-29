@@ -318,7 +318,6 @@ dialog.shade-profile::backdrop { background: #041014d9; }
 .guide label input { display:block; width:100%; margin-top:4px; }
 .guide summary { cursor:pointer; font-weight:700; color:var(--gold-hi); }
 .stage-plate { display:block; width:100%; aspect-ratio:4/1; object-fit:cover; margin-bottom:12px; }
-.lesson { margin-bottom:12px; border-left-color:var(--red); }
 .creation-look { display:grid; grid-template-columns:minmax(0,1fr) minmax(120px,.75fr); gap:12px; align-items:center; }
 .creation-look label + label { margin-top:6px; }
 .enemy-label { display:flex; align-items:center; gap:7px; }
@@ -341,3 +340,21 @@ dialog.shade-profile::backdrop { background: #041014d9; }
 .cart-meter { height: 8px; border-radius: 4px; background: var(--ink); border: 1px solid var(--line); overflow: hidden; margin: 6px 0; }
 .cart-meter i { display: block; height: 100%; background: var(--teal); }
 .risk { color: var(--red); }
+/* Optional tutorial: a bar along the bottom and a flashing target */
+.tutor-bar { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 18; max-width: 560px; margin: 0 auto;
+  background: #1c1418f7; border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 8px; padding: 8px 10px; box-shadow: 0 8px 24px #000c; }
+.tutor-bar.done { border-left-color: var(--teal); }
+.tutor-head { display: flex; align-items: center; gap: 8px; }
+.tutor-head small { flex: none; }
+.tutor-title { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 2px 0; color: var(--gold-hi); font-family: var(--serif); min-height: 32px; }
+.tutor-close { flex: none; min-width: 36px; min-height: 32px; padding: 0; }
+.tutor-hint { margin: 2px 0 6px; font-size: 15px; }
+.tutor-more { margin: 2px 0 6px; font-size: 13px; color: var(--muted); }
+.tutor-nav { display: flex; gap: 6px; justify-content: flex-end; }
+.tutor-nav button { min-height: 36px; }
+.linkish { background: none; border: 0; padding: 0; color: var(--gold-hi); text-decoration: underline; font: inherit; }
+.touring { padding-bottom: 170px; }
+.touring .toast { bottom: calc(150px + env(safe-area-inset-bottom)); }
+@keyframes tutor-pulse { 0%, 100% { box-shadow: 0 0 0 2px var(--gold-hi), 0 0 6px 2px #ffd98a66; } 50% { box-shadow: 0 0 0 3px var(--gold-hi), 0 0 18px 6px #ffd98acc; } }
+.tutor-flash { position: relative; z-index: 2; animation: tutor-pulse 1s ease-in-out infinite; outline: none; }
+@media (prefers-reduced-motion: reduce) { .tutor-flash { animation: none; box-shadow: 0 0 0 3px var(--gold-hi); } }
