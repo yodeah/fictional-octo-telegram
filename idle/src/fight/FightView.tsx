@@ -9,7 +9,15 @@ import type { LineupSlot } from '../rules/build.ts';
 export interface SimEvent { type: string; who?: number; by?: number; damage?: number; glance?: boolean; critical?: boolean; heavy?: boolean; perfect?: boolean }
 export interface SimFighterState { name: string; team: number; hp: number; maxHP: number; dead: boolean; dealt: number; glances: number }
 export interface Duel { time: number; winner: number | null; map: string; events: SimEvent[]; fighters: SimFighterState[] }
+interface SpriteSpec {
+  team: number; kit: string; armor: string; weapon: string; spare: string;
+  shield: string | null; cracks: number; frozen: boolean;
+}
 interface Hades {
+  Sprites: {
+    get(spec: SpriteSpec, facing: number, anim: 'idle' | 'run', shape: null, progress: number):
+      { image: CanvasImageSource; x: number; y: number; w: number; h: number };
+  };
   Sim: { createBattle(lineup: LineupSlot[], seed: number, map: string): Duel; step(duel: Duel, dt: number): void };
   Render: { init(canvas: HTMLCanvasElement): void; draw(duel: Duel, dt: number, options?: object): void; onEvent(e: SimEvent, duel: Duel): void; reset(): void };
 }
@@ -32,8 +40,8 @@ export function loadHades(): Promise<Hades> {
     script.onerror = () => reject(new Error(`Could not load hades/${name}.js`));
     document.head.append(script);
   })), Promise.resolve()).then(() => {
-    const w = window as unknown as { HadesSim: Hades['Sim']; HadesRender: Hades['Render'] };
-    return { Sim: w.HadesSim, Render: w.HadesRender };
+    const w = window as unknown as { HadesSim: Hades['Sim']; HadesRender: Hades['Render']; HadesSprites: Hades['Sprites'] };
+    return { Sim: w.HadesSim, Render: w.HadesRender, Sprites: w.HadesSprites };
   });
   hades.catch(() => { hades = null; });
   return hades;

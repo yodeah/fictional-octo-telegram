@@ -819,6 +819,34 @@
   }
   const fur = { base: '#6e5640', deep: '#47362a', light: '#a68b6a', tip: '#d2b892' };
   const armorLooks = {
+    plate: {
+      body: '#71808d',
+      torso({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        poly([surface(-.36, chestZ + .12), surface(0, chestZ + .2), surface(.36, chestZ + .12),
+          surface(.24, hipZ + .22), surface(0, hipZ + .13), surface(-.24, hipZ + .22)], '#9eb4c4', .018);
+        fine([surface(0, chestZ + .17), surface(0, hipZ + .18)], '#d6e1dd', .026);
+        g.restore();
+      },
+      shoulder(S, tE) {
+        limbShell(S, tE * .45, 1.44, 1.25, '#9eb4c4', .018);
+      }
+    },
+    robes: {
+      body: '#493960',
+      torso({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        fine([surface(-.2, chestZ + .2), surface(.12, chestZ - .19), surface(.09, hipZ + .13)], '#be92ce', .05);
+        fine([surface(-.28, hipZ + .23), surface(.28, hipZ + .23)], '#c1a178', .06);
+        g.restore();
+      },
+      hips({ P, vector, lean, hipZ, p }) {
+        for (const side of [-1, 1]) {
+          const x = side * .15;
+          strip(P(lean * .3 + .19, x, hipZ + .1), P(.22 - p.stride * x * .4, x, hipZ - .38), vector(0, .12, 0), '#493960');
+        }
+      }
+    },
     scale: {
       body: '#476867',
       torso({ surface, chestZ, hipZ, clipToTorso }) {

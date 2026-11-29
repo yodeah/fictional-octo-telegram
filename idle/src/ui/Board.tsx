@@ -1,13 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { botAt, botInfamy, makeBots, type BotView } from '../rules/bots.ts';
 import { combatLevel, type Stats } from '../rules/combat.ts';
+import { shadeFighter, type SimFighter } from '../rules/build.ts';
+import type { Loadout } from '../rules/combat.ts';
+import { botFighter, botLoadout } from '../rules/pk.ts';
+import { ChampionPreview, EquippedGear } from './ChampionPreview.tsx';
 import { statNames, type StatKey } from '../rules/gear.ts';
 import type { Shade } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { ago, fmt } from './format.ts';
 import { Icon } from './icons.tsx';
 
-export interface Entry { name: string; level: number; totalXp: number; stats: Stats; cl: number; you: boolean; style: string; hunting: string; infamy: number }
+export interface Entry { botId?: BotView['bot']['id']; name: string; level: number; totalXp: number; stats: Stats; cl: number; you: boolean; style: string; hunting: string; infamy: number }
 
 type BoardId = 'overall' | 'infamy' | StatKey;
 
@@ -27,7 +31,7 @@ export function useWorld(shade: Shade, now: number) {
     you: true, style: 'You', hunting: '', infamy: shade.infamy ?? 0
   };
   const entries: Entry[] = [you, ...views.map(v => ({
-    name: v.bot.name, level: v.level, totalXp: v.totalXp, stats: v.stats, cl: v.cl, you: false,
+    botId: v.bot.id, name: v.bot.name, level: v.level, totalXp: v.totalXp, stats: v.stats, cl: v.cl, you: false,
     style: v.bot.arch.name, hunting: v.hunting.name, infamy: botInfamy(v.bot, bucket * 10000)
   }))];
   const overall = rankBy(entries, 'overall');
@@ -39,6 +43,14 @@ export function Board({ game }: { game: Game }) {
   const { shade, now } = game;
   const world = useWorld(shade, now);
   const [board, setBoard] = useState<BoardId>('overall');
+  const [profile, setProfile] = useState<{ fighter: SimFighter; gear: Loadout; level: number; cl: number } | null>(null);
+  const inspect = (row: Entry) => {
+    const bot = world.views.find(v => v.bot.id === row.botId);
+    if (row.you || bot) setProfile({
+      fighter: bot ? botFighter(bot) : shadeFighter(shade),
+      gear: bot ? botLoadout(bot) : { ...shade.equip }, level: row.level, cl: row.cl
+    });
+  };
   const ranked = rankBy(world.entries, board);
   const at = ranked.findIndex(e => e.you);
   // The top ten, then the shades around you.
@@ -68,7 +80,7 @@ export function Board({ game }: { game: Game }) {
           </thead>
           <tbody>
             {rows.map((i, n) => (
-              <Row key={i} rank={i + 1} entry={ranked[i]} board={board} gap={n > 0 && rows[n - 1] !== i - 1} />
+              <Row key={i} rank={i + 1} entry={ranked[i]} board={board} inspect={() => inspect(ranked[i])} gap={n > 0 && rows[n - 1] !== i - 1} />
             ))}
           </tbody>
         </table>
@@ -76,6 +88,7 @@ export function Board({ game }: { game: Game }) {
           ? <p className="fine">Infamy is PK points: won by raiding other shades in the Gloam, about 10 a win and 3 for beating off a raid. Bots have been raiding for months; your own raids open with PK in a coming update.</p>
           : <p className="fine">{world.total} shades. Bots farm around the clock at their own pace, so the board moves while you are away.</p>}
       </div>
+      {profile && <ShadeProfile {...profile} close={() => setProfile(null)} />}
       <div className="card">
         <h2>Lanternfall news</h2>
         <ul className="log">
@@ -88,16 +101,39 @@ export function Board({ game }: { game: Game }) {
   );
 }
 
-function Row({ rank, entry, board, gap }: { rank: number; entry: Entry; board: BoardId; gap: boolean }) {
+function Row({ rank, entry, board, gap, inspect }: { rank: number; entry: Entry; board: BoardId; gap: boolean; inspect: () => void }) {
   return (
     <>
       {gap && <tr className="gap"><td colSpan={4}>…</td></tr>}
       <tr className={entry.you ? 'you' : ''}>
         <td>{rank}</td>
-        <td><strong>{entry.name}</strong><small>{entry.you ? 'you' : entry.style}</small></td>
+        <td><button className="shade-link" onClick={inspect}>{entry.name}</button><small>{entry.you ? 'you' : entry.style}</small></td>
         <td>{board === 'overall' ? `${entry.level}` : board === 'infamy' ? fmt(entry.infamy) : entry.stats[board]}<small>{board === 'infamy' ? `Lv ${entry.level}` : `CL ${entry.cl}`}</small></td>
         <td className="num">{fmt(entry.totalXp)}</td>
       </tr>
     </>
+  );
+}
+
+function ShadeProfile({ fighter, gear, level, cl, close }: {
+  fighter: SimFighter; gear: Loadout; level: number; cl: number; close: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const panel = dialog.current!;
+    panel.showModal();
+    return () => panel.close();
+  }, []);
+  return (
+    <dialog className="shade-profile card" ref={dialog} aria-labelledby="shade-profile-name" onClose={close}>
+      <div className="row">
+        <div><h2 id="shade-profile-name">{fighter.name}</h2><small>Level {level} · CL {cl}</small></div>
+        <button autoFocus onClick={close}>Close</button>
+      </div>
+      <div className="loadout-layout">
+        <ChampionPreview name={fighter.name} entry={fighter.entry} walking />
+        <EquippedGear loadout={gear} />
+      </div>
+    </dialog>
   );
 }

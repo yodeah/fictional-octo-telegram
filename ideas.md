@@ -39,6 +39,7 @@ Ideas beyond the version 1 plan in `docs/idle-rpg-plan.md`. Same scoring, best f
 | Bow mirror bouts drag to ~100 s in the sim (both champion archers juke every arrow); tune before PK | 3 | 8k | 3.8 |
 | Daily login gift with a 7-day streak (obols, then a charm on day 7) | 3 | 8k | 3.8 |
 | Shareable bout codes: a seed plus both builds, so anyone can watch a fight | 3 | 8k | 3.8 |
+| Compare a Pack item with the equipped item in its slot before swapping | 3 | 8k | 3.8 |
 | Loadout presets: switch between a farming build and a PK build in one tap | 3 | 10k | 3.0 |
 | Bout recap: damage by weapon, glances, blocks and stance breaks after each fight | 3 | 10k | 3.0 |
 | 2v2 PK in the Gloam's regular target list, not just the Ladder (same recruited Sworn, so you can grind Infamy 2v2 too) | 3 | 10k | 3.0 |

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { describe, item, itemName, levelNeeded, sellPrice, tiers, value } from '../rules/gear.ts';
-import { equip, PACK_SLOTS, slotsUsed } from '../rules/shade.ts';
+import { shadeFighter } from '../rules/build.ts';
+import { ChampionPreview, EquippedGear } from './ChampionPreview.tsx';
+import { equip, PACK_SLOTS, slotsUsed, unequip } from '../rules/shade.ts';
 import { buy, drinkLethe, lethePrice, sell, shopItems, untilReset } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
@@ -13,12 +15,21 @@ const sortKey = (key: string) => {
 
 export function Pack({ game, say }: { game: Game; say: (m: string | null) => void }) {
   const { shade } = game;
+  const [filter, setFilter] = useState<keyof typeof order | 'all'>('all');
   const keys = Object.keys(shade.pack).sort((a, b) => sortKey(a) - sortKey(b) || a.localeCompare(b));
+  const visible = keys.filter(k => filter === 'all' || item(k)?.kind === filter);
   const scrap = keys.filter(k => k.startsWith('scrap.'));
   const scrapValue = scrap.reduce((sum, k) => sum + sellPrice(k) * shade.pack[k], 0);
   const used = slotsUsed(shade.pack);
   return (
     <section className="stack">
+      <div className="card">
+        <h2>{shade.name} <small>· Lv {shade.level}</small></h2>
+        <div className="loadout-layout">
+          <ChampionPreview name={shade.name} entry={shadeFighter(shade).entry} />
+          <EquippedGear loadout={shade.equip} remove={slot => say(game.act(s => unequip(s, slot)))} />
+        </div>
+      </div>
       <div className="card">
         <div className="row">
           <h2>Pack</h2>
@@ -28,9 +39,17 @@ export function Pack({ game, say }: { game: Game; say: (m: string | null) => voi
         {scrap.length > 0 && (
           <button onClick={() => game.act(s => { for (const k of scrap) sell(s, k, s.pack[k]); })}>Sell all scrap for {fmt(scrapValue)} obols</button>
         )}
-        {keys.length === 0 ? <p className="muted">Empty. Loot from your hunts lands here.</p> : (
+        {keys.length > 0 && (
+          <div className="seg pack-filters" aria-label="Filter pack">
+            {(['all', 'weapon', 'shield', 'armor', 'charm', 'scrap'] as const).map(kind => (
+              <button key={kind} aria-pressed={filter === kind} className={filter === kind ? 'on' : ''}
+                onClick={() => setFilter(kind)}>{kind === 'all' ? 'All' : kind[0].toUpperCase() + kind.slice(1)}</button>
+            ))}
+          </div>
+        )}
+        {keys.length === 0 ? <p className="muted">Empty. Loot from your hunts lands here.</p> : visible.length === 0 ? <p className="muted">No items in this category.</p> : (
           <ul className="items">
-            {keys.map(key => {
+            {visible.map(key => {
               const it = item(key);
               const gear = it && it.kind !== 'scrap';
               const need = levelNeeded(key);
