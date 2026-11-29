@@ -84,7 +84,7 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
             );
           })}
         </ul>
-        <p className="fine">Put on gear from your Pack. Gear tiers need a level: Iron 10, Grave-steel 20, Obsidian 30, Ember-forged 45, Styx-tempered 60, Nightglass 75, Lantern-gold 90.</p>
+        <p className="fine">Equip gear in your Pack. Melee weapons require Strength, bows and other ranged weapons require Ranged, and staves require Magic. Armor and shields require Defence. Charms check the stat they boost.</p>
       </div>
 
       <div className="card">

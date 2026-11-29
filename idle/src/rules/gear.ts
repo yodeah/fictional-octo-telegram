@@ -59,21 +59,21 @@ export const armors: Record<string, ArmorDef> = {
 
 export const tiers = [
   null,
-  { name: 'Bronze', level: 1 },
-  { name: 'Iron', level: 10 },
-  { name: 'Grave-steel', level: 20 },
-  { name: 'Obsidian', level: 30 },
-  { name: 'Ember-forged', level: 45 },
-  { name: 'Styx-tempered', level: 60 },
-  { name: 'Nightglass', level: 75 },
-  { name: 'Lantern-gold', level: 90 }
+  { name: 'Bronze', threshold: 1 },
+  { name: 'Iron', threshold: 10 },
+  { name: 'Grave-steel', threshold: 20 },
+  { name: 'Obsidian', threshold: 30 },
+  { name: 'Ember-forged', threshold: 45 },
+  { name: 'Styx-tempered', threshold: 60 },
+  { name: 'Nightglass', threshold: 75 },
+  { name: 'Lantern-gold', threshold: 90 }
 ] as const;
 export const MAX_TIER = 8;
 
-/** The best gear tier a shade of this level may wear. */
+/** Tier used to generate NPC gear and loot at this level. */
 export function tierForLevel(level: number): number {
   let tier = 1;
-  for (let t = 1; t <= MAX_TIER; t++) if (tiers[t]!.level <= level) tier = t;
+  for (let t = 1; t <= MAX_TIER; t++) if (tiers[t]!.threshold <= level) tier = t;
   return tier;
 }
 
@@ -145,12 +145,13 @@ export function slotOf(key: string): Slot | null {
   return it.kind;
 }
 
-/** The level a shade needs to equip an item. */
-export function levelNeeded(key: string): number {
+/** Equipment checks use trained stats, before any charm bonus. */
+export function requirement(key: string) {
   const it = item(key);
-  if (!it || it.kind === 'scrap') return 1;
-  if (it.kind === 'charm') return Math.max(1, (it.amount - 2) * 20);
-  return tiers[it.tier]!.level;
+  if (!it || it.kind === 'scrap') return null;
+  const stat: StatKey = it.kind === 'weapon' ? styleStat[it.def.style] : it.kind === 'charm' ? it.stat : 'd';
+  const minimum = it.kind === 'charm' ? Math.max(1, (it.amount - 2) * 20) : tiers[it.tier]!.threshold;
+  return { stat, minimum, label: `${statNames[stat]} ${minimum}` };
 }
 
 /** Bows, crossbows, slings and staves need both hands except for a buckler on the arm. */
@@ -178,5 +179,5 @@ export function describe(key: string): string {
     return `${Math.round(it.def.defense * armorMul(it.tier))} armor · ${ev >= 0 ? '+' : ''}${ev}% evasion · ${it.def.style} +${Math.round((it.def.power - 1) * 100)}%`;
   }
   if (it.kind === 'charm') return `+${it.amount} ${statNames[it.stat]}`;
-  return 'material, for later crafting';
+  return 'material for smithing';
 }

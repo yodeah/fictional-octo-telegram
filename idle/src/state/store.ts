@@ -8,7 +8,7 @@ import { catchUp, type Report } from '../rules/farm.ts';
 import type { SimApi } from '../rules/pit.ts';
 import { catchUpWithRaids, type RaidRecord } from '../rules/raid.ts';
 import { restock } from '../rules/shop.ts';
-import { note, type Shade } from '../rules/shade.ts';
+import { note, stowUnqualified, type Shade } from '../rules/shade.ts';
 
 const KEY = 'ash-and-obol.shade.v1';
 // A gap longer than this between ticks counts as time away and gets a summary.
@@ -19,7 +19,9 @@ export function load(): Shade | null {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const shade = JSON.parse(raw) as Shade;
-    return shade && shade.v === 1 && typeof shade.level === 'number' ? shade : null;
+    if (!shade || shade.v !== 1 || typeof shade.level !== 'number') return null;
+    stowUnqualified(shade);
+    return shade;
   } catch {
     return null;
   }

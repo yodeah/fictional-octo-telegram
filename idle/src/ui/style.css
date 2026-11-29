@@ -326,3 +326,5 @@ dialog.shade-profile::backdrop { background: #041014d9; }
 @media (max-width: 560px) {
   .loadout-layout { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
+
+.workshop-tools { flex-wrap: wrap; }

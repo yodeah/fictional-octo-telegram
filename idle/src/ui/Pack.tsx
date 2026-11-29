@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { describe, item, itemName, levelNeeded, sellPrice, tiers, value } from '../rules/gear.ts';
+import { describe, item, itemName, requirement, sellPrice, tiers, value } from '../rules/gear.ts';
 import { shadeFighter } from '../rules/build.ts';
 import { ChampionPreview, EquippedGear } from './ChampionPreview.tsx';
 import { equip, PACK_SLOTS, slotsUsed, unequip } from '../rules/shade.ts';
 import { buy, drinkLethe, lethePrice, sell, shopItems, untilReset } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
+import { Workshop } from './Workshop.tsx';
 
 const order = { weapon: 0, shield: 1, armor: 2, charm: 3, scrap: 4 };
 const sortKey = (key: string) => {
@@ -30,6 +31,7 @@ export function Pack({ game, say }: { game: Game; say: (m: string | null) => voi
           <EquippedGear loadout={shade.equip} remove={slot => say(game.act(s => unequip(s, slot)))} />
         </div>
       </div>
+      <Workshop game={game} say={say} />
       <div className="card">
         <div className="row">
           <h2>Pack</h2>
@@ -52,14 +54,14 @@ export function Pack({ game, say }: { game: Game; say: (m: string | null) => voi
             {visible.map(key => {
               const it = item(key);
               const gear = it && it.kind !== 'scrap';
-              const need = levelNeeded(key);
+              const need = requirement(key);
               return (
                 <li key={key}>
                   <div>
                     <strong>{itemName(key)}{shade.pack[key] > 1 ? ` × ${shade.pack[key]}` : ''}</strong>
-                    <small>{describe(key)}{gear && need > shade.level ? ` · needs level ${need}` : ''}</small>
+                    <small>{describe(key)}{need ? ` · Requires ${need.label}` : ''}</small>
                   </div>
-                  {gear && <button disabled={need > shade.level} onClick={() => say(game.act(s => equip(s, key)))}>Equip</button>}
+                  {gear && <button disabled={!!need && shade.stats[need.stat] < need.minimum} onClick={() => say(game.act(s => equip(s, key)))}>Equip</button>}
                   <button onClick={() => game.act(s => { sell(s, key, 1); })}>Sell {fmt(sellPrice(key))}</button>
                 </li>
               );
@@ -77,7 +79,7 @@ const groups = [
 
 export function Sutler({ game, say }: { game: Game; say: (m: string | null) => void }) {
   const { shade } = game;
-  const [tier, setTier] = useState(Math.min(3, shade.level >= 20 ? 3 : shade.level >= 10 ? 2 : 1));
+  const [tier, setTier] = useState(1);
   const lethe = lethePrice(shade.level);
   return (
     <section className="stack">
@@ -86,11 +88,11 @@ export function Sutler({ game, say }: { game: Game; say: (m: string | null) => v
           <h2>The Sutler</h2>
           <span className="muted">Restocks in {duration(untilReset(game.now) / 1000)}</span>
         </div>
-        <p className="muted">"Bronze to grave-steel, five of each, fresh every midnight. Anything finer, you'll have to pry off the dead. I buy anything at four in ten."</p>
+        <p className="muted">"Bronze to grave-steel, five of each, fresh every midnight. Anything finer, you'll have to forge or pry off the dead. I buy anything at four in ten."</p>
         <div className="seg" role="tablist">
           {[1, 2, 3].map(t => (
             <button key={t} role="tab" aria-selected={tier === t} className={tier === t ? 'on' : ''} onClick={() => setTier(t)}>
-              {tiers[t]!.name} <small>Lv {tiers[t]!.level}</small>
+              {tiers[t]!.name}
             </button>
           ))}
         </div>
@@ -106,7 +108,7 @@ export function Sutler({ game, say }: { game: Game; say: (m: string | null) => v
                   <li key={key}>
                     <div>
                       <strong>{itemName(key)}{worn ? ' · worn' : ''}</strong>
-                      <small>{describe(key)} · {stock} left</small>
+                      <small>{describe(key)} · Requires {requirement(key)?.label} · {stock} left</small>
                     </div>
                     <button disabled={!stock || shade.purse < price} onClick={() => say(game.act((s, now) => buy(s, key, now)) ?? `Bought ${itemName(key)}. Equip it from your Pack.`)}>
                       {fmt(price)}

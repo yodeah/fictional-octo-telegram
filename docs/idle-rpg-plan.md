@@ -31,7 +31,7 @@ The mechanics follow classic browser RPGs. The names, world, items and wording a
 | 2v2 partner | your **Sworn** companion | |
 | Stat reset | **Draught of Lethe** | Lethe, the river of forgetting, in Greek myth. |
 
-**Gear tiers** (level needed): 1 Bronze (1), 2 Iron (10), 3 Grave-steel (20), 4 Obsidian (30), 5 Ember-forged (45), 6 Styx-tempered (60), 7 Nightglass (75), 8 Lantern-gold (90).
+**Gear tiers** (trained stat needed): 1 Bronze (1), 2 Iron (10), 3 Grave-steel (20), 4 Obsidian (30), 5 Ember-forged (45), 6 Styx-tempered (60), 7 Nightglass (75), 8 Lantern-gold (90).
 
 Each item is a sim gear type plus a tier, so an Ember-forged falx is `falx@5`. Tiers change only the numbers, so every weapon keeps its look, reach and timing.
 
@@ -423,7 +423,7 @@ The ladder has six tiers of five named NPC gladiators each. You climb one rung a
 - **Equipment:** main weapon, backup weapon, shield, armor and a charm. These are the four slots the sim knows, plus a charm.
   - A two-handed main weapon lowers the shield, as the sim already does.
   - A staff without a spellbook gets the Ember Priest's book, as the sim already does.
-- **Equip rules:** gear needs its tier's level (§1).
+- **Equip rules:** each tier requires a trained stat (§1). Weapons use Strength, Ranged or Magic according to style. Armor and shields use Defence. Charms require the stat they boost, measured before bonuses.
 - **Item keys:** `type@tier` for gear, plain keys for the rest (`scrap.grave`, `charm.legion`).
 
 ## 8. The Sutler (NPC shop)

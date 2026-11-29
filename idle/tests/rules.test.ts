@@ -148,11 +148,15 @@ test('an enemy too dangerous for the build stops the hunt', () => {
   assert.equal(r.kills, 0);
 });
 
-test('equip rules: level gates, two hands and bucklers', () => {
+test('equip rules: stat gates, two hands and bucklers', () => {
   const s = fresh();
   s.pack['maul@1'] = 1;
   s.pack['sword@2'] = 1;
-  assert.match(equip(s, 'sword@2')!, /level 10/);
+  s.level = 99;
+  assert.match(equip(s, 'sword@2')!, /Strength 10/);
+  s.level = 1;
+  s.stats.s = 10;
+  assert.equal(equip(s, 'sword@2'), null);
   assert.equal(equip(s, 'maul@1'), null);
   assert.equal(s.equip.shield, null);
   assert.equal(s.pack['round@1'], 1);

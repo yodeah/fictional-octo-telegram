@@ -2,7 +2,7 @@
 
 import { combatant, type Combatant, type Loadout, type Stats } from './combat.ts';
 import { MAX_STAT, pointsAt } from './curve.ts';
-import { item, levelNeeded, shieldAllowed, slotOf, stacks, type Slot, type StatKey } from './gear.ts';
+import { item, requirement, shieldAllowed, slotOf, stacks, type Slot, type StatKey } from './gear.ts';
 
 export type Path = 'blade' | 'bow' | 'staff';
 export type Preset = 'blade' | 'tank' | 'bow' | 'staff';
@@ -31,6 +31,9 @@ export interface Shade {
   log: { at: number; kind: LogKind; text: string }[];
   kills: number;
   earned: number;
+  miningXp?: number;
+  smithingXp?: number;
+  mine?: { tier: number; started: number } | null;
   /** The Cinder Pit: which pair is on the sand and the wagering record (rules/pit.ts). */
   pit?: { n: number; bouts: number; won: number; staked: number; returned: number; best: number };
   wager?: { n: number; around: number; side: 0 | 1; stake: number; payout: number } | null;
@@ -124,7 +127,8 @@ export function removeItem(pack: Record<string, number>, key: string, qty = 1): 
 export function equip(shade: Shade, key: string): string | null {
   const slot = slotOf(key);
   if (!slot || !shade.pack[key]) return 'You do not have that.';
-  if (shade.level < levelNeeded(key)) return `Needs level ${levelNeeded(key)}.`;
+  const need = requirement(key)!;
+  if (shade.stats[need.stat] < need.minimum) return `Needs ${need.label}.`;
   if (slot === 'shield' && !shieldAllowed(shade.equip.weapon, key)) {
     return twoHanded(shade.equip.weapon) ? 'Your weapon needs both hands.' : 'Only a buckler fits beside a bow, sling, crossbow or staff.';
   }
@@ -141,6 +145,18 @@ export function equip(shade: Shade, key: string): string | null {
   shade.equip[slot] = key;
   if (dropShield) shade.equip.shield = null;
   return null;
+}
+
+/** Preserve owned gear when loading a legacy save or refunding its stat points. */
+export function stowUnqualified(shade: Shade) {
+  for (const slot of Object.keys(shade.equip) as Slot[]) {
+    const key = shade.equip[slot];
+    const need = key && requirement(key);
+    if (key && need && shade.stats[need.stat] < need.minimum) {
+      addItem(shade.pack, key);
+      shade.equip[slot] = null;
+    }
+  }
 }
 
 function twoHanded(key: string | null): boolean {

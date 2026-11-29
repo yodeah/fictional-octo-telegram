@@ -3,7 +3,7 @@
 
 import { pointsAt } from './curve.ts';
 import { armors, sellPrice, shields, value, weapons } from './gear.ts';
-import { addItem, fits, removeItem, type Shade } from './shade.ts';
+import { addItem, fits, removeItem, stowUnqualified, type Shade } from './shade.ts';
 
 export const SHOP_TIERS = [1, 2, 3];
 export const STOCK = 5;
@@ -57,6 +57,7 @@ export function drinkLethe(shade: Shade): string | null {
   if (shade.purse < price) return `You need ${price} obols.`;
   shade.purse -= price;
   shade.stats = { a: 1, s: 1, d: 1, r: 1, m: 1 };
+  stowUnqualified(shade);
   shade.unspent = pointsAt(shade.level);
   return null;
 }
