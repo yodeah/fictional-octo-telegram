@@ -47,6 +47,8 @@ export const shields: Record<string, ShieldDef> = {
 };
 
 export const armors: Record<string, ArmorDef> = {
+  scale: { name: 'River scale coat', style: 'melee', power: 1.04, defense: 9, evasion: -.02, factor: 1.2, taken: { melee: .94, ranged: .98, magic: 1.10 } },
+  mantle: { name: 'Cinder mantle', style: 'magic', power: 1.07, defense: 5, evasion: .04, factor: 1.25, taken: { melee: 1.08, ranged: 1.06, magic: .88 } },
   plate: { name: 'Plate', style: 'melee', power: 1.06, defense: 12, evasion: 0, factor: 1.4, taken: { melee: .98, ranged: .88, magic: 1.1 } },
   segmentata: { name: 'Lorica segmentata', style: 'melee', power: 1, defense: 10, evasion: -.05, factor: 1.3, taken: { melee: 1, ranged: .9, magic: 1.12 } },
   cuirass: { name: 'Cuirass', style: 'melee', power: 1.03, defense: 6, evasion: .05, factor: 1.1, taken: { melee: 1.02, ranged: .97, magic: 1.04 } },

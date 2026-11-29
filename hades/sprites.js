@@ -819,6 +819,38 @@
   }
   const fur = { base: '#6e5640', deep: '#47362a', light: '#a68b6a', tip: '#d2b892' };
   const armorLooks = {
+    scale: {
+      body: '#476867',
+      torso({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        for (let row = 0; row < 4; row++) {
+          const z = hipZ + .16 + row * (chestZ - hipZ) / 4;
+          for (let col = -2; col <= 2; col++) {
+            const x = col * .15 + (row % 2) * .075;
+            poly([surface(x - .075, z), surface(x, z - .08), surface(x + .075, z), surface(x + .07, z + .075), surface(x - .07, z + .075)], row % 2 ? '#78a79a' : '#68938e', .01);
+          }
+        }
+        g.restore();
+      },
+      shoulder(S, tE) {
+        limbShell(S, tE * .33, 1.26, 1.15, '#78a79a', .014);
+      }
+    },
+    mantle: {
+      body: '#633747',
+      torso({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        for (const s of [-1, 1]) {
+          poly([surface(s * .33, chestZ + .20), surface(s * .16, chestZ + .2), surface(0, chestZ - .13), surface(s * .13, chestZ - .09)], '#ae5642', .012);
+          fine([surface(s * .16, chestZ + .2), surface(0, chestZ - .13), surface(s * .07, hipZ + .13)], '#efad60', .024);
+        }
+        disc(surface(0, chestZ - .12), .046, '#ffbf71');
+        g.restore();
+      },
+      shoulder(S, tE) {
+        limbShell(S, tE * .52, 1.35, 1.22, '#923e43', .014);
+      }
+    },
     pelt: {
       // Varro keeps his bare chest under the mantle; Cassian trades his scales for a laced jerkin.
       torso({ surface, chestZ, hipZ, front, clipToTorso, varro, c }) {

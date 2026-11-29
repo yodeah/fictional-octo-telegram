@@ -17,7 +17,7 @@ function fightPage(): string {
     'background:#0d2a31;border:1px solid #8b6c33;border-radius:4px;color:#ffd98a;text-decoration:none">&larr; Menu</a>';
   return html
     .replace('<title>Underworld Duel</title>', '<title>Fight Sim · Ash &amp; Obol</title>\n  <link rel="manifest" href="./manifest.webmanifest">'
-      + '\n  <link rel="apple-touch-icon" href="./icons/icon-180.png">\n  <meta name="apple-mobile-web-app-capable" content="yes">'
+      + '\n  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">\n  <link rel="apple-touch-icon" href="./icons/icon-180.png">\n  <meta name="apple-mobile-web-app-capable" content="yes">'
       + '\n  <meta name="apple-mobile-web-app-title" content="Ash &amp; Obol">')
     .replace('<body>', '<body>\n  ' + back);
 }

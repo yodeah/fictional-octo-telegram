@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 
 const load = createRequire(import.meta.url);
-const { kits, armors, maps } = load('../../hades/data.js');
+const { kits, maps } = load('../../hades/data.js');
 const sim = load('../../hades/sim.js');
 const HASH = '60f9679f8a7a5482';
 
@@ -15,7 +15,7 @@ test('unrated bouts are bit-identical to the Fight Sim before stats existed', ()
   const h = createHash('sha256');
   // Pin the original roster so catalog additions leave the baseline matchups intact.
   const wk = ['sword', 'spear', 'axe', 'maul', 'greatsword', 'mace', 'crossbow', 'bow', 'gladius', 'pilum', 'recurve', 'sica', 'trident', 'flail', 'falx', 'hammer', 'sling', 'staff'];
-  const keys = Object.keys(kits), ak = Object.keys(armors), mk = Object.keys(maps);
+  const keys = Object.keys(kits), ak = ['plate', 'leather', 'robes', 'segmentata', 'cuirass', 'pelt'], mk = Object.keys(maps);
   for (let seed = 1; seed <= 100; seed++) {
     const r = (i: number) => (seed * 7919 + i * 104729) % 1000003;
     const size = seed % 3 === 0 ? 4 : 2;

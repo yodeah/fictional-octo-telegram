@@ -90,6 +90,8 @@
   // The triangle is damage taken, by the attacker's style. Gentler than in the 2D battler, because
   // distance already favors one side in most pairings.
   const armors = {
+    scale: { name: 'River scale coat', style: 'melee', power: 1.04, defense: 9, mobility: .94, taken: { melee: .94, ranged: .98, magic: 1.10 } },
+    mantle: { name: 'Cinder mantle', style: 'magic', power: 1.07, defense: 5, mobility: 1.01, taken: { melee: 1.08, ranged: 1.06, magic: .88 } },
     plate: { name: 'Plate', style: 'melee', power: 1.06, defense: 12, mobility: .95, taken: { melee: .98, ranged: .88, magic: 1.1 } },
     leather: { name: 'Leather', style: 'ranged', power: 1.09, defense: 7, mobility: 1.04, taken: { melee: 1.07, ranged: .98, magic: .9 } },
     robes: { name: 'Robes', style: 'magic', power: 1.12, defense: 3, mobility: 1.02, taken: { melee: 1.05, ranged: 1.08, magic: .98 } },

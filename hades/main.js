@@ -17,7 +17,7 @@
   const keys = Object.keys(kits).filter(key => kits[key].champion);
   const gearOf = key => ({ kit: key, weapon: kits[key].weapon, reserve: kits[key].reserve, armor: kits[key].armor });
   // Leather stands for the champion's own outfit; the others are worn over it.
-  const armorChoices = ['leather', 'segmentata', 'cuirass', 'pelt'].filter(key => armors[key]);
+  const armorChoices = ['leather', 'segmentata', 'cuirass', 'pelt', 'scale', 'mantle'].filter(key => armors[key]);
   // Every fighter who can take the floor. A 1v1 bout uses the first two; 2v2 adds a second pair.
   // Each visit shuffles their loadouts (see shuffleRoster); these are the champions' own gear.
   const roster = [
