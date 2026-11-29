@@ -5,6 +5,7 @@ import { describe, item, itemName, statNames, type Slot, type StatKey } from '..
 import { allocate, combatOf, presets, spendByPreset, unequip, type Preset } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { fmt } from './format.ts';
+import { spellbookArt } from './GuideArt.ts';
 
 const statHelp: Record<StatKey, string> = {
   a: 'Accuracy with every weapon and spell.',
@@ -62,17 +63,19 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
       <div className="card">
         <div className="row"><h2>Spellbook</h2><strong>{mana} max mana</strong></div>
         <p className="muted">Equip a magic weapon to autocast. Start each bout with {mana - 30} mana and recover 6 per second while wielding it.</p>
-        <label>Active book <select value={book} onChange={e => {
-          const choice = e.target.value as Book;
-          say(game.act(s => {
-            if (s.stats.m < grimoires[choice].magic) return 'Train Magic to unlock this book.';
-            s.book = choice;
-          }));
-        }}>
-          {(Object.keys(grimoires) as Book[]).map(id => <option key={id} value={id} disabled={shade.stats.m < grimoires[id].magic}>
-            {grimoires[id].name} · Magic {grimoires[id].magic}
-          </option>)}
-        </select></label>
+        <div className="spellbook-picker" role="group" aria-label="Active spellbook">
+          {(Object.keys(grimoires) as Book[]).map(id => {
+            const { name, magic } = grimoires[id];
+            const locked = shade.stats.m < magic;
+            return <button key={id} aria-pressed={book === id} disabled={locked} onClick={() => say(game.act(s => {
+              if (s.stats.m < magic) return 'Train Magic to unlock this book.';
+              s.book = id;
+            }))}>
+              <img src={spellbookArt[id]} alt="" width="64" height="64" />
+              <span><strong>{name}</strong><small>{locked ? `Unlocks at Magic ${magic}` : `Magic ${magic}`}</small></span>
+            </button>;
+          })}
+        </div>
         <p>{grimoires[book].summary}</p>
         <small>Staff Spark costs no mana and fills the gaps between casts.</small>
       </div>

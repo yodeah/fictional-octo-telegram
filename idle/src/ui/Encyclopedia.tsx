@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { enemies, zones } from '../rules/enemies.ts';
 import { weapons } from '../rules/gear.ts';
-import { grimoires } from '../rules/magic.ts';
-import { guideArt } from './GuideArt.ts';
+import { grimoires, type Book } from '../rules/magic.ts';
+import { guideArt, spellbookArt } from './GuideArt.ts';
 import { EnemyPortrait } from './HuntScene.tsx';
 import keeper from './art/crossing/keeper.jpg';
 import arrival from './art/crossing/lanternfall.jpg';
@@ -27,7 +27,8 @@ export const lessons: { tab: Tab; art: string; title: string; text: string }[] =
 
 export function Encyclopedia() {
   const [query, setQuery] = useState('');
-  const entries = [...lessons, { art: temple, title: 'Live hunts and stage backgrounds', text: 'When you choose a target, its first five hunt cycles play as a bout in a small arena on Hunt, with a new bout for each kill. The enemy falls when the hunt makes the kill. Full screen enlarges the same fight. After five kills, select Show live hunt to keep watching. The temple has flooded marble steps, the forge has glowing slag channels, and the garden has moonlit olive terraces. Each stage is also an arena you fight in. Watch a kill opens a separate arena exhibition that you can speed up or skip.' }, { art: guideArt.ledger, title: 'The ! marks', text: 'A ! on a tab points to new gear or a full mining cart in Pack, a chapter ready to claim on Hunt, or the newly opened Gloam. Visiting the tab clears its mark. New gear stays marked in the Pack list until you leave. A full cart and a ready quest reward keep their marks until you collect them. In the tour, ! on Next means the current step is complete. The Shade badge counts unspent stat points.' }, { art: arrival, title: 'Death and arrival', text: 'Your gladiator is condemned to fight in hell for eternity. The river offers a fleeting glimpse of the living. Choose your appearance when you arrive. Your pack and equipment slots begin empty. Hunt the Restless Shade bare-handed, or mine bronze and forge a weapon.' }, { art: guideArt.magic, title: 'Spellbooks and mana', text: Object.values(grimoires).map(b => `${b.name} opens at Magic ${b.magic}. ${b.summary}`).join(' ') },
+  const spellbooks = { art: guideArt.magic, title: 'Spellbooks and mana', text: Object.values(grimoires).map(b => `${b.name} opens at Magic ${b.magic}. ${b.summary}`).join(' ') };
+  const entries = [...lessons, { art: temple, title: 'Live hunts and stage backgrounds', text: 'When you choose a target, its first five hunt cycles play as a bout in a small arena on Hunt, with a new bout for each kill. The enemy falls when the hunt makes the kill. Full screen enlarges the same fight. After five kills, select Show live hunt to keep watching. The temple has flooded marble steps, the forge has glowing slag channels, and the garden has moonlit olive terraces. Each stage is also an arena you fight in. Watch a kill opens a separate arena exhibition that you can speed up or skip.' }, { art: guideArt.ledger, title: 'The ! marks', text: 'A ! on a tab points to new gear or a full mining cart in Pack, a chapter ready to claim on Hunt, or the newly opened Gloam. Visiting the tab clears its mark. New gear stays marked in the Pack list until you leave. A full cart and a ready quest reward keep their marks until you collect them. In the tour, ! on Next means the current step is complete. The Shade badge counts unspent stat points.' }, { art: arrival, title: 'Death and arrival', text: 'Your gladiator is condemned to fight in hell for eternity. The river offers a fleeting glimpse of the living. Choose your appearance when you arrive. Your pack and equipment slots begin empty. Hunt the Restless Shade bare-handed, or mine bronze and forge a weapon.' }, spellbooks,
     { art: axe, title: 'Pack, item pages and suggestions', text: 'Drag a gear picture from the Pack to its matching slot. Drag equipped gear back to the Pack to put it away. Equip and Remove buttons do the same job. A two-handed weapon can send your shield back to the Pack. Item pages show what you wear in that slot and how a swap would affect estimated kills per hour. Suggestions use your current target, or the Restless Shade before you start hunting. The Sutler suggests affordable gear you can equip.' },
     { art: guideArt.workshop, title: 'Reinforcing weapons', text: 'In the Workshop, fold a weapon’s own metal back into it to raise it from +0 to +9. Each level adds 3% weapon power and costs twice its level in scrap: +3 costs 6. You can safely reinforce up to your Smithing rank. One level past it is a gamble: the blade may shatter and is gone for good, along with the scrap. Strike the quench in the bright band to halve that risk and double the Smithing XP. The Sutler pays more for reinforced blades.' },
     { art: sword, title: 'Gear and charms', text: 'Melee weapons require Strength, ranged weapons require Ranged, and casting weapons require Magic. Shields and armor use Defence. A charm checks its own stat before its bonus applies.' }];
@@ -44,7 +45,12 @@ export function Encyclopedia() {
       <div className="guide-topics">
         {topics.map(e => <details className="card guide-topic" key={e.title}>
           <summary><img src={e.art} loading="lazy" alt="" /><span>{e.title}</span></summary>
-          <p>{e.text}</p>
+          {e === spellbooks ? <ul className="guide-spellbooks">
+            {(Object.keys(grimoires) as Book[]).map(id => <li key={id}>
+              <img src={spellbookArt[id]} alt="" loading="lazy" width="66" height="66" />
+              <div><strong>{grimoires[id].name}</strong><small>Magic {grimoires[id].magic}</small><p>{grimoires[id].summary}</p></div>
+            </li>)}
+          </ul> : <p>{e.text}</p>}
         </details>)}
       </div>
     </section>}

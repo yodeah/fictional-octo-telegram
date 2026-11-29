@@ -20,7 +20,6 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 | --- | --- | --- | --- | --- |
 | A short camera zoom on the killing blow (the hit-stop and 0.3× slow motion are already in) | 2 | 3k | 6.7 | `gpt-6.2-sol` low |
 | Map hazards: a fighter knocked against the forge pit's edge is burned for a few points, with a flash | 3 | 8k | 3.8 | `gpt-6.2-sol` medium |
-| Give Ember Rite, Winter Vigil and Storm Litany distinct painted spellbook covers, with matching thumbnails on the Shade sheet and Encyclopedia | 3 | 8k | 3.8 | `gpt-6.2-sol` medium |
 | Show the most notable item drop with its thumbnail and detail link in the away report and Hunt journal | 3 | 8k | 3.8 | `gpt-6.2-sol` medium |
 | Synthesized sound for swings, hits, blocks, dashes and deaths, with a mute button | 4 | 12k | 3.3 | `gpt-6.2-sol` medium |
 | Floor spike traps that knockback can push fighters into | 4 | 15k | 2.7 | `gpt-6.2-sol` high |
