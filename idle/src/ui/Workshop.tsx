@@ -19,6 +19,7 @@ export function Workshop({ game, say }: { game: Game; say: (m: string | null) =>
   const mining = skillLevel(shade.miningXp), smithing = skillLevel(shade.smithingXp);
   const cart = cartYield(shade, now);
   const gear = `${pattern}@${metal}`, material = `scrap.${metal}`;
+  const materialCount = shade.pack[material] ?? 0;
 
   // Weapons you own: the one in hand first, then the Pack.
   const owned = [...new Set([shade.equip.weapon, ...Object.keys(shade.pack).filter(k => shade.pack[k] > 0)])]
@@ -61,10 +62,15 @@ export function Workshop({ game, say }: { game: Game; say: (m: string | null) =>
         <label>Pattern <select value={pattern} onChange={e => setPattern(e.target.value as typeof pattern)}>{patterns.map(type =>
           <option key={type} value={type}>{(weapons[type] ?? shields[type] ?? armors[type]).name}</option>)}</select></label>
       </div>
-      <div className="workshop-item"><ItemLink source="pack" itemKey={gear} detail={`Requires ${requirement(gear)?.label} to equip`} /></div>
-      <button data-tutor="forge" disabled={(shade.pack[material] ?? 0) < METAL_COST} onClick={() => say(game.act(s => smith(s, metal, pattern)) ?? `Forged ${itemName(gear)}.`)}>
-        Forge · {shade.pack[material] ?? 0} / {METAL_COST} {itemName(material)}
-      </button>
+      <div className="workshop-recipe" aria-label="Selected recipe">
+        <ItemLink source="pack" itemKey={material} detail={<span className={materialCount < METAL_COST ? 'warn' : undefined}>
+          {materialCount} / {METAL_COST} in Pack
+        </span>} />
+        <span className="workshop-arrow" aria-hidden="true">→</span>
+        <ItemLink source="pack" itemKey={gear} detail={`Requires ${requirement(gear)?.label} to equip`} />
+      </div>
+      <button className="primary" data-tutor="forge" disabled={materialCount < METAL_COST}
+        onClick={() => say(game.act(s => smith(s, metal, pattern)) ?? `Forged ${itemName(gear)}.`)}>Forge</button>
       <h3>Reinforce</h3>
       <p className="muted">Fold the weapon's own metal into it for +{Math.round(PLUS_POWER * 100)}% power per level, up to +9. You can safely reach +{smithing}, your Smithing rank. One level past it is a gamble: the blade may shatter and be lost. A clean quench doubles the XP and halves the risk.</p>
       {!target ? <p>Forge or find a weapon first.</p> : <>

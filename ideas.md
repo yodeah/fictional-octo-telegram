@@ -23,7 +23,6 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 | Give Ember Rite, Winter Vigil and Storm Litany distinct painted spellbook covers, with matching thumbnails on the Shade sheet and Encyclopedia | 3 | 8k | 3.8 | `gpt-6.2-sol` medium |
 | Show the most notable item drop with its thumbnail and detail link in the away report and Hunt journal | 3 | 8k | 3.8 | `gpt-6.2-sol` medium |
 | Synthesized sound for swings, hits, blocks, dashes and deaths, with a mute button | 4 | 12k | 3.3 | `gpt-6.2-sol` medium |
-| Add illustrated recipe previews to the Workshop so the selected material and output stay visible beside the Forge action | 2 | 6k | 3.3 | `gpt-6.2-sol` medium |
 | Floor spike traps that knockback can push fighters into | 4 | 15k | 2.7 | `gpt-6.2-sol` high |
 | Paint a compact route map linking the Drowned Temple, Molten Forge and Elysian Garden. Reuse the three existing stage paintings as chapter previews | 3 | 11k | 2.7 | `gpt-6.2-sol` medium |
 | Earned scars and trophies on the shade's sprite from bosses and kill milestones | 2 | 8k | 2.5 | `gpt-6.2-sol` medium |

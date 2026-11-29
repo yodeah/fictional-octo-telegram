@@ -488,6 +488,16 @@ dialog.shade-profile::backdrop { background: #041014d9; }
 .item-comparison { margin-top: 16px; padding: 12px; background: #19151c; border: 1px solid #604b40; border-radius: 5px; }
 .item-comparison .item-link { margin-top: 8px; }
 .workshop-item { margin: 10px 0; }
+.workshop-recipe {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+  gap: 10px; margin: 10px 0; padding: 9px; border: 1px solid #725541; border-radius: 5px; background: #19151c;
+}
+.workshop-arrow { color: var(--gold-hi); }
+@media (max-width: 480px) {
+  .workshop-recipe { grid-template-columns: 1fr; gap: 4px; }
+  .workshop-arrow { justify-self: start; margin-left: 20px; transform: rotate(90deg); }
+}
+
 @media (max-width: 700px) {
   .item-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
