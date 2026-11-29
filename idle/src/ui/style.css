@@ -217,7 +217,8 @@ button.danger { border-color: #8a2d2d; color: #ffb3a8; margin-top: 10px; }
 body.locked { overflow: hidden; }
 .row-tools, .watch-tools { display: flex; gap: 6px; }
 .watch-btn { border-color: var(--red); color: #ffd2c8; }
-.modal.watch { padding: 8px; }
+.modal.watch { grid-template-columns: minmax(0, 1fr); margin: auto; width: 100%; max-width: 100%; border: 0; padding: 8px; color: var(--text); background: transparent; }
+.watch::backdrop { background: var(--ink); }
 .modal.watch .card { max-width: 980px; padding: 10px; border-left-color: var(--red); }
 .fight { position: relative; margin-top: 8px; }
 .arena-host canvas { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 70vh; background: #050f17; border-radius: 4px; }

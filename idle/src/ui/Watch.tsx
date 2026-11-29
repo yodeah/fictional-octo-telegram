@@ -1,7 +1,7 @@
 // A watched bout in a full-screen overlay. It reads the build once when opened and never touches
 // the save, so the idle hunt goes on exactly as before.
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { FightView, type BoutEnd } from '../fight/FightView.tsx';
 import type { LineupSlot } from '../rules/build.ts';
 
@@ -32,16 +32,20 @@ export function Watch({ title, slots, map, verdict, note, onClose, again = true,
   const [skip, setSkip] = useState(0);
   const finished = useCallback((result: BoutEnd) => { setEnd(result); onEnd?.(result); }, [onEnd]);
 
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    addEventListener('keydown', onKey);
     document.body.classList.add('locked');
-    return () => { removeEventListener('keydown', onKey); document.body.classList.remove('locked'); };
-  }, [onClose]);
+    return () => document.body.classList.remove('locked');
+  }, []);
 
   const glances = end ? end.fighters.map(f => f.glances) : [];
   return (
-    <div className="modal watch" role="dialog" aria-modal="true" aria-label={title}>
+    <dialog ref={dialog} className="modal watch" onCancel={e => { e.preventDefault(); onClose(); }} aria-label={title}>
       <div className="card">
         <div className="row">
           <h2>{title}</h2>
@@ -64,6 +68,6 @@ export function Watch({ title, slots, map, verdict, note, onClose, again = true,
           {note && <p className="fine">{note}</p>}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

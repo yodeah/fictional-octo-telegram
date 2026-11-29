@@ -26,7 +26,7 @@ export function load(): Shade | null {
 }
 
 export function save(shade: Shade) {
-  try { localStorage.setItem(KEY, JSON.stringify(shade)); } catch { /* storage full or blocked */ }
+  try { localStorage.setItem(KEY, JSON.stringify(shade)); return true; } catch { return false; }
 }
 
 export function wipe() {
@@ -96,8 +96,11 @@ export function useGame(shade: Shade): Game {
     const sim = simRef.current, bots = botsRef.current;
     if (sim && bots) catchUpWithRaids(ref.current, bots, now, sim);
     else catchUp(ref.current, now);
-    const error = change(ref.current, now) ?? null;
-    save(ref.current);
+    const next = structuredClone(ref.current);
+    const error = change(next, now) ?? null;
+    if (error) return error;
+    if (!save(next)) return 'Could not save this action. Check your browser storage and try again.';
+    Object.assign(ref.current, next);
     redraw();
     return error;
   }, []);
