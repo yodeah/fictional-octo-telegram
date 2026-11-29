@@ -21,7 +21,7 @@ export const lessons: { tab: Tab; title: string; text: string }[] = [
 
 export function Encyclopedia() {
   const [query, setQuery] = useState('');
-  const entries = [...lessons, { title: 'Spellbooks and mana', text: Object.values(grimoires).map(b => `${b.name} opens at Magic ${b.magic}. ${b.summary}`).join(' ') },
+  const entries = [...lessons, { title: 'Death and arrival', text: 'Your gladiator is condemned to fight in hell for eternity. The river offers a fleeting glimpse of the living. Choose your appearance when you arrive. Your pack and equipment slots begin empty. Hunt the Restless Shade bare-handed, or mine bronze and forge a weapon.' }, { title: 'Spellbooks and mana', text: Object.values(grimoires).map(b => `${b.name} opens at Magic ${b.magic}. ${b.summary}`).join(' ') },
     { title: 'Gear and charms', text: 'Melee weapons require Strength, ranged weapons require Ranged, and casting weapons require Magic. Shields and armor use Defence. A charm checks its own stat before its bonus applies.' }];
   const needle = query.trim().toLowerCase();
   const matches = (s: string) => s.toLowerCase().includes(needle);

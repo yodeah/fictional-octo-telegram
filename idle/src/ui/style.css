@@ -319,3 +319,5 @@ dialog.shade-profile::backdrop { background: #041014d9; }
 .guide summary { cursor:pointer; font-weight:700; color:var(--gold-hi); }
 .stage-plate { display:block; width:100%; aspect-ratio:4/1; object-fit:cover; margin-bottom:12px; }
 .lesson { margin-bottom:12px; border-left-color:var(--red); }
+.creation-look { display:grid; grid-template-columns:minmax(0,1fr) minmax(120px,.75fr); gap:12px; align-items:center; }
+.creation-look label + label { margin-top:6px; }

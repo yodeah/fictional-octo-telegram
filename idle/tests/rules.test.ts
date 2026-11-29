@@ -6,7 +6,7 @@ import { pointsAt, totalXpAt, xpToNext } from '../src/rules/curve.ts';
 import { enemies, enemyById } from '../src/rules/enemies.ts';
 import { advance, catchUp, huntInfo, OFFLINE_CAP } from '../src/rules/farm.ts';
 import { armors, item, sellPrice, shields, value, weapons } from '../src/rules/gear.ts';
-import { combatOf, equip, newShade, PACK_SLOTS, slotsUsed, spendByPreset, type Shade } from '../src/rules/shade.ts';
+import { combatOf, equip, newShade, paths, PACK_SLOTS, slotsUsed, spendByPreset, type Shade } from '../src/rules/shade.ts';
 import { buy, drinkLethe, restock, sell, utcDay } from '../src/rules/shop.ts';
 import { botAt, hoursToReach, makeBots } from '../src/rules/bots.ts';
 
@@ -71,6 +71,9 @@ test('a new shade can farm the first enemy but not the second', () => {
   const s = fresh();
   assert.equal(huntInfo(combatOf(s), enemyById('shade')!).dangerous, false);
   assert.equal(huntInfo(combatOf(s), enemyById('reaver')!).dangerous, true);
+  assert.deepEqual(s.pack, {});
+  assert.ok(Object.values(s.equip).every(slot => slot === null));
+  s.equip = { ...paths.blade.gear };
   spendByPreset(s, 'blade');
   assert.equal(s.unspent, 0);
   assert.equal(s.stats.a + s.stats.s + s.stats.d - 3, 8);
@@ -150,6 +153,7 @@ test('an enemy too dangerous for the build stops the hunt', () => {
 
 test('equip rules: stat gates, two hands and bucklers', () => {
   const s = fresh();
+  s.equip = { ...paths.blade.gear };
   s.pack['maul@1'] = 1;
   s.pack['sword@2'] = 1;
   s.level = 99;
@@ -163,6 +167,7 @@ test('equip rules: stat gates, two hands and bucklers', () => {
   assert.equal(s.pack['sword@1'], 1);
   assert.match(equip(s, 'round@1')!, /both hands/);
   const archer = fresh('bow');
+  archer.equip = { ...paths.bow.gear };
   archer.pack['round@1'] = 1;
   assert.match(equip(archer, 'round@1')!, /buckler/);
 });
@@ -190,6 +195,7 @@ test('a returning shade can buy the new weapons without resetting sold-out stock
   s.purse = 1000;
   restock(s, T0);
   s.shop.stock['sword@1'] = 0;
+  s.equip = { ...paths.blade.gear };
   for (const key of ['katar@1', 'glaive@1']) delete s.shop.stock[key];
   for (const key of ['katar@1', 'glaive@1']) {
     assert.equal(buy(s, key, T0), null);

@@ -41,6 +41,9 @@ export const enemyById = (id: string) => enemies.find(e => e.id === id);
 /** Enemies wear gear one tier below what their level allows. */
 export const enemyTier = (e: Enemy) => Math.max(1, tierForLevel(e.level) - 1);
 
+// The first shade is frail enough to fight bare-handed on arrival.
+export const enemyHP = (e: Enemy) => e.id === 'shade' ? 68 : Math.round(.6 * maxHP(e.level));
+
 /** An enemy has 60% of a shade's life and every stat at its level. */
 export function enemyCombatant(e: Enemy): Combatant {
   const t = enemyTier(e);
@@ -48,7 +51,7 @@ export function enemyCombatant(e: Enemy): Combatant {
   const stats = { a: stat, s: stat, d: stat, r: stat, m: stat };
   return combatant(e.level, stats, {
     weapon: `${e.weapon}@${t}`, shield: e.shield ? `${e.shield}@${t}` : null, armor: `${e.armor}@${t}`, charm: null
-  }, Math.round(.6 * maxHP(e.level)), schoolForKit[e.kit]);
+  }, enemyHP(e), schoolForKit[e.kit]);
 }
 
 export const xpPerKill = (level: number) => Math.round(10 + 4 * level + .04 * level * level);

@@ -5,6 +5,8 @@ import { activeBook, type Book } from './magic.ts';
 import { MAX_STAT, pointsAt } from './curve.ts';
 import { item, requirement, shieldAllowed, slotOf, stacks, type Slot, type StatKey } from './gear.ts';
 
+import { defaultAppearance, type Appearance } from './appearance.ts';
+
 export type Path = 'blade' | 'bow' | 'staff';
 export type Preset = 'blade' | 'tank' | 'bow' | 'staff';
 export type LogKind = 'level' | 'drop' | 'rare' | 'info' | 'sold';
@@ -13,6 +15,7 @@ export interface Shade {
   v: 1;
   name: string;
   path: Path;
+  appearance?: Appearance;
   created: number;
   seed: number;
   rng: number;
@@ -84,11 +87,11 @@ export const presets: Record<Preset, { name: string; split: Partial<Record<StatK
 
 const ones = (): Stats => ({ a: 1, s: 1, d: 1, r: 1, m: 1 });
 
-export function newShade(name: string, path: Path, now: number, seed: number): Shade {
+export function newShade(name: string, path: Path, now: number, seed: number, appearance: Appearance = defaultAppearance): Shade {
   return {
     v: 1, name, path, created: now, seed, rng: seed, level: 1, xp: 0, totalXp: 0,
     stats: ones(), unspent: pointsAt(1), auto: null, purse: 25,
-    equip: { ...paths[path].gear }, pack: {}, hunt: null, carry: 0, lastSeen: now,
+    appearance: { ...appearance }, equip: { weapon: null, armor: null, shield: null, charm: null }, pack: {}, hunt: null, carry: 0, lastSeen: now,
     shop: { day: -1, stock: {} }, log: [{ at: now, kind: 'info', text: `${name} wakes on the black sand of Lanternfall.` }],
     kills: 0, earned: 0
   };

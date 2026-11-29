@@ -74,7 +74,7 @@ function Menu() {
       <div className="menu-bg" aria-hidden="true" />
       <header>
         <h1>Ash <em>&amp;</em> Obol</h1>
-        <p>Dead gladiators fight for coin on the black river.</p>
+        <p>You died on the sand. Hell rings the bell for another bout.</p>
       </header>
       <nav className="modes">
         {modes.map(m => (

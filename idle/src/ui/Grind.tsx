@@ -4,8 +4,11 @@ import { xpToNext, MAX_LEVEL } from '../rules/curve.ts';
 import { OFFLINE_CAP } from '../rules/farm.ts';
 import { itemName } from '../rules/gear.ts';
 import type { RaidRecord } from '../rules/raid.ts';
-import { newShade, paths, type Path, type Shade } from '../rules/shade.ts';
+import { newShade, type Shade } from '../rules/shade.ts';
 import { load, save, useGame, wipe, type AwayReport, type Game } from '../state/store.ts';
+import { defaultAppearance, hairColors, skinTones, type Appearance } from '../rules/appearance.ts';
+import { shadeFighter } from '../rules/build.ts';
+import { ChampionPreview } from './ChampionPreview.tsx';
 import { lessons } from './Encyclopedia.tsx';
 import { Board } from './Board.tsx';
 import { duration, fmt } from './format.ts';
@@ -25,27 +28,33 @@ export function Grind({ start }: { start?: Tab | 'tutorial' }) {
 
 function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
   const [name, setName] = useState('');
-  const [path, setPath] = useState<Path>('blade');
+  const [appearance, setAppearance] = useState<Appearance>(defaultAppearance);
+  const preview = newShade(name || 'Nameless', 'blade', 0, 0, appearance);
   const begin = (event: FormEvent) => {
     event.preventDefault();
     const seed = crypto.getRandomValues(new Uint32Array(1))[0] | 0;
-    onCreate(newShade(name.trim().slice(0, 24) || 'Nameless', path, Date.now(), seed));
+    onCreate(newShade(name.trim().slice(0, 24) || 'Nameless', 'blade', Date.now(), seed, appearance));
   };
   return (
     <main className="grind">
       <a className="back" href="#">&larr; Menu</a>
       <form className="card create" onSubmit={begin}>
-        <h1>A new shade</h1>
-        <p>You died on the sand. The Ferryman will row you back to the living for a fortune in obols. Until then, you fight.</p>
+        <h1>Your gladiator</h1>
+        <p>You died a gladiator. In hell the horn sounds again after every death. Once in an age the river shows you the living for a heartbeat. Then the water closes.</p>
         <label>Name <input value={name} onChange={e => setName(e.target.value)} maxLength={24} placeholder="Nameless" autoFocus /></label>
-        <div className="paths" role="radiogroup" aria-label="Starting gear">
-          {(Object.keys(paths) as Path[]).map(key => (
-            <button type="button" key={key} role="radio" aria-checked={path === key} className={path === key ? 'path on' : 'path'} onClick={() => setPath(key)}>
-              <strong>{paths[key].name}</strong>
-              <span>{paths[key].blurb}</span>
-            </button>
-          ))}
+        <div className="creation-look">
+          <ChampionPreview name={preview.name} entry={shadeFighter(preview).entry} />
+          <div>{([
+            ['gender', 'Gender', ['Man', 'Woman', 'Nonbinary']],
+            ['skin', 'Skin tone', Object.keys(skinTones)],
+            ['hair', 'Hair style', ['Cropped', 'Braided', 'Shaved']],
+            ['color', 'Hair color', Object.keys(hairColors)]
+          ] as const).map(([key, label, choices]) => <label key={key}>{label}
+            <select value={appearance[key]} onChange={e => setAppearance({ ...appearance, [key]: e.target.value })}>
+              {choices.map(choice => <option key={choice}>{choice}</option>)}
+            </select></label>)}</div>
         </div>
+        <p>You arrive in linen with an empty pack. Fight the Restless Shade bare-handed or forge a weapon in the Workshop.</p>
         <button className="primary" type="submit">Wake in Lanternfall</button>
         <p className="fine">Your save lives only on this device. 240 bot shades already farm this world, and they keep climbing while you are away.</p>
       </form>

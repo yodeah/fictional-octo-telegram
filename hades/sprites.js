@@ -1744,7 +1744,8 @@
 
   function championFigure(spec, facing, r) {
     const look = looks[spec.team];
-    const c = champ[spec.kit];
+    const a = spec.appearance;
+    const c = a ? { ...champ[spec.kit], skin: a.skin } : champ[spec.kit];
     const varro = spec.kit === 'murmillo';
     const { j, p, P, vector, lean, chestZ, hipZ } = r;
     const front = Math.sin(facing) > -.3;
@@ -1764,6 +1765,10 @@
         const calf = lerp(knee, ankle, .32);
         // Muscle masses: the quadriceps swell at the front of the thigh, the calf at the back of the shin.
         const front = vector(.05, 0, 0), back = vector(-.05, 0, 0);
+        if (a?.bare) {
+          fused([[hip,knee,.29,.17,c.skin],[knee,calf,.17,.20,c.skin],[calf,ankle,.20,.10,c.skin],[ankle,toe,.14,.09,c.skin]]);
+          return;
+        }
         const thigh = varro ? c.skin : c.cloth, shin = varro ? c.skin : c.leather;
         fused([[hip, knee, .31, .17, thigh], [add(lerp(hip, knee, .15), front), add(lerp(hip, knee, .72), front), .25, .17, thigh],
           [knee, calf, .17, .2, shin], [add(lerp(knee, ankle, .12), back), add(lerp(knee, ankle, .5), back), .17, .16, shin],
@@ -1804,7 +1809,7 @@
 
     // Cassian's long hooded cloak, streaming behind.
     const sway = p.sway;
-    if (!varro) {
+    if (!varro && !a?.bare) {
       // Pinned at the real shoulders (so it turns with the archer's stance), falling to the backs of
       // the knees with a ragged hem, narrow enough that the legs and quiver still read from behind.
       const drop = .46 + sway * .45 + (hipZ - .78) * .5;
@@ -1827,6 +1832,7 @@
 
     // The spare weapon and Cassian's quiver ride on the back or hip.
     part(P(-.42, 0, 1.1), () => {
+      if (a?.unarmed || (a && spec.spare === spec.weapon)) return;
       if (spec.spare === 'recurve') {
         // Strapped flat across the back, strung but empty, upper limb over the left shoulder, so
         // from behind it shows its full profile; the quiver crosses over it.
@@ -1861,11 +1867,11 @@
         weapon(spec.spare, grip, vector(-.12, -.66, -.72).map(v => v * .72), vector(0, .7, -.7), look, 0);
       }
     });
-    if (spec.spare === 'sling') {
+    if ((!a || spec.spare !== spec.weapon) && spec.spare === 'sling') {
       // Tucked under the belt on the right hip, pouch hanging.
       part(P(.04, .3, hipZ), () => weapon('sling', P(lean * .3 + .1, .3, hipZ + .1), vector(1, 0, 0), vector(0, 1, 0), look, null), .02);
     }
-    if (stowedAtHip.includes(spec.spare)) {
+    if ((!a || spec.spare !== spec.weapon) && stowedAtHip.includes(spec.spare)) {
       // Sheathed at the left hip, hilt forward.
       part(P(.02, -.3, hipZ), () => {
         const mouth = P(lean * .3 + .08, -.3, hipZ + .06);
@@ -1881,6 +1887,11 @@
     // Hips: the murmillo's bronze belt and loincloth, the archer's leather strips.
     part(j.waist, () => {
       const belt = [P(lean * .32, -.2, hipZ + .12), P(lean * .32, .2, hipZ + .12)];
+      if (a?.bare) {
+        taper(...belt, .25, .25, '#61404a');
+        poly([P(.17,-.19,hipZ+.08),P(.17,.19,hipZ+.08),P(.19,.13,hipZ-.22),P(.19,-.13,hipZ-.22)], '#b89d88');
+        return;
+      }
       if (varro) {
         fused([[P(lean * .3 - .02, -.17, hipZ), P(lean * .3 - .02, .17, hipZ), .3, .3, c.linen]]);
         if (front) {
@@ -1922,6 +1933,12 @@
 
     // Torso.
     part(lerp(j.waist, j.chest, .6), () => {
+      if (a?.bare) {
+        const chest = a.gender === 'Woman' ? .44 : a.gender === 'Man' ? .54 : .49;
+        fused([[j.waist,j.chest,.32,chest,c.skin],[j.chest,j.neck,.24,.14,c.skin]]);
+        if (a.gender !== 'Man') taper(lerp(j.waist,j.chest,.69),j.chest,chest*.94,chest,'#b89d88');
+        return;
+      }
       const body = worn?.body || (varro ? c.skin : c.leather);
       const under = worn?.under?.(look);
       // A point that follows the spine's lean between hips and chest.
@@ -2012,6 +2029,11 @@
     for (const [shoulder, elbow, hand, left] of [[j.shoulderL, j.elbowL, j.handL, true], [j.shoulderR, j.elbowR, j.handR, false]]) {
       part(lerp(shoulder, hand, .55), () => {
         const wrist = add(hand, sub(elbow, hand).map(v => v * .12 / (Math.hypot(...sub(elbow, hand)) || 1)));
+        if (a?.bare) {
+          drawLimb([shoulder, elbow, wrist], armProfile(shoulder, elbow, wrist, .96), c.skin);
+          fist(wrist, hand, left, c.skin, c);
+          return;
+        }
         const S = drawLimb([shoulder, elbow, wrist], armProfile(shoulder, elbow, wrist, varro ? 1.08 : .98), c.skin);
         const tE = S.elbow;
         const away = limbShade(S, 'rgba(90,30,24,.3)', c.glint);
@@ -2062,9 +2084,23 @@
       }, .07);
     }
 
-    if (worn?.mantle) part(P(lean * .74, 0, chestZ + .1), () => worn.mantle({ P, vector, lean, chestZ, front, look, c }), .1);
-    part(j.head, () => (varro ? murmilloHead : archerHead)(r, look, c, facing), .16);
-    if (!p.thrown) part(lerp(j.handR, add(j.handR, j.aim), .45), () => {
+    if (!a?.bare && worn?.mantle) part(P(lean * .74, 0, chestZ + .1), () => worn.mantle({ P, vector, lean, chestZ, front, look, c }), .1);
+    part(j.head, () => {
+      if (!a) return (varro ? murmilloHead : archerHead)(r, look, c, facing);
+      const at = (f,s,z) => add(j.head, vector(f,s,z));
+      if (a.hair === 'Braided') for (let i=0;i<4;i++) disc(at(-.17,0,.11-i*.082),.105-i*.013,a.color);
+      disc(j.head,.205,c.skin);
+      if (front) {
+        for (const side of [-1,1]) fine([at(.16,side*.14,.045),at(.20,side*.055,.035)],ink,.025);
+        fine([at(.18,-.05,-.10),at(.18,.05,-.10)],ink,.016);
+        taper(at(.18,0,.01),at(.23,0,-.05),.04,.023,c.skin);
+      }
+      if (a.hair !== 'Shaved') {
+        disc(at(-.045,0,.13),.165,a.color);
+        poly([at(.11,-.14,.16),at(.20,-.06,.05),at(.18,.02,.15),at(.15,.12,.08),at(.08,.16,.19)],a.color);
+      }
+    }, .16);
+    if (!p.thrown && !a?.unarmed) part(lerp(j.handR, add(j.handR, j.aim), .45), () => {
       const held = () => weapon(spec.weapon, j.handR, j.aim, j.side, look, spec.weapon === 'recurve' && p.draw !== undefined ? { draw: p.draw, charge: p.charge }
         : spec.weapon === 'flail' ? { fling: p.fling } : spec.weapon === 'sling' ? p.sling : p.charge);
       if (spec.weapon === 'recurve') kept(held); else held();
@@ -2288,7 +2324,7 @@
       : Math.min(count - 1, Math.max(0, Math.round(progress * (count - 1))));
     const t = looping ? frame / count : count > 1 ? frame / (count - 1) : 0;
     const key = [spec.team, spec.kit, spec.armor, spec.weapon, spec.spare, spec.shield || '-', spec.cracks, spec.frozen ? 1 : 0,
-      direction, anim, shape || '-', frame].join('|');
+      spec.appearance ? JSON.stringify(spec.appearance) : '', direction, anim, shape || '-', frame].join('|');
     let sprite = cache.get(key);
     if (sprite) {
       // Re-insert so the least recently used frame is always first.

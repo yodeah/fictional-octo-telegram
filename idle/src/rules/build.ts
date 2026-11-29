@@ -2,10 +2,11 @@
 // ones the idle hunt uses (combat.ts); the sim's optional stats block carries them into a bout.
 // Pure data: no DOM, and nothing here changes the shade.
 
+import { defaultAppearance, skinTones, hairColors, type Appearance } from './appearance.ts';
 import { activeBook, grimoires, manaCapacity } from './magic.ts';
 import { attackRating, effectiveStats, powerMul, type Loadout, type Stats } from './combat.ts';
 import { maxHP, pointsAt } from './curve.ts';
-import { enemyTier, type Enemy } from './enemies.ts';
+import { enemyHP, enemyTier, type Enemy } from './enemies.ts';
 import { armorMul, item, styleStat, tierForLevel, type Style } from './gear.ts';
 import { newShade, paths, spendByPreset, type Path, type Shade } from './shade.ts';
 
@@ -29,6 +30,7 @@ export interface SimEntry {
   reserve: string;
   shield: string;
   armor: string;
+  appearance?: { skin: string; hair: Appearance['hair']; color: string; gender: Appearance['gender']; bare: boolean; unarmed: boolean };
   spells?: string[];
   stats: SimStats;
 }
@@ -92,15 +94,19 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
   };
 }
 
-export const shadeFighter = (shade: Shade): SimFighter =>
-  fighterFrom(shade.name, shade.level, shade.stats, shade.equip, undefined, grimoires[activeBook(shade.book, shade.stats.m)].spells);
+export function shadeFighter(shade: Shade): SimFighter {
+  const fighter = fighterFrom(shade.name, shade.level, shade.stats, shade.equip, undefined, grimoires[activeBook(shade.book, shade.stats.m)].spells);
+  const a = shade.appearance ?? defaultAppearance;
+  fighter.entry.appearance = { skin: skinTones[a.skin], hair: a.hair, color: hairColors[a.color], gender: a.gender, bare: !shade.equip.armor, unarmed: !shade.equip.weapon };
+  return fighter;
+}
 
 /** An enemy fights with every stat at its level, gear one tier down and 60% of a shade's life. */
 export function enemyFighter(e: Enemy): SimFighter {
   const t = enemyTier(e), stat = Math.min(99, e.level);
   return fighterFrom(e.name, e.level, { a: stat, s: stat, d: stat, r: stat, m: stat }, {
     weapon: `${e.weapon}@${t}`, shield: e.shield ? `${e.shield}@${t}` : null, armor: `${e.armor}@${t}`, charm: null
-  }, Math.round(.6 * maxHP(e.level)), spellbooks[e.kit]);
+  }, enemyHP(e), spellbooks[e.kit]);
 }
 
 /** Two fighters as a sim lineup: the first on the left (team 0), the second on the right. */
@@ -116,6 +122,7 @@ export const lineup2v2 = (a1: SimFighter, a2: SimFighter, b1: SimFighter, b2: Si
 /** A shade of any level on a path, with points spent by the path's preset and gear at its tier. */
 export function sampleShade(name: string, level: number, path: Path, seed = 1): Shade {
   const shade = newShade(name, path, 0, seed);
+  shade.equip = { ...paths[path].gear };
   shade.level = level;
   shade.unspent = pointsAt(level);
   spendByPreset(shade, paths[path].preset);

@@ -21,7 +21,7 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
   const quest = crossing[chapter];
   const [slots, setSlots] = useState<LineupSlot[] | null>(null);
   if (!quest) return <details className="card"><summary><Icon name="bell" size={18} /> The Last Crossing · Complete</summary>
-    <p>The keeper rings your little bell from the far bank. For the first time, something living answers.</p>
+    <p>The keeper rings your little bell from the far bank. For a heartbeat you see sunlight on the river. Then the arena horn sounds.</p>
   </details>;
   const ready = questReady(shade, chapter);
   return <div className="card quest-card">
