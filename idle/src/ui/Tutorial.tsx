@@ -1,5 +1,5 @@
 // The optional tutorial: a small bar at the bottom that names the next action, flashes the button
-// that does it and ticks the step off once the save shows it was done.
+// that does it and ticks the step off once the action is complete.
 import { useEffect, useRef, useState } from 'react';
 import { combatLevel } from '../rules/combat.ts';
 import { item } from '../rules/gear.ts';
@@ -10,7 +10,7 @@ import type { Tab } from './Grind.tsx';
 
 /** The current action of a lesson: what to do, which data-tutor element to flash, and whether it's done. */
 interface Step { hint: string; target?: string; done?: boolean }
-type Guide = (s: Shade, start: Shade, now: number) => Step;
+type Guide = (s: Shade, start: Shade, now: number, watchedFreePit: boolean) => Step;
 
 const owns = (s: Shade, kind: string) => Object.keys(s.pack).some(k => s.pack[k] > 0 && item(k)?.kind === kind);
 
@@ -40,8 +40,11 @@ const guides: Guide[] = [
     return s.crossingWon ? { hint: 'The toll is paid. Tap Claim reward for the Ferry Bell.', target: 'crossing' }
       : { hint: 'Tap Challenge the Tollkeeper and watch the duel.', target: 'crossing' };
   },
-  (s, start) => (s.pit?.bouts ?? 0) > (start.pit?.bouts ?? 0) ? { hint: 'Wager settled. Check the payout in your journal.', done: true }
-    : { hint: 'Tap Watch without a stake for a free bout, or pick a side and stake.', target: 'pit' },
+  (s, _start, _now, watchedFreePit) => {
+    if (s.pit?.bouts) return { hint: 'Wager settled. Check the result in your journal.', done: true };
+    if (watchedFreePit) return { hint: 'Bout watched. Tap Next to continue.', done: true };
+    return { hint: 'Tap Watch without a stake for a free bout, or pick a side and stake.', target: 'pit' };
+  },
   s => combatLevel(s.stats) < 10 ? { hint: 'PK opens at combat level 10. Come back later.', done: true }
     : { hint: 'Bank your purse, then tap Attack on a rival.', target: 'attack' },
   () => ({ hint: 'Tap a rival’s name to inspect their gear.', target: 'rival' })
@@ -65,14 +68,14 @@ function useFlash(target: string | undefined) {
   }, [target]);
 }
 
-export function TutorialBar({ index, shade, now, tab, onTab, go }: {
-  index: number; shade: Shade; now: number; tab: Tab; onTab: (t: Tab) => void; go: (i: number | null) => void;
+export function TutorialBar({ index, shade, now, tab, watchedFreePit, onTab, go }: {
+  index: number; shade: Shade; now: number; tab: Tab; watchedFreePit: boolean; onTab: (t: Tab) => void; go: (i: number | null) => void;
 }) {
   const lesson = lessons[index];
   const [start, setStart] = useState(() => structuredClone(shade));
   const [open, setOpen] = useState(false);
   useEffect(() => { setStart(structuredClone(shade)); setOpen(false); }, [index]);
-  const step = guides[index](shade, start, now);
+  const step = guides[index](shade, start, now, watchedFreePit);
   const away = tab !== lesson.tab;
   useFlash(away ? `tab-${lesson.tab}` : step.done ? 'tutor-next' : step.target);
   const last = index + 1 === lessons.length;

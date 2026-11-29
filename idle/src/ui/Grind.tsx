@@ -89,6 +89,7 @@ function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Ta
     }
   }
   const [lesson, setLesson] = useState<number | null>(start === 'tutorial' ? 0 : null);
+  const [watchedFreePit, setWatchedFreePit] = useState(false);
   function visitLesson(index: number | null) {
     setLesson(index);
     if (index !== null) selectTab(lessons[index].tab);
@@ -142,13 +143,13 @@ function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Ta
           </button>;
         })}
       </nav>
-      {lesson !== null && <TutorialBar index={lesson} shade={game.shade} now={game.now} tab={tab} onTab={selectTab} go={visitLesson} />}
+      {lesson !== null && <TutorialBar index={lesson} shade={game.shade} now={game.now} tab={tab} watchedFreePit={watchedFreePit} onTab={selectTab} go={visitLesson} />}
       {tab === 'hunt' && <Hunt game={game} say={say} go={selectTab} />}
       {tab === 'shade' && <ShadeSheet game={game} say={say} onDelete={onDelete} />}
       {tab === 'pack' && <div hidden={!!detail}><Pack game={game} say={say} /></div>}
       {tab === 'sutler' && <div hidden={!!detail}><Sutler game={game} say={say} /></div>}
       {detail && <ItemPage {...detail} game={game} say={say} />}
-      {tab === 'pit' && <Pit game={game} say={say} />}
+      {tab === 'pit' && <Pit game={game} say={say} onFreeBoutEnd={() => setWatchedFreePit(true)} />}
       {tab === 'gloam' && <Gloam game={game} say={say} />}
       {tab === 'board' && <Board game={game} />}
       {toast && <div className="toast" role="status">{toast}</div>}

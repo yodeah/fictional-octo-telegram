@@ -33,7 +33,9 @@ async function oddsFor(card: PitCard): Promise<[number, number]> {
 
 interface Show { card: PitCard; side: 0 | 1 | null; stake: number }
 
-export function Pit({ game, say }: { game: Game; say: (m: string | null) => void }) {
+export function Pit({ game, say, onFreeBoutEnd }: {
+  game: Game; say: (m: string | null) => void; onFreeBoutEnd: () => void;
+}) {
   const { shade } = game;
   const rec = pitRecord(shade);
   const card = useMemo(() => pitCard(shade, rec.n), [shade.seed, rec.n, shade.level]);
@@ -134,7 +136,7 @@ export function Pit({ game, say }: { game: Game; say: (m: string | null) => void
       </div>
       {show && (
         <Watch title={`${show.card.fighters[0].name} vs ${show.card.fighters[1].name}`} slots={show.card.slots} map={PIT_MAP}
-          seed={show.card.seed} again={false} onClose={close} onEnd={show.side === null ? undefined : ended}
+          seed={show.card.seed} again={false} onClose={close} onEnd={show.side === null ? onFreeBoutEnd : ended}
           verdict={end => show.side === null || !result
             ? (end.winner === null ? 'A draw.' : `${show.card.fighters[end.winner].name} wins.`)
             : verdictOf(result, show.card)}
