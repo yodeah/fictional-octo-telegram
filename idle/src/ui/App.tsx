@@ -3,8 +3,7 @@ import { Encyclopedia } from './Encyclopedia.tsx';
 import { Grind, type Tab } from './Grind.tsx';
 import { guideArt } from './GuideArt.ts';
 import temple from './art/stages/temple.jpg';
-import keeper from './art/crossing/keeper.jpg';
-import falx from './art/items/falx@1.jpg';
+import { Icon, type IconName } from './icons.tsx';
 import { useInstall, useUpdateReady } from './pwa.ts';
 
 // Two screens share the app: the menu, and the offline grind at #grind (or #grind/<tab>). The Fight
@@ -70,11 +69,11 @@ const modes = [
     text: 'Choose fighters, gear and terrain for an arena bout.' }
 ];
 
-const shortcuts: { tab: Tab; art: string; label: string }[] = [
+const shortcuts: ({ tab: Tab; label: string } & ({ art: string } | { icon: IconName }))[] = [
   { tab: 'hunt', art: temple, label: 'Hunt' },
   { tab: 'shade', art: guideArt.shade, label: 'Shade' },
-  { tab: 'pack', art: falx, label: 'Pack' },
-  { tab: 'sutler', art: guideArt.sutler, label: 'Sutler' },
+  { tab: 'pack', icon: 'pack', label: 'Pack' },
+  { tab: 'sutler', icon: 'sutler', label: 'Sutler' },
   { tab: 'board', art: guideArt.ledger, label: 'Ranks' }
 ];
 
@@ -98,12 +97,15 @@ function Menu() {
       </nav>
       <nav className="shortcuts" aria-label="Go straight to">
         {shortcuts.map(s => (
-          <a key={s.tab} href={`#grind/${s.tab}`}><img src={s.art} alt="" /><span>{s.label}</span></a>
+          <a key={s.tab} href={`#grind/${s.tab}`} className={'icon' in s ? 'menu-icon' : undefined}>
+            {'icon' in s ? <Icon name={s.icon} size={26} /> : <img src={s.art} alt="" />}
+            <span>{s.label}</span>
+          </a>
         ))}
       </nav>
       <nav className="guide-links" aria-label="Learn the game">
         <a href="#encyclopedia"><img src={guideArt.ledger} alt="" /><span>Encyclopedia</span></a>
-        <a href="#grind/tutorial"><img src={keeper} alt="" /><span>Optional tutorial</span></a>
+        <a className="menu-icon" href="#grind/tutorial"><Icon name="tutorial" size={26} /><span>Optional tutorial</span></a>
       </nav>
       <Install />
       <footer>Everything runs on this device and works offline.</footer>

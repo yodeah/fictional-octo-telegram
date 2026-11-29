@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 
-export type IconName = 'arena' | 'hunt' | 'shade' | 'pack' | 'sutler' | 'board' | 'pit' | 'skull' | 'install' | 'coin' | 'lantern' | 'eye' | 'bell' | 'forge';
+export type IconName = 'arena' | 'hunt' | 'shade' | 'pack' | 'sutler' | 'board' | 'pit' | 'skull' | 'install' | 'coin' | 'lantern' | 'eye' | 'bell' | 'forge' | 'tutorial';
 
 const paths: Record<IconName, ReactNode> = {
   bell: <><path d="M5 17h14l-2-3V10a5 5 0 0 0-10 0v4z" fill="currentColor" fillOpacity=".18" /><path d="M10 20q2 2 4 0M12 3v2M8 14h8" /></>,
@@ -13,8 +13,10 @@ const paths: Record<IconName, ReactNode> = {
   hunt: <><path d="M4 4l10 10m-2.5 1.5l3 3M14 14l2-2" /><path d="M20 4L10 14m2.5 1.5l-3 3M10 14l-2-2" /><path d="M4 4l3 .5M4 4l.5 3M20 4l-3 .5M20 4l-.5 3" /></>,
   // A hooded shade.
   shade: <><path d="M12 3c-4 0-6 3.5-6 7.5V21l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.5V10.5C18 6.5 16 3 12 3z" /><path d="M9.5 11h.01M14.5 11h.01" strokeWidth="2.6" /></>,
-  // A tied satchel.
-  pack: <><path d="M3 8h18l-2 12H5z" /><path d="M8 8V6q4-4 8 0v2M4 10l6 4h4l6-4M10 13v3h4v-3" /></>,
+  // A banded loot chest.
+  pack: <><path d="M3 10a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v9H3z" fill="currentColor" fillOpacity=".16" /><path d="M3 11h7m4 0h7M7 5.5V11m10-5.5V11" /><rect x="10" y="10" width="4" height="5" rx="1" /></>,
+  // An open guidebook.
+  tutorial: <><path d="M12 6.5C9.5 4.5 6.5 4 3 5v13c3.5-1 6.5-.5 9 1.5 2.5-2 5.5-2.5 9-1.5V5c-3.5-1-6.5-.5-9 1.5z" fill="currentColor" fillOpacity=".16" /><path d="M12 6.5v13M6 8.5c1.1 0 2.1.2 3 .7m-3 3c1.1 0 2.1.2 3 .7m6-3.7c.9-.5 1.9-.7 3-.7m-3 4.4c.9-.5 1.9-.7 3-.7" /></>,
   // A merchant's balance.
   sutler: <><path d="M12 4v16m-5 0h10M5 7h14" /><path d="M5 7l-2.5 6h5zm14 0l-2.5 6h5z" /></>,
   // A laurel wreath.

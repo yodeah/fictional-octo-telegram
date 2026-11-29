@@ -61,7 +61,7 @@ button.danger { border-color: #8a2d2d; color: #ffb3a8; margin-top: 10px; }
 .mode strong { grid-area: title; font: bold clamp(18px, 3.5vw, 24px) var(--serif); color: #ffdf9e; }
 .mode-text { grid-area: text; font-size: 13px; color: #efe1d3; }
 .mode-go { grid-area: go; align-self: center; color: #ffdf9e; font-size: 21px; }
-.mode:hover, .mode:focus-visible, .shortcuts a:hover, .guide-links a:hover { border-color: #ffe9aa; }
+.mode:hover, .mode:focus-visible, .shortcuts a:is(:hover, :focus-visible), .guide-links a:is(:hover, :focus-visible) { border-color: #ffe9aa; }
 .shortcuts, .guide-links { display: grid; gap: 5px; }
 .shortcuts { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .guide-links { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 5px; }
@@ -75,11 +75,14 @@ button.danger { border-color: #8a2d2d; color: #ffb3a8; margin-top: 10px; }
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2;
 }
 .shortcuts a[href$='/shade'] img { object-position: center 38%; }
-.shortcuts a[href$='/pack'] { background: #171519; }
-.shortcuts a[href$='/pack'] img { object-fit: contain; }
-.shortcuts a::before, .guide-links a::before {
+.shortcuts a:not(.menu-icon)::before, .guide-links a:not(.menu-icon)::before {
   content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, #140e16f5, #140e1630);
 }
+.shortcuts .menu-icon, .guide-links .menu-icon {
+  display: grid; justify-items: center; align-content: end; gap: 2px;
+  background: radial-gradient(ellipse at top, #503625, #241b23 80%);
+}
+.menu-icon .icon { color: var(--gold-hi); }
 .menu footer { text-align: center; color: var(--muted); margin-top: 18px; font-size: 12px; }
 @media(min-width:700px) {
   .menu { padding-top: 26px; }
@@ -405,6 +408,7 @@ dialog.shade-profile::backdrop { background: #041014d9; }
 .tutor-flash { position: relative; z-index: 2; animation: tutor-pulse 1s ease-in-out infinite; outline: none; }
 @media (prefers-reduced-motion: reduce) { .tutor-flash { animation: none; box-shadow: 0 0 0 3px var(--gold-hi); } }
 .row-links { display: flex; gap: 14px; align-items: center; }
+.tour-link { display: inline-flex; align-items: center; gap: 4px; }
 
 /* Item catalog */
 .item-panel, .item-page { border-left-width: 1px; border-color: #725541; }

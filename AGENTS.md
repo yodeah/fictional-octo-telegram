@@ -20,6 +20,7 @@ Every commit that changes the game must be a meaningful improvement in a working
 
 - The app is React + Vite + TypeScript. The engine and Fight Sim stay plain scripts with no build step of their own; Vite copies `idle/public/` as it is.
 - Checks: `npm test` and `npm run typecheck` in `idle/`, then `npm run build` and play `npm run preview` (http://localhost:8164): create a shade, hunt, run a Fight Sim bout to the end and check the console for errors.
+- Validate every player-facing UI change in the preview at both mobile and desktop viewport sizes. Check legibility, clipping or horizontal overflow, and that the changed controls work at both sizes.
 - Don't commit half-finished or broken work.
 - After committing, give me the commit hash, the command that starts the game (`npm run build && npm run preview` in `idle/`) and what to try.
 - If you couldn't run the game, say so and don't call the commit tested.

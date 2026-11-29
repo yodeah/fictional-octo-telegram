@@ -120,7 +120,7 @@ function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Ta
   return (
     <main className={`grind${lesson !== null ? ' touring' : ''}`}>
       <header className="top">
-        <div className="row"><a className="back" href="#">&larr; Menu</a><span className="row-links">{lesson === null && <button className="linkish" onClick={() => visitLesson(0)}>Tour</button>}<a href="#encyclopedia">Encyclopedia</a></span></div>
+        <div className="row"><a className="back" href="#">&larr; Menu</a><span className="row-links">{lesson === null && <button className="linkish tour-link" onClick={() => visitLesson(0)}><Icon name="tutorial" size={17} /><span>Tour</span></button>}<a href="#encyclopedia">Encyclopedia</a></span></div>
         <div className="who">
           <h1>{shade.name}</h1>
           <p>Level <b>{shade.level}</b> · CL {combatLevel(shade.stats)} · <span className="gold">{fmt(shade.purse)} obols</span>{shade.vault ? <span className="muted"> · {fmt(shade.vault)} banked</span> : null}</p>
