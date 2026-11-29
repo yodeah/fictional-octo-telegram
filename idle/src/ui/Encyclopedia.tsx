@@ -1,0 +1,39 @@
+import { useState } from 'react';
+import { enemies, zones } from '../rules/enemies.ts';
+import { weapons } from '../rules/gear.ts';
+import { grimoires } from '../rules/magic.ts';
+import temple from './art/stages/temple.jpg';
+import forge from './art/stages/forge.jpg';
+import garden from './art/stages/garden.jpg';
+import type { Tab } from './Grind.tsx';
+
+export const stageArt: Record<string, string> = { temple, forge, garden };
+export const lessons: { tab: Tab; title: string; text: string }[] = [
+  { tab: 'hunt', title: 'Choose a hunt', text: 'Look for an available Hunt button in the Drowned Temple. Your gladiator fights, loots and rests on a loop. An unsafe target stays locked. You can return later for up to 24 hours of progress.' },
+  { tab: 'shade', title: 'Train your gladiator', text: 'Spend a point beside a stat. Attack improves accuracy, Defence helps you survive, and Strength, Ranged and Magic power their matching weapons. Magic also expands your mana pool.' },
+  { tab: 'pack', title: 'Make your first weapon', text: 'In the Workshop, mine Bronze. Collect at least four scrap, pick a pattern and forge it. Equip the result from your Pack. Each metal requires its own Mining and Smithing rank.' },
+  { tab: 'sutler', title: 'Trade at the Sutler', text: 'Inspect an item’s trained-stat requirement before buying. Equip purchases in your Pack. Sell spare gear there for obols.' },
+  { tab: 'hunt', title: 'Follow the ferry keeper', text: 'Find The Last Crossing on the Hunt screen. Complete its objectives in order and claim each reward. The final chapter opens a watched duel for the Ferry Bell.' },
+  { tab: 'pit', title: 'Read the odds', text: 'The Cinder Pit offers wagers on other fighters. Inspect the pair and the payout before staking any obols. You can watch without staking.' },
+  { tab: 'gloam', title: 'Enter the Gloam', text: 'At combat level 10 you can spend grudges to attack rivals. Your outcome is saved before the replay. Bank obols in the Vault to protect them from raids.' },
+  { tab: 'board', title: 'Find your rivals', text: 'Visit Highscores to compare your shade with the bot world. Open a rival’s profile to inspect their equipment.' }
+];
+
+export function Encyclopedia() {
+  const [query, setQuery] = useState('');
+  const entries = [...lessons, { title: 'Spellbooks and mana', text: Object.values(grimoires).map(b => `${b.name} opens at Magic ${b.magic}. ${b.summary}`).join(' ') },
+    { title: 'Gear and charms', text: 'Melee weapons require Strength, ranged weapons require Ranged, and casting weapons require Magic. Shields and armor use Defence. A charm checks its own stat before its bonus applies.' }];
+  const needle = query.trim().toLowerCase();
+  const matches = (s: string) => s.toLowerCase().includes(needle);
+  const topics = entries.filter(e => matches(e.title + ' ' + e.text));
+  const stages = zones.map(z => ({ ...z, foes: enemies.filter(e => e.zone === z.id && (matches(z.name + ' ' + z.blurb) || matches(e.name + ' ' + weapons[e.weapon].name))) })).filter(z => z.foes.length);
+  return <main className="grind stack guide"><nav className="row"><a href="#">← Menu</a><a href="#grind">Return to Hunt</a></nav>
+    <header><h1>Encyclopedia</h1><p>Mechanics, stages and inhabitants of Lanternfall.</p></header>
+    <a href="#grind/tutorial">Start optional guided tour →</a>
+    <label>Search the encyclopedia <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Try Magic or Bone Archer" /></label>
+    {topics.map(e => <details className="card" key={e.title}><summary>{e.title}</summary><p>{e.text}</p></details>)}
+    {stages.map(z => <section className="card" key={z.id}><img className="stage-plate" src={stageArt[z.id]} alt="" /><h2>{z.name}</h2><p>{z.blurb}</p>
+      <ul>{z.foes.map(e => <li key={e.id}>{e.name} · Lv {e.level} · {weapons[e.weapon].name}</li>)}</ul></section>)}
+    {!topics.length && !stages.length && <p>No matching topics or enemies.</p>}
+  </main>;
+}

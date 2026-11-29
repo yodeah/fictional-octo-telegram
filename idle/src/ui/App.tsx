@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Encyclopedia } from './Encyclopedia.tsx';
 import { Grind, type Tab } from './Grind.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { useInstall, useUpdateReady } from './pwa.ts';
@@ -15,7 +16,7 @@ export function App() {
   const update = useUpdateReady();
   return (
     <>
-      {route.startsWith('#grind') ? <Grind start={route.split('/')[1] as Tab | undefined} /> : <Menu />}
+      {route.startsWith('#grind') ? <Grind start={route.split('/')[1] as Tab | 'tutorial' | undefined} /> : route === '#encyclopedia' ? <Encyclopedia /> : <Menu />}
       {update && (
         <div className="update" role="status">
           <span>A new version is ready.</span>
@@ -90,6 +91,7 @@ function Menu() {
           <a key={s.tab} href={`#grind/${s.tab}`}><Icon name={s.icon} /><span>{s.label}</span></a>
         ))}
       </nav>
+      <nav className="guide-links"><a href="#encyclopedia">Encyclopedia</a><a href="#grind/tutorial">Optional tutorial</a></nav>
       <Install />
       <footer>Everything runs on this device and works offline.</footer>
     </main>

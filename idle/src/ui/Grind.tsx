@@ -6,6 +6,7 @@ import { itemName } from '../rules/gear.ts';
 import type { RaidRecord } from '../rules/raid.ts';
 import { newShade, paths, type Path, type Shade } from '../rules/shade.ts';
 import { load, save, useGame, wipe, type AwayReport, type Game } from '../state/store.ts';
+import { lessons } from './Encyclopedia.tsx';
 import { Board } from './Board.tsx';
 import { duration, fmt } from './format.ts';
 import { Hunt } from './Hunt.tsx';
@@ -16,7 +17,7 @@ import { Gloam } from './Gloam.tsx';
 import { ShadeSheet } from './ShadeSheet.tsx';
 import { Watch } from './Watch.tsx';
 
-export function Grind({ start }: { start?: Tab }) {
+export function Grind({ start }: { start?: Tab | 'tutorial' }) {
   const [shade, setShade] = useState<Shade | null>(() => load());
   if (!shade) return <NewShade onCreate={s => { save(s); setShade(s); }} />;
   return <Playing key={shade.created} shade={shade} start={start} onDelete={() => { wipe(); setShade(null); }} />;
@@ -60,9 +61,16 @@ const tabs: { id: Tab; label: string; short: string; icon: IconName }[] = [
   { id: 'gloam', label: 'Gloam', short: 'PK', icon: 'skull' }, { id: 'board', label: 'Highscores', short: 'Ranks', icon: 'board' }
 ];
 
-function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab; onDelete: () => void }) {
+function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab | 'tutorial'; onDelete: () => void }) {
   const game = useGame(shade);
-  const [tab, setTab] = useState<Tab>(() => tabs.some(t => t.id === start) ? start! : 'hunt');
+  const [tab, setTab] = useState<Tab>(() => start && start !== 'tutorial' && tabs.some(t => t.id === start) ? start : 'hunt');
+  const [lesson, setLesson] = useState<number | null>(start === 'tutorial' ? 0 : null);
+  function visitLesson(index: number | null) {
+    setLesson(index);
+    if (index !== null) setTab(lessons[index].tab);
+    if (location.hash === '#grind/tutorial') history.replaceState(null, '', '#grind');
+    window.scrollTo(0, 0);
+  }
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -74,7 +82,7 @@ function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab; onDele
   return (
     <main className="grind">
       <header className="top">
-        <a className="back" href="#">&larr; Menu</a>
+        <div className="row"><a className="back" href="#">&larr; Menu</a><a href="#encyclopedia">Encyclopedia</a></div>
         <div className="who">
           <h1>{shade.name}</h1>
           <p>Level <b>{shade.level}</b> · CL {combatLevel(shade.stats)} · <span className="gold">{fmt(shade.purse)} obols</span>{shade.vault ? <span className="muted"> · {fmt(shade.vault)} banked</span> : null}</p>
@@ -93,6 +101,12 @@ function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab; onDele
           </button>
         ))}
       </nav>
+      {lesson !== null && <aside className="card lesson" aria-label="Optional tutorial">
+        <small>Tutorial · {lesson + 1} of {lessons.length}</small><h2>{lessons[lesson].title}</h2><p>{lessons[lesson].text}</p>
+        <div className="row-tools"><button disabled={lesson === 0} onClick={() => visitLesson(lesson - 1)}>Back</button>
+          <button className="primary" onClick={() => visitLesson(lesson + 1 < lessons.length ? lesson + 1 : null)}>{lesson + 1 === lessons.length ? 'Finish' : 'Next'}</button>
+          <button onClick={() => visitLesson(null)}>Leave tutorial</button></div>
+      </aside>}
       {tab === 'hunt' && <Hunt game={game} say={say} go={setTab} />}
       {tab === 'shade' && <ShadeSheet game={game} say={say} onDelete={onDelete} />}
       {tab === 'pack' && <Pack game={game} say={say} />}

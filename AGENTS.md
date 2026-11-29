@@ -39,3 +39,6 @@ The idle RPG PWA is the one part with a build step (React + Vite + TypeScript). 
 
 - Checks: `npm test` and `npm run typecheck` in `idle/`, then `npm run build` and play `npm run preview` (http://localhost:8164): create a shade, hunt, and run a Fight Sim bout to the end.
 - Pages builds it from this branch and publishes `idle/dist/` at `/idle/`.
+
+- Update the in-game Encyclopedia with relevant player-facing information in the same change whenever major mechanics, progression, quests, stages or enemies change. Keep the optional tutorial aligned with the screens and actions it describes.
+- Ash & Obol follows a gladiator who died on the sand and is trapped in hell fighting for eternity. A fleeting glance at the living world is the closest they come to redemption. Keep this premise consistent across quests, onboarding and art.
