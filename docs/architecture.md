@@ -41,12 +41,24 @@ public/fight.html ── <script> tags ─────────────�
    390 CSS pixels, matching the width used for portrait review. The canvas uses the live arena
    projection and sprite scale with a fixed camera.
 2. Pick a facing and switch through Idle, Windup, Contact and Recovery. Original Varro is on the left and
-   New Varro on the right. Both use the same team colors, facing, frame and loadout. Check the
+   Blender Varro on the right by default. Use **Right side** to compare with New Varro instead.
+   Both sides use the same team palette, facing, floor and arena scale. Blender Varro supports
+   gladius and scutum; spear and greatsword switch the right side to New Varro. Check the
    gladius, spear and greatsword. At game size, check the silhouette, weapon tip and grip,
    and whether the shield reads in front and rear
    views. The greatsword should use both hands with the shield put away. The matched 390 px
    captures cover [gladius](captures/varro/gladius-390.png), [spear](captures/varro/spear-390.png)
-   and [greatsword](captures/varro/greatsword-390.png).
+   and [greatsword](captures/varro/greatsword-390.png). The Blender pilot's
+   [four three-quarter poses](captures/varro/blender-390.png) use the same preview.
+   From the repository root, rebake the 16 transparent PNGs and their ground anchors with
+
+   ```bash
+   /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/bake-varro.py
+   ```
+
+   The Blender source stays in `tools/`. The manifest in `idle/public/sprites/blender-varro/`
+   records the image and pixel anchor for each facing and pose. Sprite Preview loads those frames
+   and passes them to the renderer's pose-only path.
 3. Edit shapes and materials in [`sprites.js`](../idle/public/engine/sprites.js). Start with
    `championFigure`, `murmilloHead` and `archerHead` for the body and helmet, and `posture` for
    visual poses. Keep armor and weapon art attached to the rig's joints so it follows each

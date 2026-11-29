@@ -20,8 +20,8 @@
       <a href="./fight.html?preset=varro-team&amp;seed=7">2v2 comparison</a>
     </header>
     <div class="stage">
-      <canvas id="arena" aria-label="Original Varro on the left and New Varro on the right posing on the Drowned Temple arena floor"></canvas>
-      <div class="rig-labels"><span>Original Varro</span><span>New Varro</span></div>
+      <canvas id="arena" aria-label="Original Varro on the left and Blender Varro on the right posing on the Drowned Temple arena floor"></canvas>
+      <div class="rig-labels"><span>Original Varro</span><span id="comparison-label">Blender Varro</span></div>
     </div>
     <div class="preview-controls">
       <div class="pose-options" role="group" aria-label="Pose">
@@ -41,9 +41,17 @@
         </label>
         <label>Shared loadout
           <select id="weapon">
-            <option value="gladius">Gladius + shield</option>
+            <option value="gladius">Gladius + scutum</option>
             <option value="spear">Spear + shield</option>
             <option value="greatsword">Greatsword</option>
+          </select>
+        </label>
+      </div>
+      <div class="preview-fields">
+        <label>Right side
+          <select id="comparison">
+            <option value="blender">Blender Varro</option>
+            <option value="new">New Varro</option>
           </select>
         </label>
       </div>

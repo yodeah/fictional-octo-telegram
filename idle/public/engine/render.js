@@ -2546,7 +2546,7 @@
     camera.zoom += (zoom - camera.zoom) * follow;
   }
 
-  function draw(duel, dt, { debug = false, pose, rigs } = {}) {
+  function draw(duel, dt, { debug = false, pose, rigs, previewSprite } = {}) {
     // A bout on another map repaints the scenery for it.
     if (duel.map && duel.map !== mapKey && maps[duel.map]) {
       mapKey = duel.map;
@@ -2572,7 +2572,13 @@
       // Keep the live projection and sprite scale, with a quiet floor behind the silhouettes.
       ctx.fillStyle = 'rgba(5, 15, 23, .65)';
       ctx.fillRect(bounds.x * unit, bounds.y * unit, bounds.w * unit, bounds.h * unit);
-      for (const f of duel.fighters) drawFighter(duel, f, pose, rigs?.[f.index]);
+      for (const f of duel.fighters) {
+        if (previewSprite?.index === f.index) {
+          if (previewSprite.frame) blit(previewSprite.frame, f.x, f.y);
+        } else {
+          drawFighter(duel, f, pose, rigs?.[f.index]);
+        }
+      }
       return;
     }
     duel.fighters.forEach(telegraph);

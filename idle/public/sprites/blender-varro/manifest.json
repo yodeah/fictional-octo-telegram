@@ -1,0 +1,149 @@
+{
+  "pixelsPerUnit": 32,
+  "frames": [
+    {
+      "facing": 2,
+      "pose": "idle",
+      "image": "2-idle.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 2,
+      "pose": "windup",
+      "image": "2-windup.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 2,
+      "pose": "active",
+      "image": "2-active.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 2,
+      "pose": "recover",
+      "image": "2-recover.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 4,
+      "pose": "idle",
+      "image": "4-idle.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 4,
+      "pose": "windup",
+      "image": "4-windup.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 4,
+      "pose": "active",
+      "image": "4-active.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 4,
+      "pose": "recover",
+      "image": "4-recover.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 0,
+      "pose": "idle",
+      "image": "0-idle.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 0,
+      "pose": "windup",
+      "image": "0-windup.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 0,
+      "pose": "active",
+      "image": "0-active.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 0,
+      "pose": "recover",
+      "image": "0-recover.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 10,
+      "pose": "idle",
+      "image": "10-idle.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 10,
+      "pose": "windup",
+      "image": "10-windup.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 10,
+      "pose": "active",
+      "image": "10-active.png",
+      "anchor": [
+        96,
+        132
+      ]
+    },
+    {
+      "facing": 10,
+      "pose": "recover",
+      "image": "10-recover.png",
+      "anchor": [
+        96,
+        132
+      ]
+    }
+  ]
+}
