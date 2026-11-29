@@ -55,6 +55,9 @@ The same build is resolved two different ways.
   optional** and read with a default.
 - `useGame()` ticks every 250 ms and saves every 5 s and on hide. Live and offline progress run the
   same `advance()`. Offline time is capped at 24 h.
+- Catching up moves `lastSeen`, and raids need the sim, so `useGame()` waits for the engine before its
+  first catch-up (`Game.ready`; `Playing` shows no screen until then). If the engine fails to load,
+  farming continues without raids.
 - `ui` changes the save through `game.act(fn)`: catch up, clone, run `fn`, save, then copy back onto
   the same object. An error string from `fn` discards the clone. The copy is `Object.assign`, so
   **deleting a top-level field inside `act` doesn't stick**; set it to `null`.
@@ -102,12 +105,3 @@ unrated sim on purpose, run `node tools/hades-balance.js` and update the hash.
 ```bash
 gh workflow run pages.yml --ref swords-and-sandals
 ```
-
-## Known problem
-
-**Bot raids are skipped when the game is opened.** In `state/store.ts`, the first tick runs before
-`loadHades()` resolves, so it calls plain `catchUp()`, which moves `lastSeen` to now. The whole time
-away is consumed with no raids. Confirmed 2026-11-29 in a production build: a save one day old got 0
-raids, while `catchUpWithRaids` on the same save gave 54 (a probe save with a very large purse).
-Raids still apply to gaps that occur after the engine has loaded. `act()` has the same fallback.
-Delete this section when it's fixed.

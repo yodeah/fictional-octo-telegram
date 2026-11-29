@@ -40,6 +40,8 @@ export interface AwayReport extends Report { raids: RaidRecord[] }
 export interface Game {
   shade: Shade;
   now: number;
+  /** False while the engine loads. Nothing catches up until then, or the time away would pass with no raids. */
+  ready: boolean;
   away: AwayReport | null;
   dismissAway: () => void;
   /** Runs a change on the shade, saves it and redraws. Returns the action's error, if any. */
@@ -51,19 +53,24 @@ export function useGame(shade: Shade): Game {
   const [away, setAway] = useState<AwayReport | null>(null);
   const ref = useRef(shade);
   ref.current = shade;
+  // undefined while loading, null if the engine could not be loaded.
+  const [sim, setSim] = useState<SimApi | null | undefined>(undefined);
   const simRef = useRef<SimApi | null>(null);
+  simRef.current = sim ?? null;
+  const ready = sim !== undefined;
   const botsRef = useRef<Bot[] | null>(null);
   botsRef.current ??= makeBots(shade.seed, shade.created);
 
   useEffect(() => {
     let alive = true;
-    loadHades().then(h => { if (alive) simRef.current = h.Sim as unknown as SimApi; }).catch(() => { /* raids skip until it loads */ });
+    // If it fails, farming still goes on, without raids.
+    loadHades().then(h => { if (alive) setSim(h.Sim as unknown as SimApi); }).catch(() => { if (alive) setSim(null); });
     return () => { alive = false; };
   }, []);
 
   useEffect(() => {
-    // Bot raids while away (plan §5.8) need the sim and world bots; farming alone does not, so a
-    // tick before either loads still catches up the hunt and simply carries no raids.
+    if (!ready) return;
+    // Bot raids while away (plan §5.8) need the sim and world bots.
     const catchUpNow = (now: number): AwayReport => {
       const sim = simRef.current, bots = botsRef.current;
       if (sim && bots) { const { report, raids } = catchUpWithRaids(shade, bots, now, sim); return { ...report, raids }; }
@@ -91,7 +98,7 @@ export function useGame(shade: Shade): Game {
       window.removeEventListener('pagehide', onHide);
       save(shade);
     };
-  }, [shade]);
+  }, [shade, ready]);
 
   const act = useCallback((change: (s: Shade, now: number) => string | null | void) => {
     const now = Date.now();
@@ -107,5 +114,5 @@ export function useGame(shade: Shade): Game {
     return error;
   }, []);
 
-  return { shade, now: Date.now(), away, dismissAway: () => setAway(null), act };
+  return { shade, now: Date.now(), ready, away, dismissAway: () => setAway(null), act };
 }

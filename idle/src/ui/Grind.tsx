@@ -88,6 +88,8 @@ function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab | 'tuto
   }, [toast]);
   const say = (message: string | null) => { if (message) setToast(message); };
   const need = xpToNext(shade.level);
+  // No screen, and so no action, before the first catch-up can include raids.
+  if (!game.ready) return <main className="grind"><p className="muted" role="status">Waking your shade…</p></main>;
   return (
     <main className="grind">
       <header className="top">
@@ -150,7 +152,7 @@ function Away({ report, game }: { report: AwayReport; game: Game }) {
             {scrap.map(([key, n]) => <li key={key} className="muted">{n} × {itemName(key)}</li>)}
             {sold > 0 && <li className="muted">Pack full: sold {sold} item{sold > 1 ? 's' : ''} to the Sutler for {fmt(report.soldFor)} obols</li>}
           </ul>
-        ) : <p>Your shade was not hunting, so nothing happened.</p>}
+        ) : <p>Your shade was not hunting{report.raids.length > 0 ? '.' : ', so nothing happened.'}</p>}
         {report.stopped && <p className="warn">{report.stopped}</p>}
         {report.raids.length > 0 && (
           <ul className="summary raids">
