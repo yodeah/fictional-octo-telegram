@@ -240,6 +240,10 @@
     }
     if (state === 'finished' && $('repeat').checked && (rematch -= real) <= 0) {
       bout++;
+      // Auto-rematch tours the arenas: each new bout moves to the next map.
+      const keys = Object.keys(maps);
+      map = keys[(keys.indexOf(map) + 1) % keys.length];
+      $('map').value = map;
       setup();
       begin();
     }

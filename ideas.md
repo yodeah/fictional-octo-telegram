@@ -37,7 +37,6 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
-| Rotate the map between Fight Sim bouts when Auto-rematch is on | 2 | 3k | 6.7 | `claude-sonnet-5-5` |
 | A "what next" strip on Hunt: the next enemy you can farm, the next gear tier, the open quest step | 4 | 6k | 6.7 | `claude-sonnet-5-5` |
 | Away report highlight: offer to watch the closest bot raid instead of only listing them | 3 | 5k | 6.0 | `claude-sonnet-5-5` |
 | Win odds on Gloam targets from a few trial bouts, like the Pit (equal-CL bots won 3 of 4 against a tier-behind test shade) | 4 | 8k | 5.0 | `claude-sonnet-5-5` |
