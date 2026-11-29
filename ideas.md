@@ -26,7 +26,7 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 | Crowd favor: big moments (staggers, wall slams, guard breaks) fill a meter over the HUD; a full meter lets that fighter's next killing blow be a rare weapon-specific execution | 5 | 22k | 2.3 | `gpt-6.2-astra` high |
 | Better fallen poses and rare weapon-specific finishers | 3 | 15k | 2.0 | `gpt-6.2-astra` medium |
 | Painted portraits and a Hades-style versus card between bouts | 3 | 15k | 2.0 | `gpt-6.2-astra` medium |
-| Pictures for every item: a small icon per weapon, shield, armor, charm and material, reusing the sim's own sprite art where it can, shown in the Pack, Sutler, Workshop and Gloam target lists | 4 | 25k | 1.6 | `gpt-6.2-sol` medium |
+| Extend the item art beyond the ten Bronze weapons to the remaining gear, charms and materials, and show it on Gloam targets | 4 | 25k | 1.6 | `gpt-6.2-sol` medium |
 | Push notifications (attacked, offline cap reached, order filled); needs the server | 3 | 20k | 1.5 | `gpt-6.2-sol` high |
 | Redraw the seven older weapons (sword, spear, mace, greatsword, crossbow, bow, staff) at the champions' detail | 3 | 32k | 0.9 | `gpt-6.2-astra` high |
 | Replace the code-painted fighters with artist-drawn sprite sheets | 5 | 60k+ | 0.8 | `gpt-6.2-astra` high |
@@ -50,7 +50,6 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 | Bow mirror bouts drag to ~100 s in the sim (both champion archers juke every arrow); tune before PK | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
 | Daily login gift with a 7-day streak (obols, then a charm on day 7) | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
 | Shareable bout codes: a seed plus both builds, so anyone can watch a fight | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
-| Compare a Pack item with the equipped item in its slot before swapping | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
 | Elite spawns: about 1 kill in 25 is a Hardened, Burning or Swift variant with more XP and sure scrap | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
 | Risky hunts: farm above the danger cap with a chance to fall, losing the run's loot and a few minutes on the shore | 3 | 8k | 3.8 | `claude-opus-5-5` |
 | Reinforce shields and armor too (+1 to +9 defense, same break rule as weapons) | 3 | 8k | 3.8 | `claude-sonnet-5-5` |

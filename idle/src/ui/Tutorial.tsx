@@ -22,14 +22,14 @@ const guides: Guide[] = [
     : { hint: 'Tap +1 beside a stat. Strength powers a sword.', target: 'stat' },
   (s, _, now) => {
     if (s.equip.weapon) return { hint: 'A weapon in hand. Later, reinforce it in the Workshop.', done: true };
-    if (owns(s, 'weapon')) return { hint: 'Tap Equip on your new weapon in the Pack below.', target: 'equip' };
+    if (owns(s, 'weapon')) return { hint: 'Tap Equip on your new weapon in the Pack.', target: 'equip' };
     if ((s.pack['scrap.1'] ?? 0) >= METAL_COST) return { hint: 'Pick a pattern, then tap Forge.', target: 'forge' };
     if (s.mine && (s.pack['scrap.1'] ?? 0) + cartYield(s, now) >= METAL_COST) return { hint: 'Enough ore. Tap Collect.', target: 'collect' };
     if (s.mine) return { hint: 'Tap Swing as the marker crosses the bright band: 2 scrap for a clean strike.', target: 'swing' };
     return { hint: 'Tap Mine Bronze to start a cart.', target: 'mine' };
   },
   (s, start) => s.purse < start.purse ? { hint: 'Bought. Equip it from your Pack.', done: true }
-    : { hint: 'Each price shows what the item needs. Buy one you can wear and afford, or tap Next.', target: 'buy' },
+    : { hint: 'Open a stock item to compare it with your gear. Buy one you can wear and afford, or tap Skip.', target: 'buy' },
   (s, start) => {
     const chapter = s.crossingChapter ?? 0, from = start.crossingChapter ?? 0;
     if (chapter > from || chapter >= 3) return { hint: chapter >= 3 ? 'The crossing is complete.' : 'Chapter claimed. The next one waits on Hunt.', done: true };

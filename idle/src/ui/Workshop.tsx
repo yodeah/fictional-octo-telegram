@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { armors, shields, weapons, item, itemName, MAX_TIER, PLUS_POWER, requirement, tiers } from '../rules/gear.ts';
 import { breakChance, cartYield, CART_SIZE, collectCart, METAL_COST, MINING_INTERVAL, nextSkillXp, patterns, reinforce, reinforcePlan, skillLevel, smith, startMining, swingPick } from '../rules/trades.ts';
 import type { Game } from '../state/store.ts';
+import { ItemLink } from './ItemView.tsx';
 import { TimingBar } from './TimingBar.tsx';
 
 function progress(xp = 0) {
@@ -60,7 +61,7 @@ export function Workshop({ game, say }: { game: Game; say: (m: string | null) =>
         <label>Pattern <select value={pattern} onChange={e => setPattern(e.target.value as typeof pattern)}>{patterns.map(type =>
           <option key={type} value={type}>{(weapons[type] ?? shields[type] ?? armors[type]).name}</option>)}</select></label>
       </div>
-      <p>{itemName(gear)} · Requires {requirement(gear)?.label} to equip</p>
+      <div className="workshop-item"><ItemLink source="pack" itemKey={gear} detail={`Requires ${requirement(gear)?.label} to equip`} /></div>
       <button data-tutor="forge" disabled={(shade.pack[material] ?? 0) < METAL_COST} onClick={() => say(game.act(s => smith(s, metal, pattern)) ?? `Forged ${itemName(gear)}.`)}>
         Forge · {shade.pack[material] ?? 0} / {METAL_COST} {itemName(material)}
       </button>
@@ -70,7 +71,7 @@ export function Workshop({ game, say }: { game: Game; say: (m: string | null) =>
         <label>Weapon <select value={target} onChange={e => setChosen(e.target.value)}>{owned.map(k =>
           <option key={k} value={k}>{itemName(k)}{k === shade.equip.weapon ? ' (in hand)' : ''}</option>)}</select></label>
         {typeof plan === 'string' ? <p>{plan}</p> : plan && <>
-          <p>{itemName(target)} → <strong className="gold">{itemName(plan.result)}</strong> · {have} / {plan.cost} {itemName(plan.material)}</p>
+          <div className="workshop-item"><ItemLink source="pack" itemKey={plan.result} detail={`${have} / ${plan.cost} ${itemName(plan.material)}`} /></div>
           {plan.risky && <p className="risk">Past your rank: {Math.round(breakChance(plan.target, false) * 100)}% chance to shatter, {Math.round(breakChance(plan.target, true) * 100)}% with a clean quench.</p>}
           <TimingBar label={plan.risky ? 'Quench · risk it' : 'Quench'} disabled={have < plan.cost} onStrike={quench} />
         </>}

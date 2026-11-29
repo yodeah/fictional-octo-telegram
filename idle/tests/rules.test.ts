@@ -63,6 +63,8 @@ test('item keys parse and price', () => {
   assert.equal(item('scrap.4')?.kind, 'scrap');
   assert.equal(item('sword@9'), null);
   assert.equal(item('nope@1'), null);
+  assert.equal(item('__proto__@1'), null);
+  assert.equal(item('constructor@1'), null);
   assert.equal(value('sword@1'), 120);
   assert.equal(sellPrice('sword@1'), 48);
 });

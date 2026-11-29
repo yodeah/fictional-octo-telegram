@@ -16,18 +16,19 @@ import { Board } from './Board.tsx';
 import { duration, fmt } from './format.ts';
 import { Hunt } from './Hunt.tsx';
 import { Icon, type IconName } from './icons.tsx';
+import { ItemPage } from './ItemView.tsx';
 import { Pack, Sutler } from './Pack.tsx';
 import { Pit } from './Pit.tsx';
 import { Gloam } from './Gloam.tsx';
 import { ShadeSheet } from './ShadeSheet.tsx';
 import { Watch } from './Watch.tsx';
 
-export function Grind({ start }: { start?: Tab | 'tutorial' }) {
+export function Grind({ start, itemKey }: { start?: Tab | 'tutorial'; itemKey?: string }) {
   const [shade, setShade] = useState<Shade | null>(() => load());
   // A newly woken shade starts on the guided tour; it can be left at any step.
   const [fresh, setFresh] = useState(false);
   if (!shade) return <NewShade onCreate={s => { save(s); setFresh(true); setShade(s); }} />;
-  return <Playing key={shade.created} shade={shade} start={fresh ? 'tutorial' : start} onDelete={() => { wipe(); setShade(null); }} />;
+  return <Playing key={shade.created} shade={shade} start={fresh && !start ? 'tutorial' : start} itemKey={itemKey} onDelete={() => { wipe(); setShade(null); }} />;
 }
 
 function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
@@ -74,18 +75,31 @@ const tabs: { id: Tab; label: string; short: string; icon: IconName }[] = [
   { id: 'gloam', label: 'Gloam', short: 'PK', icon: 'skull' }, { id: 'board', label: 'Highscores', short: 'Ranks', icon: 'board' }
 ];
 
-function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab | 'tutorial'; onDelete: () => void }) {
+function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Tab | 'tutorial'; itemKey?: string; onDelete: () => void }) {
   const game = useGame(shade);
   const [tab, setTab] = useState<Tab>(() => start && start !== 'tutorial' && tabs.some(t => t.id === start) ? start : 'hunt');
+  const source = start === 'pack' || start === 'sutler' ? start : null;
+  const detail = source && itemKey ? { source, itemKey } : null;
+  function selectTab(next: Tab) {
+    setTab(next);
+    const hash = `#grind/${next}`;
+    if (location.hash !== hash) {
+      history.replaceState(null, '', hash);
+      dispatchEvent(new HashChangeEvent('hashchange'));
+    }
+  }
   const [lesson, setLesson] = useState<number | null>(start === 'tutorial' ? 0 : null);
   function visitLesson(index: number | null) {
     setLesson(index);
-    if (index !== null) setTab(lessons[index].tab);
+    if (index !== null) selectTab(lessons[index].tab);
     if (location.hash === '#grind/tutorial') history.replaceState(null, '', '#grind');
     window.scrollTo(0, 0);
   }
   // The tour link also works while the game is already open.
-  useEffect(() => { if (start === 'tutorial') visitLesson(0); }, [start]);
+  useEffect(() => {
+    if (start === 'tutorial') visitLesson(0);
+    else if (start && tabs.some(t => t.id === start)) setTab(start);
+  }, [start]);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -120,7 +134,7 @@ function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab | 'tuto
           const fresh = tab !== t.id && !!waiting[t.id];
           const points = t.id === 'shade' ? shade.unspent : 0;
           const label = fresh ? `${t.label}, something new` : points > 0 ? `${t.label}, ${points} unspent stat points` : t.label;
-          return <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-label={label} data-tutor={`tab-${t.id}`}>
+          return <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => selectTab(t.id)} aria-label={label} data-tutor={`tab-${t.id}`}>
             <Icon name={t.icon} size={20} />
             <span className="long">{t.label}</span><span className="short">{t.short}</span>
             {points > 0 ? <em className="badge" aria-hidden="true">{points}</em> : null}
@@ -128,11 +142,12 @@ function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab | 'tuto
           </button>;
         })}
       </nav>
-      {lesson !== null && <TutorialBar index={lesson} shade={game.shade} now={game.now} tab={tab} onTab={setTab} go={visitLesson} />}
-      {tab === 'hunt' && <Hunt game={game} say={say} go={setTab} />}
+      {lesson !== null && <TutorialBar index={lesson} shade={game.shade} now={game.now} tab={tab} onTab={selectTab} go={visitLesson} />}
+      {tab === 'hunt' && <Hunt game={game} say={say} go={selectTab} />}
       {tab === 'shade' && <ShadeSheet game={game} say={say} onDelete={onDelete} />}
-      {tab === 'pack' && <Pack game={game} say={say} />}
-      {tab === 'sutler' && <Sutler game={game} say={say} />}
+      {tab === 'pack' && <div hidden={!!detail}><Pack game={game} say={say} /></div>}
+      {tab === 'sutler' && <div hidden={!!detail}><Sutler game={game} say={say} /></div>}
+      {detail && <ItemPage {...detail} game={game} say={say} />}
       {tab === 'pit' && <Pit game={game} say={say} />}
       {tab === 'gloam' && <Gloam game={game} say={say} />}
       {tab === 'board' && <Board game={game} />}

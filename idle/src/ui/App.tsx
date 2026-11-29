@@ -14,9 +14,14 @@ export function App() {
     return () => removeEventListener('hashchange', onHash);
   }, []);
   const update = useUpdateReady();
+  const [, start, page, encodedKey] = route.split('/');
+  let itemKey: string | undefined;
+  if ((start === 'pack' || start === 'sutler') && page === 'item' && encodedKey) {
+    try { itemKey = decodeURIComponent(encodedKey); } catch { itemKey = encodedKey; }
+  }
   return (
     <>
-      {route.startsWith('#grind') ? <Grind start={route.split('/')[1] as Tab | 'tutorial' | undefined} /> : route === '#encyclopedia' ? <Encyclopedia /> : <Menu />}
+      {route.startsWith('#grind') ? <Grind start={start as Tab | 'tutorial' | undefined} itemKey={itemKey} /> : route === '#encyclopedia' ? <Encyclopedia /> : <Menu />}
       {update && (
         <div className="update" role="status">
           <span>A new version is ready.</span>

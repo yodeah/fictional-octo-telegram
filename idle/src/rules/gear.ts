@@ -114,10 +114,10 @@ export function item(key: string): Item | null {
     const tier = Number(tierText), plus = plusText === undefined ? 0 : Number(plusText);
     if (!(tier >= 1 && tier <= MAX_TIER && Number.isInteger(tier)) || extra !== undefined) return null;
     if (!(plus >= 0 && plus <= MAX_PLUS && Number.isInteger(plus)) || plusText === '0' || plusText === '') return null;
-    if (weapons[type]) return { kind: 'weapon', key, type, tier, plus, def: weapons[type] };
+    if (Object.hasOwn(weapons, type)) return { kind: 'weapon', key, type, tier, plus, def: weapons[type] };
     if (plus) return null;
-    if (shields[type]) return { kind: 'shield', key, type, tier, def: shields[type] };
-    if (armors[type]) return { kind: 'armor', key, type, tier, def: armors[type] };
+    if (Object.hasOwn(shields, type)) return { kind: 'shield', key, type, tier, def: shields[type] };
+    if (Object.hasOwn(armors, type)) return { kind: 'armor', key, type, tier, def: armors[type] };
     return null;
   }
   if (key === FERRY_CHARM) return { kind: 'charm', key, stat: 'd', amount: 2 };

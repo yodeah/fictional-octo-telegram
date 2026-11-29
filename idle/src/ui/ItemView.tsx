@@ -1,0 +1,126 @@
+import { useEffect, useRef, type PointerEventHandler } from 'react';
+import { describe, item, itemName, requirement, sellPrice, slotOf, value } from '../rules/gear.ts';
+import { enemyById, enemyCombatant } from '../rules/enemies.ts';
+import { huntInfo } from '../rules/farm.ts';
+import { combatOf, equip, fits, type Shade } from '../rules/shade.ts';
+import { buy, drinkLethe, lethePrice, sell, shopItems } from '../rules/shop.ts';
+import type { Game } from '../state/store.ts';
+import { fmt } from './format.ts';
+import { Icon, type IconName } from './icons.tsx';
+
+export type ItemSource = 'pack' | 'sutler';
+export const LETHE = 'lethe';
+export const itemLabel = (key: string) => key === LETHE ? 'Draught of Lethe' : itemName(key);
+export const itemHref = (source: ItemSource, key: string) => `#grind/${source}/item/${encodeURIComponent(key)}`;
+
+const art = import.meta.glob<string>('./art/items/*.jpg', { eager: true, import: 'default', query: '?url' });
+const glyph: Record<string, IconName> = { weapon: 'hunt', shield: 'arena', armor: 'shade', charm: 'bell', scrap: 'forge', lethe: 'lantern' };
+
+export function ItemArt({ itemKey, large = false }: { itemKey: string; large?: boolean }) {
+  const it = item(itemKey);
+  // Reinforcement retains the original design. Only use a metal's illustration for that metal.
+  const artKey = it?.kind === 'weapon' ? `${it.type}@${it.tier}` : itemKey;
+  const src = art[`./art/items/${artKey}.jpg`];
+  return <span className={`item-art${large ? ' item-art-large' : ''}`} aria-hidden="true">
+    {src ? <img src={src} alt="" draggable={false} loading={large ? 'eager' : 'lazy'} width={384} height={384} />
+      : <Icon name={glyph[it?.kind ?? itemKey] ?? 'pack'} size={large ? 70 : 26} />}
+  </span>;
+}
+
+export function ItemLink({ source, itemKey, detail, onPointerDown }: {
+  source: ItemSource; itemKey: string; detail?: React.ReactNode; onPointerDown?: PointerEventHandler<HTMLAnchorElement>;
+}) {
+  return <a className={`item-link${onPointerDown ? ' item-draggable' : ''}`} href={itemHref(source, itemKey)}
+    draggable={false} onPointerDown={onPointerDown}>
+    <ItemArt itemKey={itemKey} />
+    <span className="item-copy"><strong>{itemLabel(itemKey)}</strong>{detail && <small>{detail}</small>}</span>
+  </a>;
+}
+
+function huntComparison(shade: Shade) {
+  const enemy = enemyById(shade.hunt ?? '') ?? enemyById('shade')!;
+  const foe = enemyCombatant(enemy);
+  const estimate = (s: Shade) => huntInfo(combatOf(s), enemy, foe);
+  const current = estimate(shade);
+  return { enemy, current, compare(key: string, inPack: boolean) {
+    const trial = { ...shade, equip: { ...shade.equip }, pack: { ...shade.pack } };
+    if (!inPack) trial.pack[key] = (trial.pack[key] ?? 0) + 1;
+    const reason = equip(trial, key);
+    if (reason) return { reason, next: null, stowsShield: false };
+    return { reason: null, next: estimate(trial), stowsShield: !!shade.equip.shield && !trial.equip.shield };
+  } };
+}
+
+export function suggestions(shade: Shade, keys: string[], source: ItemSource) {
+  const comparison = huntComparison(shade);
+  const offers = keys.flatMap(key => {
+    const slot = slotOf(key);
+    if (!slot || shade.equip[slot] === key) return [];
+    if (source === 'sutler' && ((shade.shop.stock[key] ?? 0) <= 0 || shade.purse < value(key) || !fits(shade.pack, key) || shade.pack[key])) return [];
+    const { next } = comparison.compare(key, source === 'pack');
+    if (!next || next.dangerous) return [];
+    const gain = comparison.current.dangerous ? 100 : Math.round((next.killsPerHour / comparison.current.killsPerHour - 1) * 100);
+    return gain > 0 ? [{ key, gain, rate: next.killsPerHour }] : [];
+  }).sort((a, b) => b.rate - a.rate || value(a.key) - value(b.key));
+  // Show alternatives across slots instead of multiple versions of the same swap.
+  return { enemy: comparison.enemy.name, offers: offers.filter(({ key }, i) =>
+    offers.findIndex(other => slotOf(other.key) === slotOf(key)) === i).slice(0, 3), unsafe: comparison.current.dangerous };
+}
+
+export function ItemPage({ itemKey, source, game, say }: {
+  itemKey: string; source: ItemSource; game: Game; say: (m: string | null) => void;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    heading.current?.focus({ preventScroll: true });
+  }, [itemKey]);
+  const { shade } = game;
+  const back = <a href={`#grind/${source}`} className="back">← {source === 'pack' ? 'Pack' : 'Sutler'}</a>;
+  const it = item(itemKey), lethe = itemKey === LETHE;
+  if (!it && !lethe) return <section className="card">{back}<h2 ref={heading} tabIndex={-1}>Item unavailable</h2></section>;
+  const slot = slotOf(itemKey);
+  const worn = slot ? shade.equip[slot] : null;
+  const count = shade.pack[itemKey] ?? 0;
+  const requirementInfo = requirement(itemKey);
+  const stock = shade.shop.stock[itemKey] ?? 0;
+  const soldHere = shopItems.includes(itemKey);
+  const price = lethe ? lethePrice(shade.level) : value(itemKey);
+  const canBuy = soldHere && stock > 0 && shade.purse >= price && fits(shade.pack, itemKey);
+  const comparison = huntComparison(shade);
+  const preview = slot && worn !== itemKey ? comparison.compare(itemKey, count > 0) : null;
+  const rate = (info: typeof comparison.current) => info.dangerous ? 'Too dangerous' : `${fmt(Math.round(info.killsPerHour))} kills/hr`;
+  return <section className="card item-page">
+    {back}
+    <div className="item-page-layout">
+      <ItemArt itemKey={itemKey} large />
+      <div className="item-page-info">
+        <p className="item-kicker">{lethe ? 'Consumable' : it?.kind === 'scrap' ? 'Smithing material' : it?.kind}</p>
+        <h2 ref={heading} tabIndex={-1}>{itemLabel(itemKey)}</h2>
+        <p>{lethe ? 'Refunds your spent stat points and returns every trained stat to 1.' : describe(itemKey)}</p>
+        {requirementInfo && <p className={shade.stats[requirementInfo.stat] < requirementInfo.minimum ? 'warn' : 'muted'}>Requires {requirementInfo.label} to equip</p>}
+        {worn === itemKey && <p className="gold">Equipped</p>}
+        {count > 0 && <p className="muted">{count} in Pack</p>}
+        {soldHere && <p className="muted">{stock} in stock at the Sutler · {fmt(price)} obols</p>}
+        {it && <p className="muted">Sell value {fmt(sellPrice(itemKey))} obols</p>}
+        {lethe && <p className="muted">Price rises with your level · {fmt(price)} obols</p>}
+        <div className="item-actions">
+          {source === 'pack' && count > 0 && slot && <button className="primary" disabled={!!preview?.reason} onClick={() => say(game.act(s => equip(s, itemKey)))}>Equip</button>}
+          {source === 'pack' && count > 0 && <button onClick={() => game.act(s => { sell(s, itemKey); })}>Sell one · {fmt(sellPrice(itemKey))}</button>}
+          {source === 'sutler' && soldHere && <button className="primary" disabled={!canBuy} onClick={() =>
+            say(game.act((s, now) => buy(s, itemKey, now)) ?? `Bought ${itemLabel(itemKey)}. Equip it from your Pack.`)}>Buy · {fmt(price)}</button>}
+          {source === 'sutler' && lethe && <button className="primary" disabled={shade.purse < price} onClick={() => {
+            if (confirm(`Forget every stat point for ${fmt(price)} obols?`)) say(game.act(drinkLethe) ?? 'Your mind is clear. Spend your points on the Shade tab.');
+          }}>Drink · {fmt(price)}</button>}
+        </div>
+      </div>
+    </div>
+    {preview && <div className="item-comparison">
+      <h3>Compare with your loadout</h3>
+      {worn ? <ItemLink source={source} itemKey={worn} detail={describe(worn)} /> : <p className="muted">Your {slot} slot is empty.</p>}
+      {preview.reason && <p className="warn">{preview.reason}</p>}
+      {preview.next && <p><strong>{comparison.enemy.name}</strong> · {rate(comparison.current)} → <strong className="gold">{rate(preview.next)}</strong></p>}
+      {preview.stowsShield && <p className="warn">Equipping this weapon puts your shield back in the Pack.</p>}
+    </div>}
+  </section>;
+}
