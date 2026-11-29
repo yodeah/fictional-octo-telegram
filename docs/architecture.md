@@ -30,7 +30,7 @@ public/fight.html ── <script> tags ─────────────�
   Node, which is how tests and `tools/` run bouts. It has its own `package.json` marking it CommonJS.
 - **`src/rules/`** never imports the engine. Code that needs a bout takes a `SimApi` argument.
 - **`fight/FightView.tsx`** is the only way the app loads the engine. `loadHades()` injects the
-  scripts once. One arena canvas is shared and moved between views.
+  scripts once. One arena canvas is shared; the view mounted last has it (`claimArena`).
 
 ## Two combat models
 
@@ -43,9 +43,10 @@ The same build is resolved two different ways.
 
 - `rules/build.ts` is the bridge: it turns a shade, bot or enemy into a lineup entry with a `stats`
   block. RPG fighters wear one of the two champion bodies (blade: murmillo; bow or staff:
-  sagittarius). The hunt's enemy portraits and strip use their own `kit` sprites.
-- The live hunt scene (`ui/HuntScene.tsx`) is an animation timed by the formulas, not a sim bout.
-  Watching a hunt fight is for show and doesn't change the save.
+  sagittarius). The hunt's enemy portraits use their own `kit` sprites.
+- The live hunt (`fight/HuntFight.tsx`) is a sim bout for show: `rules/huntBout.ts` picks one the
+  shade wins and paces it so the enemy falls when the formulas say. Watching a hunt fight is for show
+  too; neither changes the save.
 - A balance change usually has to be made, or at least checked, in both models.
 
 ## Save and time

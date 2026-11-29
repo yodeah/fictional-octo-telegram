@@ -59,6 +59,28 @@ function arenaCanvas(render: Hades['Render']): HTMLCanvasElement {
   return canvas;
 }
 
+// Only the view mounted last has the arena: a watched bout opened over the live hunt takes it, and
+// the hunt takes it back on close.
+const claims: object[] = [];
+export function claimArena() {
+  const claim = {};
+  claims.push(claim);
+  return {
+    owns: () => claims[claims.length - 1] === claim,
+    release(host: HTMLElement | null) {
+      claims.splice(claims.indexOf(claim), 1);
+      if (canvas && canvas.parentElement === host) canvas.remove();
+    }
+  };
+}
+
+/** Moves the arena into `host`, with a clean renderer, if it isn't there already. */
+export function showArena(host: HTMLElement, render: Hades['Render']) {
+  if (canvas?.parentElement === host) return;
+  host.append(arenaCanvas(render));
+  render.reset();
+}
+
 export interface BoutEnd { winner: number | null; time: number; fighters: SimFighterState[] }
 
 interface Props {
@@ -85,6 +107,7 @@ export const FightView = memo(function FightView({ slots, seed, map, speed = 1, 
 
   useEffect(() => {
     let alive = true, frame = 0, last = 0;
+    const arena = claimArena(), node = host.current;
     let duel: Duel | null = null, hades: Hades | null = null;
     let accumulator = 0, pause = 0, slow = 0, settle = -1, idle = -1, stopped = false, seen = skipped.current;
 
@@ -119,6 +142,8 @@ export const FightView = memo(function FightView({ slots, seed, map, speed = 1, 
     const tick = (now: number) => {
       frame = 0;
       if (!alive || !duel || !hades) return;
+      if (!arena.owns()) { last = 0; frame = requestAnimationFrame(tick); return; }
+      showArena(host.current!, hades.Render);
       // The first frame after a pause or a hidden tab starts the clock again.
       const real = last ? Math.min(.05, Math.max(0, (now - last) / 1000)) : 0;
       last = now;
@@ -167,8 +192,7 @@ export const FightView = memo(function FightView({ slots, seed, map, speed = 1, 
     loadHades().then(loaded => {
       if (!alive || !host.current) return;
       hades = loaded;
-      host.current.append(arenaCanvas(loaded.Render));
-      loaded.Render.reset();
+      if (arena.owns()) showArena(host.current, loaded.Render);
       duel = loaded.Sim.createBattle(slots, seed, map);
       showBars();
       if (!document.hidden) frame = requestAnimationFrame(tick);
@@ -178,7 +202,7 @@ export const FightView = memo(function FightView({ slots, seed, map, speed = 1, 
       alive = false;
       cancelAnimationFrame(frame);
       document.removeEventListener('visibilitychange', onVisibility);
-      if (canvas && canvas.parentElement === host.current) canvas.remove();
+      arena.release(node);
     };
   }, [slots, seed, map]);
 

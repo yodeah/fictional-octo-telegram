@@ -97,7 +97,7 @@ function Current({ game }: { game: Game }) {
           <button onClick={() => game.act(s => { s.hunt = null; s.carry = 0; })}>Stop</button>
         </div>
       </div>
-      <HuntScene shade={shade} enemy={enemy} ttk={info.ttk} />
+      <HuntScene shade={shade} enemy={enemy} ttk={info.ttk} cycle={info.cycle} />
       {watching && <WatchHunt shade={shade} enemy={enemy} onClose={close} />}
       <div className="duel">
         <Bar label={shade.name} value={now.myHp} max={me.hp} kind="me" />

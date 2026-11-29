@@ -327,10 +327,10 @@ dialog.shade-profile::backdrop { background: #041014d9; }
 @keyframes enemy-idle { to { transform:translateX(-100%); } }
 @media(prefers-reduced-motion:reduce) { .enemy-portrait canvas { animation:none; } }
 .hunt-preview { margin:10px 0; }
-.hunt-field { display:block; width:100%; height:auto; max-height:270px; background-size:cover; background-position:center; border:1px solid var(--line); }
+.hunt-arena { aspect-ratio:16/9; width:100%; border:1px solid var(--line); }
+.arena-host.hunt-arena canvas { height:100%; max-height:none; }
 .hunt-expanded[open] { box-sizing:border-box; display:flex; flex-direction:column; justify-content:center; gap:10px; position:fixed; inset:0;
   width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:16px; border:none; color:var(--text); background:var(--ink); }
-.hunt-expanded .hunt-field { width:min(100%, 185vh); height:auto; max-height:none; align-self:center; }
 @media(max-width:430px){ .enemies li { gap:5px; } .enemy-portrait { width:31px; height:36px; } .enemies .tag { max-width:60px; } }
-@media(orientation:portrait) { .hunt-expanded .hunt-field { width:min(100%,68dvh); } }
-.hunt-preview > .hunt-field { max-width:615px; margin-inline:auto; }
+.hunt-expanded .hunt-arena { width:min(100%,125vh); align-self:center; }
+.hunt-preview > .hunt-arena { max-width:615px; margin-inline:auto; }
