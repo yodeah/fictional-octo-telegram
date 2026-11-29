@@ -2,29 +2,35 @@ import { useState } from 'react';
 import { enemies, zones } from '../rules/enemies.ts';
 import { weapons } from '../rules/gear.ts';
 import { grimoires } from '../rules/magic.ts';
+import { guideArt } from './GuideArt.ts';
+import { EnemyPortrait } from './HuntScene.tsx';
+import keeper from './art/crossing/keeper.jpg';
+import arrival from './art/crossing/lanternfall.jpg';
+import axe from './art/items/axe@1.jpg';
+import sword from './art/items/sword@1.jpg';
 import temple from './art/stages/temple.jpg';
 import forge from './art/stages/forge.jpg';
 import garden from './art/stages/garden.jpg';
 import type { Tab } from './Grind.tsx';
 
-export const stageArt: Record<string, string> = { temple, forge, garden };
-export const lessons: { tab: Tab; title: string; text: string }[] = [
-  { tab: 'hunt', title: 'Choose a hunt', text: 'Look for an available Hunt button in the Drowned Temple. Your gladiator fights, loots and rests on a loop. An unsafe target stays locked. You can return later for up to 24 hours of progress.' },
-  { tab: 'shade', title: 'Train your gladiator', text: 'Spend a point beside a stat. Attack improves accuracy, Defence helps you survive, and Strength, Ranged and Magic power their matching weapons. Magic also expands your mana pool.' },
-  { tab: 'pack', title: 'Make your first weapon', text: 'In the Workshop, mine Bronze. Swing the pick when the marker crosses the bright band to fill the cart faster. Collect at least four scrap, pick a pattern and forge it. In the Pack, press Equip or drag the item picture to its equipment slot. Each metal requires its own Mining and Smithing rank.' },
-  { tab: 'sutler', title: 'Trade at the Sutler', text: 'Open an item’s picture or name to see its stats, requirements, and estimated hunt performance. Buy from the Sutler and equip purchases from your Pack. Sell spare gear from the Pack for obols.' },
-  { tab: 'hunt', title: 'Follow the ferry keeper', text: 'The Last Crossing is the ferry keeper’s story on the Hunt screen. First win three hunts, then forge her a bronze buckler, then beat the Tollkeeper in a watched duel for the Ferry Bell. The tour flashes each button as its chapter opens.' },
-  { tab: 'pit', title: 'Read the odds', text: 'The Cinder Pit offers wagers on other fighters. Inspect the pair and the payout before staking any obols. You can watch without staking.' },
-  { tab: 'gloam', title: 'Enter the Gloam', text: 'At combat level 10 you can spend grudges to attack rivals. Your outcome is saved before the replay. Bank obols in the Vault to protect them from raids.' },
-  { tab: 'board', title: 'Find your rivals', text: 'Visit Highscores to compare your shade with the bot world. Open a rival’s profile to inspect their equipment.' }
+const stageArt = { temple, forge, garden };
+export const lessons: { tab: Tab; art: string; title: string; text: string }[] = [
+  { tab: 'hunt', art: temple, title: 'Choose a hunt', text: 'Look for an available Hunt button in the Drowned Temple. Your gladiator fights, loots and rests on a loop. An unsafe target stays locked. You can return later for up to 24 hours of progress.' },
+  { tab: 'shade', art: guideArt.shade, title: 'Train your gladiator', text: 'Spend a point beside a stat. Attack improves accuracy, Defence helps you survive, and Strength, Ranged and Magic power their matching weapons. Magic also expands your mana pool.' },
+  { tab: 'pack', art: guideArt.workshop, title: 'Make your first weapon', text: 'In the Workshop, mine Bronze. Swing the pick when the marker crosses the bright band to fill the cart faster. Collect at least four scrap, pick a pattern and forge it. In the Pack, press Equip or drag the item picture to its equipment slot. Each metal requires its own Mining and Smithing rank.' },
+  { tab: 'sutler', art: guideArt.sutler, title: 'Trade at the Sutler', text: 'Open an item’s picture or name to see its stats, requirements, and estimated hunt performance. Buy from the Sutler and equip purchases from your Pack. Sell spare gear from the Pack for obols.' },
+  { tab: 'hunt', art: keeper, title: 'Follow the ferry keeper', text: 'The Last Crossing is the ferry keeper’s story on the Hunt screen. First win three hunts, then forge her a bronze buckler, then beat the Tollkeeper in a watched duel for the Ferry Bell. The tour flashes each button as its chapter opens.' },
+  { tab: 'pit', art: guideArt.pit, title: 'Read the odds', text: 'The Cinder Pit offers wagers on other fighters. Inspect the pair and the payout before staking any obols. You can watch without staking.' },
+  { tab: 'gloam', art: guideArt.vault, title: 'Enter the Gloam', text: 'At combat level 10 you can spend grudges to attack rivals. Your outcome is saved before the replay. Bank obols in the Vault to protect them from raids.' },
+  { tab: 'board', art: guideArt.ledger, title: 'Find your rivals', text: 'Visit Highscores to compare your shade with the bot world. Open a rival’s profile to inspect their equipment.' }
 ];
 
 export function Encyclopedia() {
   const [query, setQuery] = useState('');
-  const entries = [...lessons, { title: 'Live hunts and stage backgrounds', text: 'When you choose a target, its first five hunt cycles play as a bout in a small arena on Hunt, with a new bout for each kill. The enemy falls when the hunt makes the kill. Full screen enlarges the same fight. After five kills, select Show live hunt to keep watching. The temple has flooded marble steps, the forge has glowing slag channels, and the garden has moonlit olive terraces. Each stage is also an arena you fight in. Watch a kill opens a separate arena exhibition that you can speed up or skip.' }, { title: 'The ! marks', text: 'A ! on a tab points to new gear or a full mining cart in Pack, a chapter ready to claim on Hunt, or the newly opened Gloam. Visiting the tab clears its mark. New gear stays marked in the Pack list until you leave. A full cart and a ready quest reward keep their marks until you collect them. In the tour, ! on Next means the current step is complete. The Shade badge counts unspent stat points.' }, { title: 'Death and arrival', text: 'Your gladiator is condemned to fight in hell for eternity. The river offers a fleeting glimpse of the living. Choose your appearance when you arrive. Your pack and equipment slots begin empty. Hunt the Restless Shade bare-handed, or mine bronze and forge a weapon.' }, { title: 'Spellbooks and mana', text: Object.values(grimoires).map(b => `${b.name} opens at Magic ${b.magic}. ${b.summary}`).join(' ') },
-    { title: 'Pack, item pages and suggestions', text: 'Drag a gear picture from the Pack to its matching slot. Drag equipped gear back to the Pack to put it away. Equip and Remove buttons do the same job. A two-handed weapon can send your shield back to the Pack. Item pages show what you wear in that slot and how a swap would affect estimated kills per hour. Suggestions use your current target, or the Restless Shade before you start hunting. The Sutler suggests affordable gear you can equip.' },
-    { title: 'Reinforcing weapons', text: 'In the Workshop, fold a weapon’s own metal back into it to raise it from +0 to +9. Each level adds 3% weapon power and costs twice its level in scrap: +3 costs 6. You can safely reinforce up to your Smithing rank. One level past it is a gamble: the blade may shatter and is gone for good, along with the scrap. Strike the quench in the bright band to halve that risk and double the Smithing XP. The Sutler pays more for reinforced blades.' },
-    { title: 'Gear and charms', text: 'Melee weapons require Strength, ranged weapons require Ranged, and casting weapons require Magic. Shields and armor use Defence. A charm checks its own stat before its bonus applies.' }];
+  const entries = [...lessons, { art: temple, title: 'Live hunts and stage backgrounds', text: 'When you choose a target, its first five hunt cycles play as a bout in a small arena on Hunt, with a new bout for each kill. The enemy falls when the hunt makes the kill. Full screen enlarges the same fight. After five kills, select Show live hunt to keep watching. The temple has flooded marble steps, the forge has glowing slag channels, and the garden has moonlit olive terraces. Each stage is also an arena you fight in. Watch a kill opens a separate arena exhibition that you can speed up or skip.' }, { art: guideArt.ledger, title: 'The ! marks', text: 'A ! on a tab points to new gear or a full mining cart in Pack, a chapter ready to claim on Hunt, or the newly opened Gloam. Visiting the tab clears its mark. New gear stays marked in the Pack list until you leave. A full cart and a ready quest reward keep their marks until you collect them. In the tour, ! on Next means the current step is complete. The Shade badge counts unspent stat points.' }, { art: arrival, title: 'Death and arrival', text: 'Your gladiator is condemned to fight in hell for eternity. The river offers a fleeting glimpse of the living. Choose your appearance when you arrive. Your pack and equipment slots begin empty. Hunt the Restless Shade bare-handed, or mine bronze and forge a weapon.' }, { art: guideArt.magic, title: 'Spellbooks and mana', text: Object.values(grimoires).map(b => `${b.name} opens at Magic ${b.magic}. ${b.summary}`).join(' ') },
+    { art: axe, title: 'Pack, item pages and suggestions', text: 'Drag a gear picture from the Pack to its matching slot. Drag equipped gear back to the Pack to put it away. Equip and Remove buttons do the same job. A two-handed weapon can send your shield back to the Pack. Item pages show what you wear in that slot and how a swap would affect estimated kills per hour. Suggestions use your current target, or the Restless Shade before you start hunting. The Sutler suggests affordable gear you can equip.' },
+    { art: guideArt.workshop, title: 'Reinforcing weapons', text: 'In the Workshop, fold a weapon’s own metal back into it to raise it from +0 to +9. Each level adds 3% weapon power and costs twice its level in scrap: +3 costs 6. You can safely reinforce up to your Smithing rank. One level past it is a gamble: the blade may shatter and is gone for good, along with the scrap. Strike the quench in the bright band to halve that risk and double the Smithing XP. The Sutler pays more for reinforced blades.' },
+    { art: sword, title: 'Gear and charms', text: 'Melee weapons require Strength, ranged weapons require Ranged, and casting weapons require Magic. Shields and armor use Defence. A charm checks its own stat before its bonus applies.' }];
   const needle = query.trim().toLowerCase();
   const matches = (s: string) => s.toLowerCase().includes(needle);
   const topics = entries.filter(e => matches(e.title + ' ' + e.text));
@@ -33,9 +39,28 @@ export function Encyclopedia() {
     <header><h1>Encyclopedia</h1><p>Mechanics, stages and inhabitants of Lanternfall.</p></header>
     <a href="#grind/tutorial">Start optional guided tour →</a>
     <label>Search the encyclopedia <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Try Magic or Bone Archer" /></label>
-    {topics.map(e => <details className="card" key={e.title}><summary>{e.title}</summary><p>{e.text}</p></details>)}
-    {stages.map(z => <section className="card" key={z.id}><img className="stage-plate" src={stageArt[z.id]} alt="" /><h2>{z.name}</h2><p>{z.blurb}</p>
-      <ul>{z.foes.map(e => <li key={e.id}>{e.name} · Lv {e.level} · {weapons[e.weapon].name}</li>)}</ul></section>)}
+    {topics.length > 0 && <section className="guide-section" aria-labelledby="guide-topics">
+      <h2 id="guide-topics">Mechanics</h2>
+      <div className="guide-topics">
+        {topics.map(e => <details className="card guide-topic" key={e.title}>
+          <summary><img src={e.art} loading="lazy" alt="" /><span>{e.title}</span></summary>
+          <p>{e.text}</p>
+        </details>)}
+      </div>
+    </section>}
+    {stages.length > 0 && <section className="guide-section" aria-labelledby="guide-stages">
+      <h2 id="guide-stages">Stages and enemies</h2>
+      {stages.map(z => <article className="card guide-stage" key={z.id}>
+        <img className="stage-plate" src={stageArt[z.id]} loading="lazy" alt="" />
+        <div className="guide-stage-info">
+          <h3>{z.name}</h3><p>{z.blurb}</p>
+          <ul>{z.foes.map(e => <li key={e.id}>
+            <EnemyPortrait enemy={e} still />
+            <div><strong>{e.name}</strong><small>Lv {e.level} · {weapons[e.weapon].name}</small></div>
+          </li>)}</ul>
+        </div>
+      </article>)}
+    </section>}
     {!topics.length && !stages.length && <p>No matching topics or enemies.</p>}
   </main>;
 }

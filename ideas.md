@@ -44,6 +44,7 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 | Blood magic as a fourth spellbook: the engine already has Drain, Surge and Pact, but nothing in the game uses them | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Watched bouts fill the screen in landscape on a phone (rotate hint, hide the card chrome) | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
 | Cinder Pit board: net winnings and biggest single win on the highscores | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
+| Open the relevant Encyclopedia entry directly from a help button beside a screen or action | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Pacing simulator (`tools/pacing.js`): a scripted player runs 30 idle days and prints level, gold and tier per day | 3 | 7k | 4.3 | `claude-sonnet-5-5` |
 | Ferryman's Lantern: an upgrade that raises the offline cap from 24 h to 48 h | 2 | 5k | 4.0 | `claude-sonnet-5-5` |
 | Cinder Pit pairs are one-sided about 40% of the time (the sim decides build matchups clearly); draw pairs whose trial odds land near even | 2 | 5k | 4.0 | `claude-sonnet-5-5` |
@@ -63,7 +64,6 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 | Champion-level AI for every class (or a wits stat): the champions now dodge so well that they beat the generic shooters and mages 95–100% | 3 | 12k | 2.5 | `claude-opus-5-5` |
 | Show each item's stats (damage, speed, defense, mobility) as a tooltip or line in the Fight Sim's loadout row | 2 | 8k | 2.5 | `claude-sonnet-5-5` |
 | Bounties: put obols on a marked shade's head; bots claim them too | 3 | 12k | 2.5 | `claude-sonnet-5-5` |
-| The encyclopedia opens from a "?" next to the relevant screen or action (not just its own tab), jumping straight to that entry, and its entries get a picture each, not just the three stage plates | 3 | 12k | 2.5 | `claude-sonnet-5-5` |
 | Rebalance the older weapons: the axe, mace and greatsword win only 15–25% against Varro's own gladius | 2 | 10k | 2.0 | `claude-sonnet-5-5` |
 | Find why some 1v1 loadouts (a sword or war hammer main) still run past 150 s now and then | 2 | 10k | 2.0 | `claude-sonnet-5-5` |
 | Feats (achievements) with titles shown on the highscores | 3 | 15k | 2.0 | `claude-sonnet-5-5` |

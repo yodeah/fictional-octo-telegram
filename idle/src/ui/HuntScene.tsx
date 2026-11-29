@@ -15,8 +15,8 @@ function paint(ctx: CanvasRenderingContext2D, sprites: Sprites, spec: SpriteSpec
   ctx.drawImage(s.image, x + s.x * scale, y + s.y * scale, s.w * scale, s.h * scale);
 }
 
-// Bake four poses on first sight. CSS cycles the strip without a render loop per list row.
-export const EnemyPortrait = memo(function EnemyPortrait({ enemy }: { enemy: Enemy }) {
+// Paint a still or a four-frame strip on first sight. CSS animates the strip without a render loop.
+export const EnemyPortrait = memo(function EnemyPortrait({ enemy, still = false }: { enemy: Enemy; still?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!;
@@ -27,6 +27,10 @@ export const EnemyPortrait = memo(function EnemyPortrait({ enemy }: { enemy: Ene
       loadHades().then(({ Sprites }) => {
         const ctx = canvas.getContext('2d');
         if (!alive || !ctx) return;
+        if (still) {
+          paint(ctx, Sprites, enemySpec(enemy), .8, 'idle', null, 0, 38, 70, 25);
+          return;
+        }
         for (let i = 0; i < 4; i++) {
           ctx.save(); ctx.beginPath(); ctx.rect(i * 80, 0, 80, 80); ctx.clip();
           paint(ctx, Sprites, enemySpec(enemy), .8, 'run', null, i / 4, i * 80 + 36, 70, 25);
@@ -36,8 +40,8 @@ export const EnemyPortrait = memo(function EnemyPortrait({ enemy }: { enemy: Ene
     });
     observer.observe(canvas.parentElement!);
     return () => { alive = false; observer.disconnect(); };
-  }, [enemy]);
-  return <span className="enemy-portrait" aria-hidden="true"><canvas ref={ref} width={320} height={80} /></span>;
+  }, [enemy, still]);
+  return <span className={still ? "enemy-portrait still" : "enemy-portrait"} aria-hidden="true"><canvas ref={ref} width={still ? 80 : 320} height={80} /></span>;
 });
 
 // Seconds: one attack, the fall, when the body starts to fade, how long that takes, and the next

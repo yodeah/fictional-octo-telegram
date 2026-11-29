@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Encyclopedia } from './Encyclopedia.tsx';
 import { Grind, type Tab } from './Grind.tsx';
-import { Icon, type IconName } from './icons.tsx';
+import { guideArt } from './GuideArt.ts';
+import temple from './art/stages/temple.jpg';
+import keeper from './art/crossing/keeper.jpg';
+import falx from './art/items/falx@1.jpg';
 import { useInstall, useUpdateReady } from './pwa.ts';
 
 // Two screens share the app: the menu, and the offline grind at #grind (or #grind/<tab>). The Fight
@@ -58,19 +61,21 @@ const ShareGlyph = () => (
   </svg>
 );
 
-const modes: { href: string; icon: IconName; art: string; title: string; text: string }[] = [
-  { href: '#grind', icon: 'lantern', art: 'farm', title: 'Enter Lanternfall',
+const modes = [
+  { href: '#grind', art: guideArt.lanternfall, title: 'Enter Lanternfall',
     text: 'Raise your shade, take quests and hunt while away.' },
-  { href: '#grind/pit', icon: 'pit', art: 'pit', title: 'The Cinder Pit',
+  { href: '#grind/pit', art: guideArt.pit, title: 'The Cinder Pit',
     text: 'Stake obols on the next duel at the Molten Forge.' },
-  { href: './fight.html', icon: 'arena', art: 'duel', title: 'Fight Sim',
+  { href: './fight.html', art: guideArt.duel, title: 'Fight Sim',
     text: 'Choose fighters, gear and terrain for an arena bout.' }
 ];
 
-const shortcuts: { tab: Tab; icon: IconName; label: string }[] = [
-  { tab: 'hunt', icon: 'hunt', label: 'Hunt' }, { tab: 'shade', icon: 'shade', label: 'Shade' },
-  { tab: 'pack', icon: 'pack', label: 'Pack' }, { tab: 'sutler', icon: 'sutler', label: 'Sutler' },
-  { tab: 'board', icon: 'board', label: 'Ranks' }
+const shortcuts: { tab: Tab; art: string; label: string }[] = [
+  { tab: 'hunt', art: temple, label: 'Hunt' },
+  { tab: 'shade', art: guideArt.shade, label: 'Shade' },
+  { tab: 'pack', art: falx, label: 'Pack' },
+  { tab: 'sutler', art: guideArt.sutler, label: 'Sutler' },
+  { tab: 'board', art: guideArt.ledger, label: 'Ranks' }
 ];
 
 function Menu() {
@@ -81,10 +86,10 @@ function Menu() {
         <h1>Ash <em>&amp;</em> Obol</h1>
         <p>You died on the sand. Hell rings the bell for another bout.</p>
       </header>
-      <nav className="modes">
+      <nav className="modes" aria-label="Play">
         {modes.map(m => (
-          <a key={m.href} className={`mode ${m.art}`} href={m.href}>
-            <span className="mode-icon"><Icon name={m.icon} size={26} /></span>
+          <a key={m.href} className="mode" href={m.href}>
+            <img className="mode-art" src={m.art} alt="" />
             <strong>{m.title}</strong>
             <span className="mode-text">{m.text}</span>
             <span className="mode-go" aria-hidden="true">→</span>
@@ -93,10 +98,13 @@ function Menu() {
       </nav>
       <nav className="shortcuts" aria-label="Go straight to">
         {shortcuts.map(s => (
-          <a key={s.tab} href={`#grind/${s.tab}`}><Icon name={s.icon} /><span>{s.label}</span></a>
+          <a key={s.tab} href={`#grind/${s.tab}`}><img src={s.art} alt="" /><span>{s.label}</span></a>
         ))}
       </nav>
-      <nav className="guide-links"><a href="#encyclopedia">Encyclopedia</a><a href="#grind/tutorial">Optional tutorial</a></nav>
+      <nav className="guide-links" aria-label="Learn the game">
+        <a href="#encyclopedia"><img src={guideArt.ledger} alt="" /><span>Encyclopedia</span></a>
+        <a href="#grind/tutorial"><img src={keeper} alt="" /><span>Optional tutorial</span></a>
+      </nav>
       <Install />
       <footer>Everything runs on this device and works offline.</footer>
     </main>
