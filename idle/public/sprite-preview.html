@@ -17,10 +17,11 @@
   <main class="sprite-preview">
     <header>
       <h1>Sprite Preview <small>Ash &amp; Obol</small></h1>
-      <a href="./fight.html">Fight Sim</a>
+      <a href="./fight.html?preset=varro-team&amp;seed=7">2v2 comparison</a>
     </header>
     <div class="stage">
-      <canvas id="arena" aria-label="Varro and Cassian posing on the Drowned Temple arena floor"></canvas>
+      <canvas id="arena" aria-label="Original Varro on the left and New Varro on the right posing on the Drowned Temple arena floor"></canvas>
+      <div class="rig-labels"><span>Original Varro</span><span>New Varro</span></div>
     </div>
     <div class="preview-controls">
       <div class="pose-options" role="group" aria-label="Pose">
@@ -38,7 +39,7 @@
             <option value="10">Rear three-quarter</option>
           </select>
         </label>
-        <label>Varro’s gear
+        <label>Shared loadout
           <select id="weapon">
             <option value="gladius">Gladius + shield</option>
             <option value="spear">Spear + shield</option>

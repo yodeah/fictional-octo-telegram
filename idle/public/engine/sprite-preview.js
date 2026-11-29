@@ -1,6 +1,6 @@
 // Inspect exact sprite poses through the arena renderer, without advancing a bout.
 (function () {
-  const { kits, weapons, shields } = window.HadesData;
+  const { weapons, shields } = window.HadesData;
   const { HadesRender: Render, HadesSim: Sim, HadesSprites: Sprites } = window;
   const canvas = document.querySelector('#arena');
   const facing = document.querySelector('#facing');
@@ -8,7 +8,7 @@
   const gear = document.querySelector('#preview-gear');
   const buttons = [...document.querySelectorAll('[data-pose]')];
   const progress = { idle: 0, windup: .85, active: .5, recover: .55 };
-  const cassian = kits.sagittarius;
+  const rigs = ['original', 'new'];
   let anim = 'idle';
   let duel;
 
@@ -16,18 +16,19 @@
     for (const fighter of duel.fighters) {
       fighter.facing = Number(facing.value) * Math.PI * 2 / Sprites.DIRECTIONS;
     }
-    Render.draw(duel, 0, { pose: { anim, progress: progress[anim] } });
+    Render.draw(duel, 0, { rigs, pose: { anim, progress: progress[anim] } });
   }
 
   function equip() {
-    duel = Sim.createDuel({ kit: 'murmillo', weapon: weapon.value }, 'sagittarius', 7);
+    const entry = { kit: 'murmillo', weapon: weapon.value };
+    duel = Sim.createBattle(rigs.map(() => ({ entry, team: 0 })), 7);
     for (const fighter of duel.fighters) {
-      fighter.x = fighter.team === 0 ? -2.6 : 2.6;
+      fighter.x = fighter.index === 0 ? -4.8 : 4.8;
       fighter.y = .9;
     }
     const main = weapons[weapon.value];
     const shield = shields[duel.fighters[0].kit.shield];
-    gear.textContent = `Varro · ${main.name} · ${main.twoHanded ? 'Two-handed' : shield.name} | Cassian · ${weapons[cassian.weapon].name}`;
+    gear.textContent = `${main.name} · ${main.twoHanded ? 'Two-handed grip' : shield.name}`;
     draw();
   }
 

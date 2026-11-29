@@ -1989,12 +1989,12 @@
     return ['idle', null, duel.time * .8 + f.index * .37];
   }
 
-  const specOf = (duel, f) => {
+  const specOf = (duel, f, rig) => {
     const { kit } = f;
     const info = shields[kit.shield];
     const held = kit.shield !== 'none' && f.shieldHits > 0 && !weapons[f.weapon].twoHanded;
     return {
-      team: f.team, kit: f.kitKey, appearance: kit.appearance, armor: kit.armor, weapon: f.weapon, spare: f.weapon === kit.weapon ? kit.reserve : kit.weapon,
+      team: f.team, kit: f.kitKey, rig, appearance: kit.appearance, armor: kit.armor, weapon: f.weapon, spare: f.weapon === kit.weapon ? kit.reserve : kit.weapon,
       shield: held ? kit.shield : null, cracks: held ? info.durability - f.shieldHits : 0,
       frozen: f.frozenUntil > duel.time && !f.dead
     };
@@ -2004,7 +2004,7 @@
     ctx.drawImage(sprite.image, sx(x) + sprite.x * unit, sy(y) + sprite.y * unit, sprite.w * unit, sprite.h * unit);
   }
 
-  function drawFighter(duel, f, pose) {
+  function drawFighter(duel, f, pose, rig) {
     const [anim, shapeName, progress] = pose
       ? [pose.anim, pose.anim === 'idle' ? null : weapons[f.weapon].shape, pose.progress]
       : animation(duel, f);
@@ -2012,7 +2012,7 @@
     // A falling body keeps facing the blow that felled it, so it topples along it.
     // A whirlwind turns the whole body once round during the blow.
     const facing = fall ? Math.atan2(-fall.y, -fall.x) : f.facing + (shapeName === 'spin' && anim === 'active' ? progress * Math.PI * 2 : 0);
-    const sprite = Sprites.get(specOf(duel, f), facing, anim, shapeName, progress);
+    const sprite = Sprites.get(specOf(duel, f, rig), facing, anim, shapeName, progress);
     shown[f.index] = sprite;
     blit(sprite, f.x, f.y);
     const hurt = 1 - (duel.time - f.lastHurt) / .13;
@@ -2546,7 +2546,7 @@
     camera.zoom += (zoom - camera.zoom) * follow;
   }
 
-  function draw(duel, dt, { debug = false, pose } = {}) {
+  function draw(duel, dt, { debug = false, pose, rigs } = {}) {
     // A bout on another map repaints the scenery for it.
     if (duel.map && duel.map !== mapKey && maps[duel.map]) {
       mapKey = duel.map;
@@ -2568,10 +2568,17 @@
     ctx.drawImage(decals, bounds.x * unit, bounds.y * unit, bounds.w * unit, bounds.h * unit);
     const look = theme();
     look.back();
+    if (pose) {
+      // Keep the live projection and sprite scale, with a quiet floor behind the silhouettes.
+      ctx.fillStyle = 'rgba(5, 15, 23, .65)';
+      ctx.fillRect(bounds.x * unit, bounds.y * unit, bounds.w * unit, bounds.h * unit);
+      for (const f of duel.fighters) drawFighter(duel, f, pose, rigs?.[f.index]);
+      return;
+    }
     duel.fighters.forEach(telegraph);
     duel.fighters.forEach(footing);
 
-    const items = duel.fighters.map(f => ({ y: f.y, draw: () => drawFighter(duel, f, pose) }));
+    const items = duel.fighters.map(f => ({ y: f.y, draw: () => drawFighter(duel, f, pose, rigs?.[f.index]) }));
     for (const piece of obstacleArt) {
       items.push({
         y: piece.depth,
@@ -2631,7 +2638,7 @@
     ctx.restore();
     look.motes();
 
-    if (!pose) duel.fighters.forEach(labelFighter);
+    duel.fighters.forEach(labelFighter);
     if (debug) {
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 1;

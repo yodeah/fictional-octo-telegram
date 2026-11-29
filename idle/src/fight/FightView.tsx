@@ -11,7 +11,7 @@ export interface SimFighterState { name: string; team: number; hp: number; maxHP
 export interface Duel { time: number; winner: number | null; map: string; events: SimEvent[]; fighters: SimFighterState[] }
 export type SpritePose = 'idle' | 'run' | 'windup' | 'active' | 'recover' | 'dead';
 export interface SpriteSpec {
-  team: number; kit: string; armor: string; weapon: string; spare: string;
+  team: number; kit: string; rig?: 'original' | 'new'; armor: string; weapon: string; spare: string;
   shield: string | null; cracks: number; frozen: boolean;
 }
 interface Hades {

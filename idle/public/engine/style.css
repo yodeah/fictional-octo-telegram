@@ -85,3 +85,20 @@ main.sprite-preview { width: 100%; min-width: 0; max-width: 390px; padding: 8px 
 .pose-options [aria-pressed="true"] { background: #e6b757; color: #1d1204; font-weight: 700; }
 .preview-fields label { display: grid; flex: 1 1 auto; gap: 4px; color: #9fd0c4; }
 .preview-controls p { margin: 0; color: #bfe0d6; }
+
+.fight-stage { position: relative; }
+.fight-stage .hud { z-index: 1; }
+.comparison-links { display: flex; flex-wrap: wrap; gap: 5px 18px; margin: 12px 0; }
+.comparison-links a { margin: 0; }
+.rig-labels { position: absolute; inset: auto 0 26%; display: flex; justify-content: center; pointer-events: none; }
+.rig-labels span { width: 40.7%; text-align: center; color: #ffe4a9; font: bold 14px Georgia, serif; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+@media (max-width: 760px) {
+  .fight-stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 18px; margin-top: 6px; }
+  .fight-stage .hud { position: static; width: auto; padding: 0 4px; }
+  .fight-stage .stage { grid-column: 1 / -1; }
+  .hud.team .card + .card { margin-top: 5px; }
+  .hud.team .gauge { height: 4px; margin-top: 2px; }
+  .hud.team .pips { margin-top: 3px; min-height: 5px; }
+  .banner { width: 92%; white-space: normal; text-wrap: balance; }
+  .result { width: 90%; white-space: normal; }
+}

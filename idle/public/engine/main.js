@@ -10,12 +10,13 @@
   const teamNames = ['Red', 'Blue'];
 
   let duel, state = 'ready', speed = 0, bout = 1, accumulator = 0, pause = 0, slow = 0, rematch = 0;
-  let matchup;
+  let matchup, rigs;
   // Only the two detailed champions can be picked. The older classes stay in data.js but their
   // sprites are not up to the same standard, so they are left out of the menus. Each fighter's
   // weapons can be changed from the champion's own.
   const keys = Object.keys(kits).filter(key => kits[key].champion);
-  const gearOf = key => ({ kit: key, weapon: kits[key].weapon, reserve: kits[key].reserve, armor: kits[key].armor });
+  const champions = [['murmillo', 'Original Varro'], ['new-varro', 'New Varro'], ['sagittarius', 'Sagittarius']];
+  const gearOf = key => ({ kit: key, rig: 'original', weapon: kits[key].weapon, reserve: kits[key].reserve, armor: kits[key].armor });
   // Leather stands for the champion's own outfit; the others are worn over it.
   const armorChoices = ['leather', 'segmentata', 'cuirass', 'pelt', 'scale', 'mantle'].filter(key => armors[key]);
   // Every fighter who can take the floor. A 1v1 bout uses the first two; 2v2 adds a second pair.
@@ -28,8 +29,11 @@
   // The drowned temple unless ?map= or the Map menu picks another.
   let map = maps[params.get('map')] ? params.get('map') : 'temple';
   const lineup = () => roster.slice(0, mode === '2v2' ? 4 : 2);
+  const championOf = entry => entry.kit === 'murmillo' && entry.rig === 'new' ? 'new-varro' : entry.kit;
+  const rigName = entry => entry.kit === 'murmillo'
+    ? (entry.rig === 'new' ? 'New Varro' : 'Original Varro') : entry.name;
   const teamColors = ['#ff8a6a', '#7fd0ff'];
-  const teamLabel = team => mode === '2v2' ? teamNames[team] : lineup().find(l => l.team === team).name;
+  const teamLabel = team => mode === '2v2' ? teamNames[team] : matchup.find(l => l.team === team).name;
 
   // Any champion, two different weapons from the armory and any armor, for every fighter.
   function shuffleRoster(random) {
@@ -37,6 +41,7 @@
     const weaponKeys = Object.keys(weapons);
     for (const entry of roster) {
       entry.kit = pick(keys);
+      entry.rig = 'original';
       entry.weapon = pick(weaponKeys);
       entry.reserve = pick(weaponKeys.filter(key => key !== entry.weapon));
       entry.armor = pick(armorChoices);
@@ -53,8 +58,20 @@
     };
   }
 
+  function fighterName(entry) {
+    const name = rigName(entry);
+    const same = lineup().filter(other => other.team === entry.team && rigName(other) === name);
+    return same.length > 1 ? name + ' ' + (same.indexOf(entry) + 1) : name;
+  }
+
   function newMatchup() {
-    matchup = lineup().map(entry => ({ ...entry }));
+    // Only combat gear enters the simulation. The renderer looks up rigs by fighter index.
+    const entries = lineup();
+    matchup = entries.map(fighter => {
+      const { team, kit, weapon, reserve, armor } = fighter;
+      return { name: fighterName(fighter), team, entry: { kit, weapon, reserve, armor } };
+    });
+    rigs = entries.map(entry => entry.rig);
     wins[0] = wins[1] = 0;
   }
 
@@ -78,14 +95,20 @@
       row.className = 'slot';
       row.style.setProperty('--team', teamColors[entry.team]);
       const name = document.createElement('b');
-      name.textContent = entry.name;
+      name.textContent = fighterName(entry);
       const changed = () => {
         if (state === 'finished') bout++;
         newMatchup();
-        setup();
+        setup(duel.seed);
       };
       row.append(name,
-        choice('Champion', keys.map(key => [key, kits[key].name]), entry.kit, value => { Object.assign(entry, gearOf(value)); buildLoadouts(); changed(); }),
+        choice('Champion', champions, championOf(entry), value => {
+          const kit = value === 'new-varro' ? 'murmillo' : value;
+          if (kit !== entry.kit) Object.assign(entry, gearOf(kit));
+          entry.rig = value === 'new-varro' ? 'new' : 'original';
+          buildLoadouts();
+          changed();
+        }),
         choice('Main', weaponOptions, entry.weapon, value => { entry.weapon = value; changed(); }),
         choice('Backup', weaponOptions, entry.reserve, value => { entry.reserve = value; changed(); }),
         choice('Armor', armorOptions, entry.armor, value => { entry.armor = value; changed(); }));
@@ -109,7 +132,7 @@
   }
 
   function setup(seed = Math.floor(Math.random() * 1e9)) {
-    duel = Sim.createBattle(matchup.map(({ name, team, ...entry }) => ({ entry, team, name })), seed, map);
+    duel = Sim.createBattle(matchup, seed, map);
     state = 'ready';
     accumulator = pause = slow = 0;
     Render.reset();
@@ -157,7 +180,7 @@
       const { kit } = f;
       const stowed = f.weapon === kit.weapon ? kit.reserve : kit.weapon;
       text($('gear' + i), [`${weapons[f.weapon].name} (spare: ${weapons[stowed].name})`,
-        kit.shield !== 'none' && (f.shieldHits ? shields[kit.shield].name : 'Shield broken'),
+        kit.shield !== 'none' && (!f.shieldHits ? 'Shield broken' : weapons[f.weapon].twoHanded ? 'Shield stowed' : shields[kit.shield].name),
         armors[kit.armor].name, moves[kit.move].name].filter(Boolean).join(' · '));
       const status = f.dead ? 'Fallen' : f.frozenUntil > duel.time ? 'Frozen' : f.stunnedUntil > duel.time ? 'Staggered'
         : f.chilledUntil > duel.time ? 'Chilled' : f.hinderedUntil > duel.time ? 'Slowed' : f.hastedUntil > duel.time ? 'Hasted' : '';
@@ -254,7 +277,7 @@
     state = 'running';
     $('banner').hidden = false;
     $('banner').textContent = [0, 1].map(team => duel.fighters.filter(f => f.team === team)
-      .map(f => mode === '2v2' ? f.name : f.kit.name).join(' & ')).join('  vs  ');
+      .map(f => f.name).join(' & ')).join('  vs  ');
     // Restart the entrance animation.
     $('banner').style.animation = 'none';
     void $('banner').offsetWidth;
@@ -272,7 +295,7 @@
     if (state === 'finished') bout++;
     // Swap the gear of each opposing pair; the names stay on their side.
     for (let k = 0; k + 1 < lineup().length; k += 2) {
-      const a = roster[k], b = roster[k + 1], gear = ({ kit, weapon, reserve, armor }) => ({ kit, weapon, reserve, armor });
+      const a = roster[k], b = roster[k + 1], gear = ({ kit, rig, weapon, reserve, armor }) => ({ kit, rig, weapon, reserve, armor });
       const ga = gear(a);
       Object.assign(a, gear(b));
       Object.assign(b, ga);
@@ -296,10 +319,18 @@
   // ?map=forge or ?map=garden starts on another map,
   // ?a=murmillo&b=murmillo pins the first two champions in their own gear (a mirror match),
   // ?seed=7 repeats the loadouts and the bout, ?debug draws collision shapes.
-  shuffleRoster(params.has('seed') ? seeded(Number(params.get('seed'))) : Math.random);
+  const preset = params.get('preset');
+  if (preset === 'varro-team' || preset === 'varro-mirror') {
+    mode = preset === 'varro-team' ? '2v2' : '1v1';
+    Object.assign(roster[mode === '2v2' ? 2 : 1], gearOf('murmillo'), { rig: 'new' });
+    Object.assign(roster[3], gearOf('sagittarius'), { weapon: 'sica', reserve: 'trident', armor: 'scale' });
+  } else {
+    shuffleRoster(params.has('seed') ? seeded(Number(params.get('seed'))) : Math.random);
+  }
   roster.slice(0, 2).forEach((entry, i) => {
     const key = params.get(i ? 'b' : 'a');
-    if (keys.includes(key)) Object.assign(entry, gearOf(key));
+    if (key === 'new-varro') Object.assign(entry, gearOf('murmillo'), { rig: 'new' });
+    else if (keys.includes(key)) Object.assign(entry, gearOf(key));
   });
   $('mode').value = mode;
   $('mode').addEventListener('change', () => {
@@ -344,7 +375,7 @@
     last = now;
     const dt = advance(real);
     const before = performance.now();
-    Render.draw(duel, dt, { debug: params.has('debug') });
+    Render.draw(duel, dt, { rigs, debug: params.has('debug') });
     if (params.has('fps')) report(now, performance.now() - before);
     updateHud();
     requestAnimationFrame(frame);
@@ -357,7 +388,7 @@
     get state() { return state; },
     // Plays real time forward through the page clock and picture (hidden tabs throttle animation frames).
     play(seconds) {
-      for (let t = 0; t < seconds; t += step) Render.draw(duel, advance(step), {});
+      for (let t = 0; t < seconds; t += step) Render.draw(duel, advance(step), { rigs });
       updateHud();
       return { state, bout, time: duel.time };
     },
@@ -366,7 +397,7 @@
       for (let t = 0; t < seconds && state === 'running'; t += step) {
         Sim.step(duel, step);
         if (duel.events.length) handleEvents();
-        if (Math.round(t / step) % 6 === 0) Render.draw(duel, step * 6, {});
+        if (Math.round(t / step) % 6 === 0) Render.draw(duel, step * 6, { rigs });
       }
       return { state, time: duel.time, winner: duel.winner };
     }

@@ -163,9 +163,40 @@
     return a.map((v, i) => v + dir[i] * x + pole[i] / size * h);
   }
 
+  // Split the stance and turn the shoulders around the spine as weight moves forward.
+  function varroStance(j, p, P, vector, lean, shift, chestZ) {
+    j.footL = add(j.footL, vector(.24, -.14, 0));
+    j.footR = add(j.footR, vector(-.23, .14, 0));
+    const turn = .50 - p.lunge * 1.9 + p.swing * .18;
+    const depth = Math.sin(turn) * .42, width = Math.cos(turn) * .42;
+    const chest = shift + lean * .76;
+    j.shoulderL = P(chest + depth, -width, chestZ + .10);
+    j.shoulderR = P(chest - depth, width, chestZ + .15);
+    j.head = add(j.head, vector(.09, -.04, -.025));
+  }
+
+  const newVarro = spec => spec.kit === 'murmillo' && spec.rig === 'new';
+
   function rig(spec, facing, anim, shape, t) {
     const fine = isChampion(spec.kit);
     const p = posture(spec.weapon, anim, shape, t, fine);
+    const wide = newVarro(spec);
+    if (wide) {
+      p.crouch += .09;
+      p.high += .17;
+      p.lean += .10;
+      // In guard the sword crosses the chest and the spear rests above the shield.
+      // Release that guard into the shared strike curve, then gather it back on recovery.
+      const guard = anim === 'windup' ? 1 - ease(t) : anim === 'recover' ? ease(t)
+        : anim === 'idle' || anim === 'run' ? 1 : 0;
+      if (spec.weapon === 'greatsword') {
+        p.yaw -= guard * 1.24;
+        p.pitch += guard * .28;
+      } else if (spec.weapon === 'gladius' || spec.weapon === 'spear') {
+        p.pitch += guard * (spec.weapon === 'gladius' ? .53 : .24);
+        p.yaw -= guard * .32;
+      }
+    }
     // Champions stand on longer legs with a longer torso: human proportions, not a squat doll.
     const tall = fine ? .18 : 0, chestUp = fine ? .08 : 0;
     if (fine) p.high += .1;
@@ -200,15 +231,30 @@
       // Shoulders counter-rotate against the stride.
       shoulderL: P(shift + lean * .76 - p.swing * .06, fine ? -.34 : -.36, chestZ + .1 + p.breath * .012), shoulderR: P(shift + lean * .76 + p.swing * .06, fine ? .34 : .36, chestZ + .1 + p.breath * .012)
     };
+    if (wide) varroStance(j, p, P, vector, lean, shift, chestZ);
     const reach = .22 + p.out + p.lunge * .4;
     const handZ = p.high - p.crouch + p.bob;
-    j.handR = P(shift + Math.cos(p.yaw) * reach - p.swing * .14, Math.sin(p.yaw) * reach + .08, handZ + Math.abs(p.swing) * .03);
+    j.handR = P(shift + Math.cos(p.yaw) * reach - p.swing * .14, Math.sin(p.yaw) * reach + (wide ? .23 : .08), handZ + Math.abs(p.swing) * .03);
     j.aim = vector(Math.cos(p.yaw) * Math.cos(p.pitch), Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch));
     j.side = vector(-Math.sin(p.yaw), Math.cos(p.yaw), 0);
-    const twoHanded = ['glaive', 'maul', 'greatsword', 'spear', 'trident', 'falx', 'crossbow', 'bow', 'recurve'].includes(spec.weapon);
-    j.handL = spec.shield ? P(shift + .4 - p.droop * .14 + (shape === 'bash' ? p.lunge : 0) + lean * .4, -.3 - p.droop * .08, 1.04 + chestUp - p.crouch + p.bob - p.droop * .3)
-      : twoHanded && anim !== 'dead' ? add(j.handR, j.aim.map(v => v * (spec.weapon === 'recurve' ? BRACE : ['crossbow', 'bow'].includes(spec.weapon) ? .42 : spec.weapon === 'maul' ? .34 : .26)))
-        : P(shift + .12 - st * .3 + p.swing * .1, fine ? -.42 : -.48, .9 + tall * .6 + p.bob + (anim === 'run' ? .1 : 0));
+    if (wide && ['gladius', 'spear', 'greatsword'].includes(spec.weapon)) {
+      // At full extension the forward shoulder carries the hand. Cap the wrist target
+      // inside the two-bone arm's reach so the forearm doesn't stretch on a thrust.
+      const span = sub(j.handR, j.shoulderR);
+      const reach = Math.min(1, .71 * SIZE / Math.hypot(...span));
+      j.handR = add(j.shoulderR, span.map(v => v * reach));
+    }
+    const support = supportGrips[spec.weapon];
+    const gripping = !spec.shield && support !== undefined && anim !== 'dead';
+    if (spec.shield) {
+      const forward = (wide ? .52 : .4) - p.droop * .14 + (shape === 'bash' ? p.lunge : 0);
+      j.handL = P(shift + forward + lean * .4, (wide ? -.43 : -.3) - p.droop * .08,
+        1.04 + chestUp - p.crouch + p.bob - p.droop * .3);
+    } else if (gripping) {
+      j.handL = add(j.handR, j.aim.map(v => v * support));
+    } else {
+      j.handL = P(shift + .12 - st * .3 + p.swing * .1, fine ? -.42 : -.48, .9 + tall * .6 + p.bob + (anim === 'run' ? .1 : 0));
+    }
     // Champions keep their elbows in and down, close to the ribs, instead of flaring them out.
     j.elbowL = add(lerp(j.shoulderL, j.handL, .5), fine ? vector(-.12, -.09, -.22) : vector(-.14, -.2, -.1));
     j.elbowR = add(lerp(j.shoulderR, j.handR, .5), fine ? vector(-.12, .09, -.22) : vector(-.14, .2, -.1));
@@ -283,7 +329,7 @@
       j.kneeL = bend(j.hipL, add(j.footL, [0, 0, .09]), add(j.kneeL, vector(.12, 0, 0)), .5 * SIZE, .47 * SIZE);
       j.kneeR = bend(j.hipR, add(j.footR, [0, 0, .09]), add(j.kneeR, vector(.12, 0, 0)), .5 * SIZE, .47 * SIZE);
     }
-    return { j, p, P, vector, lean: shift + lean, chestZ, hipZ };
+    return { j, p, P, vector, lean: shift + lean, chestZ, hipZ, gripping };
   }
 
   // ---- Painting ----
@@ -385,8 +431,8 @@
     if (kind === 'sword' || kind === 'greatsword') {
       const big = kind === 'greatsword';
       const long = big ? 1.72 : 1.18, w = big ? .17 : .115;
-      taper(al(-.22), al(.08), .08, .08, metal.wood);
-      disc(al(-.25), .065, metal.gold);
+      taper(al(big ? -.39 : -.22), al(.08), .08, .08, metal.wood);
+      disc(al(big ? -.42 : -.25), .065, metal.gold);
       poly([al(.12, -w * .8), al(long * .62, -w), al(long, 0), al(long * .62, w), al(.12, w * .8)], metal.steel);
       poly([al(.14, 0), al(long, 0), al(long * .62, w), al(.14, w * .8)], metal.iron, false);
       stroke([al(.18, -w * .5), al(long * .68, -w * .62), al(long * .93, 0)], .028, metal.edge);
@@ -785,6 +831,9 @@
   // or away from the camera, leaning back a little when it crosses the screen, and never edge-on.
   // Lengths in bow units (the aim vector's length): brace height, full draw to the cheek, arrow.
   const CANT = .75, BRACE = .2, FULL_DRAW = .7, ARROW = .82;
+  // Position of the support hand along the held weapon, measured from the main hand.
+  const supportGrips = { glaive: .26, maul: .34, greatsword: -.24, spear: .26, trident: .26,
+    falx: .26, crossbow: .42, bow: .42, recurve: BRACE };
   const CAM = [0, Z / Math.hypot(Z, K), K / Math.hypot(Z, K)];   // toward the camera
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   function bowAxes(aim, side, cant = CANT) {
@@ -2090,7 +2139,7 @@
 
     if (!a?.bare && worn?.mantle) part(P(lean * .74, 0, chestZ + .1), () => worn.mantle({ P, vector, lean, chestZ, front, look, c }), .1);
     part(j.head, () => {
-      if (!a) return (varro ? murmilloHead : archerHead)(r, look, c, facing);
+      if (!a) return varro ? murmilloHead(r, look, c, facing, newVarro(spec)) : archerHead(r, look, c, facing);
       const at = (f,s,z) => add(j.head, vector(f,s,z));
       if (a.hair === 'Braided') for (let i=0;i<4;i++) disc(at(-.17,0,.11-i*.082),.105-i*.013,a.color);
       disc(j.head,.205,c.skin);
@@ -2110,7 +2159,10 @@
       if (spec.weapon === 'recurve') kept(held); else held();
       // Fingers close over the grip, drawn after the weapon so the hand holds it.
       if (spec.weapon === 'recurve') gripWrap(j.handL, bowAxes(j.aim, j.side).U, c.skin, c);
-      else gripWrap(j.handR, j.aim, varro ? c.skin : c.leather, c);
+      else {
+        gripWrap(j.handR, j.aim, varro ? c.skin : c.leather, c);
+        if (spec.weapon === 'greatsword' && r.gripping) gripWrap(j.handL, j.aim, c.skin, c);
+      }
     }, .13);
     if (spec.shield) part(j.handL, () => scutum(r, spec, look, facing, c), .18);
 
@@ -2118,7 +2170,7 @@
     for (const item of parts) item.draw();
   }
 
-  function murmilloHead(r, look, c, facing) {
+  function murmilloHead(r, look, c, facing, swept) {
     const { j, vector, p } = r;
     const at = (forward, right, up) => add(j.head, vector(forward, right, up));
     const front = Math.sin(facing) > -.3 && p.fall < .5;
@@ -2145,6 +2197,20 @@
       fine([at(.17, -.17, .12), at(.22, 0, .14), at(.17, .17, .12)], c.bronzeLight, .016);
     } else {
       fine([at(-.25, -.2, -.02), at(-.3, 0, -.04), at(-.25, .2, -.02)], c.bronzeLight, .016);
+    }
+    if (swept) {
+      // A low bronze comb and a bound horsehair tail. Broad light/dark planes keep
+      // its backward sweep legible when the whole helmet is only a few pixels tall.
+      const tail = -.80 - p.sway * .22;
+      const tuft = (f, s, z) => at(f, s, z + p.breath * .015);
+      poly([at(.23, 0, .17), at(.12, 0, .36), at(-.18, 0, .43),
+        at(-.42, 0, .31), at(-.34, 0, .21), at(-.05, 0, .24)], c.bronze);
+      poly([tuft(.08, 0, .35), tuft(-.14, 0, .51), tuft(-.42, 0, .47),
+        tuft(tail, 0, .22), tuft(tail - .07, 0, .02), tuft(tail + .16, 0, .12),
+        tuft(tail + .12, 0, .01), tuft(-.36, 0, .25), tuft(-.19, 0, .32)], look.deep);
+      fine([tuft(.04, 0, .36), tuft(-.17, 0, .44), tuft(-.40, 0, .40), tuft(tail, 0, .15)], look.light, .048);
+      fine([at(.19, 0, .21), at(.09, 0, .30), at(-.16, 0, .34)], c.bronzeLight, .032);
+      return;
     }
     // A tall fin crest running front to back, topped with a horsehair plume.
     const crest = [at(.18, 0, .19), at(.12, 0, .44), at(-.06, 0, .59), at(-.37, 0, .51), at(-.46, 0, .26), at(-.22, 0, .24)];
@@ -2204,6 +2270,7 @@
       add(j.handR, j.aim.map(v => v * weaponLength[spec.weapon])), add(j.handR, j.aim.map(v => v * -.9)),
       r.P(-.55 - r.p.sway * 1.15, 0, .1), r.P(-.5 - r.p.sway, .5, .1), r.P(-.5 - r.p.sway, -.5, .1),
       r.P(.45, .55, .05), r.P(.45, -.55, .05), r.P(-.4, .55, 1.5), r.P(-.4, -.55, 1.5), add(r.j.head, [0, 0, .75])];
+    if (newVarro(spec)) points.push(add(j.head, r.vector(-.9 - r.p.sway * .22, 0, .25)));
     if (spec.weapon === 'sling') for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) points.push(add(j.handR, [x * .75, y * .75, .1]));
     if (spec.weapon === 'recurve') {
       const grip = add(j.handR, j.aim.map(v => v * (r.p.draw ?? BRACE))), { U } = bowAxes(j.aim, j.side);
@@ -2315,15 +2382,16 @@
     return { image, x: box.left, y: box.top, w: w / res, h: h / res };
   }
 
-  // spec: { team, kit, armor, weapon, spare, shield, cracks, frozen }
+  // spec: { team, kit, rig?, armor, weapon, spare, shield, cracks, frozen }
   function get(spec, facing, anim, shape, progress) {
+    if (spec.shield && weapons[spec.weapon]?.twoHanded) spec = { ...spec, shield: null, cracks: 0 };
     const direction = ((Math.round(facing / (Math.PI * 2) * DIRECTIONS) % DIRECTIONS) + DIRECTIONS) % DIRECTIONS;
     const count = frames[anim] + (isChampion(spec.kit) ? extraFrames[anim] || 0 : 0);
     const looping = anim === 'idle' || anim === 'run' || anim === 'stun';
     const frame = looping ? Math.floor(((progress % 1) + 1) % 1 * count) % count
       : Math.min(count - 1, Math.max(0, Math.round(progress * (count - 1))));
     const t = looping ? frame / count : count > 1 ? frame / (count - 1) : 0;
-    const key = [spec.team, spec.kit, spec.armor, spec.weapon, spec.spare, spec.shield || '-', spec.cracks, spec.frozen ? 1 : 0,
+    const key = [spec.team, spec.kit, newVarro(spec) ? 1 : 0, spec.armor, spec.weapon, spec.spare, spec.shield || '-', spec.cracks, spec.frozen ? 1 : 0,
       spec.appearance ? JSON.stringify(spec.appearance) : '', direction, anim, shape || '-', frame].join('|');
     let sprite = cache.get(key);
     if (sprite) {

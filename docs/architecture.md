@@ -40,18 +40,26 @@ public/fight.html ── <script> tags ─────────────�
    [Sprite Preview](http://localhost:8164/sprite-preview.html). On desktop the page is capped at
    390 CSS pixels, matching the width used for portrait review. The canvas uses the live arena
    projection and sprite scale with a fixed camera.
-2. Pick a facing and switch through Idle, Windup, Contact and Recovery. Varro is on the left and
-   Cassian is on the right. Check Varro with the gladius, spear and greatsword. At game size,
-   check the silhouette, weapon tip and grip, and whether the shield reads in front and rear
-   views. The greatsword should use both hands with the shield put away.
+2. Pick a facing and switch through Idle, Windup, Contact and Recovery. Original Varro is on the left and
+   New Varro on the right. Both use the same team colors, facing, frame and loadout. Check the
+   gladius, spear and greatsword. At game size, check the silhouette, weapon tip and grip,
+   and whether the shield reads in front and rear
+   views. The greatsword should use both hands with the shield put away. The matched 390 px
+   captures cover [gladius](captures/varro/gladius-390.png), [spear](captures/varro/spear-390.png)
+   and [greatsword](captures/varro/greatsword-390.png).
 3. Edit shapes and materials in [`sprites.js`](../idle/public/engine/sprites.js). Start with
    `championFigure`, `murmilloHead` and `archerHead` for the body and helmet, and `posture` for
    visual poses. Keep armor and weapon art attached to the rig's joints so it follows each
-   loadout through the swing. `HadesSprites.get` bakes and caches each pose by gear, facing and
-   frame. Edit the Temple theme in [`render.js`](../idle/public/engine/render.js) for the floor and
-   lighting. Put static detail in the cached floor and layer bright accents around the rim so
+   loadout through the swing. `HadesSprites.get` bakes and caches each pose by rig, gear, facing and
+   frame. Fight Sim passes one visual rig per fighter index to the renderer. Both Varros use the
+   same murmillo combat kit. An omitted rig draws Original Varro. Edit the Temple theme in
+   [`render.js`](../idle/public/engine/render.js) for the floor and lighting. Put static detail in the cached floor and layer bright accents around the rim so
    the fighting area stays readable. Rebuild and reload to compare.
-4. Check a live
+4. For a live rig comparison, open the
+   [2v2 preset](http://localhost:8164/fight.html?preset=varro-team&seed=7) or the
+   [1v1 mirror](http://localhost:8164/fight.html?preset=varro-mirror&seed=7).
+   Each Champion menu can switch rigs while keeping a Varro’s gear and bout seed.
+   For the archer matchup, check a live
    [seeded Varro vs. Cassian bout](http://localhost:8164/fight.html?map=temple&mode=1v1&seed=7&a=murmillo&b=sagittarius)
    at 390 CSS pixels. Capture the same pose or moment before and after at the same viewport
    and pixel ratio. For scripted captures, stub `requestAnimationFrame` before page scripts
