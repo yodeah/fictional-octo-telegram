@@ -12,7 +12,7 @@ import {
 } from '../src/rules/pk.ts';
 
 const HOUR = 3600000, T0 = Date.UTC(2026, 10, 28, 12);
-const sim = createRequire(import.meta.url)('../../hades/sim.js') as SimApi;
+const sim = createRequire(import.meta.url)('../public/engine/sim.js') as SimApi;
 const shadeAt = (level: number) => { const s = sampleShade('Hunter', level, 'blade', 7); s.created = T0 - 100 * HOUR; s.purse = 10000; return s; };
 
 test('brackets, factors and rewards follow the plan table at CL 50', () => {

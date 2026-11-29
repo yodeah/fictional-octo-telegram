@@ -1,6 +1,8 @@
 # Ash & Obol: idle RPG plan
 
-An original idle RPG set in the underworld of the Underworld Duel arena. You play a shade, a dead gladiator who fights for obols. Your shade farms while the app is closed, spends level-up points on five combat stats, climbs an arena ladder, trades on a player market and hunts other shades in PK. Every fight you can watch runs in the Underworld Duel sim and renderer (`hades/sim.js`, `hades/render.js`).
+> **Update 2026-11-29:** the arena engine is part of Ash & Obol, not a separate game. It lives in `idle/public/engine/` and the Fight Sim in `idle/public/fight.html`. "Underworld Duel" below is the old prototype name.
+
+An original idle RPG set in the underworld. You play a shade, a dead gladiator who fights for obols. Your shade farms while the app is closed, spends level-up points on five combat stats, climbs an arena ladder, trades on a player market and hunts other shades in PK. Every fight you can watch runs in the arena sim and renderer (`engine/sim.js`, `engine/render.js`).
 
 Stack, as you chose on 2026-11-28:
 
@@ -19,7 +21,7 @@ The mechanics follow classic browser RPGs. The names, world, items and wording a
 | Player character | a **shade** | You died on the sand. The Ferryman will row you back to the living for a fortune in obols. |
 | Gold | **obols** | This plan says "gold" for clarity. |
 | Hub | **Lanternfall**, a town of lamps on the black river | The menu screens. |
-| PvE zones | **Drowned Temple**, **Molten Forge**, **Elysian Garden** | The three Underworld Duel maps. |
+| PvE zones | **Drowned Temple**, **Molten Forge**, **Elysian Garden** | The three arena maps. |
 | PK ground | **the Gloam** | The open dark between the zones. |
 | Daily PK attacks | **grudges**, 4 a day | The brief's "PK points". |
 | Skull | **Bloodmark**, 12 hours | |
@@ -151,7 +153,7 @@ p  = clamp( 1 / (1 + (DR / AR)^1.5 / 3), 0.05, 0.97 )
 
 ### 3.6 Max hit per style
 
-The sim's base weapon damage `W` comes from `hades/data.js` (sword 13, maul 31, crossbow 23, Ember Bolt 24, and so on). The sim rolls `W + random × 4`, which these formulas keep:
+The sim's base weapon damage `W` comes from `engine/data.js` (sword 13, maul 31, crossbow 23, Ember Bolt 24, and so on). The sim rolls `W + random × 4`, which these formulas keep:
 
 ```
 powerMul(stat, t) = (1 + (stat − 1) / 40) × (1 + powerBonus(t))
@@ -210,7 +212,7 @@ A focused build has a CL about equal to its level, a hybrid that splits damage s
 
 The glass cannon and the tank spent the same points, so they share a bracket. The hybrid's crossbow backup does help in the sim, which is why its extra damage stats count half rather than zero.
 
-### 3.9 How the stats map onto the Underworld Duel sim
+### 3.9 How the stats map onto the arena sim
 
 A fighter entry gains an optional `stats` block, computed by `rules/build.ts` from the save:
 
@@ -220,7 +222,7 @@ A fighter entry gains an optional `stats` block, computed by `rules/build.ts` fr
            power: { melee: 2.01, ranged: 1.15, magic: 1.15 }, stanceMul: 1.2, mana: 70 } }
 ```
 
-| RPG number | Sim value it changes | Where in `hades/sim.js` |
+| RPG number | Sim value it changes | Where in `engine/sim.js` |
 | --- | --- | --- |
 | `maxHP = 200 + 4L` | `hp`, `maxHP` (replaces the kit's hp) | `createFighter` |
 | Attack and weapon tier (`ar`) | New hit roll: a glance does 25% damage and 50% stance | `strike`, before the block check |
@@ -407,7 +409,7 @@ The ladder has six tiers of five named NPC gladiators each. You climb one rung a
 | Marble Sands | 29–45 | |
 | Obsidian Court | 50–66 | |
 | Gilded Hall | 70–90 | |
-| Pale Crown | 92–100 | Varro and Cassian, the Underworld Duel champions, with their painted sprites |
+| Pale Crown | 92–100 | Varro and Cassian, the two arena champions, with their painted sprites |
 
 - **Opponents:** each NPC is built like a player of that level with on-level gear, plus 5% to every stat as the house edge. Each tier mixes kits so every style gets tested.
 - **First clear:** 50 × NPC level in gold and arena marks equal to the tier number. Each tier's final rung also gives a guaranteed item of that tier.
@@ -514,16 +516,16 @@ A full Lantern-gold set (four items) costs about a day of gold, so the final upg
 ```
 idle/                      the new game (Vite root)
   index.html  vite.config.ts  package.json  tsconfig.json
-  public/  manifest.webmanifest  icons/  (service worker built by the Vite PWA plugin or hand-written)
+  public/  manifest.webmanifest  icons/  fight.html  (service worker written by vite.config.ts)
+  public/engine/           the arena engine: sim and renderer, plain JS
   src/rules/*.ts           pure rules: no DOM, no React; the source of truth that v2 ports to Java
   src/state/               save, IndexedDB, offline catch-up, bots
   src/ui/                  React screens: Lanternfall hub, zones, Coliseum, Gloam, Ledger, Sutler, Vault, Highscores
-  src/fight/FightView.tsx  mounts the Underworld Duel renderer
+  src/fight/FightView.tsx  mounts the arena renderer
   tests/*.test.ts          node --test (Node 25 runs TypeScript directly)
-hades/                     the Underworld Duel sim and renderer, shared and unchanged except §3.9
 ```
 
-- **The sim stays plain JS.** `hades/*.js` load as classic scripts (`HadesData`, `HadesSim`, `HadesRender` globals), copied in by Vite's static folder. The 2v2 game and the idle game run the same files.
+- **The sim stays plain JS.** `engine/*.js` load as classic scripts (`HadesData`, `HadesSim`, `HadesRender` globals), copied in by Vite's static folder. The Fight Sim and the grind run the same files.
 - **`FightView`:**
   - It calls `HadesRender.init(canvas)` once per page, because `init` adds a resize listener. It steps `HadesSim` and calls `HadesRender.draw` on each animation frame.
   - It's paused while the tab is hidden.
@@ -576,7 +578,7 @@ hades/                     the Underworld Duel sim and renderer, shared and unch
 
 ### 14.3 Fights, determinism and GraalJS
 
-- **How a server fight works:** the server picks the seed, runs `hades/sim.js` and stores the seed, sim version, lineup and result. The client downloads the seed and lineup and replays the bout locally with the same file.
+- **How a server fight works:** the server picks the seed, runs `engine/sim.js` and stores the seed, sim version, lineup and result. The client downloads the seed and lineup and replays the bout locally with the same file.
 - **The engine problem:**
   - A replay only matches exactly if every engine computes the same floating-point numbers.
   - `+ − × ÷` and `Math.sqrt` are exact everywhere.

@@ -10,7 +10,7 @@ import { combatOf, equip, newShade, paths, PACK_SLOTS, slotsUsed, spendByPreset,
 import { buy, drinkLethe, restock, sell, utcDay } from '../src/rules/shop.ts';
 import { botAt, hoursToReach, makeBots } from '../src/rules/bots.ts';
 
-const sim = createRequire(import.meta.url)('../../hades/data.js');
+const sim = createRequire(import.meta.url)('../public/engine/data.js');
 const T0 = Date.UTC(2026, 10, 28, 12);
 const fresh = (path: 'blade' | 'bow' | 'staff' = 'blade'): Shade => newShade('Test', path, T0, 42);
 const copy = (s: Shade): Shade => JSON.parse(JSON.stringify(s));
@@ -42,7 +42,7 @@ test('max hit and combat level match the worked examples', () => {
   assert.equal(combatLevel({ a: 99, s: 99, d: 99, r: 7, m: 6 }), 101);
 });
 
-test('gear numbers match the Underworld Duel sim', () => {
+test('gear numbers match the arena engine', () => {
   for (const [key, w] of Object.entries(weapons)) {
     const s = sim.weapons[w.style === 'magic' ? 'staff' : key];
     assert.ok(s, key);

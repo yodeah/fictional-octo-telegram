@@ -1,5 +1,7 @@
 # Ash & Obol handoff
 
+2026-11-29: the old Underworld Duel prototype is folded into the game. The engine is in `idle/public/engine/`, the Fight Sim is `idle/public/fight.html`, and there is no root `index.html`. Older entries below use the old paths.
+
 Worktree `idle-rpg-6210f4`, branch `claude/idle-rpg-6210f4`. Run checks in `idle/`.
 
 - [x] Add the searchable encyclopedia, illustrated stage guide, optional in-game walkthrough, and encyclopedia maintenance instruction. Commit `bbd0deb`. Tested creating a shade from the guide, following the tour to Shade, leaving it, starting a hunt and completing a browser bout.
@@ -13,7 +15,7 @@ Worktree `idle-rpg-6210f4`, branch `claude/idle-rpg-6210f4`. Run checks in `idle
 
 For a future change, start with `git status -sb` and the branch log for its current pushed tip. The automatic hunt-scene viewer counts five kills from the moment a target is selected; reloading preserves that count. The separate Watch-a-kill arena exhibition is unchanged. If you touch HP, stats or level scaling again, check `enemies.ts`'s `enemyHP` special case for the first enemy — it's pinned to a fixed number, not derived from `maxHP`, so it drifts out of balance silently if `maxHP`'s formula changes again.
 
-Launch the RPG with `cd idle && npm run build && npm run preview`. The production preview defaults to port 8164 (if that's locked by another process, reuse its own port — `vite preview` prints it). Open the standalone arena with `open index.html` from the worktree root.
+Launch the RPG with `cd idle && npm run build && npm run preview`. The production preview defaults to port 8164 (if that's locked by another process, reuse its own port — `vite preview` prints it). The Fight Sim is on the menu, at `/fight.html`.
 
 ## Next up — pick one from `ideas.md`, best score first
 
@@ -36,4 +38,4 @@ Launch the RPG with `cd idle && npm run build && npm run preview`. The productio
 | Feats (achievements) with titles shown on the highscores | 3 | 15k | 2.0 |
 | Seasonal Infamy board that resets monthly | 2 | 10k | 2.0 |
 
-`ideas.md` has the full list (lower-score items too) plus the Underworld Duel arena's own backlog. Bigger, uncosted items still open from `docs/idle-rpg-plan.md`: the Pale Coliseum (a named-gladiator PvE ladder, separate from the PK Ladder already built), The Ledger (the player market), and save export/import codes.
+`ideas.md` has the full list (lower-score items too) including the arena and Fight Sim items. Bigger, uncosted items still open from `docs/idle-rpg-plan.md`: the Pale Coliseum (a named-gladiator PvE ladder, separate from the PK Ladder already built), The Ledger (the player market), and save export/import codes.

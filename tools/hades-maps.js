@@ -1,8 +1,8 @@
 // Headless bouts on every map with random champion loadouts, the way the page shuffles them.
 // Reports bout length, stalls (no winner by 240 s) and how often each side wins, 1v1 and 2v2.
 // Run: node tools/hades-maps.js [bouts per map and mode] [map]
-const { kits, weapons, maps = { temple: {} } } = require('../hades/data.js');
-const { createBattle, step } = require('../hades/sim.js');
+const { kits, weapons, maps = { temple: {} } } = require('../idle/public/engine/data.js');
+const { createBattle, step } = require('../idle/public/engine/sim.js');
 
 const rounds = Number(process.argv[2]) || 200;
 const only = process.argv[3];

@@ -1,24 +1,35 @@
-# Underworld Duel
+# Ash & Obol
 
-An idle 2.5D arena duel seen from a high three-quarter camera, inspired by the feel of Hades. This branch holds only this game: the older side-view battler lives on other branches. All art is painted by code and none of it comes from Hades.
+An idle RPG about a gladiator who died on the sand and fights on in hell. It is one game: the grind (hunts, quests, the Gloam, the Cinder Pit) and the Fight Sim share one arena engine, a 2.5D view from a high three-quarter camera inspired by the feel of Hades. All arena art is painted by code and none of it comes from Hades. (The engine and Fight Sim started as a prototype called Underworld Duel; it is no longer a separate game.)
 
 ## Run
 
-There is no build step. From the project folder, open the file directly:
+From `idle/`:
 
 ```bash
-open index.html
+npm install
 ```
-
-Or serve it (stop with Ctrl+C) and visit <http://localhost:8157/>:
 
 ```bash
-python3 -m http.server 8157 --bind 127.0.0.1
+npm run build && npm run preview
 ```
 
-## How it plays
+Then visit <http://localhost:8164/>. The Fight Sim is on the menu (`/fight.html`). Checks: `npm test` and `npm run typecheck`.
 
-Fights are fully idle. Every visit opens on a 2v2 with a random loadout for each fighter: champion, main and backup weapon, and armor. Under the arena each fighter has a row to change any of them (a mirror match is allowed); **Shuffle** rolls new loadouts for everyone and **Swap sides** trades them between the teams. Then watch. A champion who takes up a staff borrows the Ember Priest's spellbook.
+## Layout
+
+| Path (in `idle/`) | Contents |
+| --- | --- |
+| `src/` | the React app: screens, save state and RPG rules |
+| `public/engine/` | the arena engine: plain scripts with no build step, used by watched fights, the Pit, raids and the Fight Sim |
+| `public/fight.html` | the Fight Sim page |
+| `tests/` | `node --test` suites, including a bit-identity check on the engine |
+
+The rest of this file describes the arena engine and the Fight Sim.
+
+## How the arena plays
+
+Fights are fully idle. Every Fight Sim visit opens on a 2v2 with a random loadout for each fighter: champion, main and backup weapon, and armor. Under the arena each fighter has a row to change any of them (a mirror match is allowed); **Shuffle** rolls new loadouts for everyone and **Swap sides** trades them between the teams. Then watch. A champion who takes up a staff borrows the Ember Priest's spellbook.
 
 - **Champions:** there are two hardcoded fighters, each with their own gear, a backup weapon and a sprite of their own (`?a=murmillo&b=sagittarius` puts them in it). **Varro the Murmillo** fights with a gladius and a painted scutum and carries two pila (javelins) on his back to throw at a fleeing archer. He wears a grilled, crested helmet, a segmented manica on the sword arm and a greave on the leading leg. **Cassian the Sagittarius** shoots a composite bow, wears a hood, scale armor and a long cloak, and draws a curved sica from his hip when he is cornered.
 - **Champion bodies:** the champions are built like figure drawings, from masses: pelvis, narrow waist, a broad ribcage flaring into the lats, a shoulder girdle out to round deltoids, biceps, forearms that narrow to the wrist, quadriceps and calves, squared fists and real feet, on longer legs than the other classes. Arms and legs keep their bone lengths, so elbows and knees bend instead of stretching. Arms are drawn as one smooth contour along a muscle profile (deltoid, biceps peak, narrow elbow, forearm swelling then narrowing to the wrist) with form shading and soft muscle creases, elbows kept in close to the ribs. The armor follows that contour: Varro's manica lames curve round the arm under a domed bronze shoulder guard, and Cassian wears team-colored sleeves under two layered leather shoulder plates. Hands are fists with knuckles, finger creases and a folded thumb, and the fingers wrap over the weapon grip. Cassian's composite recurve is drawn from a side profile: a wrapped grip with bronze collars, working limbs that sweep back toward him to bone string bridges, and stiff bone ears that flick forward again. Each limb is a solid strip with a dark sinew back (gold inlay), a pale horn belly and laminated sides, kept out of the bake's shadow pass so its colors hold against the floor. The bow is rolled around the arrow toward the camera (canted when he shoots toward or away from the camera), so it never shows edge-on. At rest he holds it low with an arrow nocked; a shot raises it, turns him side-on and draws the string to his cheek as the limbs bend deeper and the fixed-length arrow slides back until only the broadhead clears the grip. On release the string snaps straight, the arrow is gone and his hand flies back past the ear; he nocks a fresh arrow halfway through the recovery. Stowed, the bow is strapped flat across his back under the quiver, strung and empty. Varro throws a pilum overhand: carried level at the shoulder, cocked high behind the head with the shoulders turned back, whipped forward over the shoulder, and gone from his hand until he draws the next. His scutum is held angled around his front so it never shows edge-on, and Cassian carries the bow low on the run under a cloak short enough to show his legs. Arrows and pila fly as real shafts with heads, fletching and a hot streak; an arrow leaves the bow at cheek height and drops to chest height over its flight.
@@ -57,7 +68,7 @@ The sprites are generated by code, not drawn by an artist. Painted sprite sheets
 
 ## Code
 
-| File (in `hades/`) | Contents |
+| File (in `idle/public/engine/`) | Contents |
 | --- | --- |
 | `data.js` | weapons, armor, spells, movement, classes, maps and their obstacles |
 | `sim.js` | the duel with no DOM: decisions, movement, hits, projectiles |
@@ -65,9 +76,9 @@ The sprites are generated by code, not drawn by an artist. Painted sprite sheets
 | `render.js` | camera, each map's scenery and ambience, sprite placement, effects |
 | `main.js` | matchups, clock, HUD, controls |
 
-`tools/sprites.html?kit=murmillo` shows every facing and animation of one fighter at full size, for checking art (serve the folder first). Add `&facings=3,5&scale=1.5` for a close look at chosen directions, `&rows=windup,active` for chosen animations and `&shape=kick` to see a kick.
+`tools/sprites.html?kit=murmillo` (at the repository root) shows every facing and animation of one fighter at full size, for checking art (serve the folder first). Add `&facings=3,5&scale=1.5` for a close look at chosen directions, `&rows=windup,active` for chosen animations and `&shape=kick` to see a kick.
 
-Balance check without a browser:
+Balance check without a browser, from the repository root:
 
 ```bash
 node tools/hades-balance.js 60

@@ -6,13 +6,18 @@ After each coherent change passes verification, create a Git commit for it.
 - Review the diff and stage only the files relevant to the change. Leave unrelated edits alone.
 - Use a concise commit message that describes the outcome.
 
+## One game
+
+Ash & Obol is the only game here, in `idle/`. The arena engine (`idle/public/engine/`) and the Fight Sim (`idle/public/fight.html`) are parts of it. Don't treat them as a separate game in code, docs, UI text or `ideas.md`, and don't bring back the "Underworld Duel" name or a root-level `index.html`.
+
 ## Playable build
 
-Every commit that changes the game must be a meaningful improvement in a working state that I can start and test. There is no build step: the build is `index.html` and its files.
+Every commit that changes the game must be a meaningful improvement in a working state that I can start and test.
 
-- Before committing, open the game in a browser, run a bout to the end, and check the console for errors.
+- The app is React + Vite + TypeScript. The engine and Fight Sim stay plain scripts with no build step of their own; Vite copies `idle/public/` as it is.
+- Checks: `npm test` and `npm run typecheck` in `idle/`, then `npm run build` and play `npm run preview` (http://localhost:8164): create a shade, hunt, run a Fight Sim bout to the end and check the console for errors.
 - Don't commit half-finished or broken work.
-- After committing, give me the commit hash, the command that starts the game (`open index.html` from the project folder), and what to try.
+- After committing, give me the commit hash, the command that starts the game (`npm run build && npm run preview` in `idle/`) and what to try.
 - If you couldn't run the game, say so and don't call the commit tested.
 
 ## Ideas backlog
@@ -33,12 +38,8 @@ Every commit that changes the game must be a meaningful improvement in a working
 
 The arena leans gory. Use stylized blood at the point of impact, stains on the sand and occasional bloody weapon-specific finishes. Keep injuries readable at the normal arena camera distance. Reserve severing for rare or signature executions. Keep the violence brief and leave anatomical close-ups and prolonged suffering out of the presentation. A heavy weapon should visibly shift the opponent’s weight in the direction of the blow.
 
-## Ash & Obol (`idle/`)
+## Premise and content
 
-The idle RPG PWA is the one part with a build step (React + Vite + TypeScript). The Underworld Duel at the root stays build-free; the PWA copies it in as its Fight Sim.
-
-- Checks: `npm test` and `npm run typecheck` in `idle/`, then `npm run build` and play `npm run preview` (http://localhost:8164): create a shade, hunt, and run a Fight Sim bout to the end.
-- Pages builds it from this branch and publishes `idle/dist/` at `/idle/`.
-
+- Pages builds the game from this branch and publishes `idle/dist/` at `/idle/`.
 - Update the in-game Encyclopedia with relevant player-facing information in the same change whenever major mechanics, progression, quests, stages or enemies change. Keep the optional tutorial aligned with the screens and actions it describes.
 - Ash & Obol follows a gladiator who died on the sand and is trapped in hell fighting for eternity. A fleeting glance at the living world is the closest they come to redemption. Keep this premise consistent across quests, onboarding and art.

@@ -4,18 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#06141c">
-  <title>Underworld Duel</title>
-  <link rel="stylesheet" href="./hades/style.css">
-  <script src="./hades/data.js" defer></script>
-  <script src="./hades/sim.js" defer></script>
-  <script src="./hades/sprites.js" defer></script>
-  <script src="./hades/render.js" defer></script>
-  <script src="./hades/main.js" defer></script>
+  <title>Fight Sim · Ash &amp; Obol</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Ash &amp; Obol">
+  <link rel="stylesheet" href="./engine/style.css">
+  <script src="./engine/data.js" defer></script>
+  <script src="./engine/sim.js" defer></script>
+  <script src="./engine/sprites.js" defer></script>
+  <script src="./engine/render.js" defer></script>
+  <script src="./engine/main.js" defer></script>
 </head>
 <body>
+  <a class="menu-back" href="./" style="position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));right:calc(12px + env(safe-area-inset-right));box-shadow:0 4px 14px #000a;z-index:9;margin:0;padding:6px 12px;background:#0d2a31;border:1px solid #8b6c33;border-radius:4px;color:#ffd98a;text-decoration:none">&larr; Menu</a>
   <main>
     <header>
-      <h1>Underworld Duel <small>2.5D proof of concept</small></h1>
+      <h1>Fight Sim <small>Ash &amp; Obol</small></h1>
       <p>BOUT <strong id="bout">01</strong> · <span id="record">Varro 0 · Cassian 0</span></p>
     </header>
     <section class="stage">

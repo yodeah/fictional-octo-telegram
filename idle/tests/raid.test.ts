@@ -9,7 +9,7 @@ import type { SimApi } from '../src/rules/pit.ts';
 import { catchUpWithRaids, raidCandidates, recordRaids, RAID_HISTORY, type RaidRecord } from '../src/rules/raid.ts';
 
 const HOUR = 3600000, DAY = 24 * HOUR, T0 = Date.UTC(2026, 10, 28, 12);
-const sim = createRequire(import.meta.url)('../../hades/sim.js') as SimApi;
+const sim = createRequire(import.meta.url)('../public/engine/sim.js') as SimApi;
 
 test('raid candidates are pure, deterministic and only start once a bot can raid', () => {
   const bots = makeBots(9, T0);

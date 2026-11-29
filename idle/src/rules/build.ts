@@ -1,4 +1,4 @@
-// Turns a shade or an enemy into an Underworld Duel fighter (plan §3.9). The numbers are the same
+// Turns a shade or an enemy into an arena fighter (plan §3.9). The numbers are the same
 // ones the idle hunt uses (combat.ts); the sim's optional stats block carries them into a bout.
 // Pure data: no DOM, and nothing here changes the shade.
 
@@ -10,7 +10,7 @@ import { enemyHP, enemyTier, type Enemy } from './enemies.ts';
 import { armorMul, item, styleStat, tierForLevel, type Style } from './gear.ts';
 import { newShade, paths, spendByPreset, type Path, type Shade } from './shade.ts';
 
-/** The stats block hades/sim.js reads (see createFighter there). */
+/** The stats block engine/sim.js reads (see createFighter there). */
 export interface SimStats {
   hp: number;
   mana: number;
@@ -41,7 +41,7 @@ export interface LineupSlot { entry: SimEntry; team: number; name: string }
 // Only the two painted champions are drawn at full detail, so every RPG fighter wears one of their
 // bodies: the murmillo for a blade, the archer for a bow or a staff.
 const body: Record<Style, string> = { melee: 'murmillo', ranged: 'sagittarius', magic: 'sagittarius' };
-// Staff enemies keep the spellbook of the kit they are drawn from (hades/data.js kits).
+// Staff enemies keep the spellbook of the kit they are drawn from (engine/data.js kits).
 export const spellbooks: Record<string, string[]> = {
   emberpriest: grimoires.ember.spells,
   frostmage: grimoires.frost.spells,

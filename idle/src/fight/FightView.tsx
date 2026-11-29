@@ -1,5 +1,5 @@
-// Shows one Underworld Duel bout in the arena renderer. The sim and renderer are the plain scripts
-// in hades/, loaded once on first use. There is one canvas for the whole page: HadesRender.init adds
+// Shows one bout in the arena renderer. The sim and renderer are the plain engine scripts
+// in public/engine/, loaded once on first use. There is one canvas for the whole page: HadesRender.init adds
 // a resize listener, so it runs once, and the canvas moves into whichever FightView is showing.
 // React renders only the empty host and the HUD frame; the loop updates both by hand.
 
@@ -32,13 +32,13 @@ const SETTLE = 1.6, IDLE = 5;
 
 let hades: Promise<Hades> | null = null;
 
-/** Loads hades/*.js in the order the Fight Sim page uses. */
+/** Loads engine/*.js in the order the Fight Sim page uses. */
 export function loadHades(): Promise<Hades> {
   hades ??= ['data', 'sim', 'sprites', 'render'].reduce((ready, name) => ready.then(() => new Promise<void>((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = `./hades/${name}.js`;
+    script.src = `./engine/${name}.js`;
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error(`Could not load hades/${name}.js`));
+    script.onerror = () => reject(new Error(`Could not load engine/${name}.js`));
     document.head.append(script);
   })), Promise.resolve()).then(() => {
     const w = window as unknown as { HadesSim: Hades['Sim']; HadesRender: Hades['Render']; HadesSprites: Hades['Sprites'] };

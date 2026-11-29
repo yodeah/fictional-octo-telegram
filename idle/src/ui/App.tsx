@@ -5,7 +5,7 @@ import { Icon, type IconName } from './icons.tsx';
 import { useInstall, useUpdateReady } from './pwa.ts';
 
 // Two screens share the app: the menu, and the offline grind at #grind (or #grind/<tab>). The Fight
-// Sim is its own page (fight.html), the Underworld Duel with 1v1 and 2v2 bouts.
+// Sim is its own page (public/fight.html): free 1v1 and 2v2 bouts on the same arena engine.
 export function App() {
   const [route, setRoute] = useState(location.hash);
   useEffect(() => {

@@ -1,4 +1,4 @@
-// Watched fights: RPG builds in the Underworld Duel sim (plan §3.9).
+// Watched fights: RPG builds in the arena engine (plan §3.9).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -8,8 +8,8 @@ import { enemies, enemyCombatant } from '../src/rules/enemies.ts';
 import type { Path } from '../src/rules/shade.ts';
 
 const load = createRequire(import.meta.url);
-const sim = load('../../hades/sim.js');
-const data = load('../../hades/data.js');
+const sim = load('../public/engine/sim.js');
+const data = load('../public/engine/data.js');
 const STEP = 1 / 60, LIMIT = 150;
 
 function bout(slots: LineupSlot[], seed: number) {

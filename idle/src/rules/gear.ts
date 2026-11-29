@@ -1,5 +1,5 @@
 // Gear, tiers, charms and materials (plan §1, §3.4, §7). Weapon, shield and armor numbers are the
-// Underworld Duel's own (hades/data.js); tests/gear.test.ts checks that they still match.
+// the arena engine's own (public/engine/data.js); tests/gear.test.ts checks that they still match.
 
 export type Style = 'melee' | 'ranged' | 'magic';
 export type StatKey = 'a' | 's' | 'd' | 'r' | 'm';

@@ -1,7 +1,7 @@
 // The Cinder Pit: wagers on bouts between two of the damned, drawn at random near your level and
 // fought on the Molten Forge. The odds come from trial bouts in the sim with a house cut, and the
 // bout itself runs on a seed drawn from the save, so reloading never rerolls a fight. The sim is
-// passed in (hades/sim.js), so these rules stay free of the DOM.
+// passed in (engine/sim.js), so these rules stay free of the DOM.
 
 import { combatLevel } from './combat.ts';
 import { archetypes, statsFor } from './bots.ts';

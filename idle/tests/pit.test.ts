@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { sampleShade } from '../src/rules/build.ts';
 import { HOUSE_CUT, maxStake, nextCard, oddsFrom, pitCard, pitRecord, placeWager, runBout, settle, trialOdds, type SimApi } from '../src/rules/pit.ts';
 
-const sim = createRequire(import.meta.url)('../../hades/sim.js') as SimApi;
+const sim = createRequire(import.meta.url)('../public/engine/sim.js') as SimApi;
 const shadeAt = (level: number) => { const s = sampleShade('Bettor', level, 'blade', 7); s.purse = 5000; return s; };
 
 test('the same save draws the same pair, and the next card a new one', () => {

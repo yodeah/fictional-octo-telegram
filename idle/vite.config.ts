@@ -4,23 +4,10 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
-// The Fight Sim is the Underworld Duel page at the repository root (index.html + hades/). It stays
-// plain JS with no build step; this plugin serves it at /fight.html in dev, copies it into the build
-// and writes a service worker that precaches every file so both modes work offline.
-const repo = resolve(import.meta.dirname, '..');
-const hadesDir = join(repo, 'hades');
+// The Fight Sim (public/fight.html) and the arena engine (public/engine/) are plain scripts that Vite
+// serves and copies as they are. This plugin writes the service worker that precaches every file, so
+// the whole game works offline.
 const publicDir = resolve(import.meta.dirname, 'public');
-
-function fightPage(): string {
-  const html = readFileSync(join(repo, 'index.html'), 'utf8');
-  const back = '<a class="menu-back" href="./" style="position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));right:calc(12px + env(safe-area-inset-right));box-shadow:0 4px 14px #000a;z-index:9;margin:0;padding:6px 12px;' +
-    'background:#0d2a31;border:1px solid #8b6c33;border-radius:4px;color:#ffd98a;text-decoration:none">&larr; Menu</a>';
-  return html
-    .replace('<title>Underworld Duel</title>', '<title>Fight Sim · Ash &amp; Obol</title>\n  <link rel="manifest" href="./manifest.webmanifest">'
-      + '\n  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">\n  <link rel="apple-touch-icon" href="./icons/icon-180.png">\n  <meta name="apple-mobile-web-app-capable" content="yes">'
-      + '\n  <meta name="apple-mobile-web-app-title" content="Ash &amp; Obol">')
-    .replace('<body>', '<body>\n  ' + back);
-}
 
 function listFiles(dir: string): string[] {
   return readdirSync(dir).flatMap(name => {
@@ -29,46 +16,14 @@ function listFiles(dir: string): string[] {
   });
 }
 
-function fightSimAndOffline(): Plugin {
+function offline(): Plugin {
   return {
-    name: 'fight-sim-and-offline',
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const url = (req.url || '').split('?')[0];
-        if (url.endsWith('/fight.html')) {
-          res.setHeader('Content-Type', 'text/html');
-          res.end(fightPage());
-          return;
-        }
-        const at = url.indexOf('/hades/');
-        if (at >= 0) {
-          const file = join(hadesDir, url.slice(at + 7));
-          if (file.startsWith(hadesDir)) {
-            try {
-              const body = readFileSync(file);
-              res.setHeader('Content-Type', file.endsWith('.css') ? 'text/css' : 'text/javascript');
-              res.end(body);
-              return;
-            } catch { /* fall through to Vite */ }
-          }
-        }
-        next();
-      });
-    },
+    name: 'offline',
     generateBundle: {
       order: 'post',
       handler(_options, bundle) {
-        // Files emitted here don't show up in `bundle` yet, so they are listed by hand.
-        const extra: [string, string | Uint8Array][] = [['fight.html', fightPage()],
-          ...readdirSync(hadesDir).map(file => [`hades/${file}`, readFileSync(join(hadesDir, file))] as [string, Uint8Array])];
         const hash = createHash('sha256');
         const files = ['./'];
-        for (const [fileName, source] of extra) {
-          this.emitFile({ type: 'asset', fileName, source });
-          files.push('./' + fileName);
-          hash.update(fileName);
-          hash.update(source);
-        }
         for (const [name, item] of Object.entries(bundle)) {
           files.push('./' + name);
           hash.update(name);
@@ -104,7 +59,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== location.origin) return;
   // Hashed build files never change, so they come from the cache. Everything else (the pages, the
-  // sim in hades/, the manifest) comes from the network first, so a new deploy shows on the next
+  // arena engine, the manifest) comes from the network first, so a new deploy shows on the next
   // load and a page never asks for files an older cache no longer has. Offline, the cache answers.
   // ignoreVary: a module script asks with an Origin header that the precached copy didn't have.
   if (url.pathname.includes('/assets/')) {
@@ -130,7 +85,7 @@ function fresh(href) {
 
 export default defineConfig({
   base: './',
-  plugins: [react(), fightSimAndOffline()],
+  plugins: [react(), offline()],
   server: { port: 8163, strictPort: true },
   preview: { port: 8164, strictPort: true },
   build: { target: 'es2022' }

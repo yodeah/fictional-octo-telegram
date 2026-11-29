@@ -1,8 +1,8 @@
 // Headless bouts for the 2.5D arena: win rates, bout length and stalls per kit.
 // Run: node tools/hades-balance.js [bouts per pairing]
-const { kits } = require('../hades/data.js');
-const { createDuel, step } = require('../hades/sim.js');
-const { weapons } = require('../hades/data.js');
+const { kits } = require('../idle/public/engine/data.js');
+const { createDuel, step } = require('../idle/public/engine/sim.js');
+const { weapons } = require('../idle/public/engine/data.js');
 
 const rounds = Number(process.argv[2]) || 40;
 const keys = Object.keys(kits);

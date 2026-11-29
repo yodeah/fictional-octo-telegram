@@ -1,4 +1,4 @@
-// The Fight Sim's own bouts (no stats block) must not change when the RPG work touches hades/sim.js
+// The Fight Sim's own bouts (no stats block) must not change when the RPG work touches public/engine/sim.js
 // (plan §3.9 rule 1). This hashes every event of 100 mixed bouts: 1v1 and 2v2, every map, varied gear.
 // If you change the unrated sim on purpose, check `node tools/hades-balance.js` and update HASH.
 import { test } from 'node:test';
@@ -7,8 +7,8 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 
 const load = createRequire(import.meta.url);
-const { kits, maps } = load('../../hades/data.js');
-const sim = load('../../hades/sim.js');
+const { kits, maps } = load('../public/engine/data.js');
+const sim = load('../public/engine/sim.js');
 const HASH = '60f9679f8a7a5482';
 
 test('unrated bouts are bit-identical to the Fight Sim before stats existed', () => {
