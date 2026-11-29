@@ -324,6 +324,7 @@ dialog.shade-profile::backdrop { background: #041014d9; }
 .quest-body p:first-child { margin-top: 0; }
 .quest-story { font-family: Georgia,serif; font-size: 17px; line-height: 1.4; }
 .quest-reward { display: flex; align-items: center; gap: 5px; color: var(--gold-hi); }
+.quest-item { margin: 8px 0; }
 .quest-body button { min-height: 44px; margin: 4px 6px 0 0; }
 @media(min-width:700px) {
   .quest-card { display: grid; grid-template-columns: 42% 1fr; }

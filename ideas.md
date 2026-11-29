@@ -19,7 +19,6 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
 | A short camera zoom on the killing blow (the hit-stop and 0.3× slow motion are already in) | 2 | 3k | 6.7 | `gpt-6.2-sol` low |
-| Illustrate the first Workshop and quest items: Bronze buckler, plate, reed wand, cinder staff, Bronze scrap and Ferry Bell. Reuse their art in recipes, quest rewards, the Pack and the Sutler | 4 | 7k | 5.7 | `gpt-6.2-sol` medium |
 | Map hazards: a fighter knocked against the forge pit's edge is burned for a few points, with a flash | 3 | 8k | 3.8 | `gpt-6.2-sol` medium |
 | Give Ember Rite, Winter Vigil and Storm Litany distinct painted spellbook covers, with matching thumbnails on the Shade sheet and Encyclopedia | 3 | 8k | 3.8 | `gpt-6.2-sol` medium |
 | Show the most notable item drop with its thumbnail and detail link in the away report and Hunt journal | 3 | 8k | 3.8 | `gpt-6.2-sol` medium |
@@ -32,7 +31,7 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 | Better fallen poses and rare weapon-specific finishers | 3 | 15k | 2.0 | `gpt-6.2-astra` medium |
 | Painted portraits and a Hades-style versus card between bouts | 3 | 15k | 2.0 | `gpt-6.2-astra` medium |
 | Paint heraldic emblems for the Gloam ladder ranks and reuse them on rival profiles and Highscores | 2 | 12k | 1.7 | `gpt-6.2-sol` medium |
-| Extend the item art to the rest of the catalog after the first Workshop and quest items, and show it on Gloam targets | 4 | 25k | 1.6 | `gpt-6.2-sol` medium |
+| Extend the item art to the rest of the catalog and show it on Gloam targets | 4 | 25k | 1.6 | `gpt-6.2-sol` medium |
 | Push notifications (attacked, offline cap reached, order filled); needs the server | 3 | 20k | 1.5 | `gpt-6.2-sol` high |
 | Redraw the seven older weapons (sword, spear, mace, greatsword, crossbow, bow, staff) at the champions' detail | 3 | 32k | 0.9 | `gpt-6.2-astra` high |
 | Replace the code-painted fighters with artist-drawn sprite sheets | 5 | 60k+ | 0.8 | `gpt-6.2-astra` high |

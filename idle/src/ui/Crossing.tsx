@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { enemyFighter, lineup, shadeFighter, type LineupSlot } from '../rules/build.ts';
 import { enemyById } from '../rules/enemies.ts';
+import { FERRY_CHARM } from '../rules/gear.ts';
 import { claimCrossing, crossing, questReady } from '../rules/quests.ts';
 import type { Game } from '../state/store.ts';
 import keeper from './art/crossing/keeper.jpg';
 import repair from './art/crossing/repair.jpg';
 import tollkeeper from './art/crossing/tollkeeper.jpg';
 import { Icon } from './icons.tsx';
+import { ItemLink } from './ItemView.tsx';
 import { Watch } from './Watch.tsx';
 
 const scenes = [
@@ -32,9 +34,13 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
     <div className="quest-body">
       <p className="quest-story">{quest.text}</p>
       {chapter === 0 && <p>Defeat three enemies on idle hunts. <b>{Math.min(3, shade.kills)} / 3</b></p>}
-      {chapter === 1 && <p>Deliver one bronze buckler from your Pack. Mine four bronze scrap in the Workshop and forge a buckler, or bring one you already own.</p>}
+      {chapter === 1 && <div className="quest-item">
+        <ItemLink source="pack" itemKey="buckler@1" detail="Deliver one from your Pack" />
+        <p>Mine four Bronze scrap in the Workshop and forge a buckler, or bring one you already own.</p>
+      </div>}
       {chapter === 2 && <p>{ready ? 'The toll is paid. Collect your reward.' : 'Defeat the Tollkeeper at the Drowned Temple. You can challenge him again if you fall.'}</p>}
-      <p className="quest-reward"><Icon name="coin" size={18} /> {quest.reward} obols{chapter === 2 && ' · Ferry Bell (+2 Defence)'}</p>
+      <p className="quest-reward"><Icon name="coin" size={18} /> {quest.reward} obols</p>
+      {chapter === 2 && <div className="quest-item"><ItemLink source="pack" itemKey={FERRY_CHARM} detail="Quest reward" /></div>}
       {chapter === 1 && !ready && <button data-tutor="crossing" onClick={workshop}>Open Workshop</button>}
       {chapter === 2 && !ready ? <button data-tutor="crossing" className="primary" onClick={() => {
         const keeper = enemyFighter(enemyById('reaver')!);
