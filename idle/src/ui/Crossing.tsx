@@ -3,32 +3,47 @@ import { enemyFighter, lineup, shadeFighter, type LineupSlot } from '../rules/bu
 import { enemyById } from '../rules/enemies.ts';
 import { claimCrossing, crossing, questReady } from '../rules/quests.ts';
 import type { Game } from '../state/store.ts';
+import keeper from './art/crossing/keeper.jpg';
+import repair from './art/crossing/repair.jpg';
+import tollkeeper from './art/crossing/tollkeeper.jpg';
+import { Icon } from './icons.tsx';
 import { Watch } from './Watch.tsx';
+
+const scenes = [
+  { src: keeper, alt: 'The ferry keeper raises her lantern beside the misty landing.' },
+  { src: repair, alt: 'A bronze buckler covers the hole in the ferry hull.' },
+  { src: tollkeeper, alt: 'The hooded Tollkeeper holds out his hand at the flooded temple.' }
+];
 
 export function Crossing({ game, say, workshop }: { game: Game; say: (message: string | null) => void; workshop: () => void }) {
   const { shade } = game;
   const chapter = shade.crossingChapter ?? 0;
   const quest = crossing[chapter];
   const [slots, setSlots] = useState<LineupSlot[] | null>(null);
-  if (!quest) return <details className="card"><summary>The Last Crossing · Complete</summary>
+  if (!quest) return <details className="card"><summary><Icon name="bell" size={18} /> The Last Crossing · Complete</summary>
     <p>The keeper rings your little bell from the far bank. For the first time, something living answers.</p>
   </details>;
   const ready = questReady(shade, chapter);
-  return <div className="card">
-    <div className="row"><h2>The Last Crossing</h2><small>Quest {chapter + 1} of {crossing.length}</small></div>
-    <h3>{quest.title}</h3><p>{quest.text}</p>
-    {chapter === 0 && <p>Defeat three enemies on idle hunts. <b>{Math.min(3, shade.kills)} / 3</b></p>}
-    {chapter === 1 && <p>Deliver one bronze buckler from your Pack. Mine four bronze scrap in the Workshop and forge a buckler, or bring one you already own.</p>}
-    {chapter === 2 && <p>{ready ? 'The toll is paid. Collect your reward.' : 'Defeat the Tollkeeper at the Drowned Temple. You can challenge him again if you fall.'}</p>}
-    <p className="gold">{quest.reward} obols{chapter === 2 && ' · Ferry Bell (+2 Defence)'}</p>
-    {chapter === 1 && !ready && <button onClick={workshop}>Open Workshop</button>}
-    {chapter === 2 && !ready ? <button className="primary" onClick={() => {
-      const keeper = enemyFighter(enemyById('reaver')!);
-      setSlots(lineup(shadeFighter(shade), { ...keeper, name: 'The Tollkeeper' }));
-    }}>Challenge the Tollkeeper</button> :
-      <button className="primary" disabled={!ready} onClick={() => say(game.act((s, t) => claimCrossing(s, chapter, t)) ?? `${quest.title} complete.`)}>
-        {chapter === 1 ? 'Deliver buckler' : 'Claim reward'}
-      </button>}
+  return <div className="card quest-card">
+    <div className="quest-art">
+      <img src={scenes[chapter].src} alt={scenes[chapter].alt} width="760" height="428" />
+      <div className="quest-caption"><span>The Last Crossing · {chapter + 1}/{crossing.length}</span><h2>{quest.title}</h2></div>
+    </div>
+    <div className="quest-body">
+      <p className="quest-story">{quest.text}</p>
+      {chapter === 0 && <p>Defeat three enemies on idle hunts. <b>{Math.min(3, shade.kills)} / 3</b></p>}
+      {chapter === 1 && <p>Deliver one bronze buckler from your Pack. Mine four bronze scrap in the Workshop and forge a buckler, or bring one you already own.</p>}
+      {chapter === 2 && <p>{ready ? 'The toll is paid. Collect your reward.' : 'Defeat the Tollkeeper at the Drowned Temple. You can challenge him again if you fall.'}</p>}
+      <p className="quest-reward"><Icon name="coin" size={18} /> {quest.reward} obols{chapter === 2 && ' · Ferry Bell (+2 Defence)'}</p>
+      {chapter === 1 && !ready && <button onClick={workshop}>Open Workshop</button>}
+      {chapter === 2 && !ready ? <button className="primary" onClick={() => {
+        const keeper = enemyFighter(enemyById('reaver')!);
+        setSlots(lineup(shadeFighter(shade), { ...keeper, name: 'The Tollkeeper' }));
+      }}>Challenge the Tollkeeper</button> :
+        <button className="primary" disabled={!ready} onClick={() => say(game.act((s, t) => claimCrossing(s, chapter, t)) ?? `${quest.title} complete.`)}>
+          {chapter === 1 ? 'Deliver buckler' : 'Claim reward'}
+        </button>}
+    </div>
     {slots && <Watch title="The Tollkeeper" slots={slots} map="temple" seed={6210} again={false} onClose={() => setSlots(null)}
       onEnd={end => { if (end.winner === 0) say(game.act(s => { if (s.crossingChapter === 2) s.crossingWon = true; })); }}
       verdict={end => end.winner === 0 ? 'The Tollkeeper yields the landing.' : end.winner === null ? 'Neither side yields. The crossing remains shut.' : 'The Tollkeeper drives you back.'} />}

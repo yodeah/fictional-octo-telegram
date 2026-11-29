@@ -1,3 +1,4 @@
+import { Icon } from './icons.tsx';
 import { useState } from 'react';
 import { armors, shields, weapons, itemName, MAX_TIER, requirement, tiers } from '../rules/gear.ts';
 import { cartYield, CART_SIZE, collectCart, METAL_COST, MINING_INTERVAL, nextSkillXp, patterns, skillLevel, smith, startMining } from '../rules/trades.ts';
@@ -17,7 +18,7 @@ export function Workshop({ game, say }: { game: Game; say: (m: string | null) =>
   const gear = `${pattern}@${metal}`, material = `scrap.${metal}`;
   return (
     <div className="card">
-      <h2>Workshop</h2>
+      <h2><Icon name="forge" /> Workshop</h2>
       <h3>Mining · {mining}</h3>
       <p className="muted">{progress(shade.miningXp)} · One material every {MINING_INTERVAL / 1000} seconds, even while away. The cart holds {CART_SIZE}.</p>
       {shade.mine ? <button disabled={!cart} onClick={() => say(game.act(collectCart))}>Collect {cart} × {itemName(`scrap.${shade.mine.tier}`)}</button> :
