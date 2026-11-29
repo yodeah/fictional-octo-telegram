@@ -43,6 +43,7 @@ export const enemyTier = (e: Enemy) => Math.max(1, tierForLevel(e.level) - 1);
 
 // The first shade is frail enough to fight bare-handed on arrival. 75% of the original 68, matching
 // maxHP's own reduction so the bare-handed odds against it are unchanged.
+// The number is fixed, not derived from maxHP: if you change that formula or level scaling, update it here.
 export const enemyHP = (e: Enemy) => e.id === 'shade' ? 51 : Math.round(.6 * maxHP(e.level));
 
 /** An enemy has 60% of a shade's life and every stat at its level. */

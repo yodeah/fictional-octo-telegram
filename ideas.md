@@ -51,6 +51,7 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 | Loadout presets: switch between a farming build and a PK build in one tap | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | Bout recap: damage by weapon, glances, blocks and stance breaks after each fight | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | 2v2 PK in the Gloam's regular target list, not just the Ladder (same recruited Sworn, so you can grind Infamy 2v2 too) | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
+| Save export and import codes, so a shade can move between phone and laptop (plan §12) | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | Combos between second attacks: a shield hook, leg wrap or hamstring sets up a follow-up the AI chains (a free chop, a lunge), with a combo callout | 4 | 14k | 2.9 | `claude-sonnet-5-5` |
 | Boons: before each bout both sides draw a random blessing (burning dash, chain lightning, lifesteal) | 5 | 18k | 2.8 | `claude-opus-5-5` |
 | Champion-level AI for every class (or a wits stat): the champions now dodge so well that they beat the generic shooters and mages 95–100% | 3 | 12k | 2.5 | `claude-opus-5-5` |
@@ -67,3 +68,5 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 | Coordinated 2v2 openers: one teammate draws the rival's swing while the other dashes in behind (rear hits are still only ~7% of 2v2 hits) | 3 | 20k | 1.5 | `claude-opus-5-5` |
 | 2v2 Coliseum tiers with your Sworn companion | 3 | 20k | 1.5 | `claude-opus-5-5` |
 | Grave-digging, a gathering skill: materials for crafting, with its own XP and highscore board | 4 | 35k | 1.1 | `claude-sonnet-5-5` |
+| The Pale Coliseum: a ladder of named NPC gladiators climbed one rung at a time (plan §6) | 4 | 40k | 1.0 | `claude-opus-5-5` |
+| The Ledger: a player market with buy and sell orders and bot market makers (plan stage 9) | 4 | 70k | 0.6 | `claude-opus-5-5` |
