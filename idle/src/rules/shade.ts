@@ -29,6 +29,7 @@ export interface Shade {
   equip: Loadout;
   pack: Record<string, number>;
   hunt: string | null;   // enemy id
+  huntStartKills?: number;
   carry: number;         // seconds into the current kill cycle
   lastSeen: number;
   shop: { day: number; stock: Record<string, number> };

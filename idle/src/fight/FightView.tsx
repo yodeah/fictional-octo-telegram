@@ -9,13 +9,14 @@ import type { LineupSlot } from '../rules/build.ts';
 export interface SimEvent { type: string; who?: number; by?: number; damage?: number; glance?: boolean; critical?: boolean; heavy?: boolean; perfect?: boolean }
 export interface SimFighterState { name: string; team: number; hp: number; maxHP: number; mana: number; maxMana: number; dead: boolean; dealt: number; glances: number }
 export interface Duel { time: number; winner: number | null; map: string; events: SimEvent[]; fighters: SimFighterState[] }
-interface SpriteSpec {
+export type SpritePose = 'idle' | 'run' | 'windup' | 'active' | 'recover' | 'dead';
+export interface SpriteSpec {
   team: number; kit: string; armor: string; weapon: string; spare: string;
   shield: string | null; cracks: number; frozen: boolean;
 }
 interface Hades {
   Sprites: {
-    get(spec: SpriteSpec, facing: number, anim: 'idle' | 'run', shape: null, progress: number):
+    get(spec: SpriteSpec, facing: number, anim: SpritePose, shape: string | null, progress: number):
       { image: CanvasImageSource; x: number; y: number; w: number; h: number };
   };
   Sim: { createBattle(lineup: LineupSlot[], seed: number, map: string): Duel; step(duel: Duel, dt: number): void };

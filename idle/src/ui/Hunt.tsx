@@ -9,6 +9,7 @@ import { useWorld } from './Board.tsx';
 import { clock, duration, fmt } from './format.ts';
 import { Watch } from './Watch.tsx';
 
+import { EnemyPortrait, HuntScene } from './HuntScene.tsx';
 import { Crossing } from './Crossing.tsx';
 
 type Go = (tab: 'shade' | 'board' | 'pack') => void;
@@ -22,7 +23,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
 
   return (
     <section className="stack">
-      {current ? <Current game={game} /> : (
+      {current ? <Current key={current.id} game={game} /> : (
         <div className="card idle">
           <h2>Resting in Lanternfall</h2>
           <p>Pick an enemy below. Your shade keeps hunting it while the app is closed, for up to 24 hours.</p>
@@ -50,14 +51,14 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
               const far = e.level > shade.level + 25;
               return (
                 <li key={e.id} className={on ? 'on' : info.dangerous ? 'danger' : ''}>
-                  <div>
+                  <div className="enemy-label"><EnemyPortrait enemy={e} /><div>
                     <strong>{e.name}</strong> <span className="lvl">Lv {e.level}</span>
                     <small>{weapons[e.weapon].name}{far ? '' : ` · ${duration(info.ttk)} a kill · ${Math.round(info.hurtShare * 100)}% of your life`}</small>
-                  </div>
+                  </div></div>
                   {info.dangerous ? <span className="tag">{far ? 'Far beyond you' : 'Too dangerous'}</span> : (
                     <div className="rates"><span>{fmt(info.xpPerHour)} XP/h</span><span className="gold">{fmt(info.goldPerHour)} ob/h</span></div>
                   )}
-                  <button disabled={info.dangerous || on} onClick={() => say(game.act(s => { s.hunt = e.id; s.carry = 0; }))}>
+                  <button disabled={info.dangerous || on} onClick={() => say(game.act(s => { s.hunt = e.id; s.huntStartKills = s.kills; s.carry = 0; }))}>
                     {on ? 'Hunting' : 'Hunt'}
                   </button>
                 </li>
@@ -96,6 +97,7 @@ function Current({ game }: { game: Game }) {
           <button onClick={() => game.act(s => { s.hunt = null; s.carry = 0; })}>Stop</button>
         </div>
       </div>
+      <HuntScene shade={shade} enemy={enemy} ttk={info.ttk} />
       {watching && <WatchHunt shade={shade} enemy={enemy} onClose={close} />}
       <div className="duel">
         <Bar label={shade.name} value={now.myHp} max={me.hp} kind="me" />
