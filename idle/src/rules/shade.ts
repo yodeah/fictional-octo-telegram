@@ -45,6 +45,8 @@ export interface Shade {
   /** Your best rank ever earned on the 1v1 and 2v2 PK ladders, taken by beating its holder (rules/ladder.ts). */
   ladder1v1?: number;
   ladder2v2?: number;
+  /** The bot id you've recruited as your Sworn for 2v2 PK (rules/ladder.ts). */
+  sworn?: number;
 }
 
 export interface PkState {

@@ -41,11 +41,10 @@ Ideas beyond the version 1 plan in `docs/idle-rpg-plan.md`. Same scoring, best f
 | Shareable bout codes: a seed plus both builds, so anyone can watch a fight | 3 | 8k | 3.8 |
 | Loadout presets: switch between a farming build and a PK build in one tap | 3 | 10k | 3.0 |
 | Bout recap: damage by weapon, glances, blocks and stance breaks after each fight | 3 | 10k | 3.0 |
-| 2v2 PK in the Gloam's regular target list, not just the Ladder (same auto-raised Sworn, so you can grind Infamy 2v2 too) | 3 | 10k | 3.0 |
+| 2v2 PK in the Gloam's regular target list, not just the Ladder (same recruited Sworn, so you can grind Infamy 2v2 too) | 3 | 10k | 3.0 |
 | Bounties: put obols on a marked shade's head; bots claim them too | 3 | 12k | 2.5 |
 | Feats (achievements) with titles shown on the highscores | 3 | 15k | 2.0 |
 | Seasonal Infamy board that resets monthly | 2 | 10k | 2.0 |
-| Recruit a real Sworn in the Pale Coliseum (picked, not auto-raised) once it exists, so 1v1 and the Ladder's 2v2 bouts use your own pick | 3 | 15k | 2.0 |
 | Events: a Blood Moon weekend with double PK gold in the Gloam, or a Coliseum tournament | 4 | 25k | 1.6 |
 | Ascension: pay the Ferryman to return to the living, reset to level 1 for a permanent bonus | 4 | 25k | 1.6 |
 | Push notifications (attacked, offline cap reached, order filled); needs the server | 3 | 20k | 1.5 |

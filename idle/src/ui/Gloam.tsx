@@ -7,7 +7,10 @@ import { botAt, makeBots, type Bot } from '../rules/bots.ts';
 import { lineup, lineup2v2, shadeFighter, type LineupSlot } from '../rules/build.ts';
 import { combatLevel } from '../rules/combat.ts';
 import { zones } from '../rules/enemies.ts';
-import { claimLadderRank, ladderBots, ladderRank, ladderRankOf, swornFor, LADDER_SIZE, type LadderKind } from '../rules/ladder.ts';
+import {
+  claimLadderRank, ladderBots, ladderRank, ladderRankOf, recruitSworn, swornCandidates, swornFighter, swornFor,
+  swornOf, LADDER_SIZE, type LadderKind
+} from '../rules/ladder.ts';
 import { runBout, type SimApi } from '../rules/pit.ts';
 import {
   attackSeed, botFighter, botMarked, botProtected, botPurse, bracket, cantAttack, deposit, factor, goldTaken, inRange,
@@ -30,7 +33,12 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
   const [show, setShow] = useState<Show | null>(null);
   const [watchRaid, setWatchRaid] = useState<RaidRecord | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pickingSworn, setPickingSworn] = useState(false);
   const bucket = Math.floor(now / 10000) * 10000;
+  const sworn = swornOf(shade, bots);
+  const swornCl = sworn ? botAt(sworn, bucket)?.cl : null;
+  const swornCandidatesList = useMemo(() => swornCandidates(bots, bucket, myCL), [bots, bucket, myCL]);
+  const recruit = (bot: Bot) => { game.act(s => { recruitSworn(s, bot.id); }); setPickingSworn(false); };
   const targets = useMemo(() => bots.map(b => botAt(b, bucket)).filter(v => !!v && !botProtected(v, bucket) && inRange(myCL, v.cl))
     .map(v => ({ v: v!, purse: botPurse(v!, bucket, pk.robbed[v!.bot.id]), marked: botMarked(v!.bot, bucket) }))
     .sort((x, y) => (y.marked ? 1 : 0) - (x.marked ? 1 : 0) || Math.abs(x.v.cl - myCL) - Math.abs(y.v.cl - myCL) || y.purse - x.purse)
@@ -42,12 +50,14 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
     if (!v) return;
     const why = cantAttack(shade, v, Date.now());
     if (why) return say(why);
+    const companion = mode === '2v2' ? (sworn && swornFighter(sworn, Date.now())) : null;
+    if (mode === '2v2' && !companion) return say('Recruit a Sworn first.');
     setBusy(true);
     try {
       const sim = (await loadHades()).Sim as unknown as SimApi;
       const seed = attackSeed(shade), map = v.hunting.zone;
       const slots = mode === '2v2'
-        ? lineup2v2(shadeFighter(shade), swornFor(shade.name, shade.level, shade.seed), botFighter(v), swornFor(bot.name, v.level, shade.seed))
+        ? lineup2v2(shadeFighter(shade), companion!, botFighter(v), swornFor(bot.name, v.level, shade.seed))
         : lineup(shadeFighter(shade), botFighter(v));
       const winner = runBout(sim, slots, seed, map);
       const rank = ladderRankOf(bots, Date.now(), bot.id);
@@ -110,8 +120,30 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
         <p className="fine">A loss costs you 5% of your purse, at most 100 × your CL. Grudges refill to {GRUDGES} at 00:00 UTC. Bloodmarked shades show first.</p>
       </div>
       <div className="card">
+        <h2>Your Sworn</h2>
+        {sworn ? (
+          <p className="muted">{sworn.name} (CL {swornCl} {sworn.arch.name}) fights beside you in 2v2 PK.</p>
+        ) : (
+          <p className="muted">Recruit a shade to fight beside you in 2v2 PK. Online this would be another player off the highscores; here it's one of the bot world's own.</p>
+        )}
+        {sworn && <button onClick={() => setPickingSworn(p => !p)}>{pickingSworn ? 'Cancel' : 'Change Sworn'}</button>}
+        {(pickingSworn || !sworn) && (
+          <ul className="targets">
+            {swornCandidatesList.map(bot => {
+              const v = botAt(bot, bucket)!;
+              return (
+                <li key={bot.id}>
+                  <div><strong>{bot.name}</strong><span className="muted">CL {v.cl} {bot.arch.name}</span></div>
+                  <button className="primary" onClick={() => recruit(bot)}>Recruit</button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+      <div className="card">
         <h2>The Ladder</h2>
-        <p className="muted">Beat whoever holds a rank to take it. 2v2 fights you and an auto-raised Sworn against the target and theirs.</p>
+        <p className="muted">Beat whoever holds a rank to take it. 2v2 fights you and your Sworn against the target and their own companion.</p>
         {(['1v1', '2v2'] as LadderKind[]).map(kind => {
           const myRank = ladderRank(shade, kind);
           return (
@@ -124,7 +156,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
                   if (!bot) return null;
                   const v = botAt(bot, bucket);
                   if (!v) return null;
-                  const why = cantAttack(shade, v, now);
+                  const why = kind === '2v2' && !sworn ? 'Recruit a Sworn first.' : cantAttack(shade, v, now);
                   return (
                     <li key={rank}>
                       <div>
