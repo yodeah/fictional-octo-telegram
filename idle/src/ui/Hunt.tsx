@@ -9,7 +9,9 @@ import { useWorld } from './Board.tsx';
 import { clock, duration, fmt } from './format.ts';
 import { Watch } from './Watch.tsx';
 
-type Go = (tab: 'shade' | 'board') => void;
+import { Crossing } from './Crossing.tsx';
+
+type Go = (tab: 'shade' | 'board' | 'pack') => void;
 
 export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) => void; go: Go }) {
   const { shade } = game;
@@ -26,6 +28,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
           <p>Pick an enemy below. Your shade keeps hunting it while the app is closed, for up to 24 hours.</p>
         </div>
       )}
+      <Crossing game={game} say={say} workshop={() => go('pack')} />
       {shade.unspent > 0 && (
         <button className="notice" onClick={() => go('shade')}>
           You have <b>{shade.unspent}</b> unspent stat point{shade.unspent > 1 ? 's' : ''}. Spend them on the Shade tab →

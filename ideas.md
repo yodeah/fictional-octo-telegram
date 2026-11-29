@@ -50,6 +50,5 @@ Ideas beyond the version 1 plan in `docs/idle-rpg-plan.md`. Same scoring, best f
 | Push notifications (attacked, offline cap reached, order filled); needs the server | 3 | 20k | 1.5 |
 | 2v2 Coliseum tiers with your Sworn companion | 3 | 20k | 1.5 |
 | Grave-digging, a gathering skill: materials for crafting, with its own XP and highscore board | 4 | 35k | 1.1 |
-| Quests: short story chains with fixed watched fights and unique charms | 4 | 50k | 0.8 |
 | Brotherhoods (clans) with a shared Vault, clan PK wars and a clan board; needs the server | 4 | 60k | 0.7 |
 | Beast enemies (ash hounds, wraiths, a three-headed gate dog) with new baked sprites | 4 | 60k | 0.7 |

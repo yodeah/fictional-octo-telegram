@@ -32,6 +32,8 @@ export interface Shade {
   log: { at: number; kind: LogKind; text: string }[];
   kills: number;
   earned: number;
+  crossingChapter?: number;
+  crossingWon?: boolean;
   miningXp?: number;
   book?: Book;
   smithingXp?: number;

@@ -91,6 +91,7 @@ export const styleStat: Record<Style, StatKey> = { melee: 's', ranged: 'r', magi
 const charmNames: Record<StatKey, string> = {
   a: "Hunter's tooth", s: 'Ox-bone ring', d: 'Legion signet', r: "Fletcher's knot", m: 'Ember bead'
 };
+export const FERRY_CHARM = 'charm.ferry';
 export const scrapNames = ['', 'Bronze scrap', 'Iron scrap', 'Grave-steel scrap', 'Obsidian shard', 'Ember slag', 'Styx silt', 'Nightglass sliver', 'Lantern-gold flake'];
 
 export type Item =
@@ -111,6 +112,7 @@ export function item(key: string): Item | null {
     if (armors[type]) return { kind: 'armor', key, type, tier, def: armors[type] };
     return null;
   }
+  if (key === FERRY_CHARM) return { kind: 'charm', key, stat: 'd', amount: 2 };
   const charm = /^charm\.([asdrm])(\d)$/.exec(key);
   if (charm) return { kind: 'charm', key, stat: charm[1] as StatKey, amount: Number(charm[2]) };
   const scrap = /^scrap\.(\d)$/.exec(key);
@@ -121,6 +123,7 @@ export function item(key: string): Item | null {
 export function itemName(key: string): string {
   const it = item(key);
   if (!it) return key;
+  if (key === FERRY_CHARM) return 'Ferry Bell (+2 Defence)';
   if (it.kind === 'charm') return `${charmNames[it.stat]} (+${it.amount} ${statNames[it.stat]})`;
   if (it.kind === 'scrap') return scrapNames[it.tier];
   return `${tiers[it.tier]!.name} ${it.def.name.toLowerCase()}`;
