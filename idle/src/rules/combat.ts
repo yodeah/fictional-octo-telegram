@@ -3,7 +3,7 @@
 
 import { grimoires, type Book } from './magic.ts';
 import { maxHP } from './curve.ts';
-import { accBonus, armorMul, item, powerBonus, styleStat, type StatKey, type Style } from './gear.ts';
+import { accBonus, armorMul, item, PLUS_POWER, powerBonus, styleStat, type StatKey, type Style } from './gear.ts';
 
 export type Stats = Record<StatKey, number>;
 export interface Loadout { weapon: string | null; shield: string | null; armor: string | null; charm: string | null }
@@ -26,7 +26,8 @@ const FISTS = { style: 'melee' as Style, damage: 6, windup: .25, recover: .35 };
 const ACTIVE = .1;
 const neutral: Record<Style, number> = { melee: 1, ranged: 1, magic: 1 };
 
-export const powerMul = (stat: number, tier: number) => (1 + (stat - 1) / 40) * (1 + powerBonus(tier));
+/** plus is the weapon's Workshop reinforcement (+0 to +9). */
+export const powerMul = (stat: number, tier: number, plus = 0) => (1 + (stat - 1) / 40) * (1 + powerBonus(tier) + PLUS_POWER * plus);
 
 /** Stats with the charm's bonus, each capped at 99 + charm. */
 export function effectiveStats(stats: Stats, charm: string | null): Stats {
@@ -54,7 +55,7 @@ export function combatant(level: number, baseStats: Stats, loadout: Loadout, hp 
   const style = def.style;
   const damage = style === 'magic' ? grimoires[book].damage : def.damage;
   const stylePower = armor && armor.def.style === style ? armor.def.power : 1;
-  const mul = powerMul(stats[styleStat[style]], wTier) * stylePower * (1 + (weapon?.def.magicDamage ?? 0) / 100);
+  const mul = powerMul(stats[styleStat[style]], wTier, weapon?.plus) * stylePower * (1 + (weapon?.def.magicDamage ?? 0) / 100);
   const armorValue = (armor ? armor.def.defense * armorMul(armor.tier) : 0)
     + (shield ? shield.def.defense * armorMul(shield.tier) : 0) + .4 * stats.d;
   return {

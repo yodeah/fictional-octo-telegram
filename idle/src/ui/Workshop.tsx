@@ -1,8 +1,9 @@
 import { Icon } from './icons.tsx';
 import { useState } from 'react';
-import { armors, shields, weapons, itemName, MAX_TIER, requirement, tiers } from '../rules/gear.ts';
-import { cartYield, CART_SIZE, collectCart, METAL_COST, MINING_INTERVAL, nextSkillXp, patterns, skillLevel, smith, startMining } from '../rules/trades.ts';
+import { armors, shields, weapons, item, itemName, MAX_TIER, PLUS_POWER, requirement, tiers } from '../rules/gear.ts';
+import { breakChance, cartYield, CART_SIZE, collectCart, METAL_COST, MINING_INTERVAL, nextSkillXp, patterns, reinforce, reinforcePlan, skillLevel, smith, startMining, swingPick } from '../rules/trades.ts';
 import type { Game } from '../state/store.ts';
+import { TimingBar } from './TimingBar.tsx';
 
 function progress(xp = 0) {
   const level = skillLevel(xp);
@@ -13,15 +14,42 @@ export function Workshop({ game, say }: { game: Game; say: (m: string | null) =>
   const { shade, now } = game;
   const [metal, setMetal] = useState(1);
   const [pattern, setPattern] = useState<typeof patterns[number]>('sword');
+  const [chosen, setChosen] = useState<string | null>(null);
   const mining = skillLevel(shade.miningXp), smithing = skillLevel(shade.smithingXp);
   const cart = cartYield(shade, now);
   const gear = `${pattern}@${metal}`, material = `scrap.${metal}`;
+
+  // Weapons you own: the one in hand first, then the Pack.
+  const owned = [...new Set([shade.equip.weapon, ...Object.keys(shade.pack).filter(k => shade.pack[k] > 0)])]
+    .filter((k): k is string => !!k && item(k)?.kind === 'weapon');
+  const target = chosen && owned.includes(chosen) ? chosen : owned[0] ?? null;
+  const plan = target ? reinforcePlan(shade, target) : null;
+  const have = plan && typeof plan !== 'string' ? shade.pack[plan.material] ?? 0 : 0;
+
+  const swing = (clean: boolean) => {
+    const before = cartYield(shade, Date.now());
+    const error = game.act((s, t) => swingPick(s, clean, t));
+    say(error ?? (clean ? `Clean strike! +${Math.max(0, cartYield(game.shade, Date.now()) - before)} scrap.` : 'Glancing blow. +1 scrap.'));
+  };
+  const quench = (clean: boolean) => {
+    if (!target || !plan || typeof plan === 'string') return;
+    const error = game.act((s, t) => reinforce(s, target, clean, t));
+    if (error) return say(error);
+    const kept = game.shade.equip.weapon === plan.result || (game.shade.pack[plan.result] ?? 0) > 0;
+    if (kept) setChosen(plan.result);
+    say(kept ? `${clean ? 'Clean quench. ' : ''}${itemName(plan.result)}!` : `${itemName(target)} shattered on the anvil.`);
+  };
+
   return (
     <div className="card">
       <h2><Icon name="forge" /> Workshop</h2>
       <h3>Mining · {mining}</h3>
-      <p className="muted">{progress(shade.miningXp)} · One material every {MINING_INTERVAL / 1000} seconds, even while away. The cart holds {CART_SIZE}.</p>
-      {shade.mine ? <button disabled={!cart} onClick={() => say(game.act(collectCart))}>Collect {cart} × {itemName(`scrap.${shade.mine.tier}`)}</button> :
+      <p className="muted">{progress(shade.miningXp)} · The cart fills by one every {MINING_INTERVAL / 1000} seconds, even while away, and holds {CART_SIZE}. Swing the pick yourself to fill it faster: strike in the bright band for 2 scrap.</p>
+      {shade.mine ? <>
+        <div className="cart-meter" aria-label={`Cart ${cart} of ${CART_SIZE}`}><i style={{ width: `${cart / CART_SIZE * 100}%` }} /></div>
+        <TimingBar label={`Swing the pick · ${tiers[shade.mine.tier]!.name}`} disabled={cart >= CART_SIZE} onStrike={swing} />
+        <button disabled={!cart} onClick={() => say(game.act(collectCart))}>Collect {cart} × {itemName(`scrap.${shade.mine.tier}`)}</button>
+      </> :
         <div className="row-tools workshop-tools">{tiers.slice(1, mining + 1).map((tier, i) =>
           <button key={i} onClick={() => say(game.act((s, t) => startMining(s, i + 1, t)))}>Mine {tier!.name}</button>)}</div>}
       <h3>Smithing · {smithing}</h3>
@@ -36,6 +64,17 @@ export function Workshop({ game, say }: { game: Game; say: (m: string | null) =>
       <button disabled={(shade.pack[material] ?? 0) < METAL_COST} onClick={() => say(game.act(s => smith(s, metal, pattern)) ?? `Forged ${itemName(gear)}.`)}>
         Forge · {shade.pack[material] ?? 0} / {METAL_COST} {itemName(material)}
       </button>
+      <h3>Reinforce</h3>
+      <p className="muted">Fold the weapon's own metal into it for +{Math.round(PLUS_POWER * 100)}% power per level, up to +9. You can safely reach +{smithing}, your Smithing rank. One level past it is a gamble: the blade may shatter and be lost. A clean quench doubles the XP and halves the risk.</p>
+      {!target ? <p>Forge or find a weapon first.</p> : <>
+        <label>Weapon <select value={target} onChange={e => setChosen(e.target.value)}>{owned.map(k =>
+          <option key={k} value={k}>{itemName(k)}{k === shade.equip.weapon ? ' (in hand)' : ''}</option>)}</select></label>
+        {typeof plan === 'string' ? <p>{plan}</p> : plan && <>
+          <p>{itemName(target)} → <strong className="gold">{itemName(plan.result)}</strong> · {have} / {plan.cost} {itemName(plan.material)}</p>
+          {plan.risky && <p className="risk">Past your rank: {Math.round(breakChance(plan.target, false) * 100)}% chance to shatter, {Math.round(breakChance(plan.target, true) * 100)}% with a clean quench.</p>}
+          <TimingBar label={plan.risky ? 'Quench · risk it' : 'Quench'} disabled={have < plan.cost} onStrike={quench} />
+        </>}
+      </>}
     </div>
   );
 }

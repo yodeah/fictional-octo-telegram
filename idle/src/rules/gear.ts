@@ -95,19 +95,27 @@ export const FERRY_CHARM = 'charm.ferry';
 export const scrapNames = ['', 'Bronze scrap', 'Iron scrap', 'Grave-steel scrap', 'Obsidian shard', 'Ember slag', 'Styx silt', 'Nightglass sliver', 'Lantern-gold flake'];
 
 export type Item =
-  | { kind: 'weapon'; key: string; type: string; tier: number; def: WeaponDef }
+  | { kind: 'weapon'; key: string; type: string; tier: number; plus: number; def: WeaponDef }
   | { kind: 'shield'; key: string; type: string; tier: number; def: ShieldDef }
   | { kind: 'armor'; key: string; type: string; tier: number; def: ArmorDef }
   | { kind: 'charm'; key: string; stat: StatKey; amount: number }
   | { kind: 'scrap'; key: string; tier: number };
 
-/** Parses an item key: type@tier for gear, charm.<stat><n>, scrap.<tier>. */
+/** Highest reinforcement a weapon can reach in the Workshop (rules/trades.ts). */
+export const MAX_PLUS = 9;
+/** Extra weapon power per reinforcement level: +9 adds 27%, about five metals' worth. */
+export const PLUS_POWER = .03;
+
+/** Parses an item key: type@tier for gear (weapons may add +N for reinforcement), charm.<stat><n>, scrap.<tier>. */
 export function item(key: string): Item | null {
   const at = key.indexOf('@');
   if (at > 0) {
-    const type = key.slice(0, at), tier = Number(key.slice(at + 1));
-    if (!(tier >= 1 && tier <= MAX_TIER && Number.isInteger(tier))) return null;
-    if (weapons[type]) return { kind: 'weapon', key, type, tier, def: weapons[type] };
+    const type = key.slice(0, at), [tierText, plusText, extra] = key.slice(at + 1).split('+');
+    const tier = Number(tierText), plus = plusText === undefined ? 0 : Number(plusText);
+    if (!(tier >= 1 && tier <= MAX_TIER && Number.isInteger(tier)) || extra !== undefined) return null;
+    if (!(plus >= 0 && plus <= MAX_PLUS && Number.isInteger(plus)) || plusText === '0' || plusText === '') return null;
+    if (weapons[type]) return { kind: 'weapon', key, type, tier, plus, def: weapons[type] };
+    if (plus) return null;
     if (shields[type]) return { kind: 'shield', key, type, tier, def: shields[type] };
     if (armors[type]) return { kind: 'armor', key, type, tier, def: armors[type] };
     return null;
@@ -126,8 +134,11 @@ export function itemName(key: string): string {
   if (key === FERRY_CHARM) return 'Ferry Bell (+2 Defence)';
   if (it.kind === 'charm') return `${charmNames[it.stat]} (+${it.amount} ${statNames[it.stat]})`;
   if (it.kind === 'scrap') return scrapNames[it.tier];
-  return `${tiers[it.tier]!.name} ${it.def.name.toLowerCase()}`;
+  return `${tiers[it.tier]!.name} ${it.def.name.toLowerCase()}${it.kind === 'weapon' && it.plus ? ` +${it.plus}` : ''}`;
 }
+
+/** The key of the same weapon at another reinforcement level. */
+export const withPlus = (key: string, plus: number) => key.split('+')[0] + (plus ? `+${plus}` : '');
 
 const round10 = (x: number) => Math.round(x / 10) * 10;
 
@@ -137,7 +148,7 @@ export function value(key: string): number {
   if (!it) return 0;
   if (it.kind === 'charm') return 300 * it.amount * it.amount;
   if (it.kind === 'scrap') return Math.round(6 * 1.9 ** (it.tier - 1));
-  return Math.max(10, round10(120 * 2.2 ** (it.tier - 1) * it.def.factor));
+  return Math.max(10, round10(120 * 2.2 ** (it.tier - 1) * it.def.factor * (it.kind === 'weapon' ? 1 + .25 * it.plus : 1)));
 }
 
 export const sellPrice = (key: string) => Math.floor(.4 * value(key));
@@ -179,7 +190,7 @@ export function describe(key: string): string {
     const attack = it.def.magicAttack ? ` · +${it.def.magicAttack} Magic attack` : '';
     const spell = it.def.magicDamage ? ` · +${it.def.magicDamage}% spell damage` : '';
     const dmg = it.def.style === 'magic' ? 'spells' : `${it.def.damage} dmg`;
-    return `${it.def.style} · ${dmg} · ${cycle.toFixed(2)} s · +${Math.round(powerBonus(it.tier) * 100)}% power · +${Math.round(accBonus(it.tier) * 100)}% accuracy${attack}${spell}${hands}`;
+    return `${it.def.style} · ${dmg} · ${cycle.toFixed(2)} s · +${Math.round((powerBonus(it.tier) + PLUS_POWER * it.plus) * 100)}% power · +${Math.round(accBonus(it.tier) * 100)}% accuracy${attack}${spell}${hands}`;
   }
   if (it.kind === 'shield') return `${Math.round(it.def.defense * armorMul(it.tier))} armor`;
   if (it.kind === 'armor') {

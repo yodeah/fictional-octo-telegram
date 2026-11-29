@@ -59,3 +59,61 @@ test('stat requirements survive legacy loads and a respec without losing owned g
   assert.equal(s.equip.weapon, null);
   assert.equal(s.pack['bow@2'], 2);
 });
+
+test('reinforced weapon keys parse, name, price and hit harder', async () => {
+  const { item, itemName, value, withPlus } = await import('../src/rules/gear.ts');
+  const { combatant } = await import('../src/rules/combat.ts');
+  assert.equal(item('sword@2+3')?.kind, 'weapon');
+  for (const bad of ['sword@2+0', 'sword@2+', 'sword@2+10', 'sword@2+1+1', 'plate@2+1']) assert.equal(item(bad), null, bad);
+  assert.equal(itemName('sword@2+3'), 'Iron sword +3');
+  assert.equal(withPlus('sword@2+3', 0), 'sword@2');
+  assert.ok(value('sword@2+3') > value('sword@2'));
+  const stats = { a: 10, s: 10, d: 10, r: 1, m: 1 };
+  const plain = combatant(10, stats, { weapon: 'sword@2', shield: null, armor: null, charm: null });
+  const sharp = combatant(10, stats, { weapon: 'sword@2+3', shield: null, armor: null, charm: null });
+  assert.ok(sharp.base > plain.base * 1.08 && sharp.ar === plain.ar);
+});
+
+test('reinforcing is safe up to the Smithing rank, risky one past it, refused beyond', async () => {
+  const { reinforce, reinforcePlan } = await import('../src/rules/trades.ts');
+  const s = newShade('Smith', 'blade', 0, 1);
+  s.pack['scrap.1'] = 999;
+  s.equip.weapon = 'sword@1';
+  assert.equal(reinforce(s, 'sword@1', false, 0), null);         // +1 at rank 1: safe
+  assert.equal(s.equip.weapon, 'sword@1+1');
+  assert.equal(s.pack['scrap.1'], 997);
+  s.smithingXp = 0;
+  const plan = reinforcePlan(s, 'sword@1+1');
+  assert.ok(typeof plan !== 'string' && plan.risky && plan.target === 2);
+  assert.ok(reinforce(s, 'sword@1+1+1', false, 0));
+  // Gamble +2 until it either sticks or shatters; both outcomes consume the scrap.
+  let outcomes = new Set<string>();
+  for (let i = 0; i < 40; i++) {
+    const t = newShade('Smith', 'blade', 0, 1000 + i);
+    t.pack['scrap.1'] = 10; t.equip.weapon = 'sword@1+1';
+    assert.equal(reinforce(t, 'sword@1+1', true, 0), null);
+    assert.equal(t.pack['scrap.1'], 6);
+    outcomes.add(String(t.equip.weapon));
+    t.smithingXp = 0;
+    assert.match(String(reinforcePlan(t, 'sword@1+2')), /Smithing 2/);
+  }
+  assert.deepEqual([...outcomes].sort(), ['null', 'sword@1+2']);
+  // A Pack weapon is replaced in place, and too little scrap changes nothing.
+  s.pack['mace@1'] = 1; s.pack['scrap.1'] = 1;
+  assert.ok(reinforce(s, 'mace@1', false, 0));
+  assert.equal(s.pack['mace@1'], 1);
+});
+
+test('pick swings fill the cart faster, respect the swing gap and the cart size', async () => {
+  const { swingPick, SWING_GAP } = await import('../src/rules/trades.ts');
+  const s = newShade('Miner', 'blade', 0, 1);
+  assert.ok(swingPick(s, true, 0));
+  startMining(s, 1, 0);
+  assert.equal(swingPick(s, true, 100), null);
+  assert.ok(swingPick(s, true, 200));
+  assert.equal(swingPick(s, false, 100 + SWING_GAP), null);
+  assert.equal(s.mine!.struck, 3);
+  for (let t = 2000; t < 100000; t += SWING_GAP) swingPick(s, true, t);
+  assert.equal(collectCart(s, 100000), null);
+  assert.equal(s.pack['scrap.1'], CART_SIZE);
+});

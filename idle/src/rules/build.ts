@@ -65,7 +65,7 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
   const wTier = weapon ? weapon.tier : 1;
   const power = {} as Record<Style, number>;
   for (const st of ['melee', 'ranged', 'magic'] as Style[]) {
-    power[st] = powerMul(stats[styleStat[st]], st === style ? wTier : 1) * (weapon ? 1 : st === 'melee' ? FIST_POWER : 1);
+    power[st] = powerMul(stats[styleStat[st]], st === style ? wTier : 1, st === style ? weapon?.plus : 0) * (weapon ? 1 : st === 'melee' ? FIST_POWER : 1);
   }
   power.magic *= 1 + (weapon?.def.magicDamage ?? 0) / 100;
   const key = style === 'magic' ? 'staff' : weapon ? weapon.type : FIST_WEAPON;

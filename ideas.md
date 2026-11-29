@@ -22,6 +22,7 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 | Map hazards: a fighter knocked against the forge pit's edge is burned for a few points, with a flash | 3 | 8k | 3.8 | `gpt-6.2-sol` medium |
 | Synthesized sound for swings, hits, blocks, dashes and deaths, with a mute button | 4 | 12k | 3.3 | `gpt-6.2-sol` medium |
 | Floor spike traps that knockback can push fighters into | 4 | 15k | 2.7 | `gpt-6.2-sol` high |
+| Earned scars and trophies on the shade's sprite from bosses and kill milestones | 2 | 8k | 2.5 | `gpt-6.2-sol` medium |
 | Crowd favor: big moments (staggers, wall slams, guard breaks) fill a meter over the HUD; a full meter lets that fighter's next killing blow be a rare weapon-specific execution | 5 | 22k | 2.3 | `gpt-6.2-astra` high |
 | Better fallen poses and rare weapon-specific finishers | 3 | 15k | 2.0 | `gpt-6.2-astra` medium |
 | Painted portraits and a Hades-style versus card between bouts | 3 | 15k | 2.0 | `gpt-6.2-astra` medium |
@@ -37,21 +38,28 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
 | Rotate the map between Fight Sim bouts when Auto-rematch is on | 2 | 3k | 6.7 | `claude-sonnet-5-5` |
+| A "what next" strip on Hunt: the next enemy you can farm, the next gear tier, the open quest step | 4 | 6k | 6.7 | `claude-sonnet-5-5` |
+| Away report highlight: offer to watch the closest bot raid instead of only listing them | 3 | 5k | 6.0 | `claude-sonnet-5-5` |
 | Win odds on Gloam targets from a few trial bouts, like the Pit (equal-CL bots won 3 of 4 against a tier-behind test shade) | 4 | 8k | 5.0 | `claude-sonnet-5-5` |
 | Measure ENGAGE in the sim: watched kills take 1.3–1.9× the idle formula's time-to-kill, so the 0.5 swing share is high | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Blood magic as a fourth spellbook: the engine already has Drain, Surge and Pact, but nothing in the game uses them | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Watched bouts fill the screen in landscape on a phone (rotate hint, hide the card chrome) | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
 | Cinder Pit board: net winnings and biggest single win on the highscores | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
+| Pacing simulator (`tools/pacing.js`): a scripted player runs 30 idle days and prints level, gold and tier per day | 3 | 7k | 4.3 | `claude-sonnet-5-5` |
 | Ferryman's Lantern: an upgrade that raises the offline cap from 24 h to 48 h | 2 | 5k | 4.0 | `claude-sonnet-5-5` |
 | Cinder Pit pairs are one-sided about 40% of the time (the sim decides build matchups clearly); draw pairs whose trial odds land near even | 2 | 5k | 4.0 | `claude-sonnet-5-5` |
 | Bow mirror bouts drag to ~100 s in the sim (both champion archers juke every arrow); tune before PK | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
 | Daily login gift with a 7-day streak (obols, then a charm on day 7) | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
 | Shareable bout codes: a seed plus both builds, so anyone can watch a fight | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
 | Compare a Pack item with the equipped item in its slot before swapping | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
+| Elite spawns: about 1 kill in 25 is a Hardened, Burning or Swift variant with more XP and sure scrap | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
+| Risky hunts: farm above the danger cap with a chance to fall, losing the run's loot and a few minutes on the shore | 3 | 8k | 3.8 | `claude-opus-5-5` |
+| Reinforce shields and armor too (+1 to +9 defense, same break rule as weapons) | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
 | Loadout presets: switch between a farming build and a PK build in one tap | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | Bout recap: damage by weapon, glances, blocks and stance breaks after each fight | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | 2v2 PK in the Gloam's regular target list, not just the Ladder (same recruited Sworn, so you can grind Infamy 2v2 too) | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | Save export and import codes, so a shade can move between phone and laptop (plan §12) | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
+| Memory fragments: rare zone drops that are Encyclopedia pages of the shade's life; a full set gives a charm | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | Combos between second attacks: a shield hook, leg wrap or hamstring sets up a follow-up the AI chains (a free chop, a lunge), with a combo callout | 4 | 14k | 2.9 | `claude-sonnet-5-5` |
 | Boons: before each bout both sides draw a random blessing (burning dash, chain lightning, lifesteal) | 5 | 18k | 2.8 | `claude-opus-5-5` |
 | Champion-level AI for every class (or a wits stat): the champions now dodge so well that they beat the generic shooters and mages 95–100% | 3 | 12k | 2.5 | `claude-opus-5-5` |
@@ -63,10 +71,12 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 | Feats (achievements) with titles shown on the highscores | 3 | 15k | 2.0 | `claude-sonnet-5-5` |
 | Seasonal Infamy board that resets monthly | 2 | 10k | 2.0 | `claude-sonnet-5-5` |
 | A revamped Pack: a paper-doll view of your own shade wearing its equipped weapon, shield, armor and charm, built out from the existing ChampionPreview, with swaps previewed on the figure before you commit | 4 | 20k | 2.0 | `claude-opus-5-5` |
+| Zone bosses and Glimpses: a named watched boss closes each zone and unlocks a short scene of the living world | 5 | 25k | 2.0 | `claude-opus-5-5` |
 | Events: a Blood Moon weekend with double PK gold in the Gloam, or a Coliseum tournament | 4 | 25k | 1.6 | `claude-opus-5-5` |
 | Ascension: pay the Ferryman to return to the living, reset to level 1 for a permanent bonus | 4 | 25k | 1.6 | `claude-opus-5-5` |
 | Coordinated 2v2 openers: one teammate draws the rival's swing while the other dashes in behind (rear hits are still only ~7% of 2v2 hits) | 3 | 20k | 1.5 | `claude-opus-5-5` |
 | 2v2 Coliseum tiers with your Sworn companion | 3 | 20k | 1.5 | `claude-opus-5-5` |
+| Item rarity and affixes: common, fine and relic drops with one or two rolled bonuses | 4 | 30k | 1.3 | `claude-opus-5-5` |
 | Grave-digging, a gathering skill: materials for crafting, with its own XP and highscore board | 4 | 35k | 1.1 | `claude-sonnet-5-5` |
 | The Pale Coliseum: a ladder of named NPC gladiators climbed one rung at a time (plan §6) | 4 | 40k | 1.0 | `claude-opus-5-5` |
 | The Ledger: a player market with buy and sell orders and bot market makers (plan stage 9) | 4 | 70k | 0.6 | `claude-opus-5-5` |

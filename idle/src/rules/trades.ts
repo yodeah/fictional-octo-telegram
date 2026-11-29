@@ -1,5 +1,6 @@
-import { MAX_TIER, itemName } from './gear.ts';
-import { addItem, fits, removeItem, type Shade } from './shade.ts';
+import { item, itemName, MAX_PLUS, MAX_TIER, withPlus } from './gear.ts';
+import { Rng } from './rng.ts';
+import { addItem, fits, note, removeItem, type Shade } from './shade.ts';
 
 export const MINING_INTERVAL = 6000;
 export const CART_SIZE = 40;
@@ -18,7 +19,21 @@ export function startMining(shade: Shade, tier: number, now: number) {
 }
 
 export function cartYield(shade: Shade, now: number) {
-  return shade.mine ? Math.min(CART_SIZE, Math.max(0, Math.floor((now - shade.mine.started) / MINING_INTERVAL))) : 0;
+  return shade.mine ? Math.min(CART_SIZE, Math.max(0, Math.floor((now - shade.mine.started) / MINING_INTERVAL)) + (shade.mine.struck ?? 0)) : 0;
+}
+
+/** Shortest time between two pick swings. */
+export const SWING_GAP = 700;
+
+/** A pick swing at the seam: a clean strike (in the bright band) loads 2 scrap, a glancing one 1. */
+export function swingPick(shade: Shade, clean: boolean, now: number) {
+  const mine = shade.mine;
+  if (!mine) return 'Choose a seam first.';
+  if (cartYield(shade, now) >= CART_SIZE) return 'The cart is full. Collect it.';
+  if (mine.swung !== undefined && now - mine.swung < SWING_GAP) return 'Steady. Lift the pick again.';
+  mine.struck = (mine.struck ?? 0) + Math.min(clean ? 2 : 1, CART_SIZE - cartYield(shade, now));
+  mine.swung = now;
+  return null;
 }
 
 export function collectCart(shade: Shade, now: number) {
@@ -42,5 +57,47 @@ export function smith(shade: Shade, tier: number, pattern: Pattern) {
   addItem(pack, gear);
   shade.pack = pack;
   shade.smithingXp = (shade.smithingXp ?? 0) + 20 * tier;
+  return null;
+}
+
+/** Scrap of the weapon's own metal needed to reach a reinforcement level. */
+export const reinforceCost = (target: number) => 2 * target;
+
+/** Chance the blade shatters when reinforced one level past your Smithing rank; a clean quench halves it. */
+export const breakChance = (target: number, clean: boolean) => (.2 + .04 * target) * (clean ? .5 : 1);
+
+/** What reinforcing a weapon would take, or why it can't be done. */
+export function reinforcePlan(shade: Shade, key: string) {
+  const it = item(key);
+  if (!it || it.kind !== 'weapon') return 'Only weapons can be reinforced.';
+  const target = it.plus + 1, rank = skillLevel(shade.smithingXp);
+  if (target > MAX_PLUS) return `${itemName(key)} is already at its limit.`;
+  if (target > rank + 1) return `Reaching +${target} needs Smithing ${target - 1}.`;
+  return { target, cost: reinforceCost(target), material: `scrap.${it.tier}`, risky: target > rank, result: withPlus(key, target), tier: it.tier };
+}
+
+/** Reinforces a weapon from the Pack or the weapon hand. Past your rank the blade can break and is lost. */
+export function reinforce(shade: Shade, key: string, clean: boolean, now: number) {
+  const plan = reinforcePlan(shade, key);
+  if (typeof plan === 'string') return plan;
+  const equipped = shade.equip.weapon === key;
+  if (!equipped && !(shade.pack[key] > 0)) return 'That weapon is not in your Pack.';
+  if ((shade.pack[plan.material] ?? 0) < plan.cost) return `Needs ${plan.cost} × ${itemName(plan.material)}.`;
+  const rng = new Rng(shade.rng);
+  const broke = plan.risky && rng.chance(breakChance(plan.target, clean));
+  shade.rng = rng.state;
+  removeItem(shade.pack, plan.material, plan.cost);
+  if (!equipped) removeItem(shade.pack, key);
+  const xp = 10 * plan.tier * plan.target * (clean ? 2 : 1);
+  if (broke) {
+    if (equipped) shade.equip.weapon = null;
+    shade.smithingXp = (shade.smithingXp ?? 0) + Math.round(xp / 2);
+    note(shade, now, 'info', `${itemName(key)} shattered on the anvil.`);
+    return null;
+  }
+  if (equipped) shade.equip.weapon = plan.result;
+  else addItem(shade.pack, plan.result);
+  shade.smithingXp = (shade.smithingXp ?? 0) + xp;
+  note(shade, now, plan.risky ? 'rare' : 'info', `Reinforced ${itemName(plan.result)}.`);
   return null;
 }
