@@ -1,6 +1,6 @@
 # Ash & Obol: idle RPG plan
 
-> **Update 2026-11-29:** the arena engine is part of Ash & Obol, not a separate game. It lives in `idle/public/engine/` and the Fight Sim in `idle/public/fight.html`. "Underworld Duel" below is the old prototype name.
+> **Update 2026-11-29:** the arena engine is part of Ash & Obol, not a separate game. It lives in `idle/public/engine/` and the Fight Sim in `idle/public/fight.html`. "Underworld Duel" below is the old prototype name. Its two prototype pages (`/underworld/`, `/underworld-2v2/`) were taken off the site the same day.
 
 An original idle RPG set in the underworld. You play a shade, a dead gladiator who fights for obols. Your shade farms while the app is closed, spends level-up points on five combat stats, climbs an arena ladder, trades on a player market and hunts other shades in PK. Every fight you can watch runs in the arena sim and renderer (`engine/sim.js`, `engine/render.js`).
 
