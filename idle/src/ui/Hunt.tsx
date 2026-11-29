@@ -11,6 +11,7 @@ import { Watch } from './Watch.tsx';
 
 import { EnemyPortrait, HuntScene } from './HuntScene.tsx';
 import { Crossing } from './Crossing.tsx';
+import { ItemLink, mostValuableDrop } from './ItemView.tsx';
 
 type Go = (tab: 'shade' | 'board' | 'pack') => void;
 
@@ -20,6 +21,9 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
   const current = shade.hunt ? enemyById(shade.hunt) : undefined;
   const world = useWorld(shade, game.now);
   const above = world.rival;
+  const journal = shade.log.slice(0, 14);
+  const drop = mostValuableDrop(journal.flatMap(entry => entry.itemKey ? [entry.itemKey] : []));
+  const highlight = drop ? journal.findIndex(entry => entry.itemKey === drop) : -1;
 
   return (
     <section className="stack">
@@ -70,8 +74,12 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
       <div className="card">
         <h2>Journal</h2>
         <ul className="log">
-          {shade.log.slice(0, 14).map((entry, i) => (
-            <li key={i} className={entry.kind}><time>{clock(entry.at)}</time> {entry.text}</li>
+          {journal.map((entry, i) => (
+            <li key={i} className={`${entry.kind}${i === highlight ? ' loot-highlight' : ''}`}>
+              {i === highlight && drop
+                ? <ItemLink source="pack" itemKey={drop} detail={<>Found at <time>{clock(entry.at)}</time></>} />
+                : <><time>{clock(entry.at)}</time> {entry.text}</>}
+            </li>
           ))}
         </ul>
       </div>

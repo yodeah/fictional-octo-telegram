@@ -33,7 +33,7 @@ export interface Shade {
   carry: number;         // seconds into the current kill cycle
   lastSeen: number;
   shop: { day: number; stock: Record<string, number> };
-  log: { at: number; kind: LogKind; text: string }[];
+  log: { at: number; kind: LogKind; text: string; itemKey?: string }[];
   kills: number;
   earned: number;
   crossingChapter?: number;
@@ -103,8 +103,8 @@ export function newShade(name: string, path: Path, now: number, seed: number, ap
 
 export const combatOf = (shade: Shade): Combatant => combatant(shade.level, shade.stats, shade.equip, undefined, activeBook(shade.book, shade.stats.m));
 
-export function note(shade: Shade, at: number, kind: LogKind, text: string) {
-  shade.log.unshift({ at, kind, text });
+export function note(shade: Shade, at: number, kind: LogKind, text: string, itemKey?: string) {
+  shade.log.unshift(itemKey ? { at, kind, text, itemKey } : { at, kind, text });
   if (shade.log.length > 40) shade.log.length = 40;
 }
 

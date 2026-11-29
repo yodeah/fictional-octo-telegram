@@ -75,7 +75,9 @@ export function stow(shade: Shade, key: string, report: Report, at: number) {
   if (fits(shade.pack, key)) {
     addItem(shade.pack, key);
     report.drops[key] = (report.drops[key] ?? 0) + 1;
-    if (!key.startsWith('scrap.')) note(shade, at, key.startsWith('charm.') || key.endsWith('@8') ? 'rare' : 'drop', `Found ${itemName(key)}.`);
+    if (!key.startsWith('scrap.')) {
+      note(shade, at, key.startsWith('charm.') || key.endsWith('@8') ? 'rare' : 'drop', `Found ${itemName(key)}.`, key);
+    }
   } else {
     const price = sellPrice(key);
     shade.purse += price;

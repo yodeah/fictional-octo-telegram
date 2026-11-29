@@ -433,6 +433,7 @@ dialog.shade-profile::backdrop { background: #041014d9; }
 .item-copy { min-width: 0; overflow-wrap: anywhere; }
 .item-copy strong { display: block; font-size: 14px; line-height: 1.25; }
 .item-copy small { margin-top: 3px; line-height: 1.3; }
+.log .loot-highlight, .summary .loot-highlight { padding: 7px 0; }
 .item-art {
   flex: none;
   width: 55px;

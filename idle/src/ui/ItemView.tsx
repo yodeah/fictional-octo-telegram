@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEventHandler } from 'react';
+import { useEffect, useRef, type MouseEventHandler, type PointerEventHandler } from 'react';
 import { describe, item, itemName, requirement, sellPrice, slotOf, value } from '../rules/gear.ts';
 import { enemyById, enemyCombatant } from '../rules/enemies.ts';
 import { huntInfo } from '../rules/farm.ts';
@@ -12,6 +12,20 @@ export type ItemSource = 'pack' | 'sutler';
 export const LETHE = 'lethe';
 export const itemLabel = (key: string) => key === LETHE ? 'Draught of Lethe' : itemName(key);
 export const itemHref = (source: ItemSource, key: string) => `#grind/${source}/item/${encodeURIComponent(key)}`;
+
+/** Prefer the highest-value find, keeping the first when values tie. */
+export function mostValuableDrop(keys: string[]): string | undefined {
+  let best: string | undefined;
+  let bestValue = 0;
+  for (const key of keys) {
+    const price = value(key);
+    if (price > bestValue) {
+      best = key;
+      bestValue = price;
+    }
+  }
+  return best;
+}
 
 const art = import.meta.glob<string>('./art/items/*.jpg', { eager: true, import: 'default', query: '?url' });
 const glyph: Record<string, IconName> = { weapon: 'hunt', shield: 'arena', armor: 'shade', charm: 'bell', scrap: 'forge', lethe: 'lantern' };
@@ -27,11 +41,12 @@ export function ItemArt({ itemKey, large = false }: { itemKey: string; large?: b
   </span>;
 }
 
-export function ItemLink({ source, itemKey, detail, onPointerDown }: {
-  source: ItemSource; itemKey: string; detail?: React.ReactNode; onPointerDown?: PointerEventHandler<HTMLAnchorElement>;
+export function ItemLink({ source, itemKey, detail, onClick, onPointerDown }: {
+  source: ItemSource; itemKey: string; detail?: React.ReactNode; onClick?: MouseEventHandler<HTMLAnchorElement>;
+  onPointerDown?: PointerEventHandler<HTMLAnchorElement>;
 }) {
   return <a className={`item-link${onPointerDown ? ' item-draggable' : ''}`} href={itemHref(source, itemKey)}
-    draggable={false} onPointerDown={onPointerDown}>
+    draggable={false} onClick={onClick} onPointerDown={onPointerDown}>
     <ItemArt itemKey={itemKey} />
     <span className="item-copy"><strong>{itemLabel(itemKey)}</strong>{detail && <small>{detail}</small>}</span>
   </a>;

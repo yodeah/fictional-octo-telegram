@@ -16,7 +16,7 @@ import { Board } from './Board.tsx';
 import { duration, fmt } from './format.ts';
 import { Hunt } from './Hunt.tsx';
 import { Icon, type IconName } from './icons.tsx';
-import { ItemPage } from './ItemView.tsx';
+import { ItemLink, ItemPage, mostValuableDrop } from './ItemView.tsx';
 import { Pack, Sutler } from './Pack.tsx';
 import { Pit } from './Pit.tsx';
 import { Gloam } from './Gloam.tsx';
@@ -99,7 +99,7 @@ function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Ta
   // The tour link also works while the game is already open.
   useEffect(() => {
     if (start === 'tutorial') visitLesson(0);
-    else if (start && tabs.some(t => t.id === start)) setTab(start);
+    else setTab(start && tabs.some(t => t.id === start) ? start : 'hunt');
   }, [start]);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
@@ -162,6 +162,7 @@ function Away({ report, game }: { report: AwayReport; game: Game }) {
   const capped = report.seconds > OFFLINE_CAP;
   const drops = Object.entries(report.drops).filter(([key]) => !key.startsWith('scrap.'));
   const scrap = Object.entries(report.drops).filter(([key]) => key.startsWith('scrap.'));
+  const highlight = mostValuableDrop((drops.length ? drops : scrap).map(([key]) => key));
   const sold = Object.values(report.sold).reduce((a, b) => a + b, 0);
   const [watch, setWatch] = useState<RaidRecord | null>(null);
   return (
@@ -175,8 +176,13 @@ function Away({ report, game }: { report: AwayReport; game: Game }) {
             <li><b>+{fmt(report.xp)}</b> XP</li>
             {report.toLevel > report.fromLevel && <li>Level <b>{report.fromLevel} → {report.toLevel}</b>, +{report.points} points{game.shade.auto ? ' (auto-spent)' : ''}</li>}
             <li><b>+{fmt(report.gold)}</b> obols</li>
-            {drops.map(([key, n]) => <li key={key}>{n > 1 ? `${n} × ` : ''}{itemName(key)}</li>)}
-            {scrap.map(([key, n]) => <li key={key} className="muted">{n} × {itemName(key)}</li>)}
+            {highlight && <li className="loot-highlight">
+              <ItemLink source="pack" itemKey={highlight} detail={`${fmt(report.drops[highlight])} kept`} onClick={event => {
+                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) game.dismissAway();
+              }} />
+            </li>}
+            {drops.filter(([key]) => key !== highlight).map(([key, n]) => <li key={key}>{n > 1 ? `${n} × ` : ''}{itemName(key)}</li>)}
+            {scrap.filter(([key]) => key !== highlight).map(([key, n]) => <li key={key} className="muted">{n} × {itemName(key)}</li>)}
             {sold > 0 && <li className="muted">Pack full: sold {sold} item{sold > 1 ? 's' : ''} to the Sutler for {fmt(report.soldFor)} obols</li>}
           </ul>
         ) : <p>Your shade was not hunting{report.raids.length > 0 ? '.' : ', so nothing happened.'}</p>}
