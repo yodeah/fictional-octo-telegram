@@ -5,6 +5,7 @@ import json
 import math
 import sys
 from pathlib import Path
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -28,12 +29,13 @@ def material(name, hex_color, metallic=0, roughness=.65):
     return mat
 
 
-bronze = material("Hammered bronze", "ad7436", .52, .38)
-gold = material("Polished edges", "f4c361", .45, .32)
-dark = material("Blackened bronze", "48302d", .25)
-red = material("Oxblood linen", "ab2534")
-scarlet = material("Dyed horsehair", "e64042")
-leather = material("Leather", "4d2929")
+bronze = material("Hammered bronze", "a46e3b", .55, .43)
+gold = material("Polished edges", "e5b664", .48, .34)
+dark = material("Blackened bronze", "302a2e", .35)
+red = material("Oxblood linen", "912132")
+lacquer = material("Crimson shield lacquer", "ad2036", .10, .50)
+scarlet = material("Dyed horsehair", "de383c")
+leather = material("Leather", "40252b")
 skin = material("Skin", "d99769")
 steel = material("Blade bevel", "e4f2fa", .28, .29)
 iron = material("Blade fuller", "7794a5", .38, .34)
@@ -69,7 +71,7 @@ def box(name, location, size, mat, parent, bevel=.035):
 
 
 def oval(name, location, size, mat, parent):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12)
     obj = bpy.context.object
     obj.location = location
     obj.scale = size
@@ -85,6 +87,21 @@ def mesh(name, vertices, faces, mat, parent, bevel=0):
     obj = bpy.data.objects.new(name, data)
     scene.collection.objects.link(obj)
     return finish(obj, name, mat, parent, bevel)
+
+
+def piping(name, points, radius, mat, parent):
+    data = bpy.data.curves.new(name, "CURVE")
+    data.dimensions = "3D"
+    data.bevel_depth = radius
+    data.bevel_resolution = 2
+    data.use_fill_caps = True
+    spline = data.splines.new("POLY")
+    spline.points.add(len(points) - 1)
+    for point, xyz in zip(spline.points, points):
+        point.co = (*xyz, 1)
+    obj = bpy.data.objects.new(name, data)
+    scene.collection.objects.link(obj)
+    return finish(obj, name, mat, parent)
 
 
 def limb(name, radius, taper, mat, parent):
@@ -114,49 +131,83 @@ head.location = (.025, 0, .62)
 oval("Linen tunic", (0, 0, .06), (.22, .33, .42), red, hips)
 box("Waist belt", (.015, 0, .08), (.43, .64, .16), leather, hips)
 box("Belt clasp", (.25, 0, .08), (.06, .17, .13), gold, hips)
+oval("Clasp inset", (.283, 0, .08), (.016, .046, .04), dark, hips)
 for side in (-1, 1):
-    for row in range(3):
-        tab = box("Skirt lappet", (.195 - row * .13, side * (.20 + row * .042), -.105),
-                  (.15, .14, .32), red if row % 2 else leather, hips)
-        tab.rotation_euler.x = side * .24
+    for row in range(4):
+        tab = anchor("Skirt lappet", hips)
+        tab.location = (.195 - row * .125, side * (.18 + row * .043), -.11)
+        tab.rotation_euler.x = side * .22
+        box("Leather strip", (0, 0, 0), (.133, .127, .34), red if row % 2 else leather, tab, .023)
+        oval("Lappet stud", (.068, 0, -.09), (.022, .035, .034), gold, tab)
 
-oval("Broad cuirass", (0, 0, .18), (.245, .43, .335), bronze, torso)
-oval("Raised breastplate", (.17, 0, .23), (.12, .34, .235), gold, torso)
-box("Chest band", (.22, 0, .14), (.13, .61, .07), bronze, torso)
-oval("Collar", (0, 0, .445), (.18, .28, .09), dark, torso)
-oval("Helmet bowl", (-.025, 0, .15), (.255, .282, .29), bronze, head)
-oval("Broad helmet brim", (.025, 0, .07), (.36, .36, .074), gold, head)
-box("Dark visor", (.239, 0, -.015), (.075, .43, .15), dark, head)
+oval("Padded cuirass lining", (0, 0, .17), (.249, .44, .337), leather, torso)
+oval("Backplate", (-.10, 0, .22), (.18, .355, .268), bronze, torso)
 for side in (-1, 1):
-    box("Cheek guard", (.13, side * .206, -.075), (.26, .11, .26), bronze, head)
-    box("Visor slit", (.281, side * .102, .01), (.024, .128, .032), skin, head, .009)
-box("Nasal guard", (.282, 0, -.046), (.055, .057, .165), gold, head, .015)
-crest = oval("Crest socket", (-.06, 0, .362), (.247, .105, .089), dark, head)
-crest.rotation_euler.y = -.17
-for i in range(11):
-    arc = i / 10
-    plume = box("Crest tuft", (.187 - arc * .57, 0, .426 + .105 * math.sin(arc * math.pi)),
-                (.115, .137, .153 + .09 * math.sin(arc * math.pi)),
-                scarlet if i % 3 else red, head, .032)
-    plume.rotation_euler.y = -.26 + .65 * arc
+    oval("Hammered breastplate", (.151, side * .159, .25), (.13, .173, .205), bronze, torso)
+    piping("Breastplate edging", [
+        (.223, side * .045, .412), (.243, side * .18, .418), (.209, side * .29, .335),
+        (.235, side * .288, .218), (.266, side * .17, .171),
+    ], .023, gold, torso)
+    for y in (.20, .30):
+        oval("Chest rivet", (.245, side * y, .18), (.029, .028, .025), gold, torso)
+    strap = box("Crossed back harness", (-.253, 0, .216), (.055, .66, .081), leather, torso, .019)
+    strap.rotation_euler.x = side * .64
+    oval("Rear harness clasp", (-.286, side * .18, .216 + .135 * side), (.032, .055, .044), gold, torso)
+for row in range(3):
+    x, z = .187 - row * .019, .119 - row * .067
+    oval("Overlapping waist plate", (x, 0, z), (.083, .329 - row * .013, .073), bronze, torso)
+oval("Collar", (0, 0, .445), (.18, .28, .09), dark, torso)
+
+oval("Helmet bowl", (-.035, 0, .16), (.261, .278, .282), bronze, head)
+oval("Blackened brim underside", (.025, 0, .054), (.375, .357, .067), dark, head)
+oval("Flared bronze brim", (.025, 0, .082), (.369, .365, .060), gold, head)
+oval("Neck guard", (-.16, 0, -.051), (.167, .29, .131), bronze, head)
+box("Recessed faceplate", (.239, 0, -.035), (.086, .424, .178), dark, head, .026)
+for side in (-1, 1):
+    guard = box("Angled cheek guard", (.143, side * .209, -.09), (.262, .103, .249), bronze, head, .049)
+    guard.rotation_euler.x = side * -.16
+    for z in (-.099, -.047):
+        pipe = box("Face grille bar", (.288, side * .099, z), (.032, .154, .025), gold, head, .009)
+        pipe.rotation_euler.x = side * .11
+    oval("Cheek guard hinge", (.103, side * .254, -.005), (.053, .025, .044), gold, head)
+box("Nasal guard", (.287, 0, -.078), (.064, .055, .151), bronze, head, .014)
+crest = oval("Crest socket", (-.07, 0, .368), (.266, .088, .072), gold, head)
+crest.rotation_euler.y = -.12
+for i in range(15):
+    arc = i / 14
+    plume = box("Raked crest tuft", (.184 - arc * .606, 0, .405 + .117 * math.sin(arc * math.pi)),
+                (.091, .127 - .025 * arc, .112 + .14 * math.sin(arc * math.pi)),
+                red if i % 4 == 3 else scarlet, head, .019)
+    plume.rotation_euler.y = -.31 + .78 * arc
 
 legs = []
 arms = []
 for side in (-1, 1):
-    legs.append((
-        limb("Thigh", .145, .113, skin, varro),
-        limb("Shin", .115, .087, leather, varro),
-        limb("Greave", .125, .096, bronze, varro),
-        oval("Knee plate", (0, 0, 0), (.10, .12, .11), gold, varro),
-        box("Sandaled foot", (.29 if side == 1 else -.29, side * .275, .077),
-            (.36, .218, .154), leather, varro, .047),
-    ))
+    foot = anchor("Sandaled foot", varro)
+    foot.location.y = side * .275
+    box("Sandal sole", (.015, 0, -.045), (.362, .215, .064), leather, foot, .025)
+    oval("Foot", (.035, 0, .007), (.156, .097, .052), skin, foot)
+    for x in (-.055, .065):
+        strap = box("Sandal strap", (x, 0, .031), (.048, .185, .052), leather, foot, .019)
+        strap.rotation_euler.z = side * .19
+    oval("Sandal buckle", (.044, side * .085, .058), (.033, .024, .022), gold, foot)
+    shin = limb("Shin", .115, .087, leather, varro)
+    greave = limb("Greave", .125, .096, bronze, varro)
+    # The inset follows the greave's pose and length because it is part of its local frame.
+    oval("Raised greave ridge", (.094, 0, 0), (.033, .041, .41), gold, greave)
+    legs.append((limb("Thigh", .145, .113, skin, varro), shin, greave,
+                 oval("Knee plate", (0, 0, 0), (.10, .12, .11), gold, varro), foot))
     shoulder = anchor("Shield shoulder" if side == 1 else "Sword shoulder", torso)
     shoulder.location = (0, side * .365, .31)
-    oval("Pauldron", (-.016, side * .035, .047), (.201, .214, .162), bronze, shoulder)
-    oval("Pauldron rim", (.005, side * .058, .095), (.175, .194, .086), gold, shoulder)
+    for row in range(3):
+        x, y, z = -.014, side * (.031 + row * .031), .105 - row * .061
+        oval("Overlapping pauldron plate", (x, y, z), (.194, .188, .103), gold, shoulder)
+        oval("Pauldron inlay", (x, y, z + .017), (.175, .173, .100), bronze, shoulder)
+        oval("Pauldron stud", (.088, y + side * .151, z + .025), (.031, .027, .032), gold, shoulder)
     upper = limb("Upper arm", .13, .10, skin, varro)
     forearm = limb("Vambrace", .113, .085, bronze, varro)
+    for z, cuff in ((-.34, .111), (.30, .097)):
+        oval("Vambrace cuff", (0, 0, z), (cuff, cuff, .062), gold, forearm)
     grip = anchor("Shield forearm grip" if side == 1 else "Sword hand", varro)
     oval("Closed hand", (0, 0, 0), (.103, .101, .11), skin, grip)
     arms.append((shoulder, upper, forearm, grip))
@@ -164,17 +215,23 @@ for side in (-1, 1):
 sword = anchor("Gladius", arms[0][3])
 box("Leather grip", (0, 0, 0), (.30, .087, .084), leather, sword, .02)
 oval("Pommel", (-.166, 0, 0), (.073, .073, .073), gold, sword)
-box("Crossguard", (.13, 0, 0), (.086, .245, .108), gold, sword)
-blade = [(x, y, z) for x, width in ((.162, .107), (.77, .081), (.989, .006))
-         for y, z in ((-width, 0), (0, .038), (width, 0), (0, -.038))]
-faces = [(0, 1, 2, 3), (8, 11, 10, 9)]
-for segment in (0, 4):
-    for i in range(4):
-        a, b = segment + i, segment + (i + 1) % 4
-        faces.append((a, a + 4, b + 4, b))
-edge = mesh("Diamond-section blade", blade, faces, steel, sword, .005)
+box("Crossguard", (.13, 0, 0), (.086, .263, .105), dark, sword)
+oval("Bronze guard collar", (.148, 0, 0), (.037, .125, .050), gold, sword)
+# Flat steel fuller framed by light cutting edges on both blade faces.
+blade = []
+for x, width in ((.162, .121), (.77, .092), (.989, .006)):
+    blade.extend((x, y, z) for y, z in (
+        (-width, 0), (-width * .51, .034), (width * .51, .034),
+        (width, 0), (width * .51, -.034), (-width * .51, -.034),
+    ))
+faces = [tuple(range(6)), tuple(reversed(range(12, 18)))]
+for segment in (0, 6):
+    for i in range(6):
+        a, b = segment + i, segment + (i + 1) % 6
+        faces.append((a, a + 6, b + 6, b))
+edge = mesh("Gladius with inset fuller", blade, faces, steel, sword, .004)
 edge.data.materials.append(iron)
-for i in (3, 4, 7, 8):
+for i in (3, 6, 9, 12):
     edge.data.polygons[i].material_index = 1
 
 shield = anchor("Curved scutum", arms[1][3])
@@ -192,16 +249,32 @@ def scutum(name, depth, size, mat):
     mesh(name, points + [(x - .055, y, z) for x, y, z in points], faces, mat, shield, .014)
 
 
-scutum("Wood shell", .112, .99, wood)
-scutum("Rolled bronze rim", .146, 1, gold)
-scutum("Lacquered shield face", .162, .9, red)
-oval("Boss mount", (.174, 0, 0), (.048, .163, .163), dark, shield)
-oval("Shield boss", (.218, 0, 0), (.087, .114, .114), gold, shield)
-for y in (-.22, .22):
-    for z in (-.37, .37):
-        strip = box("Scutum brass wing", (.133, y, z), (.036, .23, .044), gold, shield, .012)
-        strip.rotation_euler.x = math.copysign(.47, y * z)
-        strip.rotation_euler.z = -y
+scutum("Wood shell", .098, .99, wood)
+scutum("Blackened iron rim", .129, 1, dark)
+scutum("Bronze edging", .149, .975, gold)
+scutum("Lacquered shield face", .168, .91, lacquer)
+oval("Iron boss mount", (.176, 0, 0), (.050, .172, .172), dark, shield)
+oval("Bronze shield boss", (.215, 0, 0), (.088, .133, .133), gold, shield)
+oval("Blackened boss cap", (.258, 0, 0), (.048, .094, .094), bronze, shield)
+for y in (-.235, -.116, 0, .116, .235):
+    box("Rear shield slat", (.029 - .57 * y ** 2, y, -.018), (.045, .037, 1.14), leather, shield, .012)
+for z in (-.395, .395):
+    piping("Rear brace", [(.015 - .53 * y ** 2, y, z) for y in (-.32, -.22, 0, .22, .32)],
+           .032, bronze, shield)
+for side in (-1, 1):
+    for z in (-.53, -.30, .30, .53):
+        y = side * (.279 if abs(z) > .4 else .336)
+        oval("Shield rim stud", (.166 - .56 * y ** 2, y, z), (.025, .025, .025), gold, shield)
+    # Broad bronze wings stay legible around the raised shield boss.
+    for height in (-1, 1):
+        motif = [(side * y, height * z) for y, z in (
+            (.085, .186), (.307, .365), (.251, .202), (.295, .216),
+            (.260, .128), (.151, .097),
+        )]
+        mesh("Embossed wing", [(.184 - .54 * y ** 2, y, z) for y, z in motif],
+             [tuple(range(len(motif)))], gold, shield)
+        piping("Shield wing spine", [(.19 - .54 * y ** 2, side * y, height * z)
+               for y, z in ((.102, .155), (.204, .208), (.284, .321))], .012, gold, shield)
 
 
 def pose(name):
@@ -260,9 +333,9 @@ camera_data.ortho_scale = 6
 scene.camera = camera
 
 for name, location, color, power, size in (
-    ("Warm arena key", (-3.0, -4.5, 6), (1, .82, .62), 680, 4),
-    ("Temple bounce", (4, -1, 3), (.56, .77, 1), 230, 4),
-    ("Warm rim", (-2, 3, 4), (1, .48, .27), 480, 3),
+    ("Warm arena key", (-3.0, -4.5, 6), (1, .82, .62), 560, 3.1),
+    ("Temple bounce", (4, -1, 3), (.63, .79, 1), 225, 3.5),
+    ("Warm rim", (-2, 3, 4), (1, .68, .36), 560, 2.7),
 ):
     light = bpy.data.lights.new(name, "AREA")
     light.color, light.energy, light.size = color, power, size
@@ -274,19 +347,23 @@ for name, location, color, power, size in (
 scene.world = bpy.data.worlds.new("Temple ambient")
 scene.world.color = (.20, .20, .20)
 scene.render.engine = "CYCLES"
-scene.cycles.samples = 16
+scene.cycles.samples = 32
 scene.cycles.use_denoising = True
 scene.render.threads_mode = "FIXED"
 scene.render.threads = 6
 scene.view_settings.view_transform = "Standard"
 scene.render.film_transparent = True
-scene.render.resolution_x = scene.render.resolution_y = 192
+scene.render.resolution_x = scene.render.resolution_y = 384
 scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGBA"
 scene.render.image_settings.compression = 85
 
-manifest = {"pixelsPerUnit": 32, "frames": []}
+bpy.context.view_layer.update()
+projected_origin = world_to_camera_view(scene, camera, Vector((0, 0, 0)))
+resolution = scene.render.resolution_x
+ground_anchor = [round(projected_origin.x * resolution), round((1 - projected_origin.y) * resolution)]
+manifest = {"pixelsPerUnit": resolution / camera_data.ortho_scale, "frames": []}
 for facing in ((2,) if idle_only else range(0, 16, 2)):
     varro.rotation_euler.z = -facing * math.tau / 16
     for name in (("idle",) if idle_only else ("idle", "windup", "active", "recover", "step-a", "step-b")):
@@ -294,6 +371,6 @@ for facing in ((2,) if idle_only else range(0, 16, 2)):
         filename = f"{facing}-{name}.png"
         scene.render.filepath = str(output / filename)
         bpy.ops.render.render(write_still=True)
-        manifest["frames"].append({"facing": facing, "pose": name, "image": filename, "anchor": [96, 132]})
+        manifest["frames"].append({"facing": facing, "pose": name, "image": filename, "anchor": ground_anchor})
 
 (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

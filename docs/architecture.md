@@ -57,7 +57,8 @@ public/fight.html ── <script> tags ─────────────�
    ```
 
    The Blender source stays in `tools/`. The manifest in `idle/public/sprites/blender-varro/`
-   records the image and pixel anchor for each facing and pose. Sprite Preview loads those frames
+   records the image and pixel anchor for each facing and pose. The 384 px renders use 64 pixels
+   per arena unit, keeping the same ground origin and on-screen scale. Sprite Preview loads those frames
    for its four facing options and passes them to the renderer's pose-only path. The same bake
    includes eight facings and two running poses for the
    [Blender Varro duel](http://localhost:8164/fight.html?preset=varro-blender&seed=7).
