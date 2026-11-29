@@ -358,3 +358,4 @@ dialog.shade-profile::backdrop { background: #041014d9; }
 @keyframes tutor-pulse { 0%, 100% { box-shadow: 0 0 0 2px var(--gold-hi), 0 0 6px 2px #ffd98a66; } 50% { box-shadow: 0 0 0 3px var(--gold-hi), 0 0 18px 6px #ffd98acc; } }
 .tutor-flash { position: relative; z-index: 2; animation: tutor-pulse 1s ease-in-out infinite; outline: none; }
 @media (prefers-reduced-motion: reduce) { .tutor-flash { animation: none; box-shadow: 0 0 0 3px var(--gold-hi); } }
+.row-links { display: flex; gap: 14px; align-items: center; }

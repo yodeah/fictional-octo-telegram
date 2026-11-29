@@ -23,8 +23,10 @@ import { Watch } from './Watch.tsx';
 
 export function Grind({ start }: { start?: Tab | 'tutorial' }) {
   const [shade, setShade] = useState<Shade | null>(() => load());
-  if (!shade) return <NewShade onCreate={s => { save(s); setShade(s); }} />;
-  return <Playing key={shade.created} shade={shade} start={start} onDelete={() => { wipe(); setShade(null); }} />;
+  // A newly woken shade starts on the guided tour; it can be left at any step.
+  const [fresh, setFresh] = useState(false);
+  if (!shade) return <NewShade onCreate={s => { save(s); setFresh(true); setShade(s); }} />;
+  return <Playing key={shade.created} shade={shade} start={fresh ? 'tutorial' : start} onDelete={() => { wipe(); setShade(null); }} />;
 }
 
 function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
@@ -81,6 +83,8 @@ function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab | 'tuto
     if (location.hash === '#grind/tutorial') history.replaceState(null, '', '#grind');
     window.scrollTo(0, 0);
   }
+  // The tour link also works while the game is already open.
+  useEffect(() => { if (start === 'tutorial') visitLesson(0); }, [start]);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -94,7 +98,7 @@ function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab | 'tuto
   return (
     <main className={`grind${lesson !== null ? ' touring' : ''}`}>
       <header className="top">
-        <div className="row"><a className="back" href="#">&larr; Menu</a><a href="#encyclopedia">Encyclopedia</a></div>
+        <div className="row"><a className="back" href="#">&larr; Menu</a><span className="row-links">{lesson === null && <button className="linkish" onClick={() => visitLesson(0)}>Tour</button>}<a href="#encyclopedia">Encyclopedia</a></span></div>
         <div className="who">
           <h1>{shade.name}</h1>
           <p>Level <b>{shade.level}</b> · CL {combatLevel(shade.stats)} · <span className="gold">{fmt(shade.purse)} obols</span>{shade.vault ? <span className="muted"> · {fmt(shade.vault)} banked</span> : null}</p>
