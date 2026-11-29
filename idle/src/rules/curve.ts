@@ -25,6 +25,7 @@ export function pointsAt(level: number): number {
   return START_POINTS + POINTS_PER_LEVEL * (level - 1);
 }
 
+// 75% of the original 200 + 4 × level, so fights resolve faster without changing the curve's shape.
 export function maxHP(level: number): number {
-  return 200 + 4 * level;
+  return 150 + 3 * level;
 }
