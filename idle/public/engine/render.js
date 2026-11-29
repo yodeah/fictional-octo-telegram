@@ -521,7 +521,7 @@
     g.restore();
   }
 
-  const stoneColor = (r, lift = 0) => `hsl(${172 + r() * 34}, ${26 + r() * 18}%, ${16 + r() * 10 + lift * .7}%)`;
+  const templeStone = (r, lift = 0) => `hsl(${186 + r() * 18}, ${17 + r() * 9}%, ${22 + r() * 5 + lift * .32}%)`;
   // The light and dark edges, chips and cracks of cut stone; set per map by paintFloor.
   let tones;
 
@@ -1771,12 +1771,18 @@
       backdrop: cavern,
       wall: { hue: 184, turn: 55, sat: 38, light: 25, drop: 17, buttress: '#2c5c62', buttressLight: 'rgba(170,245,225,.22)', niche: '#061820',
         glow: ['rgba(255,160,90,.28)', '#ffc07a', 'rgba(110,255,220,.18)', '#8ff7da'], bands: ['#8a6a30', '#4c4a3a'] },
-      platform: '#2d6a63', grout: '#0d2a30', stone: stoneColor,
-      tones: { lit: 'rgba(190,255,235,.22)', dark: 'rgba(0,8,24,.5)', chipDark: 'rgba(0,20,30,.24)', chipLit: 'rgba(180,240,220,.12)', crack: 'rgba(4,20,28,.65)' },
-      inlay(g, r) { fissures(g, r); seal(g, r); },
-      pools: ry => [[0, -ry - .5, 7.5, '255,120,120', .34], [-10.5, .5, 6, '60,255,215', .2], [10.5, .5, 6, '60,255,215', .2], [0, .2, 4.2, '255,225,160', .12],
+      platform: '#304548', grout: '#24383c', stone: templeStone,
+      tones: { lit: 'rgba(177,210,213,.13)', dark: 'rgba(0,8,24,.22)', chipDark: 'rgba(0,20,30,.16)', chipLit: 'rgba(180,218,220,.08)', crack: 'rgba(4,20,28,.36)' },
+      inlay(g, r) {
+        fissures(g, r);
+        g.save();
+        g.globalAlpha = .45;
+        seal(g, r);
+        g.restore();
+      },
+      pools: ry => [[0, -ry - .8, 5.5, '255,120,120', .31], [-10.5, .5, 4.8, '60,255,215', .25], [10.5, .5, 4.8, '60,255,215', .25],
         [-8, ry, 7, '60,20,110', .42, 'multiply'], [8, ry, 7, '60,20,110', .42, 'multiply']],
-      shade: ['rgba(150,255,225,.14)', 'rgba(10,50,60,0)', 'rgba(2,14,24,.55)'],
+      shade: ['rgba(150,210,219,.05)', 'rgba(10,50,60,0)', 'rgba(2,14,24,.45)'],
       rim: { band: 'rgba(8,26,34,.82)', line: 'rgba(201,164,84,.85)', key: '#d2ab58', lip: ['#8f6c2e', '#f0cf7e'], boss: ['#c79c48', '#ffeaa8'], gems: ['#6ff0cd', '#ff6a7c'] },
       surroundings: (g, r, rx, ry) => surroundings(g, r, rx, ry),
       fall: { core: r => `${150 + r() * 100},255,235`, edge: '120,255,225', sheet: 'rgba(45,190,175,.2)', glow: '110,255,220', spray: '200,255,240',
@@ -1786,11 +1792,6 @@
       shades: { top: '#9ef5e0', mid: '#3f9fb0', end: 'rgba(40,80,140,0)', arm: '#6ccfcb', hand: '#aef8e6', face: '#0a1c2c', eye: 'rgba(190,255,235,.35)', pupil: '#f2fffa', mouth: '#bfffee', glow: '90,230,220' },
       braziers: [[-8.6, -4.9, '90,220,255'], [8.6, -4.9, '90,220,255'], [-8.9, 4.7, '120,255,190'], [8.9, 4.7, '120,255,190']],
       back() {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.scale(1, K);
-        glow(0, 0, unit * 3.3, '70,255,200', .11 + Math.sin(clock * 1.7) * .045);
-        ctx.restore();
         drawShimmer('150,255,230');
         drawCrackPulse('90,255,210');
         drawBats();
@@ -2003,8 +2004,10 @@
     ctx.drawImage(sprite.image, sx(x) + sprite.x * unit, sy(y) + sprite.y * unit, sprite.w * unit, sprite.h * unit);
   }
 
-  function drawFighter(duel, f) {
-    const [anim, shapeName, progress] = animation(duel, f);
+  function drawFighter(duel, f, pose) {
+    const [anim, shapeName, progress] = pose
+      ? [pose.anim, pose.anim === 'idle' ? null : weapons[f.weapon].shape, pose.progress]
+      : animation(duel, f);
     const fall = fallen.get(f.index);
     // A falling body keeps facing the blow that felled it, so it topples along it.
     // A whirlwind turns the whole body once round during the blow.
@@ -2543,7 +2546,7 @@
     camera.zoom += (zoom - camera.zoom) * follow;
   }
 
-  function draw(duel, dt, { debug = false } = {}) {
+  function draw(duel, dt, { debug = false, pose } = {}) {
     // A bout on another map repaints the scenery for it.
     if (duel.map && duel.map !== mapKey && maps[duel.map]) {
       mapKey = duel.map;
@@ -2568,7 +2571,7 @@
     duel.fighters.forEach(telegraph);
     duel.fighters.forEach(footing);
 
-    const items = duel.fighters.map(f => ({ y: f.y, draw: () => drawFighter(duel, f) }));
+    const items = duel.fighters.map(f => ({ y: f.y, draw: () => drawFighter(duel, f, pose) }));
     for (const piece of obstacleArt) {
       items.push({
         y: piece.depth,
@@ -2628,7 +2631,7 @@
     ctx.restore();
     look.motes();
 
-    duel.fighters.forEach(labelFighter);
+    if (!pose) duel.fighters.forEach(labelFighter);
     if (debug) {
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 1;

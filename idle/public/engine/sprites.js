@@ -1467,7 +1467,7 @@
 
   function scutum(r, spec, look, facing, c) {
     const { j, vector } = r;
-    const W = .42, T = .64;
+    const W = spec.shield === 'scutum' ? .49 : .42, T = .64;
     // Curved like a half cylinder: the middle bulges toward the enemy.
     // Held angled around the front of the body, inner edge forward, so it never shows edge-on.
     const pt = (u, v, scale = 1, depth = 0) => add(add(j.handL, vector(.05 + (1 - u * u) * .08 + u * W * scale * .38 + depth, u * W * scale * .92, 0)), [0, 0, v * T * scale]);
@@ -2058,6 +2058,10 @@
           limbLine(S, tE * .04, tE * .26, -away * .55, c.bronzeLight, .018);
           for (const f of [.08, .2]) limbDot(S, tE * f, .016, c.bronzeLight);
         } else if (varro) {
+          // The shield-side shoulder keeps its silhouette when a two-handed weapon frees the arm.
+          limbShell(S, tE * .36, 1.38, 1.2, c.bronzeDeep, .016);
+          limbShell(S, tE * .27, 1.22, 1.08, c.bronze, false);
+          limbLine(S, tE * .04, tE * .24, -away * .55, c.bronzeLight, .02);
           limbBand(S, tE + (1 - tE) * .35, tE + (1 - tE) * .72, 1.06, c.linen, .012, .3);
           for (const f of [.43, .53, .63]) limbLine(S, tE + (1 - tE) * f, tE + (1 - tE) * f, 0, c.linenShade, 0, 1.06, .01, .3);
           limbBand(S, tE + (1 - tE) * .76, 1, 1.1, c.leather, .012, .3);
@@ -2119,14 +2123,10 @@
     const at = (forward, right, up) => add(j.head, vector(forward, right, up));
     const front = Math.sin(facing) > -.3 && p.fall < .5;
     // A broad brim that dips at the back into a neck guard.
-    poly(Array.from({ length: 20 }, (_, i) => {
-      const a = i / 20 * Math.PI * 2;
-      return at(Math.cos(a) * .28 - .03, Math.sin(a) * .28, -.05 - Math.max(0, -Math.cos(a)) * .08);
-    }), c.bronze);
-    fine(Array.from({ length: 11 }, (_, i) => {
-      const a = Math.PI / 2 + i / 10 * Math.PI;
-      return at(Math.cos(a) * .25 - .03, Math.sin(a) * .25, -.06 - Math.max(0, -Math.cos(a)) * .07);
-    }), c.bronzeDeep, .014);
+    const brim = a => at(Math.cos(a) * .33 - .04, Math.sin(a) * .34, -.05 - Math.max(0, -Math.cos(a)) * .10);
+    const brimPoints = Array.from({ length: 20 }, (_, i) => brim(i / 20 * Math.PI * 2));
+    poly(brimPoints, c.bronzeDeep);
+    fine(brimPoints.slice(0, 11), c.bronzeLight, .025);
     for (let i = 0; i < 9; i++) {
       const a = -Math.PI / 2 + i / 8 * Math.PI;
       disc(at(Math.cos(a) * .25 - .03, Math.sin(a) * .25, -.04), .014, c.bronzeLight, false);
@@ -2147,20 +2147,20 @@
       fine([at(-.25, -.2, -.02), at(-.3, 0, -.04), at(-.25, .2, -.02)], c.bronzeLight, .016);
     }
     // A tall fin crest running front to back, topped with a horsehair plume.
-    const crest = [at(.14, 0, .2), at(.08, 0, .44), at(-.08, 0, .58), at(-.3, 0, .52), at(-.38, 0, .26), at(-.2, 0, .26)];
+    const crest = [at(.18, 0, .19), at(.12, 0, .44), at(-.06, 0, .59), at(-.37, 0, .51), at(-.46, 0, .26), at(-.22, 0, .24)];
     poly(crest, c.bronze);
     fine([at(.1, 0, .34), at(-.06, 0, .5), at(-.26, 0, .46)], c.bronzeLight, .018);
     for (const [a, b] of [[[.06, .26], [-.04, .42]], [[-.06, .27], [-.16, .44]], [[-.18, .27], [-.27, .42]]]) {
       fine([at(a[0], 0, a[1]), at(b[0], 0, b[1])], c.bronzeDeep, .012);
     }
-    const ridge = [at(.06, 0, .46), at(-.08, 0, .6), at(-.3, 0, .54)];
+    const ridge = [at(.10, 0, .46), at(-.06, 0, .61), at(-.37, 0, .53)];
     const strands = [];
     for (let k = 0; k < 9; k++) {
       const base = along(ridge, k / 8);
       strands.push([base, add(base, vector(-.1 - p.sway * .22 - k * .01, k % 2 ? .035 : -.035, .1 - k * .016))]);
     }
-    for (const strand of strands) stroke(strand, .085, ink);
-    strands.forEach((strand, k) => stroke(strand, .052, k % 3 ? look.main : look.light));
+    for (const strand of strands) stroke(strand, .11, ink);
+    strands.forEach((strand, k) => stroke(strand, .074, k % 3 ? look.main : look.light));
   }
 
   function archerHead(r, look, c, facing) {

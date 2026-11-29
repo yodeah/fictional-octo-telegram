@@ -74,3 +74,14 @@ a { color: #8fd8c8; margin-left: auto; }
 html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
 body { overflow-x: clip; }
 @media (pointer: coarse) { select, input { font-size: 16px; } }
+
+/* A desktop browser shows the same arena size as a 390px phone. */
+main.sprite-preview { width: 100%; min-width: 0; max-width: 390px; padding: 8px 6px 20px; }
+.sprite-preview .stage { aspect-ratio: 1.45; }
+.preview-controls { display: grid; gap: 12px; margin-top: 16px; }
+.pose-options, .preview-fields { display: flex; flex-wrap: wrap; gap: 6px; }
+.pose-options button { flex: 1 0 auto; }
+.preview-controls :is(button, select) { min-height: 44px; }
+.pose-options [aria-pressed="true"] { background: #e6b757; color: #1d1204; font-weight: 700; }
+.preview-fields label { display: grid; flex: 1 1 auto; gap: 4px; color: #9fd0c4; }
+.preview-controls p { margin: 0; color: #bfe0d6; }

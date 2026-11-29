@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06141c">
+  <title>Sprite Preview · Ash &amp; Obol</title>
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./engine/style.css">
+  <script src="./engine/data.js" defer></script>
+  <script src="./engine/sim.js" defer></script>
+  <script src="./engine/sprites.js" defer></script>
+  <script src="./engine/render.js" defer></script>
+  <script src="./engine/sprite-preview.js" defer></script>
+</head>
+<body>
+  <main class="sprite-preview">
+    <header>
+      <h1>Sprite Preview <small>Ash &amp; Obol</small></h1>
+      <a href="./fight.html">Fight Sim</a>
+    </header>
+    <div class="stage">
+      <canvas id="arena" aria-label="Varro and Cassian posing on the Drowned Temple arena floor"></canvas>
+    </div>
+    <div class="preview-controls">
+      <div class="pose-options" role="group" aria-label="Pose">
+        <button type="button" data-pose="idle" aria-pressed="true">Idle</button>
+        <button type="button" data-pose="windup" aria-pressed="false">Windup</button>
+        <button type="button" data-pose="active" aria-pressed="false">Contact</button>
+        <button type="button" data-pose="recover" aria-pressed="false">Recovery</button>
+      </div>
+      <div class="preview-fields">
+        <label>Facing
+          <select id="facing">
+            <option value="2">Three-quarter</option>
+            <option value="4">Front</option>
+            <option value="0">Side</option>
+            <option value="10">Rear three-quarter</option>
+          </select>
+        </label>
+        <label>Varro’s gear
+          <select id="weapon">
+            <option value="gladius">Gladius + shield</option>
+            <option value="spear">Spear + shield</option>
+            <option value="greatsword">Greatsword</option>
+          </select>
+        </label>
+      </div>
+      <p id="preview-gear" role="status"></p>
+    </div>
+  </main>
+</body>
+</html>

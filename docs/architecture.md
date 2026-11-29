@@ -31,6 +31,40 @@ public/fight.html ── <script> tags ─────────────�
 - **`src/rules/`** never imports the engine. Code that needs a bout takes a `SimApi` argument.
 - **`fight/FightView.tsx`** is the only way the app loads the engine. `loadHades()` injects the
   scripts once. One arena canvas is shared; the view mounted last has it (`claimArena`).
+- **`public/sprite-preview.html`** uses the same engine scripts to inspect champion poses over
+  the Drowned Temple at phone size. It sets a pose for the renderer without stepping combat.
+
+## Sprite and arena art workflow
+
+1. From `idle/`, run `npm run build && npm run preview`. Open
+   [Sprite Preview](http://localhost:8164/sprite-preview.html). On desktop the page is capped at
+   390 CSS pixels, matching the width used for portrait review. The canvas uses the live arena
+   projection and sprite scale with a fixed camera.
+2. Pick a facing and switch through Idle, Windup, Contact and Recovery. Varro is on the left and
+   Cassian is on the right. Check Varro with the gladius, spear and greatsword. At game size,
+   check the silhouette, weapon tip and grip, and whether the shield reads in front and rear
+   views. The greatsword should use both hands with the shield put away.
+3. Edit shapes and materials in [`sprites.js`](../idle/public/engine/sprites.js). Start with
+   `championFigure`, `murmilloHead` and `archerHead` for the body and helmet, and `posture` for
+   visual poses. Keep armor and weapon art attached to the rig's joints so it follows each
+   loadout through the swing. `HadesSprites.get` bakes and caches each pose by gear, facing and
+   frame. Edit the Temple theme in [`render.js`](../idle/public/engine/render.js) for the floor and
+   lighting. Put static detail in the cached floor and layer bright accents around the rim so
+   the fighting area stays readable. Rebuild and reload to compare.
+4. Check a live
+   [seeded Varro vs. Cassian bout](http://localhost:8164/fight.html?map=temple&mode=1v1&seed=7&a=murmillo&b=sagittarius)
+   at 390 CSS pixels. Capture the same pose or moment before and after at the same viewport
+   and pixel ratio. For scripted captures, stub `requestAnimationFrame` before page scripts
+   load and seed `Math.random` for the visual effects. Click **Begin duel**, then advance the
+   page clock with the same `hadesTest.play(seconds)` calls in both builds. Run a full bout as
+   well to check the art in motion.
+5. Check the layout and controls at phone and desktop widths. For a phone on the same local
+   network, start preview with `npm run preview -- --host` and use the development machine's
+   LAN address. To measure performance, run the
+   [seeded 2v2 with the FPS overlay](http://localhost:8164/fight.html?map=temple&mode=2v2&seed=7&fps)
+   on the phone, first after loading and then in a rematch with the same loadouts and a warm
+   sprite cache. The overlay reports FPS, draw time and sprite bakes. Desktop phone emulation
+   is a layout check.
 
 ## Two combat models
 

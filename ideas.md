@@ -23,7 +23,6 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 | Map hazards: a fighter knocked against the forge pit's edge is burned for a few points, with a flash | 3 | 8k | 3.8 | `gpt-6.2-sol` medium |
 | Synthesized sound for swings, hits, blocks, dashes and deaths, with a mute button | 4 | 12k | 3.3 | `gpt-6.2-sol` medium |
 | Floor spike traps that knockback can push fighters into | 4 | 15k | 2.7 | `gpt-6.2-sol` high |
-| Prototype a phone-first Drowned Temple bout with stronger champion silhouettes, readable weight shifts and painted scenery around a quieter fighting floor | 4 | 15k | 2.7 | `gpt-6.2-astra` medium |
 | Paint a compact route map linking the Drowned Temple, Molten Forge and Elysian Garden. Reuse the three existing stage paintings as chapter previews | 3 | 11k | 2.7 | `gpt-6.2-sol` medium |
 | Earned scars and trophies on the shade's sprite from bosses and kill milestones | 2 | 8k | 2.5 | `gpt-6.2-sol` medium |
 | Crowd favor: big moments (staggers, wall slams, guard breaks) fill a meter over the HUD; a full meter lets that fighter's next killing blow be a rare weapon-specific execution | 5 | 22k | 2.3 | `gpt-6.2-astra` high |
