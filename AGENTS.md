@@ -10,6 +10,10 @@ After each coherent change passes verification, create a Git commit for it.
 
 Ash & Obol is the only game here, in `idle/`. The arena engine (`idle/public/engine/`) and the Fight Sim (`idle/public/fight.html`) are parts of it. Don't treat them as a separate game in code, docs, UI text or `ideas.md`, and don't bring back the "Underworld Duel" name or a root-level `index.html`.
 
+## Architecture
+
+Read `docs/architecture.md` before changing the save, the rules, the engine or the deploy. Keep it true in the same change.
+
 ## Playable build
 
 Every commit that changes the game must be a meaningful improvement in a working state that I can start and test.

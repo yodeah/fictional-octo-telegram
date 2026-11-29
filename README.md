@@ -25,6 +25,8 @@ Then visit <http://localhost:8164/>. The Fight Sim is on the menu (`/fight.html`
 | `public/fight.html` | the Fight Sim page |
 | `tests/` | `node --test` suites, including a bit-identity check on the engine |
 
+How the parts fit together, and what must stay in step, is in [docs/architecture.md](docs/architecture.md).
+
 The rest of this file describes the arena engine and the Fight Sim.
 
 ## How the arena plays

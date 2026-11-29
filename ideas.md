@@ -36,6 +36,7 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
+| Fix: bot raids are skipped when the game is opened, because the first catch-up runs before the engine loads (docs/architecture.md) | 4 | 6k | 6.7 | `claude-sonnet-5-5` |
 | Rotate the map between Fight Sim bouts when Auto-rematch is on | 2 | 3k | 6.7 | `claude-sonnet-5-5` |
 | Win odds on Gloam targets from a few trial bouts, like the Pit (equal-CL bots won 3 of 4 against a tier-behind test shade) | 4 | 8k | 5.0 | `claude-sonnet-5-5` |
 | Measure ENGAGE in the sim: watched kills take 1.3–1.9× the idle formula's time-to-kill, so the 0.5 swing share is high | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
