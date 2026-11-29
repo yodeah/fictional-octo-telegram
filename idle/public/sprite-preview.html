@@ -18,11 +18,14 @@
   <main class="sprite-preview">
     <header>
       <h1>Sprite Preview <small>Ash &amp; Obol</small></h1>
-      <a href="./fight.html?preset=varro-blender&amp;seed=7">Watch Blender Varro fight</a>
+      <nav class="comparison-links" aria-label="Baked Varro duels">
+        <a href="./fight.html?preset=varro-opus&amp;seed=7">Opus Varro duel</a>
+        <a href="./fight.html?preset=varro-blender&amp;seed=7">Blender Varro duel</a>
+      </nav>
     </header>
     <div class="stage">
-      <canvas id="arena" aria-label="Original Varro on the left and Blender Varro on the right posing on the Drowned Temple arena floor"></canvas>
-      <div class="rig-labels"><span>Original Varro</span><span id="comparison-label">Blender Varro</span></div>
+      <canvas id="arena" aria-label="Original Varro on the left and Opus Varro on the right posing on the Drowned Temple arena floor"></canvas>
+      <div class="rig-labels"><span>Original Varro</span><span id="comparison-label">Opus Varro</span></div>
     </div>
     <div class="preview-controls">
       <div class="pose-options" role="group" aria-label="Pose">
@@ -51,6 +54,7 @@
       <div class="preview-fields">
         <label>Right side
           <select id="comparison">
+            <option value="opus">Opus Varro · Blender cel-shaded</option>
             <option value="blender">Blender Varro</option>
             <option value="new">New Varro</option>
           </select>

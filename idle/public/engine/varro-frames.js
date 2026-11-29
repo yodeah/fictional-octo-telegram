@@ -1,10 +1,12 @@
-// The Blender bake is shared by Sprite Preview and the dedicated Fight Sim preset.
+// Blender bakes are shared by Sprite Preview and the dedicated Fight Sim presets.
+// `set` picks the bake folder: blender-varro (Blender Varro) or opus-varro (Opus Varro).
 (function () {
-  const manifestUrl = new URL('../sprites/blender-varro/manifest.json', document.currentScript.src);
+  const base = document.currentScript.src;
 
-  async function load(include = () => true, onFrame = () => {}) {
+  async function load(include = () => true, onFrame = () => {}, set = 'blender-varro') {
+    const manifestUrl = new URL(`../sprites/${set}/manifest.json`, base);
     const response = await fetch(manifestUrl);
-    if (!response.ok) throw new Error('Blender Varro manifest could not load');
+    if (!response.ok) throw new Error(`${set} manifest could not load`);
     const { pixelsPerUnit, frames: entries } = await response.json();
     const frames = new Map();
     await Promise.all(entries.filter(include).map(async ({ facing, pose, image: file, anchor }) => {

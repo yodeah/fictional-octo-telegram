@@ -5,7 +5,13 @@
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const preset = params.get('preset');
-  const blenderBout = preset === 'varro-blender';
+  // Baked Varro duels: Original Varro against a Blender-rendered Varro in gladius and scutum.
+  const bakedBouts = {
+    'varro-blender': { rig: 'blender', set: 'blender-varro', name: 'Blender Varro' },
+    'varro-opus': { rig: 'opus', set: 'opus-varro', name: 'Opus Varro' },
+  };
+  const bakedBout = bakedBouts[preset];
+  const blenderBout = Boolean(bakedBout);
   const step = 1 / 60;
   const speeds = [1, 2, .5];
   const wins = [0, 0];
@@ -33,7 +39,7 @@
   const lineup = () => roster.slice(0, mode === '2v2' ? 4 : 2);
   const championOf = entry => entry.kit === 'murmillo' && entry.rig === 'new' ? 'new-varro' : entry.kit;
   const rigName = entry => entry.kit === 'murmillo'
-    ? ({ blender: 'Blender Varro', new: 'New Varro' }[entry.rig] ?? 'Original Varro') : entry.name;
+    ? ({ blender: 'Blender Varro', opus: 'Opus Varro', new: 'New Varro' }[entry.rig] ?? 'Original Varro') : entry.name;
   const teamColors = ['#ff8a6a', '#7fd0ff'];
   const teamLabel = team => mode === '2v2' ? teamNames[team] : matchup.find(l => l.team === team).name;
 
@@ -324,18 +330,18 @@
   // ?seed=7 repeats the loadouts and the bout, ?debug draws collision shapes.
   if (blenderBout) {
     mode = '1v1';
-    Object.assign(roster[0], gearOf('murmillo'), { rig: 'blender' });
+    Object.assign(roster[0], gearOf('murmillo'), { rig: bakedBout.rig });
     Object.assign(roster[1], gearOf('murmillo'));
     for (const id of ['generate', 'shuffle', 'mode-control', 'loadouts']) $(id).hidden = true;
     const note = $('blender-bout-note');
     note.hidden = false;
-    note.textContent = 'Loading Blender Varro…';
-    window.HadesVarroFrames.load().then(frames => {
+    note.textContent = `Loading ${bakedBout.name}…`;
+    window.HadesVarroFrames.load(undefined, undefined, bakedBout.set).then(frames => {
       blenderFrames = frames;
-      note.textContent = 'Blender Varro uses baked gladius and scutum poses. Backup weapons, broken shields and falls use procedural sprites.';
+      note.textContent = `${bakedBout.name} (red) uses baked gladius and scutum poses against Original Varro (blue). Backup weapons, broken shields and falls use procedural sprites.`;
       updateControls();
     }).catch(() => {
-      note.textContent = 'Blender Varro could not load. Reload the page to retry.';
+      note.textContent = `${bakedBout.name} could not load. Reload the page to retry.`;
     });
   } else if (preset === 'varro-team' || preset === 'varro-mirror') {
     mode = preset === 'varro-team' ? '2v2' : '1v1';
@@ -386,7 +392,7 @@
   }
 
   function fighterSprite(fighter, facing, anim, shape) {
-    if (rigs[fighter.index] !== 'blender' || !blenderFrames || fighter.dead ||
+    if (rigs[fighter.index] !== bakedBout.rig || !blenderFrames || fighter.dead ||
         fighter.weapon !== 'gladius' || fighter.shieldHits <= 0) return;
     const direction = ((Math.round(facing * 8 / (Math.PI * 2)) % 8) + 8) % 8 * 2;
     const walk = Math.floor(fighter.stride * 2 / 2.1) % 2;

@@ -6,29 +6,32 @@
   const facing = document.querySelector('#facing');
   const weapon = document.querySelector('#weapon');
   const comparison = document.querySelector('#comparison');
-  const blender = comparison.querySelector('[value="blender"]');
+  const baked = { blender: 'blender-varro', opus: 'opus-varro' };
+  const names = { blender: 'Blender Varro', opus: 'Opus Varro', new: 'New Varro' };
   const label = document.querySelector('#comparison-label');
   const gear = document.querySelector('#preview-gear');
   const buttons = [...document.querySelectorAll('[data-pose]')];
   const progress = { idle: 0, windup: .85, active: .5, recover: .55 };
   const rigs = ['original', 'new'];
   const frames = new Map();
+  const failed = new Set();
   const directions = new Set([...facing.options].map(option => Number(option.value)));
   let anim = 'idle';
-  let loadFailed = false;
   let duel;
 
-  async function loadFrames() {
+  // Each bake keys its frames by `rig:facing:pose`, so a control change never shows another rig's sprite.
+  async function loadFrames(rig) {
     try {
       await window.HadesVarroFrames.load(
         entry => directions.has(entry.facing) && Object.hasOwn(progress, entry.pose),
         (direction, pose, frame) => {
-          frames.set(`${direction}:${pose}`, frame);
-          if (direction === Number(facing.value) && pose === anim) draw();
+          frames.set(`${rig}:${direction}:${pose}`, frame);
+          if (rig === comparison.value && direction === Number(facing.value) && pose === anim) draw();
         },
+        baked[rig],
       );
     } catch {
-      loadFailed = true;
+      failed.add(rig);
       draw();
     }
   }
@@ -38,21 +41,23 @@
     for (const fighter of duel.fighters) {
       fighter.facing = direction * Math.PI * 2 / Sprites.DIRECTIONS;
     }
-    blender.disabled = weapon.value !== 'gladius';
-    const showBlender = !blender.disabled && comparison.value === 'blender';
-    const name = showBlender ? 'Blender Varro' : 'New Varro';
+    const gladius = weapon.value === 'gladius';
+    for (const rig of Object.keys(baked)) comparison.querySelector(`[value="${rig}"]`).disabled = !gladius;
+    const rig = comparison.value;
+    const showBaked = gladius && Object.hasOwn(baked, rig);
+    const name = names[rig];
     label.textContent = name;
     canvas.setAttribute('aria-label', `Original Varro on the left and ${name} on the right posing on the Drowned Temple arena floor`);
-    const frame = frames.get(`${direction}:${anim}`);
+    const frame = frames.get(`${rig}:${direction}:${anim}`);
     const main = weapons[weapon.value];
     const shield = shields[duel.fighters[0].kit.shield];
     const equipment = `${main.name} · ${main.twoHanded ? 'Two-handed grip' : shield.name}`;
-    const status = blender.disabled ? 'Blender Varro requires gladius + scutum.'
-      : showBlender && !frame ? (loadFailed ? 'Blender sprite unavailable.' : 'Loading Blender sprite…') : '';
+    const status = !gladius ? 'Blender and Opus Varro only bake gladius + scutum, so the right side shows New Varro.'
+      : showBaked && !frame ? (failed.has(rig) ? `${name} sprite unavailable.` : `Loading ${name} sprite…`) : '';
     gear.textContent = [equipment, status].filter(Boolean).join(' · ');
     Render.draw(duel, 0, {
       rigs, pose: { anim, progress: progress[anim] },
-      previewSprite: showBlender ? { index: 1, frame } : undefined,
+      previewSprite: showBaked ? { index: 1, frame } : undefined,
     });
   }
 
@@ -80,5 +85,5 @@
   Render.init(canvas);
   equip();
   new ResizeObserver(draw).observe(canvas);
-  loadFrames();
+  for (const rig of Object.keys(baked)) loadFrames(rig);
 })();

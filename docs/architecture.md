@@ -41,9 +41,9 @@ public/fight.html ── <script> tags ─────────────�
    390 CSS pixels, matching the width used for portrait review. The canvas uses the live arena
    projection and sprite scale with a fixed camera.
 2. Pick a facing and switch through Idle, Windup, Contact and Recovery. Original Varro is on the left and
-   Blender Varro on the right by default. Use **Right side** to compare with New Varro instead.
-   Both sides use the same team palette, facing, floor and arena scale. Blender Varro supports
-   gladius and scutum; spear and greatsword switch the right side to New Varro. Check the
+   Opus Varro on the right by default. Use **Right side** to compare with Blender Varro or New Varro instead.
+   Both sides use the same team palette, facing, floor and arena scale. Opus and Blender Varro support
+   gladius and scutum; spear and greatsword switch the right side to New Varro and say so. Check the
    gladius, spear and greatsword. At game size, check the silhouette, weapon tip and grip,
    and whether the shield reads in front and rear
    views. The greatsword should use both hands with the shield put away. The matched 390 px
@@ -56,6 +56,19 @@ public/fight.html ── <script> tags ─────────────�
    /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/bake-varro.py
    ```
 
+   Opus Varro is a second, cel-shaded bake with ink outlines (three flat light bands from one
+   fixed key sun, an inverted-hull outline and a thin warm rim). It shares Blender Varro's camera,
+   ground anchor, skeleton and poses, so both read at the same scale and stance. Rebake it with
+
+   ```bash
+   /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/bake-opus-varro.py
+   ```
+
+   It writes `idle/public/sprites/opus-varro/` (48 frames and a manifest, about 2.6 MB). Add
+   `-- --idle-only DIR` to render just the three-quarter idle into a scratch folder. The
+   [four three-quarter poses](captures/varro/opus-390.png) were checked at 390 px, and
+   [Opus Varro duel](http://localhost:8164/fight.html?preset=varro-opus&seed=7) runs it as the red
+   fighter against Original Varro. `varro-frames.js` loads either bake by folder name.
    The Blender source stays in `tools/`. The manifest in `idle/public/sprites/blender-varro/`
    records the image and pixel anchor for each facing and pose. The 384 px renders use 64 pixels
    per arena unit, keeping the same ground origin and on-screen scale. Sprite Preview loads those frames
