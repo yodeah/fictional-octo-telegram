@@ -2,6 +2,7 @@
 // can show the hunt in the arena renderer.
 
 import { combatant, type Combatant } from './combat.ts';
+import { schoolForKit } from './magic.ts';
 import { maxHP } from './curve.ts';
 import { tierForLevel, type StatKey } from './gear.ts';
 
@@ -47,7 +48,7 @@ export function enemyCombatant(e: Enemy): Combatant {
   const stats = { a: stat, s: stat, d: stat, r: stat, m: stat };
   return combatant(e.level, stats, {
     weapon: `${e.weapon}@${t}`, shield: e.shield ? `${e.shield}@${t}` : null, armor: `${e.armor}@${t}`, charm: null
-  }, Math.round(.6 * maxHP(e.level)));
+  }, Math.round(.6 * maxHP(e.level)), schoolForKit[e.kit]);
 }
 
 export const xpPerKill = (level: number) => Math.round(10 + 4 * level + .04 * level * level);

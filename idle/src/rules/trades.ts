@@ -4,7 +4,7 @@ import { addItem, fits, removeItem, type Shade } from './shade.ts';
 export const MINING_INTERVAL = 6000;
 export const CART_SIZE = 40;
 export const METAL_COST = 4;
-export const patterns = ['sword', 'mace', 'buckler', 'plate'] as const;
+export const patterns = ['sword', 'mace', 'buckler', 'plate', 'reedwand', 'cinderstaff'] as const;
 type Pattern = typeof patterns[number];
 
 export const skillLevel = (xp = 0) => Math.min(MAX_TIER, 1 + Math.floor(Math.sqrt(xp / 40)));

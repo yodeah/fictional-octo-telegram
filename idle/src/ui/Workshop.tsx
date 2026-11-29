@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { itemName, MAX_TIER, requirement, tiers } from '../rules/gear.ts';
+import { armors, shields, weapons, itemName, MAX_TIER, requirement, tiers } from '../rules/gear.ts';
 import { cartYield, CART_SIZE, collectCart, METAL_COST, MINING_INTERVAL, nextSkillXp, patterns, skillLevel, smith, startMining } from '../rules/trades.ts';
 import type { Game } from '../state/store.ts';
 
@@ -29,7 +29,7 @@ export function Workshop({ game, say }: { game: Game; say: (m: string | null) =>
         <label>Metal <select value={metal} onChange={e => setMetal(Number(e.target.value))}>{tiers.slice(1, smithing + 1).map((tier, i) =>
           <option key={i} value={i + 1}>{tier!.name}</option>)}</select></label>
         <label>Pattern <select value={pattern} onChange={e => setPattern(e.target.value as typeof pattern)}>{patterns.map(type =>
-          <option key={type} value={type}>{type}</option>)}</select></label>
+          <option key={type} value={type}>{(weapons[type] ?? shields[type] ?? armors[type]).name}</option>)}</select></label>
       </div>
       <p>{itemName(gear)} · Requires {requirement(gear)?.label} to equip</p>
       <button disabled={(shade.pack[material] ?? 0) < METAL_COST} onClick={() => say(game.act(s => smith(s, metal, pattern)) ?? `Forged ${itemName(gear)}.`)}>

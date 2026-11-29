@@ -44,7 +44,7 @@ test('max hit and combat level match the worked examples', () => {
 
 test('gear numbers match the Underworld Duel sim', () => {
   for (const [key, w] of Object.entries(weapons)) {
-    const s = sim.weapons[key];
+    const s = sim.weapons[w.style === 'magic' ? 'staff' : key];
     assert.ok(s, key);
     assert.deepEqual([w.damage, w.windup, w.recover, w.style, !!w.twoHanded], [s.damage, s.windup, s.recover, s.style, !!s.twoHanded], key);
   }

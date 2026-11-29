@@ -86,3 +86,44 @@ test('every hunt can be watched to a kill by an on-level shade', () => {
     assert.notEqual(result.duel.winner, null, e.id);
   }
 });
+
+test('Magic training unlocks distinct casts and raises mana independently of character level', () => {
+  const s = sampleShade('Caster', 1, 'staff');
+  const seen = new Set<string>();
+  for (const [book, expected] of [['ember', 'emberpriest'], ['frost', 'frostmage'], ['storm', 'stormmage']] as const) {
+    s.book = book;
+    s.stats.m = 1;
+    const low = shadeFighter(s).entry;
+    assert.deepEqual(low.spells, spellbooks.emberpriest);
+    s.stats.m = 9;
+    const caster = shadeFighter(s);
+    assert.deepEqual(caster.entry.spells, spellbooks[expected]);
+    assert.equal(caster.entry.stats.mana - low.stats.mana, 16);
+    const duel = sim.createBattle(lineup(caster, enemyFighter(enemies[1])), 7, 'temple');
+    assert.equal(duel.fighters[0].maxMana, 88);
+    while (duel.winner === null && duel.time < LIMIT) {
+      sim.step(duel, STEP);
+      for (const e of duel.events) if (e.type === 'cast' && e.who === 0 && e.spell !== 'spark') {
+        assert.ok(spellbooks[expected].includes(e.spell));
+        seen.add(book);
+      }
+      duel.events.length = 0;
+    }
+  }
+  assert.equal(seen.size, 3);
+});
+
+test('magic weapon bonuses agree between idle and arena builds', () => {
+  const shade = sampleShade('Caster', 9, 'staff');
+  shade.equip.weapon = 'staff@1';
+  const staff = shadeFighter(shade).entry.stats;
+  for (const [weapon, accuracy, damage] of [['reedwand@1', 8, 1], ['cinderstaff@1', 2, 1.1]] as const) {
+    shade.equip.weapon = weapon;
+    const idle = combatant(shade.level, shade.stats, shade.equip);
+    const arena = shadeFighter(shade).entry;
+    assert.equal(arena.stats.ar, staff.ar + accuracy);
+    assert.equal(idle.ar, arena.stats.ar);
+    assert.equal(arena.stats.power.magic, staff.power.magic * damage);
+    assert.equal(arena.weapon, 'staff');
+  }
+});

@@ -1,6 +1,7 @@
 // Combat numbers from stats and gear (plan §3.5–3.8). Idle fights use these formulas directly; the
 // arena sim takes the same numbers once fights can be watched.
 
+import { grimoires, type Book } from './magic.ts';
 import { maxHP } from './curve.ts';
 import { accBonus, armorMul, item, powerBonus, styleStat, type StatKey, type Style } from './gear.ts';
 
@@ -13,6 +14,7 @@ export interface Combatant {
   ar: number;      // accuracy rating
   dr: number;      // evasion rating
   armor: number;
+  incoming: number;  // idle spellbook protection
   base: number;    // average roll before the hit roll and armor
   maxHit: number;
   cycle: number;   // seconds per swing, cast or shot
@@ -20,8 +22,6 @@ export interface Combatant {
 }
 
 const CRIT = 1 + .09 * .28;
-// A staff's damage blends Ember Bolt (24) with the Staff Spark (8 × 1.3) between casts.
-const SPELL_DAMAGE = 16;
 const FISTS = { style: 'melee' as Style, damage: 6, windup: .25, recover: .35 };
 const ACTIVE = .1;
 const neutral: Record<Style, number> = { melee: 1, ranged: 1, magic: 1 };
@@ -36,7 +36,11 @@ export function effectiveStats(stats: Stats, charm: string | null): Stats {
   return out;
 }
 
-export function combatant(level: number, baseStats: Stats, loadout: Loadout, hp = maxHP(level)): Combatant {
+export function attackRating(stats: Stats, tier: number, magicAttack = 0) {
+  return (stats.a + 8) * (1 + accBonus(tier)) + magicAttack;
+}
+
+export function combatant(level: number, baseStats: Stats, loadout: Loadout, hp = maxHP(level), book: Book = 'ember'): Combatant {
   const stats = effectiveStats(baseStats, loadout.charm);
   const w = loadout.weapon ? item(loadout.weapon) : null;
   const weapon = w && w.kind === 'weapon' ? w : null;
@@ -48,17 +52,18 @@ export function combatant(level: number, baseStats: Stats, loadout: Loadout, hp 
   const shield = s && s.kind === 'shield' ? s : null;
 
   const style = def.style;
-  const damage = style === 'magic' ? SPELL_DAMAGE : def.damage;
+  const damage = style === 'magic' ? grimoires[book].damage : def.damage;
   const stylePower = armor && armor.def.style === style ? armor.def.power : 1;
-  const mul = powerMul(stats[styleStat[style]], wTier) * stylePower;
+  const mul = powerMul(stats[styleStat[style]], wTier) * stylePower * (1 + (weapon?.def.magicDamage ?? 0) / 100);
   const armorValue = (armor ? armor.def.defense * armorMul(armor.tier) : 0)
     + (shield ? shield.def.defense * armorMul(shield.tier) : 0) + .4 * stats.d;
   return {
     hp,
     style,
-    ar: (stats.a + 8) * (1 + accBonus(wTier)),
+    ar: attackRating(stats, wTier, weapon?.def.magicAttack),
     dr: (stats.d + 8) * (1 + (armor ? armor.def.evasion : 0)),
     armor: armorValue,
+    incoming: style === 'magic' ? grimoires[book].incoming : 1,
     base: (damage + 2) * mul,
     maxHit: Math.round((damage + 4) * mul),
     cycle: def.windup + ACTIVE + def.recover,
@@ -79,7 +84,7 @@ export function throughArmor(armor: number, style: Style): number {
 /** Average damage of one swing, counting glances (25%) and criticals. */
 export function swing(att: Combatant, def: Combatant): number {
   const p = hitChance(att.ar, def.dr);
-  return att.base * (p + .25 * (1 - p)) * throughArmor(def.armor, att.style) * def.taken[att.style] * CRIT;
+  return att.base * (p + .25 * (1 - p)) * throughArmor(def.armor, att.style) * def.taken[att.style] * def.incoming * CRIT;
 }
 
 /** Share of a fight spent swinging. A blade chasing a shooter or caster swings less. */

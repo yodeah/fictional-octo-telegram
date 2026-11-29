@@ -2,10 +2,11 @@
 // ones the idle hunt uses (combat.ts); the sim's optional stats block carries them into a bout.
 // Pure data: no DOM, and nothing here changes the shade.
 
-import { effectiveStats, powerMul, type Loadout, type Stats } from './combat.ts';
+import { activeBook, grimoires, manaCapacity } from './magic.ts';
+import { attackRating, effectiveStats, powerMul, type Loadout, type Stats } from './combat.ts';
 import { maxHP, pointsAt } from './curve.ts';
 import { enemyTier, type Enemy } from './enemies.ts';
-import { accBonus, armorMul, item, styleStat, tierForLevel, type Style } from './gear.ts';
+import { armorMul, item, styleStat, tierForLevel, type Style } from './gear.ts';
 import { newShade, paths, spendByPreset, type Path, type Shade } from './shade.ts';
 
 /** The stats block hades/sim.js reads (see createFighter there). */
@@ -40,9 +41,9 @@ export interface LineupSlot { entry: SimEntry; team: number; name: string }
 const body: Record<Style, string> = { melee: 'murmillo', ranged: 'sagittarius', magic: 'sagittarius' };
 // Staff enemies keep the spellbook of the kit they are drawn from (hades/data.js kits).
 export const spellbooks: Record<string, string[]> = {
-  emberpriest: ['ember', 'ward', 'heal'],
-  frostmage: ['frost', 'barrage', 'shell'],
-  stormmage: ['arc', 'thunder', 'tailwind'],
+  emberpriest: grimoires.ember.spells,
+  frostmage: grimoires.frost.spells,
+  stormmage: grimoires.storm.spells,
   bloodmage: ['drain', 'surge', 'pact']
 };
 // Bare hands: the sim has no fists, so an unarmed fighter swings a sica at half power, about the
@@ -64,7 +65,8 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
   for (const st of ['melee', 'ranged', 'magic'] as Style[]) {
     power[st] = powerMul(stats[styleStat[st]], st === style ? wTier : 1) * (weapon ? 1 : st === 'melee' ? FIST_POWER : 1);
   }
-  const key = weapon ? weapon.type : FIST_WEAPON;
+  power.magic *= 1 + (weapon?.def.magicDamage ?? 0) / 100;
+  const key = style === 'magic' ? 'staff' : weapon ? weapon.type : FIST_WEAPON;
   return {
     name,
     entry: {
@@ -77,8 +79,8 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
       ...(style === 'magic' ? { spells: spells ?? spellbooks.emberpriest } : null),
       stats: {
         hp,
-        mana: 70 + stats.m / 2,
-        ar: (stats.a + 8) * (1 + accBonus(wTier)),
+        mana: manaCapacity(stats.m) - 30,
+        ar: attackRating(stats, wTier, weapon?.def.magicAttack),
         dr: (stats.d + 8) * (1 + (armor ? armor.def.evasion : 0)),
         d: stats.d,
         armor: (armor ? armor.def.defense * armorMul(armor.tier) : 0) + .4 * stats.d,
@@ -91,7 +93,7 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
 }
 
 export const shadeFighter = (shade: Shade): SimFighter =>
-  fighterFrom(shade.name, shade.level, shade.stats, shade.equip);
+  fighterFrom(shade.name, shade.level, shade.stats, shade.equip, undefined, grimoires[activeBook(shade.book, shade.stats.m)].spells);
 
 /** An enemy fights with every stat at its level, gear one tier down and 60% of a shade's life. */
 export function enemyFighter(e: Enemy): SimFighter {

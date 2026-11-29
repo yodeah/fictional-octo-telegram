@@ -7,7 +7,7 @@ import { memo, useEffect, useRef } from 'react';
 import type { LineupSlot } from '../rules/build.ts';
 
 export interface SimEvent { type: string; who?: number; by?: number; damage?: number; glance?: boolean; critical?: boolean; heavy?: boolean; perfect?: boolean }
-export interface SimFighterState { name: string; team: number; hp: number; maxHP: number; dead: boolean; dealt: number; glances: number }
+export interface SimFighterState { name: string; team: number; hp: number; maxHP: number; mana: number; maxMana: number; dead: boolean; dealt: number; glances: number }
 export interface Duel { time: number; winner: number | null; map: string; events: SimEvent[]; fighters: SimFighterState[] }
 interface SpriteSpec {
   team: number; kit: string; armor: string; weapon: string; spare: string;
@@ -74,6 +74,7 @@ interface Props {
 export const FightView = memo(function FightView({ slots, seed, map, speed = 1, onEnd, skip = 0 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const bars = useRef<(HTMLDivElement | null)[]>([]);
+  const manaLabels = useRef<(HTMLElement | null)[]>([]);
   const ending = useRef(onEnd);
   ending.current = onEnd;
   const pace = useRef(speed);
@@ -106,6 +107,11 @@ export const FightView = memo(function FightView({ slots, seed, map, speed = 1, 
         if (fill.style.width !== width) fill.style.width = width;
         const text = `${Math.max(0, Math.ceil(f.hp))} / ${f.maxHP}`;
         if (label.textContent !== text) label.textContent = text;
+        const mana = manaLabels.current[i];
+        if (mana) {
+          const amount = `Mana ${Math.floor(f.mana)} / ${f.maxMana}`;
+          if (mana.textContent !== amount) mana.textContent = amount;
+        }
       });
     };
 
@@ -183,6 +189,7 @@ export const FightView = memo(function FightView({ slots, seed, map, speed = 1, 
           <div key={i} className={`fight-side team${slot.team}`}>
             <b>{slot.name}</b>
             <div className="bar" ref={el => { bars.current[i] = el; }}><i /><span /></div>
+            {slot.entry.spells && <small className="mana-readout" ref={el => { manaLabels.current[i] = el; }} />}
           </div>
         ))}
       </div>

@@ -48,9 +48,12 @@ function damned(rng: Rng, level: number, rival?: PitFighter): PitFighter {
   const tier = Math.max(1, tierForLevel(level) - (rng.chance(.15) ? 1 : 0));
   const stats = statsFor(level, arch.split);
   const weapon = `${kit.weapon}@${tier}`, shield = kit.shield ? `${kit.shield}@${tier}` : null, armor = `${kit.armor}@${tier}`;
+  const sim = fighterFrom(name, level, stats, { weapon, shield, armor, charm: null });
+  // Pit cards have fixed house builds. Open wagers regenerate the same fighters after an update.
+  sim.entry.stats.mana = 70 + stats.m / 2;
   return {
     name, level, cl: combatLevel(stats), build: arch.name, weapon, shield, armor,
-    sim: fighterFrom(name, level, stats, { weapon, shield, armor, charm: null })
+    sim
   };
 }
 

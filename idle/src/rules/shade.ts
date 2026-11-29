@@ -1,6 +1,7 @@
 // The player's shade: the save's shape and the actions that change it outside of farming.
 
 import { combatant, type Combatant, type Loadout, type Stats } from './combat.ts';
+import { activeBook, type Book } from './magic.ts';
 import { MAX_STAT, pointsAt } from './curve.ts';
 import { item, requirement, shieldAllowed, slotOf, stacks, type Slot, type StatKey } from './gear.ts';
 
@@ -32,6 +33,7 @@ export interface Shade {
   kills: number;
   earned: number;
   miningXp?: number;
+  book?: Book;
   smithingXp?: number;
   mine?: { tier: number; started: number } | null;
   /** The Cinder Pit: which pair is on the sand and the wagering record (rules/pit.ts). */
@@ -90,7 +92,7 @@ export function newShade(name: string, path: Path, now: number, seed: number): S
   };
 }
 
-export const combatOf = (shade: Shade): Combatant => combatant(shade.level, shade.stats, shade.equip);
+export const combatOf = (shade: Shade): Combatant => combatant(shade.level, shade.stats, shade.equip, undefined, activeBook(shade.book, shade.stats.m));
 
 export function note(shade: Shade, at: number, kind: LogKind, text: string) {
   shade.log.unshift({ at, kind, text });

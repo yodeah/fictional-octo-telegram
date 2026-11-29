@@ -1,4 +1,5 @@
 import { combatLevel, throughArmor } from '../rules/combat.ts';
+import { activeBook, grimoires, manaCapacity, type Book } from '../rules/magic.ts';
 import { MAX_STAT, pointsAt } from '../rules/curve.ts';
 import { describe, item, itemName, statNames, type Slot, type StatKey } from '../rules/gear.ts';
 import { allocate, combatOf, presets, spendByPreset, unequip, type Preset } from '../rules/shade.ts';
@@ -10,7 +11,7 @@ const statHelp: Record<StatKey, string> = {
   s: 'Damage with blades, axes and hammers.',
   d: 'Evasion, armor and staying power.',
   r: 'Damage with bows, slings and crossbows.',
-  m: 'Damage of staff spells.'
+  m: 'Spell damage, mana capacity and spellbook access.'
 };
 const slots: { id: Slot; label: string }[] = [
   { id: 'weapon', label: 'Weapon' }, { id: 'shield', label: 'Shield' }, { id: 'armor', label: 'Armor' }, { id: 'charm', label: 'Charm' }
@@ -21,6 +22,8 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
   const me = combatOf(shade);
   const charm = shade.equip.charm ? item(shade.equip.charm) : null;
   const bonus = (k: StatKey) => charm && charm.kind === 'charm' && charm.stat === k ? charm.amount : 0;
+  const book = activeBook(shade.book, shade.stats.m);
+  const mana = manaCapacity(shade.stats.m + bonus('m'));
   return (
     <section className="stack">
       <div className="card">
@@ -54,6 +57,24 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
           </select>
         </label>
         <p className="fine">{pointsAt(shade.level)} points at level {shade.level}: 8 to start and 3 a level. Stats cap at 99, so no shade can max all five. The Sutler sells a Draught of Lethe that refunds them.</p>
+      </div>
+
+      <div className="card">
+        <div className="row"><h2>Spellbook</h2><strong>{mana} max mana</strong></div>
+        <p className="muted">Equip a magic weapon to autocast. Start each bout with {mana - 30} mana and recover 6 per second while wielding it.</p>
+        <label>Active book <select value={book} onChange={e => {
+          const choice = e.target.value as Book;
+          say(game.act(s => {
+            if (s.stats.m < grimoires[choice].magic) return 'Train Magic to unlock this book.';
+            s.book = choice;
+          }));
+        }}>
+          {(Object.keys(grimoires) as Book[]).map(id => <option key={id} value={id} disabled={shade.stats.m < grimoires[id].magic}>
+            {grimoires[id].name} · Magic {grimoires[id].magic}
+          </option>)}
+        </select></label>
+        <p>{grimoires[book].summary}</p>
+        <small>Staff Spark costs no mana and fills the gaps between casts.</small>
       </div>
 
       <div className="card">

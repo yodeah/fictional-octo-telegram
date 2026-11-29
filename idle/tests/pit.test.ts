@@ -80,3 +80,11 @@ test('settling pays from the bout on the card seed and moves to the next pair', 
   assert.equal(settle(loser, sim, 0)!.returned, 0);
   assert.equal(loser.purse, 4900);
 });
+
+test('a saved Pit wager from before the Magic update keeps its winner', () => {
+  const shade = shadeAt(20);
+  shade.wager = { n: 6, around: 20, side: 0, stake: 20, payout: 42 };
+  const result = settle(shade, sim, 0);
+  assert.equal(result?.winner, 0);
+  assert.equal(result?.returned, 42);
+});

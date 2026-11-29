@@ -7,6 +7,7 @@ export type Slot = 'weapon' | 'shield' | 'armor' | 'charm';
 
 export interface WeaponDef {
   name: string; style: Style; damage: number; windup: number; recover: number;
+  magicAttack?: number; magicDamage?: number; magicNeeded?: number;
   twoHanded?: boolean; spellPower?: number; factor: number; champion?: boolean;
 }
 export interface ShieldDef { name: string; defense: number; factor: number }
@@ -30,6 +31,8 @@ export const weapons: Record<string, WeaponDef> = {
   sling: { name: 'Sling', style: 'ranged', damage: 12, windup: .42, recover: .3, factor: .9 },
   crossbow: { name: 'Crossbow', style: 'ranged', damage: 23, windup: .54, recover: .48, factor: 1.15 },
   staff: { name: 'Staff', style: 'magic', damage: 8, windup: .42, recover: .42, spellPower: 1.3, factor: 1.1 },
+  reedwand: { name: 'Reed wand', style: 'magic', damage: 8, windup: .42, recover: .42, factor: 1.35, magicNeeded: 5, magicAttack: 8 },
+  cinderstaff: { name: 'Cinder staff', style: 'magic', damage: 8, windup: .42, recover: .42, factor: 1.6, magicNeeded: 9, magicAttack: 2, magicDamage: 10 },
   katar: { name: 'Katar', style: 'melee', damage: 11, windup: .20, recover: .27, factor: 1 },
   glaive: { name: 'Crescent glaive', style: 'melee', damage: 23, windup: .49, recover: .49, twoHanded: true, factor: 1.35 },
   // The two champions' gear: Pit Champion drops only.
@@ -150,7 +153,7 @@ export function requirement(key: string) {
   const it = item(key);
   if (!it || it.kind === 'scrap') return null;
   const stat: StatKey = it.kind === 'weapon' ? styleStat[it.def.style] : it.kind === 'charm' ? it.stat : 'd';
-  const minimum = it.kind === 'charm' ? Math.max(1, (it.amount - 2) * 20) : tiers[it.tier]!.threshold;
+  const minimum = it.kind === 'charm' ? Math.max(1, (it.amount - 2) * 20) : Math.max(tiers[it.tier]!.threshold, it.kind === 'weapon' ? it.def.magicNeeded ?? 1 : 1);
   return { stat, minimum, label: `${statNames[stat]} ${minimum}` };
 }
 
@@ -170,13 +173,19 @@ export function describe(key: string): string {
   if (it.kind === 'weapon') {
     const cycle = it.def.windup + .1 + it.def.recover;
     const hands = it.def.twoHanded ? ' · two-handed' : it.def.style !== 'melee' ? ' · buckler only' : '';
+    const attack = it.def.magicAttack ? ` · +${it.def.magicAttack} Magic attack` : '';
+    const spell = it.def.magicDamage ? ` · +${it.def.magicDamage}% spell damage` : '';
     const dmg = it.def.style === 'magic' ? 'spells' : `${it.def.damage} dmg`;
-    return `${it.def.style} · ${dmg} · ${cycle.toFixed(2)} s · +${Math.round(powerBonus(it.tier) * 100)}% power${hands}`;
+    return `${it.def.style} · ${dmg} · ${cycle.toFixed(2)} s · +${Math.round(powerBonus(it.tier) * 100)}% power · +${Math.round(accBonus(it.tier) * 100)}% accuracy${attack}${spell}${hands}`;
   }
   if (it.kind === 'shield') return `${Math.round(it.def.defense * armorMul(it.tier))} armor`;
   if (it.kind === 'armor') {
     const ev = Math.round(it.def.evasion * 100);
-    return `${Math.round(it.def.defense * armorMul(it.tier))} armor · ${ev >= 0 ? '+' : ''}${ev}% evasion · ${it.def.style} +${Math.round((it.def.power - 1) * 100)}%`;
+    const resist = (['melee', 'ranged', 'magic'] as const).map(style => {
+      const reduction = Math.round((1 - it.def.taken[style]) * 100);
+      return `${style} ${reduction >= 0 ? '+' : ''}${reduction}%`;
+    }).join(', ');
+    return `${Math.round(it.def.defense * armorMul(it.tier))} armor · resistance ${resist} · ${ev >= 0 ? '+' : ''}${ev}% evasion · ${it.def.style} +${Math.round((it.def.power - 1) * 100)}%`;
   }
   if (it.kind === 'charm') return `+${it.amount} ${statNames[it.stat]}`;
   return 'material for smithing';
