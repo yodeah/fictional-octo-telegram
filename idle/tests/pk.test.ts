@@ -2,13 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { botAt, makeBots } from '../src/rules/bots.ts';
+import { aggressionOf, botAt, botInfamy, makeBots, raidsFrom } from '../src/rules/bots.ts';
 import { lineup, sampleShade, shadeFighter } from '../src/rules/build.ts';
 import { combatLevel } from '../src/rules/combat.ts';
 import { runBout, type SimApi } from '../src/rules/pit.ts';
 import {
-  attackSeed, botFighter, botProtected, botPurse, bracket, deposit, factor, failedAttack, goldTaken, inRange, marked,
-  pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, utcDay, withdraw
+  attackSeed, botFighter, botMarked, botMarkedUntil, botProtected, botPurse, bracket, deposit, factor, failedAttack,
+  goldTaken, inRange, marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, utcDay, withdraw, MARK_HOURS
 } from '../src/rules/pk.ts';
 
 const HOUR = 3600000, T0 = Date.UTC(2026, 10, 28, 12);
@@ -80,6 +80,23 @@ test('an attack spends a grudge, marks you 12 h and applies the bout; Vault refu
   for (let i = 0; i < 3; i++) resolveAttack(s, target.bot, 1, now);
   assert.equal(s.pk!.grudges, 0);
   assert.ok(typeof resolveAttack(s, target.bot, 0, now) === 'string', 'no grudges left');
+});
+
+test('a bot Bloodmarks itself from the same aggression that paces its Infamy and raids', () => {
+  const bots = makeBots(42, T0);
+  for (const b of bots) {
+    assert.equal(botMarkedUntil(b, raidsFrom(b) - 1), 0, 'never marked before it can raid');
+    if (aggressionOf(b) <= 0) { assert.equal(botMarkedUntil(b, T0 + 1000 * HOUR), 0); continue; }
+    const until = botMarkedUntil(b, raidsFrom(b) + HOUR);
+    assert.ok(until === 0 || until > raidsFrom(b));
+  }
+  const top = bots.filter(b => aggressionOf(b) > .3);
+  assert.ok(top.some(b => botMarked(b, raidsFrom(b) + 1000 * HOUR)), 'an aggressive bot is sometimes marked');
+  // A mark never outlasts MARK_HOURS past the moment it was drawn.
+  const b = bots.find(b => aggressionOf(b) > .5)!;
+  const now = raidsFrom(b) + 500 * HOUR;
+  if (botMarked(b, now)) assert.ok(botMarkedUntil(b, now) <= now + MARK_HOURS * HOUR);
+  assert.ok(botInfamy(b, now) >= 0);
 });
 
 test('the Vault takes 1% (at least 1) and gives back for free', () => {

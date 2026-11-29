@@ -134,14 +134,22 @@ export function botAt(bot: Bot, now: number): BotView | null {
 }
 
 /**
- * PK points (Infamy, plan §5) a bot has won in the Gloam by `now`. A bot raids once it is past its
- * 72 hours of protection and CL 10, at a pace set by an aggression drawn from its name, so the
- * board needs no extra state and old saves keep the same world. Most bots rarely raid.
+ * How often a bot spends grudges (plan §5.8): skewed so most bots are passive and a few are
+ * trigger-happy. Drawn from its name, so it needs no stored state and old saves keep the same world.
+ * botInfamy, botMarkedUntil (rules/pk.ts) and the raids it throws at you (rules/raid.ts) all share it.
+ */
+export const aggressionOf = (bot: Bot): number => ((hash(`${bot.name}:aggression`) >>> 0) / 4294967296) ** 2.2;
+
+const PROTECT_HOURS = 72; // plan §5.6, duplicated here to avoid an import cycle with rules/pk.ts
+
+/** The moment a bot is both past its 72-hour protection and CL 10, so it can start raiding (plan §5.6). */
+export const raidsFrom = (bot: Bot) => Math.max(bot.joined + PROTECT_HOURS * HOUR, bot.joined + hoursToReach(10) / bot.diligence * HOUR);
+
+/**
+ * PK points (Infamy, plan §5) a bot has won in the Gloam by `now`. Most bots rarely raid.
  */
 export function botInfamy(bot: Bot, now: number): number {
-  const aggression = ((hash(`${bot.name}:infamy`) >>> 0) / 4294967296) ** 2.2;
-  const start = Math.max(bot.joined + 72 * HOUR, bot.joined + hoursToReach(10) / bot.diligence * HOUR);
-  const days = Math.max(0, (now - start) / DAY);
+  const days = Math.max(0, (now - raidsFrom(bot)) / DAY);
   // Four grudges a day, a little over half of them won, about 10 Infamy a win.
-  return Math.round(days * 4 * aggression * .55 * 10);
+  return Math.round(days * 4 * aggressionOf(bot) * .55 * 10);
 }

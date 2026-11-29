@@ -40,6 +40,11 @@ export interface Shade {
   vault?: number;
   /** PK state: grudges, the Bloodmark and the record (rules/pk.ts). */
   pk?: PkState;
+  /** The last RAID_HISTORY bot raids while you were away, newest first (rules/raid.ts). */
+  raids?: import('./raid.ts').RaidRecord[];
+  /** Your best rank ever earned on the 1v1 and 2v2 PK ladders, taken by beating its holder (rules/ladder.ts). */
+  ladder1v1?: number;
+  ladder2v2?: number;
 }
 
 export interface PkState {

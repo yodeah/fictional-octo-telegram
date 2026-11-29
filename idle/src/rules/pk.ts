@@ -4,7 +4,7 @@
 
 import { combatLevel } from './combat.ts';
 import { xpToNext } from './curve.ts';
-import { botAt, type Bot, type BotView } from './bots.ts';
+import { aggressionOf, botAt, raidsFrom, type Bot, type BotView } from './bots.ts';
 import { fighterFrom, type SimFighter } from './build.ts';
 import { huntInfo } from './farm.ts';
 import { combatant } from './combat.ts';
@@ -71,6 +71,23 @@ export function botLoadout(v: BotView) {
   return { weapon: `${k.weapon}@${t}`, shield: k.shield ? `${k.shield}@${t}` : null, armor: `${k.armor}@${t}`, charm: null };
 }
 export const botFighter = (v: BotView): SimFighter => fighterFrom(v.bot.name, v.level, v.stats, botLoadout(v));
+
+/**
+ * A bot's own Bloodmark (plan §5.5), from the same aggression that paces its raids on you
+ * (rules/raid.ts): deterministic from its name, so it needs no stored state.
+ */
+export function botMarkedUntil(bot: Bot, now: number): number {
+  const start = raidsFrom(bot);
+  if (now < start) return 0;
+  const aggression = aggressionOf(bot);
+  if (aggression <= 0) return 0;
+  // A quarter of the pace of its raids on you: at full aggression that is marked about half the
+  // time, tapering off fast, so the Bloodmark stays the exception rather than the rule.
+  const gap = DAY / aggression;
+  const lastAttack = start + Math.floor((now - start) / gap) * gap;
+  return lastAttack + MARK_HOURS * HOUR;
+}
+export const botMarked = (bot: Bot, now: number) => botMarkedUntil(bot, now) > now;
 
 /** Why you can't attack this bot now, or null. */
 export function cantAttack(shade: Shade, v: BotView, now: number): string | null {

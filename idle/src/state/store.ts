@@ -2,7 +2,11 @@
 // catches up on return; both run the same catchUp() from rules/farm.ts.
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { loadHades } from '../fight/FightView.tsx';
+import { makeBots, type Bot } from '../rules/bots.ts';
 import { catchUp, type Report } from '../rules/farm.ts';
+import type { SimApi } from '../rules/pit.ts';
+import { catchUpWithRaids, type RaidRecord } from '../rules/raid.ts';
 import { restock } from '../rules/shop.ts';
 import { note, type Shade } from '../rules/shade.ts';
 
@@ -29,10 +33,12 @@ export function wipe() {
   localStorage.removeItem(KEY);
 }
 
+export interface AwayReport extends Report { raids: RaidRecord[] }
+
 export interface Game {
   shade: Shade;
   now: number;
-  away: Report | null;
+  away: AwayReport | null;
   dismissAway: () => void;
   /** Runs a change on the shade, saves it and redraws. Returns the action's error, if any. */
   act: (change: (shade: Shade, now: number) => string | null | void) => string | null;
@@ -40,17 +46,33 @@ export interface Game {
 
 export function useGame(shade: Shade): Game {
   const [, redraw] = useReducer((x: number) => x + 1, 0);
-  const [away, setAway] = useState<Report | null>(null);
+  const [away, setAway] = useState<AwayReport | null>(null);
   const ref = useRef(shade);
   ref.current = shade;
+  const simRef = useRef<SimApi | null>(null);
+  const botsRef = useRef<Bot[] | null>(null);
+  botsRef.current ??= makeBots(shade.seed, shade.created);
 
   useEffect(() => {
+    let alive = true;
+    loadHades().then(h => { if (alive) simRef.current = h.Sim as unknown as SimApi; }).catch(() => { /* raids skip until it loads */ });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    // Bot raids while away (plan §5.8) need the sim and world bots; farming alone does not, so a
+    // tick before either loads still catches up the hunt and simply carries no raids.
+    const catchUpNow = (now: number): AwayReport => {
+      const sim = simRef.current, bots = botsRef.current;
+      if (sim && bots) { const { report, raids } = catchUpWithRaids(shade, bots, now, sim); return { ...report, raids }; }
+      return { ...catchUp(shade, now), raids: [] };
+    };
     const tick = () => {
       const now = Date.now();
-      const report = catchUp(shade, now);
+      const report = catchUpNow(now);
       restock(shade, now);
       if (report.stopped) note(shade, now, 'info', report.stopped);
-      if (report.seconds > AWAY_SECONDS) { setAway(report); save(shade); }
+      if (report.seconds > AWAY_SECONDS || report.raids.length > 0) { setAway(report); save(shade); }
       redraw();
     };
     tick();
@@ -71,7 +93,9 @@ export function useGame(shade: Shade): Game {
 
   const act = useCallback((change: (s: Shade, now: number) => string | null | void) => {
     const now = Date.now();
-    catchUp(ref.current, now);
+    const sim = simRef.current, bots = botsRef.current;
+    if (sim && bots) catchUpWithRaids(ref.current, bots, now, sim);
+    else catchUp(ref.current, now);
     const error = change(ref.current, now) ?? null;
     save(ref.current);
     redraw();

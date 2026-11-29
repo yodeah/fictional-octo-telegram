@@ -1,16 +1,19 @@
-// The Gloam tab: hunt bot shades 1v1 for their purse, XP and Infamy, and bank gold in the Vault.
+// The Gloam tab: hunt bot shades 1v1 or 2v2 for their purse, XP and Infamy, bank gold in the Vault,
+// climb the PK ladder, and look back at the bots who raided you while you were away.
 
 import { useMemo, useState } from 'react';
 import { loadHades } from '../fight/FightView.tsx';
 import { botAt, makeBots, type Bot } from '../rules/bots.ts';
-import { lineup, shadeFighter, type LineupSlot } from '../rules/build.ts';
+import { lineup, lineup2v2, shadeFighter, type LineupSlot } from '../rules/build.ts';
 import { combatLevel } from '../rules/combat.ts';
 import { zones } from '../rules/enemies.ts';
+import { claimLadderRank, ladderBots, ladderRank, ladderRankOf, swornFor, LADDER_SIZE, type LadderKind } from '../rules/ladder.ts';
 import { runBout, type SimApi } from '../rules/pit.ts';
 import {
-  attackSeed, botFighter, botProtected, botPurse, bracket, cantAttack, deposit, factor, goldTaken, inRange, marked,
-  pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, withdraw, GRUDGES, type AttackResult
+  attackSeed, botFighter, botMarked, botProtected, botPurse, bracket, cantAttack, deposit, factor, goldTaken, inRange,
+  marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, withdraw, GRUDGES, type AttackResult
 } from '../rules/pk.ts';
+import type { RaidRecord } from '../rules/raid.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
 import { Icon } from './icons.tsx';
@@ -25,14 +28,16 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
   const myCL = combatLevel(shade.stats);
   const isMarked = marked(shade, now);
   const [show, setShow] = useState<Show | null>(null);
+  const [watchRaid, setWatchRaid] = useState<RaidRecord | null>(null);
   const [busy, setBusy] = useState(false);
   const bucket = Math.floor(now / 10000) * 10000;
   const targets = useMemo(() => bots.map(b => botAt(b, bucket)).filter(v => !!v && !botProtected(v, bucket) && inRange(myCL, v.cl))
-    .map(v => ({ v: v!, purse: botPurse(v!, bucket, pk.robbed[v!.bot.id]) }))
-    .sort((x, y) => Math.abs(x.v.cl - myCL) - Math.abs(y.v.cl - myCL) || y.purse - x.purse)
+    .map(v => ({ v: v!, purse: botPurse(v!, bucket, pk.robbed[v!.bot.id]), marked: botMarked(v!.bot, bucket) }))
+    .sort((x, y) => (y.marked ? 1 : 0) - (x.marked ? 1 : 0) || Math.abs(x.v.cl - myCL) - Math.abs(y.v.cl - myCL) || y.purse - x.purse)
     .slice(0, 12), [bots, bucket, myCL, pk.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ladder = useMemo(() => ladderBots(bots, bucket), [bots, bucket]);
 
-  const attack = async (bot: Bot) => {
+  const attack = async (bot: Bot, mode: LadderKind = '1v1') => {
     const v = botAt(bot, Date.now());
     if (!v) return;
     const why = cantAttack(shade, v, Date.now());
@@ -40,11 +45,18 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
     setBusy(true);
     try {
       const sim = (await loadHades()).Sim as unknown as SimApi;
-      const slots = lineup(shadeFighter(shade), botFighter(v));
       const seed = attackSeed(shade), map = v.hunting.zone;
+      const slots = mode === '2v2'
+        ? lineup2v2(shadeFighter(shade), swornFor(shade.name, shade.level, shade.seed), botFighter(v), swornFor(bot.name, v.level, shade.seed))
+        : lineup(shadeFighter(shade), botFighter(v));
       const winner = runBout(sim, slots, seed, map);
+      const rank = ladderRankOf(bots, Date.now(), bot.id);
       let out: AttackResult | string = '';
-      const error = game.act((s, t) => { out = resolveAttack(s, bot, winner, t); return typeof out === 'string' ? out : null; });
+      const error = game.act((s, t) => {
+        out = resolveAttack(s, bot, winner, t);
+        if (typeof out !== 'string' && out.won && rank) claimLadderRank(s, mode, rank);
+        return typeof out === 'string' ? out : null;
+      });
       if (error) return say(error);
       setShow({ title: `${shade.name} vs ${bot.name}`, slots, map, seed, result: out as unknown as AttackResult, foe: bot.name });
     } finally { setBusy(false); }
@@ -52,6 +64,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
 
   const vault = shade.vault ?? 0;
   const youSafe = shadeProtected(shade, now);
+  const raids = shade.raids ?? [];
   return (
     <section className="stack gloam">
       <div className="card">
@@ -79,12 +92,12 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
         <h2>Targets</h2>
         {myCL < 10 ? <p className="muted">Reach CL 10 to hunt in the Gloam.</p> : targets.length === 0 ? <p className="muted">No shades in range right now.</p> : (
           <ul className="targets">
-            {targets.map(({ v, purse }) => {
+            {targets.map(({ v, purse, marked: mk }) => {
               const f = factor(myCL, v.cl);
               return (
                 <li key={v.bot.id}>
                   <div>
-                    <strong>{v.bot.name}</strong>
+                    <strong>{v.bot.name}</strong>{mk && <span className="warn"> Bloodmarked</span>}
                     <span className="muted">CL {v.cl} {v.bot.arch.name} · {zones.find(z => z.id === v.hunting.zone)?.name}</span>
                     <span className="muted">Purse ~{fmt(purse)} · win {fmt(goldTaken(purse, v.cl, false))} obols, {fmt(pkXp(myCL, v.cl))} XP, {pkInfamy(myCL, v.cl)} Infamy{f === 0 ? ' (too weak to count)' : ''}</span>
                   </div>
@@ -94,12 +107,67 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
             })}
           </ul>
         )}
-        <p className="fine">A loss costs you 5% of your purse, at most 100 × your CL. Grudges refill to {GRUDGES} at 00:00 UTC.</p>
+        <p className="fine">A loss costs you 5% of your purse, at most 100 × your CL. Grudges refill to {GRUDGES} at 00:00 UTC. Bloodmarked shades show first.</p>
       </div>
+      <div className="card">
+        <h2>The Ladder</h2>
+        <p className="muted">Beat whoever holds a rank to take it. 2v2 fights you and an auto-raised Sworn against the target and theirs.</p>
+        {(['1v1', '2v2'] as LadderKind[]).map(kind => {
+          const myRank = ladderRank(shade, kind);
+          return (
+            <div key={kind} className="ladder">
+              <h3>{kind}</h3>
+              <ul className="targets">
+                {Array.from({ length: LADDER_SIZE }, (_, i) => i + 1).map(rank => {
+                  if (myRank === rank) return <li key={rank}><div><strong>#{rank} {shade.name}</strong><span className="muted">You</span></div></li>;
+                  const bot = ladder[rank - 1];
+                  if (!bot) return null;
+                  const v = botAt(bot, bucket);
+                  if (!v) return null;
+                  const why = cantAttack(shade, v, now);
+                  return (
+                    <li key={rank}>
+                      <div>
+                        <strong>#{rank} {bot.name}</strong>
+                        <span className="muted">CL {v.cl} {bot.arch.name}</span>
+                      </div>
+                      <button className="primary" disabled={busy || !!why} title={why ?? undefined} onClick={() => attack(bot, kind)}>Challenge</button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+      {raids.length > 0 && (
+        <div className="card">
+          <h2>Raided</h2>
+          <p className="muted">The last {raids.length} bot attacks while you were away.</p>
+          <ul className="targets">
+            {raids.map((r, i) => (
+              <li key={i}>
+                <div>
+                  <strong>{r.bot}</strong> <span className="muted">CL {r.cl}</span>
+                  <span className="muted">{new Date(r.at).toLocaleString()}</span>
+                  <span className={r.won ? 'muted' : 'warn'}>{r.won ? `You beat them off: +${fmt(r.gold)} obols, +${r.infamy} Infamy`
+                    : r.draw ? 'A standstill' : `They took ${fmt(-r.gold)} obols`}</span>
+                </div>
+                <button onClick={() => setWatchRaid(r)}>Watch</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {show && (
         <Watch title={show.title} slots={show.slots} map={show.map} seed={show.seed} again={false} onClose={() => setShow(null)}
           verdict={() => show.result.won ? `You beat ${show.foe}: +${fmt(show.result.gold)} obols, +${fmt(show.result.xp)} XP, +${show.result.infamy} Infamy.`
             : show.result.draw ? `A standstill with ${show.foe}.` : `${show.foe} beat you off and took ${fmt(-show.result.gold)} obols.`} />
+      )}
+      {watchRaid && (
+        <Watch title={`${watchRaid.bot} vs ${shade.name}`} slots={watchRaid.slots} map={watchRaid.map} seed={watchRaid.seed} again={false} onClose={() => setWatchRaid(null)}
+          verdict={() => watchRaid.won ? `You beat off ${watchRaid.bot}: +${fmt(watchRaid.gold)} obols, +${watchRaid.infamy} Infamy.`
+            : watchRaid.draw ? `A standstill with ${watchRaid.bot}.` : `${watchRaid.bot} beat you and took ${fmt(-watchRaid.gold)} obols.`} />
       )}
     </section>
   );

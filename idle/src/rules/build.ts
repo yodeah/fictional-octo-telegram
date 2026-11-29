@@ -105,6 +105,12 @@ export function enemyFighter(e: Enemy): SimFighter {
 export const lineup = (a: SimFighter, b: SimFighter): LineupSlot[] =>
   [{ entry: a.entry, team: 0, name: a.name }, { entry: b.entry, team: 1, name: b.name }];
 
+/** Two fighters a side: a1 and a2 on the left (team 0) against b1 and b2 on the right. */
+export const lineup2v2 = (a1: SimFighter, a2: SimFighter, b1: SimFighter, b2: SimFighter): LineupSlot[] => [
+  { entry: a1.entry, team: 0, name: a1.name }, { entry: a2.entry, team: 0, name: a2.name },
+  { entry: b1.entry, team: 1, name: b1.name }, { entry: b2.entry, team: 1, name: b2.name }
+];
+
 /** A shade of any level on a path, with points spent by the path's preset and gear at its tier. */
 export function sampleShade(name: string, level: number, path: Path, seed = 1): Shade {
   const shade = newShade(name, path, 0, seed);

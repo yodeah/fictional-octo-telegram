@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { combatLevel } from '../rules/combat.ts';
 import { xpToNext, MAX_LEVEL } from '../rules/curve.ts';
-import { OFFLINE_CAP, type Report } from '../rules/farm.ts';
+import { OFFLINE_CAP } from '../rules/farm.ts';
 import { itemName } from '../rules/gear.ts';
+import type { RaidRecord } from '../rules/raid.ts';
 import { newShade, paths, type Path, type Shade } from '../rules/shade.ts';
-import { load, save, useGame, wipe, type Game } from '../state/store.ts';
+import { load, save, useGame, wipe, type AwayReport, type Game } from '../state/store.ts';
 import { Board } from './Board.tsx';
 import { duration, fmt } from './format.ts';
 import { Hunt } from './Hunt.tsx';
@@ -13,6 +14,7 @@ import { Pack, Sutler } from './Pack.tsx';
 import { Pit } from './Pit.tsx';
 import { Gloam } from './Gloam.tsx';
 import { ShadeSheet } from './ShadeSheet.tsx';
+import { Watch } from './Watch.tsx';
 
 export function Grind({ start }: { start?: Tab }) {
   const [shade, setShade] = useState<Shade | null>(() => load());
@@ -104,11 +106,12 @@ function Playing({ shade, start, onDelete }: { shade: Shade; start?: Tab; onDele
   );
 }
 
-function Away({ report, game }: { report: Report; game: Game }) {
+function Away({ report, game }: { report: AwayReport; game: Game }) {
   const capped = report.seconds > OFFLINE_CAP;
   const drops = Object.entries(report.drops).filter(([key]) => !key.startsWith('scrap.'));
   const scrap = Object.entries(report.drops).filter(([key]) => key.startsWith('scrap.'));
   const sold = Object.values(report.sold).reduce((a, b) => a + b, 0);
+  const [watch, setWatch] = useState<RaidRecord | null>(null);
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="away-title">
       <div className="card">
@@ -126,8 +129,25 @@ function Away({ report, game }: { report: Report; game: Game }) {
           </ul>
         ) : <p>Your shade was not hunting, so nothing happened.</p>}
         {report.stopped && <p className="warn">{report.stopped}</p>}
+        {report.raids.length > 0 && (
+          <ul className="summary raids">
+            {report.raids.map((r, i) => (
+              <li key={i}>
+                {r.won ? `You beat off ${r.bot} (CL ${r.cl}): +${fmt(r.gold)} obols, +${r.infamy} Infamy.`
+                  : r.draw ? `A standstill with ${r.bot} (CL ${r.cl}).`
+                    : `${r.bot} (CL ${r.cl}) raided you and took ${fmt(-r.gold)} obols.`}
+                <button onClick={() => setWatch(r)}>Watch</button>
+              </li>
+            ))}
+          </ul>
+        )}
         <button className="primary" onClick={game.dismissAway}>Back to it</button>
       </div>
+      {watch && (
+        <Watch title={`${watch.bot} vs ${game.shade.name}`} slots={watch.slots} map={watch.map} seed={watch.seed} again={false} onClose={() => setWatch(null)}
+          verdict={() => watch.won ? `You beat off ${watch.bot}: +${fmt(watch.gold)} obols, +${watch.infamy} Infamy.`
+            : watch.draw ? `A standstill with ${watch.bot}.` : `${watch.bot} beat you and took ${fmt(-watch.gold)} obols.`} />
+      )}
     </div>
   );
 }
