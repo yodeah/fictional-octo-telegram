@@ -65,6 +65,12 @@ export const shields: Record<string, ShieldDef> = {
   tower: { name: 'Tower shield', defense: 34, factor: 1 }
 };
 
+/** Percentage points of spell damage the codex gains with each metal above bronze. */
+export const CODEX_STEP = 2;
+
+/** Percent spell damage an offhand adds at its metal. */
+export const offhandSpell = (def: ShieldDef, tier: number) => def.magicDamage ? def.magicDamage + CODEX_STEP * (tier - 1) : 0;
+
 export const armors: Record<string, ArmorDef> = {
   scale: { name: 'River scale coat', style: 'melee', power: 1.04, defense: 9, evasion: -.02, factor: 1.2, taken: { melee: .94, ranged: .98, magic: 1.10 } },
   mantle: { name: 'Cinder mantle', style: 'magic', power: 1.07, defense: 5, evasion: .04, factor: 1.25, taken: { melee: 1.08, ranged: 1.06, magic: .88 } },
@@ -244,7 +250,7 @@ export function describe(key: string): string {
     const bound = it.enchant ? ` · enchanted: ${enchants[it.enchant].summary}` : '';
     return `${it.def.style} · ${dmg} · ${cycle.toFixed(2)} s · +${Math.round((powerBonus(it.tier) + PLUS_POWER * it.plus) * 100)}% power · +${Math.round(accBonus(it.tier) * 100)}% accuracy${attack}${spell}${hands}${bound}`;
   }
-  if (it.kind === 'shield' && it.def.magicDamage) return `+${it.def.magicDamage}% spell damage · 0 armor · cannot block or bash`;
+  if (it.kind === 'shield' && it.def.magicDamage) return `+${offhandSpell(it.def, it.tier)}% spell damage · 0 armor · cannot block or bash`;
   if (it.kind === 'shield') return `${Math.round(it.def.defense * armorMul(it.tier))} armor`;
   if (it.kind === 'armor') {
     const ev = Math.round(it.def.evasion * 100);

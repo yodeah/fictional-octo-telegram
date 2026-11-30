@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fighterFrom, lineup } from '../src/rules/build.ts';
 import { combatant } from '../src/rules/combat.ts';
-import { requirement, shieldAllowed } from '../src/rules/gear.ts';
+import { describe, MAX_TIER, requirement, shieldAllowed } from '../src/rules/gear.ts';
 import { equip, newShade } from '../src/rules/shade.ts';
 import { shopItems } from '../src/rules/shop.ts';
 import { recipes } from '../src/rules/trades.ts';
@@ -52,6 +52,17 @@ test('the codex adds 15% spell damage and no armor, and never blocks', () => {
   assert.ok(combatant(40, stats, book).maxHit > combatant(40, stats, loadout).maxHit);
   const duel = sim.createBattle(lineup(read, bare), 7);
   assert.equal(duel.fighters[0].shieldHits, 0);
+});
+
+test('a codex of a higher metal adds more spell damage', () => {
+  const loadout = { weapon: 'reedwand@1', shield: null, armor: null, charm: null };
+  const bare = fighterFrom('A', 40, stats, loadout).entry.stats.power.magic;
+  const bonus = (tier: number) => fighterFrom('B', 40, stats, { ...loadout, shield: `codex@${tier}` }).entry.stats.power.magic / bare - 1;
+  for (let tier = 1; tier <= MAX_TIER; tier++) {
+    assert.ok(Math.abs(bonus(tier) - (.15 + .02 * (tier - 1))) < 1e-9, `tier ${tier}`);
+    assert.match(describe(`codex@${tier}`), new RegExp(`^\\+${15 + 2 * (tier - 1)}% spell damage`));
+  }
+  assert.ok(combatant(40, stats, { ...loadout, shield: 'codex@8' }).maxHit > combatant(40, stats, { ...loadout, shield: 'codex@1' }).maxHit);
 });
 
 test('every new weapon finishes a rated bout', () => {

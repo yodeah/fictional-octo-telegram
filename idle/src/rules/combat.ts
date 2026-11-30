@@ -3,7 +3,7 @@
 
 import { grimoires, type Book } from './magic.ts';
 import { maxHP } from './curve.ts';
-import { accBonus, armorMul, enchants, HOOD, item, PLUS_POWER, powerBonus, styleStat, type StatKey, type Style } from './gear.ts';
+import { accBonus, armorMul, enchants, HOOD, item, offhandSpell, PLUS_POWER, powerBonus, styleStat, type StatKey, type Style } from './gear.ts';
 
 export type Stats = Record<StatKey, number>;
 /** reserve is the secondary weapon: carried on the back, drawn when it suits the fight better. */
@@ -65,7 +65,7 @@ export function combatant(level: number, baseStats: Stats, loadout: Loadout, hp 
   const damage = style === 'magic' ? grimoires[book].damage : def.damage;
   const stylePower = armor && armor.def.style === style ? armor.def.power : 1;
   const mul = powerMul(stats[styleStat[style]], wTier, weapon?.plus) * stylePower * (1 + (weapon?.def.magicDamage ?? 0) / 100)
-    * (1 + (bound?.power ?? 0)) * (style === 'magic' ? 1 + (shield?.def.magicDamage ?? 0) / 100 : 1);
+    * (1 + (bound?.power ?? 0)) * (style === 'magic' && shield ? 1 + offhandSpell(shield.def, shield.tier) / 100 : 1);
   const armorValue = (armor ? armor.def.defense * armorMul(armor.tier) : 0)
     + (shield ? shield.def.defense * armorMul(shield.tier) : 0) + .4 * stats.d;
   const r = loadout.reserve ? item(loadout.reserve) : null;

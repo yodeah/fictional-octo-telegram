@@ -7,7 +7,7 @@ import { activeBook, grimoires, manaCapacity } from './magic.ts';
 import { attackRating, effectiveStats, powerMul, type Loadout, type Stats } from './combat.ts';
 import { maxHP, pointsAt } from './curve.ts';
 import { enemyHP, enemyTier, type Enemy } from './enemies.ts';
-import { armorMul, enchants, item, styleStat, tierForLevel, weapons, type Style } from './gear.ts';
+import { armorMul, enchants, item, offhandSpell, styleStat, tierForLevel, weapons, type Style } from './gear.ts';
 import { newShade, paths, spendByPreset, type Path, type Shade } from './shade.ts';
 
 /** The stats block engine/sim.js reads (see createFighter there). */
@@ -64,6 +64,7 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
   const armor = a && a.kind === 'armor' ? a : null;
   const s = loadout.shield ? item(loadout.shield) : null;
   const shield = s && s.kind === 'shield' ? s : null;
+  const spell = shield ? offhandSpell(shield.def, shield.tier) : 0;
   const style: Style = weapon ? weapon.def.style : 'melee';
   const wTier = weapon ? weapon.tier : 1;
   const key = simWeapon(weapon);
@@ -87,9 +88,9 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
         d: stats.d,
         armor: (armor ? armor.def.defense * armorMul(armor.tier) : 0) + .4 * stats.d,
         shield: shield ? shield.def.defense * armorMul(shield.tier) : 0,
-        power: powers(stats, weapon, shield?.def.magicDamage),
+        power: powers(stats, weapon, spell),
         stance: { melee: 1 + (stats.s - 1) / 150, ranged: 1 + (stats.r - 1) / 300, magic: 1 },
-        ...(spare ? { reserve: { power: powers(stats, spare, shield?.def.magicDamage), ar: attackRating(stats, spare.tier, spare.def.magicAttack) * accuracyOf(spare) } } : null)
+        ...(spare ? { reserve: { power: powers(stats, spare, spell), ar: attackRating(stats, spare.tier, spare.def.magicAttack) * accuracyOf(spare) } } : null)
       }
     }
   };
