@@ -2008,7 +2008,7 @@
 
   function drawFighter(duel, f, pose, rig, fighterSprite) {
     const [anim, shapeName, progress] = pose
-      ? [pose.anim, pose.anim === 'idle' ? null : weapons[f.weapon].shape, pose.progress]
+      ? [pose.anim, pose.shape ?? (['windup', 'active', 'recover'].includes(pose.anim) ? weapons[f.weapon].shape : null), pose.progress]
       : animation(duel, f);
     const fall = fallen.get(f.index);
     // A falling body keeps facing the blow that felled it, so it topples along it.
@@ -2571,7 +2571,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#050f17';
     ctx.fillRect(0, 0, width, height);
-    const z = camera.zoom;
+    const z = pose?.zoom ?? camera.zoom;
     const jx = rand(-shake, shake) * unit * .5, jy = rand(-shake, shake) * unit * .5;
     ctx.setTransform(dpr * z, 0, 0, dpr * z,
       dpr * (width / 2 - camera.x * unit * z + jx), dpr * (height / 2 + unit * .55 * z - camera.y * unit * z + jy));
