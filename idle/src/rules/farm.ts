@@ -6,16 +6,21 @@ import { MAX_LEVEL, maxHP, xpToNext } from './curve.ts';
 import { dropTable, enemyById, enemyCombatant, goldPerKill, xpPerKill, type Enemy } from './enemies.ts';
 import { itemName, sellPrice } from './gear.ts';
 import { Rng } from './rng.ts';
-import { addItem, combatOf, fits, note, spendByPreset, type Shade } from './shade.ts';
+import { addItem, combatOf, fits, note, removeItem, spendByPreset, type Shade } from './shade.ts';
 
 export const LOOT_SECONDS = 3;
 export const REST_RATE = .03;          // share of max HP healed per second between fights
-export const DANGER = .75;             // can't farm an enemy that takes more than this per kill
+export const DANGER = .75;             // an enemy that takes more than this per kill is a risky hunt
+export const RISK_CAP = 1;             // and one that takes more than all your life can't be farmed
+export const SHORE_SECONDS = 5 * 60;   // time washed up on the shore after a fall
+export const RISK_BONUS = 1.25;        // risky kills pay this much more XP and obols
 export const OFFLINE_CAP = 24 * 3600;  // seconds
 
 export interface HuntInfo {
   ttk: number; hurt: number; rest: number; cycle: number;
   hurtShare: number; dangerous: boolean;
+  /** Dangerous but within reach: farmable, with `fall` chance per kill of losing the run. */
+  risky: boolean; fall: number;
   xpKill: number; goldKill: number;
   killsPerHour: number; xpPerHour: number; goldPerHour: number;
 }
@@ -25,12 +30,21 @@ export function huntInfo(me: Combatant, enemy: Enemy, foe: Combatant = enemyComb
   const hurt = dps(foe, me) * ttk;
   const rest = hurt / (REST_RATE * me.hp);
   const cycle = ttk + LOOT_SECONDS + rest;
-  const xpKill = xpPerKill(enemy.level), goldKill = goldPerKill(enemy.level);
+  const hurtShare = hurt / me.hp;
+  const dangerous = hurtShare > DANGER, risky = dangerous && hurtShare <= RISK_CAP;
+  const bonus = risky ? RISK_BONUS : 1;
+  const xpKill = Math.round(xpPerKill(enemy.level) * bonus), goldKill = goldPerKill(enemy.level) * bonus;
   const killsPerHour = 3600 / cycle;
   return {
-    ttk, hurt, rest, cycle, hurtShare: hurt / me.hp, dangerous: hurt > DANGER * me.hp,
+    ttk, hurt, rest, cycle, hurtShare, dangerous, risky, fall: risky ? fallChance(hurtShare) : 0,
     xpKill, goldKill, killsPerHour, xpPerHour: killsPerHour * xpKill, goldPerHour: killsPerHour * goldKill
   };
+}
+
+/** 2% a kill just past the danger line, rising to 25% when a kill takes all your life. */
+export function fallChance(hurtShare: number): number {
+  const t = Math.min(1, Math.max(0, (hurtShare - DANGER) / (RISK_CAP - DANGER)));
+  return .02 + .23 * t * t;
 }
 
 export interface Report {
@@ -45,6 +59,8 @@ export interface Report {
   sold: Record<string, number>;
   soldFor: number;
   stopped: string | null;
+  /** What a fall cost, when the shade fell on a risky hunt. */
+  fell?: { enemy: string; gold: number; items: number } | null;
 }
 
 export const emptyReport = (level: number): Report => ({
@@ -74,6 +90,7 @@ export function gainXp(shade: Shade, xp: number, report: Report, at: number) {
 export function stow(shade: Shade, key: string, report: Report, at: number) {
   if (fits(shade.pack, key)) {
     addItem(shade.pack, key);
+    if (shade.run) shade.run.drops[key] = (shade.run.drops[key] ?? 0) + 1;
     report.drops[key] = (report.drops[key] ?? 0) + 1;
     if (!key.startsWith('scrap.')) {
       note(shade, at, key.startsWith('charm.') || key.endsWith('@8') ? 'rare' : 'drop', `Found ${itemName(key)}.`, key);
@@ -101,9 +118,10 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
   shade.carry += seconds;
   let elapsed = 0;
   let info = huntInfo(combatOf(shade), enemy, foe);
-  if (info.dangerous) {
+  if (info.dangerous && !info.risky) {
     shade.hunt = null;
     shade.carry = 0;
+    shade.run = null;
     report.stopped = `${enemy.name} is too dangerous for you now.`;
     return report;
   }
@@ -112,6 +130,11 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
     shade.carry -= info.cycle;
     elapsed += info.cycle;
     const at = Math.round(start + elapsed * 1000);
+    if (info.risky) {
+      shade.run ??= { gold: 0, drops: {} };
+      if (rng.chance(info.fall)) { fall(shade, enemy, at, report); break; }
+    } else shade.run = null;
+    const purse = shade.purse;
     shade.kills++;
     report.kills++;
     const gold = Math.max(1, Math.round(info.goldKill * rng.range(.5, 1.5)));
@@ -119,12 +142,60 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
     shade.earned += gold;
     report.gold += gold;
     for (const line of drops) if (rng.chance(line.chance)) stow(shade, line.key, report, at);
+    if (shade.run) shade.run.gold += shade.purse - purse;
     const level = shade.level;
     gainXp(shade, info.xpKill, report, at);
     if (shade.level !== level) info = huntInfo(combatOf(shade), enemy, foe);
   }
   shade.rng = rng.state;
   return report;
+}
+
+/** The shade falls on a risky hunt: the run's obols and the items still in the pack are lost. XP stays. */
+export function fall(shade: Shade, enemy: Enemy, at: number, report: Report) {
+  const run = shade.run ?? { gold: 0, drops: {} };
+  const gold = Math.min(run.gold, shade.purse);
+  shade.purse -= gold;
+  report.gold -= Math.min(gold, Math.max(0, report.gold));
+  let items = 0;
+  for (const [key, n] of Object.entries(run.drops)) {
+    const lost = Math.min(n, shade.pack[key] ?? 0);
+    if (!lost) continue;
+    removeItem(shade.pack, key, lost);
+    items += lost;
+    if (report.drops[key]) {
+      report.drops[key] -= Math.min(lost, report.drops[key]);
+      if (!report.drops[key]) delete report.drops[key];
+    }
+  }
+  shade.hunt = null;
+  shade.carry = 0;
+  shade.run = null;
+  shade.shore = at + SHORE_SECONDS * 1000;
+  const cost = [gold ? `${gold} obols` : '', items ? `${items} item${items > 1 ? 's' : ''}` : ''].filter(Boolean).join(' and ');
+  const text = `Fell to ${enemy.name}${cost ? ` and lost the run's ${cost}` : ''}. Washed up on the shore.`;
+  note(shade, at, 'fall', text);
+  report.stopped = text;
+  report.fell = { enemy: enemy.name, gold, items };
+}
+
+/** Starts hunting an enemy, or returns why not. A risky hunt starts a fresh run; the shore blocks hunting for a while. */
+export function startHunt(shade: Shade, enemy: Enemy, now: number): string | null {
+  if ((shade.shore ?? 0) > now) return 'You are still washed up on the shore.';
+  const info = huntInfo(combatOf(shade), enemy);
+  if (info.dangerous && !info.risky) return `${enemy.name} is too dangerous for you now.`;
+  shade.hunt = enemy.id;
+  shade.huntStartKills = shade.kills;
+  shade.carry = 0;
+  shade.run = info.risky ? { gold: 0, drops: {} } : null;
+  return null;
+}
+
+/** Stops hunting. Whatever a risky run won is now safe. */
+export function stopHunt(shade: Shade) {
+  shade.hunt = null;
+  shade.carry = 0;
+  shade.run = null;
 }
 
 /** Catches up on time away, capped at 24 hours. A clock moved back gives nothing. */

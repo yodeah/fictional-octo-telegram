@@ -553,3 +553,10 @@ html.drawer-open { overflow: hidden; }
 .drawer-links a:hover, .drawer-links button:hover { background: #ffffff0d; }
 .drawer :focus-visible { outline: 2px solid #ffe7a1; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .drawer, .drawer.open, .drawer-scrim { transition: none; } }
+/* Risky hunts: above the danger line, a chance to fall and lose the run */
+.enemies li.risky strong { color: #ffc9a8; }
+.enemies .risk { display: block; font-weight: 700; }
+.risk-btn { border-color: #b4483c; color: #ffd0c2; background: #4a1c1f; }
+.risk-run { margin: 8px 0 0; padding: 8px 10px; border: 1px solid #8a2d2d; border-radius: 6px; background: #2a1416; font-size: 13px; }
+.shore { border-left-color: #6fa7b4; }
+.log .fall { color: #ff9a85; font-weight: 700; }

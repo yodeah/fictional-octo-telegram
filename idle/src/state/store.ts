@@ -82,7 +82,7 @@ export function useGame(shade: Shade): Game {
       const now = Date.now();
       const report = catchUpNow(now);
       restock(shade, now);
-      if (report.stopped) note(shade, now, 'info', report.stopped);
+      if (report.stopped && !report.fell) note(shade, now, 'info', report.stopped);
       if (report.seconds > AWAY_SECONDS || report.raids.length > 0) { setAway(report); save(shade); }
       redraw();
     };

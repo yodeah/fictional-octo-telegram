@@ -9,7 +9,7 @@ import { defaultAppearance, type Appearance } from './appearance.ts';
 
 export type Path = 'blade' | 'bow' | 'staff';
 export type Preset = 'blade' | 'tank' | 'bow' | 'staff';
-export type LogKind = 'level' | 'drop' | 'rare' | 'info' | 'sold';
+export type LogKind = 'level' | 'drop' | 'rare' | 'info' | 'sold' | 'fall';
 
 export interface Shade {
   v: 1;
@@ -30,6 +30,10 @@ export interface Shade {
   pack: Record<string, number>;
   hunt: string | null;   // enemy id
   huntStartKills?: number;
+  /** What a risky hunt has won since it began: lost if the shade falls (rules/farm.ts). */
+  run?: { gold: number; drops: Record<string, number> } | null;
+  /** After a fall, no hunting until this time. */
+  shore?: number;
   carry: number;         // seconds into the current kill cycle
   lastSeen: number;
   shop: { day: number; stock: Record<string, number> };

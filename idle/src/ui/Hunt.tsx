@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { enemyFighter, lineup, shadeFighter } from '../rules/build.ts';
 import { enemies, enemyById, enemyCombatant, zones, type Enemy } from '../rules/enemies.ts';
-import { huntInfo, phase } from '../rules/farm.ts';
+import { huntInfo, phase, RISK_BONUS, startHunt, stopHunt } from '../rules/farm.ts';
 import { weapons } from '../rules/gear.ts';
 import { combatOf, type Shade } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
@@ -24,10 +24,16 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
   const journal = shade.log.slice(0, 14);
   const drop = mostValuableDrop(journal.flatMap(entry => entry.itemKey ? [entry.itemKey] : []));
   const highlight = drop ? journal.findIndex(entry => entry.itemKey === drop) : -1;
+  const ashore = (shade.shore ?? 0) > game.now;
+  const hunt = (e: Enemy) => {
+    const error = game.act((s, now) => startHunt(s, e, now));
+    const info = huntInfo(me, e);
+    say(error ?? (info.risky ? `A risky hunt: ${pct(info.fall)} to fall each kill. Stop in time to keep what you win.` : null));
+  };
 
   return (
     <section className="stack">
-      {current ? <Current key={current.id} game={game} /> : (
+      {current ? <Current key={current.id} game={game} /> : ashore ? <Shore shade={shade} now={game.now} /> : (
         <div className="card idle">
           <h2>Resting in Lanternfall</h2>
           <p>Pick an enemy below. Your shade keeps hunting it while the app is closed, for up to 24 hours.</p>
@@ -53,17 +59,19 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
               const info = huntInfo(me, e);
               const on = shade.hunt === e.id;
               const far = e.level > shade.level + 25;
+              const locked = info.dangerous && !info.risky;
               return (
-                <li key={e.id} className={on ? 'on' : info.dangerous ? 'danger' : ''}>
+                <li key={e.id} className={on ? 'on' : locked ? 'danger' : info.risky ? 'risky' : ''}>
                   <div className="enemy-label"><EnemyPortrait enemy={e} /><div>
                     <strong>{e.name}</strong> <span className="lvl">Lv {e.level}</span>
                     <small>{weapons[e.weapon].name}{far ? '' : ` · ${duration(info.ttk)} a kill · ${Math.round(info.hurtShare * 100)}% of your life`}</small>
+                    {info.risky && !far && <small className="risk">Risky: {pct(info.fall)} to fall each kill</small>}
                   </div></div>
-                  {info.dangerous ? <span className="tag">{far ? 'Far beyond you' : 'Too dangerous'}</span> : (
+                  {locked ? <span className="tag">{far ? 'Far beyond you' : 'Too dangerous'}</span> : (
                     <div className="rates"><span>{fmt(info.xpPerHour)} XP/h</span><span className="gold">{fmt(info.goldPerHour)} ob/h</span></div>
                   )}
-                  <button data-tutor="hunt" disabled={info.dangerous || on} onClick={() => say(game.act(s => { s.hunt = e.id; s.huntStartKills = s.kills; s.carry = 0; }))}>
-                    {on ? 'Hunting' : 'Hunt'}
+                  <button data-tutor={info.risky ? undefined : 'hunt'} className={info.risky && !on ? 'risk-btn' : undefined} disabled={locked || on || ashore} onClick={() => hunt(e)}>
+                    {on ? 'Hunting' : info.risky ? 'Risk it' : 'Hunt'}
                   </button>
                 </li>
               );
@@ -102,9 +110,13 @@ function Current({ game }: { game: Game }) {
         <h2>Hunting {enemy.name} <span className="lvl">Lv {enemy.level}</span></h2>
         <div className="row-tools">
           <button className="watch-btn" onClick={() => setWatching(true)}>Watch a kill</button>
-          <button onClick={() => game.act(s => { s.hunt = null; s.carry = 0; })}>Stop</button>
+          <button onClick={() => game.act(s => stopHunt(s))}>{info.risky ? 'Stop and keep it' : 'Stop'}</button>
         </div>
       </div>
+      {info.risky && <p className="warn risk-run">
+        Risky hunt: <b>{pct(info.fall)}</b> to fall each kill, for {Math.round((RISK_BONUS - 1) * 100)}% more XP and obols.
+        {' '}At stake: <b className="gold">{fmt(shade.run?.gold ?? 0)} obols</b>{runItems(shade) ? <> and <b>{runItems(shade)} item{runItems(shade) > 1 ? 's' : ''}</b></> : null}. A fall keeps your XP but loses these and stops the hunt.
+      </p>}
       <HuntScene shade={shade} enemy={enemy} ttk={info.ttk} cycle={info.cycle} />
       {watching && <WatchHunt shade={shade} enemy={enemy} onClose={close} />}
       <div className="duel">
@@ -141,5 +153,21 @@ function WatchHunt({ shade, enemy, onClose }: { shade: Shade; enemy: Enemy; onCl
       verdict={end => end.winner === 0 ? `A kill in ${Math.round(end.time)} s.`
         : end.winner === 1 ? `${enemy.name} wins this one. Your hunt still goes by the odds.` : 'Neither falls. A draw.'}
       note="Just for watching: your hunt's XP, obols and drops follow the odds, not this bout." />
+  );
+}
+
+const pct = (p: number) => `${Math.max(1, Math.round(p * 100))}%`;
+const runItems = (shade: Shade) => Object.entries(shade.run?.drops ?? {}).reduce((n, [key, q]) => n + Math.min(q, shade.pack[key] ?? 0), 0);
+
+// After a fall on a risky hunt the shade washes up on the shore of the river for a few minutes.
+function Shore({ shade, now }: { shade: Shade; now: number }) {
+  const left = Math.max(0, Math.ceil(((shade.shore ?? 0) - now) / 1000));
+  const fell = shade.log.find(entry => entry.kind === 'fall');
+  return (
+    <div className="card idle shore" role="status">
+      <h2>Washed up on the shore</h2>
+      {fell && <p>{fell.text.replace(/ Washed up on the shore\.$/, '')}</p>}
+      <p className="muted">The river gives you back in <b>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</b>. Then pick a hunt again.</p>
+    </div>
   );
 }
