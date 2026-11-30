@@ -1978,7 +1978,7 @@
     if (f.dash) return ['dash', null, 1 - (f.dash.until - duel.time) / moves[f.dash.kind].time];
     const a = f.action;
     if (a) {
-      const shapeName = a.kind === 'bash' ? 'bash' : a.shape;
+      const shapeName = a.kind === 'bash' ? 'bash' : a.clip || a.shape;
       if (a.t < a.windup) return ['windup', shapeName, a.t / a.windup];
       const swing = a.active + .06;
       if (a.t < a.windup + swing) return ['active', shapeName, (a.t - a.windup) / swing];
@@ -1992,9 +1992,11 @@
   const specOf = (duel, f, rig) => {
     const { kit } = f;
     const info = shields[kit.shield];
-    const held = kit.shield !== 'none' && f.shieldHits > 0 && !weapons[f.weapon].twoHanded;
+    const held = !weapons[f.weapon].twoHanded && (kit.shield === 'codex' ? weapons[f.weapon].style !== 'ranged' : f.shieldHits > 0);
+    const reserve = f.holding === 'reserve';
     return {
-      team: f.team, kit: f.kitKey, rig, appearance: kit.appearance, armor: kit.armor, weapon: f.weapon, spare: f.weapon === kit.weapon ? kit.reserve : kit.weapon,
+      team: f.team, kit: f.kitKey, rig, appearance: kit.appearance, armor: kit.armor, weapon: f.weapon, spare: reserve ? kit.weapon : kit.reserve,
+      weaponTier: reserve ? kit.reserveTier : kit.weaponTier, spareTier: reserve ? kit.weaponTier : kit.reserveTier,
       shield: held ? kit.shield : null, cracks: held ? info.durability - f.shieldHits : 0,
       frozen: f.frozenUntil > duel.time && !f.dead
     };
@@ -2384,9 +2386,9 @@
   function drawProjectile(p, duel) {
     const spell = spells[p.spellKey];
     const speed = Math.hypot(p.vx, p.vy), dx = p.vx / speed, dy = p.vy / speed;
-    if (!spell && (p.weapon === 'recurve' || p.weapon === 'pilum')) {
+    if (!spell && ['recurve', 'longbow', 'heavycrossbow', 'pilum'].includes(p.weapon)) {
       // A real arrow or javelin: shaft, head, fletching or weight, and a hot streak behind it.
-      const javelin = p.weapon === 'pilum', long = javelin ? 1.5 : 1.1;
+      const javelin = p.weapon === 'pilum', long = javelin ? 1.5 : p.weapon === 'heavycrossbow' ? .74 : 1.1;
       let z = 1.25;
       if (!javelin) {
         if (!launches.has(p)) launches.set(p, [p.x, p.y]);

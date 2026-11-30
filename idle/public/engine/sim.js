@@ -367,6 +367,10 @@
       riposte: bash && f.riposte && f.counterUntil > duel.time,
       name: bash ? 'Shield bash' : nova ? 'Arcane burst' : spell ? spell.name : move.name
     };
+    if (f.weapon === 'rapier' && kind === 'attack') {
+      f.action.clip = f.lowPoint ? 'disengage' : 'thrust';
+      f.lowPoint = !f.lowPoint;
+    }
     if (bash) { f.riposte = false; f.counterUntil = 0; }
     if (spell) emit(duel, 'cast', { who: f.index, spell: spellKey });
     if (alt) emit(duel, 'technique', { who: f.index, name: alt.name, weapon: f.weapon });
@@ -512,7 +516,7 @@
       ? Math.max(1, Math.round((hit.damage + duel.random() * 4) * (hit.rating || rating(attacker)).power[hit.style] * through(defender, hit)
         * armor.taken[hit.style] * (armors[attacker.kit.armor].style === hit.style ? armors[attacker.kit.armor].power : 1)
         * (critical ? 1.28 : 1) * (defender.stunnedUntil > duel.time ? 1.15 : 1) * frenzy(duel) * (glance ? .25 : 1)))
-      : Math.max(1, Math.round((hit.damage + duel.random() * 4) * armor.taken[hit.style] * absorption
+      : Math.max(1, Math.round((hit.damage + duel.random() * 4) * (hit.style === 'magic' ? 1 + (shields[attacker.kit.shield].magicDamage || 0) / 100 : 1) * armor.taken[hit.style] * absorption
         * (armors[attacker.kit.armor].style === hit.style ? armors[attacker.kit.armor].power : 1)
         * (critical ? 1.28 : 1) * (defender.stunnedUntil > duel.time ? 1.15 : 1) * frenzy(duel)));
     if (glance) attacker.glances++;

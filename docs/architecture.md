@@ -92,6 +92,8 @@ public/fight.html ── <script> tags ─────────────�
    sprite cache. The overlay reports FPS, draw time and sprite bakes. Desktop phone emulation
    is a layout check.
 
+The Fight Sim’s [armory exhibition](../idle/public/fight.html?preset=armory&seed=7) fields the rapier, longbow, heavy crossbow, kite shield and wizard’s codex. The rig draws the weapon in hand and the spare with their own finish. Rapier thrusts alternate between a straight point and a disengage, with a sweeping riposte against a winding opponent. Both new ranged weapons occupy both hands. The codex has zero shield durability, so it can never block or bash.
+
 ## Two combat models
 
 The same build is resolved two different ways.

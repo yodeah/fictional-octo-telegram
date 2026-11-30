@@ -58,6 +58,9 @@
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const lerp = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 
+  const handBow = key => key === 'recurve' || key === 'longbow';
+  const hasFinish = key => ['rapier', 'longbow', 'heavycrossbow'].includes(key);
+
   // ---- Poses ----
 
   // Weapon and body parameters for one frame. yaw turns around the body (positive to the right),
@@ -71,7 +74,8 @@
     // A war maul is too heavy to hold up: its head rests low in front, the haft across the body.
     if (weapon === 'maul') { p.yaw = .28; p.pitch = -.12; p.high = .98; }
     if (weapon === 'staff') { p.yaw = .75; p.pitch = 1.38; }
-    if (weapon === 'crossbow' || weapon === 'bow' || weapon === 'recurve') { p.yaw = .16; p.pitch = 0; p.out = .32; p.high = 1.14; }
+    if (weapon === 'rapier') { p.yaw = .25; p.pitch = .18; p.high = 1.14; }
+    if (weapon === 'crossbow' || weapon === 'heavycrossbow' || weapon === 'bow' || handBow(weapon)) { p.yaw = .16; p.pitch = 0; p.out = .32; p.high = 1.14; }
     const wave = Math.sin(t * Math.PI * 2);
     if (anim === 'idle') {
       p.bob = wave * .025; p.sway = .06 + wave * .04; p.crouch = .04;
@@ -98,7 +102,16 @@
       const key = (rest, coil, follow) => anim === 'windup' ? mix(rest, coil, ease(t))
         : anim === 'active' ? mix(coil, follow, ease(Math.min(1, t * (fine ? 1.6 : 1.3)))) : mix(follow, rest, settle(t));
       p.crouch = key(.04, fine ? .17 : .12, .16);
-      if (shape === 'arc') {
+      if (weapon === 'rapier' && ['thrust', 'disengage', 'hook'].includes(shape)) {
+        // A straight extension, a low point dipped under the guard, or a sweeping riposte.
+        const low = shape === 'disengage', cut = shape === 'hook';
+        p.yaw = key(.25, cut ? -1.32 : low ? .78 : .12, cut ? .84 : .04);
+        p.pitch = key(.18, cut ? .95 : low ? -.64 : .1, cut ? -.24 : low ? .26 : .04);
+        p.high = key(1.14, cut ? 1.48 : low ? .85 : 1.16, low ? 1.0 : 1.25);
+        p.out = key(.28, .12, cut ? .48 : .76);
+        p.lunge = key(0, -.12, cut ? .2 : low ? .35 : .48);
+        p.lean = key(.06, -.09, .30); p.crouch = key(.04, low ? .24 : .13, low ? .22 : .1);
+      } else if (shape === 'arc') {
         p.yaw = key(p.yaw, 2.3, -1.95); p.pitch = key(p.pitch, .45, -.18); p.out = key(p.out, .3, .5);
         p.lunge = key(0, -.14, .3); p.lean = key(.06, -.12, .36); p.sway = key(.06, .1, .55);
       } else if (shape === 'hook') {
@@ -128,7 +141,7 @@
         p.lunge = key(0, -.2, .55); p.lean = key(.06, -.14, .4);
       } else {
         // A negative charge tells the bow the arrow has just been loosed.
-        p.charge = anim === 'windup' ? t : weapon === 'recurve' && anim === 'active' ? -.01 : 0;
+        p.charge = anim === 'windup' ? t : handBow(weapon) && anim === 'active' ? -.01 : 0;
         if (weapon === 'pilum') {
           // An overhand throw: the javelin goes back past the ear, then whips forward.
           p.yaw = key(.4, .55, -.05); p.pitch = key(.12, .3, -.05); p.out = key(.28, -.38, .72); p.high = key(1.15, 1.8, 1.25);
@@ -259,7 +272,7 @@
     j.elbowL = add(lerp(j.shoulderL, j.handL, .5), fine ? vector(-.12, -.09, -.22) : vector(-.14, -.2, -.1));
     j.elbowR = add(lerp(j.shoulderR, j.handR, .5), fine ? vector(-.12, .09, -.22) : vector(-.14, .2, -.1));
     let drawHint = null;
-    if (fine && spec.weapon === 'recurve' && !['dead', 'stun', 'dash', 'hurt'].includes(anim)) {
+    if (handBow(spec.weapon) && !['dead', 'stun', 'dash', 'hurt'].includes(anim)) {
       // At rest the archer holds the bow low in front, arrow nocked and string hand on it. A shot
       // raises the bow to the target in the first part of the windup, turns the shoulders side-on
       // and draws the string back to the cheek. On the release the string hand flies back past the
@@ -271,7 +284,7 @@
       const shoulderZ = chestZ + .1;
       j.shoulderL = P(shift + lean * .76 + sideways, -across, shoulderZ);
       j.shoulderR = P(shift + lean * .76 - sideways, across, shoulderZ);
-      const low = running ? -.75 + p.swing * .05 : -.62 + p.breath * .03;
+      const low = running ? -.75 + p.swing * .05 : (spec.weapon === 'longbow' ? -.32 : -.62) + p.breath * .03;
       const pitch = mix(low, p.pitch * .3, raise);
       j.aim = vector(Math.cos(pitch), 0, Math.sin(pitch));
       j.side = vector(0, 1, 0);
@@ -286,6 +299,18 @@
       j.handR = add(j.handL, j.aim.map(v => -v * draw));
       j.elbowL = add(lerp(j.shoulderL, j.handL, .5), vector(-.05, -.14, -.06));
       drawHint = add(lerp(j.shoulderR, j.handR, .5), raise > .3 ? vector(-.25, .3, .06) : vector(-.05, .25, -.12));
+    }
+    if (spec.weapon === 'heavycrossbow' && !['dead', 'stun', 'dash', 'hurt'].includes(anim)) {
+      const shot = shape === 'bolt';
+      const lift = !shot ? 0 : anim === 'windup' ? ease(Math.min(1, t * 1.8)) : anim === 'active' ? 1 : 1 - ease(t);
+      const recoil = shot && anim === 'active' ? Math.sin(Math.PI * t) : 0;
+      const reload = shot && anim === 'recover' ? Math.sin(Math.PI * t) : 0;
+      const pitch = -.22 + lift * .26 + recoil * .14;
+      j.aim = vector(Math.cos(pitch), 0, Math.sin(pitch));
+      j.side = vector(0, 1, 0);
+      j.handR = P(shift + lean * .7 + .25 - recoil * .11, .13, chestZ - .42 + lift * .30);
+      j.handL = add(add(j.handR, j.aim.map(v => v * (.44 - reload * .32))), vector(0, -.04, -.04 + reload * .12));
+      p.charge = shot && (anim === 'active' || anim === 'recover' && t < .55) ? -1 : 0;
     }
     if (fine && spec.weapon === 'pilum' && ['idle', 'run', 'windup', 'active', 'recover'].includes(anim)) {
       // An overhand javelin throw. Carried level at the shoulder, cocked high behind the head with
@@ -422,12 +447,12 @@
     }
   }
 
-  const weaponLength = { katar: .75, glaive: 1.95, sling: .7, hammer: 1.15, falx: 1.4, flail: 1.05, trident: 2.0, gladius: .95, pilum: 1.25, recurve: .9, sica: .95, sword: 1.2, greatsword: 1.75, spear: 1.85, axe: 1.15, mace: 1.05, maul: 1.4, staff: 1.15, crossbow: .85, bow: .85 };
+  const weaponLength = { rapier: 1.59, longbow: 1.2, heavycrossbow: 1.0, katar: .75, glaive: 1.95, sling: .7, hammer: 1.15, falx: 1.4, flail: 1.05, trident: 2.0, gladius: .95, pilum: 1.25, recurve: .9, sica: .95, sword: 1.2, greatsword: 1.75, spear: 1.85, axe: 1.15, mace: 1.05, maul: 1.4, staff: 1.15, crossbow: .85, bow: .85 };
 
   // along(d, w): d from the hand toward the point, w across.
-  function weapon(kind, hand, aim, side, look, charge) {
+  function weapon(kind, hand, aim, side, look, charge, tier = 1) {
     const al = (d, w = 0) => hand.map((v, i) => v + aim[i] * d + side[i] * w);
-    if (championGear[kind]) return championGear[kind](al, aim, side, look, charge);
+    if (championGear[kind]) return championGear[kind](al, aim, side, look, charge, tier >= 4);
     if (kind === 'sword' || kind === 'greatsword') {
       const big = kind === 'greatsword';
       const long = big ? 1.72 : 1.18, w = big ? .17 : .115;
@@ -471,6 +496,32 @@
       if (charge > .5) shine(al(.9), .3, `rgba(${look.glow},.8)`);
       disc(al(.5), .06, metal.gold);
     }
+  }
+
+  function offhand(r, spec, look, facing, championColors) {
+    const { handL } = r.j;
+    if (spec.shield === 'codex') {
+      // The book rests on the open palm. Both leaves slope down from their outer edges to the binding.
+      const pt = (u, v, h = 0) => add(handL, r.vector(v * .26, u * .34, .09 + Math.abs(u) * .12 + v * .12 + h));
+      for (const side of [-1, 1]) {
+        poly([pt(0,-1.12,-.045),pt(side * 1.1,-1.12,-.045),pt(side * 1.1,1.12,-.045),pt(0,1.12,-.045)], '#673d79');
+        poly([pt(0,-.96),pt(side,-.96),pt(side,.96),pt(0,.96)], side < 0 ? '#e5c28c' : '#fff0bd');
+        for (const v of [-.53, -.16, .21, .56]) fine([pt(side * .18,v),pt(side * .76,v)], '#927055', .018);
+      }
+      fine([pt(.26,.12,.02),pt(.53,.55,.02),pt(.81,.12,.02),pt(.53,-.30,.02),pt(.26,.12,.02)], '#188b88', .043);
+      fine([pt(0,-.66),pt(0,-1.18),pt(.15,-1.34,-.16)], '#b1334f', .045);
+    } else if (spec.shield === 'kite') {
+      const pt = (u, v, k = 1) => add(handL, r.vector(.12 + u * k * .16, u * k * .43, v * k * .66));
+      const edge = k => [[0,1], [.68,.91], [1,.60], [.87,-.05], [.43,-.73], [0,-1.24], [-.43,-.73], [-.87,-.05], [-1,.60], [-.68,.91]].map(([u,v]) => pt(u,v,k));
+      const front = Math.sin(facing + .36) > -.2;
+      poly(edge(1), '#e3b65f'); poly(edge(.9), front ? '#9a303e' : '#643e31');
+      if (front) {
+        poly([pt(0,.86),pt(.16,.18),pt(0,-1.02),pt(-.13,.18)], '#ffcc76');
+        disc(pt(0,.20), .079, '#f5d894');
+      } else taper(pt(-.57,.14),pt(.57,.14),.063,.063,'#352522');
+      for (let i=0; i<spec.cracks; i++) fine([pt(i*.23-.5,.7),pt(i*.23-.35,.4),pt(i*.23-.45,.11)], ink, .029);
+    } else if (championColors) scutum(r, spec, look, facing, championColors);
+    else shield(r, spec, look, facing);
   }
 
   function shield(r, spec, look, facing) {
@@ -673,7 +724,7 @@
     part(P(-.4, 0, 1.1), () => {
       const grip = P(lean * .6 - .32, .24, chestZ + .04);
       const down = vector(-.12, -.68, -.7);
-      weapon(spec.spare, grip, down.map(v => v * .72), vector(0, .7, -.7), look, 0);
+      weapon(spec.spare, grip, down.map(v => v * .72), vector(0, .7, -.7), look, 0, spec.spareTier);
     });
 
     if (robes) {
@@ -771,8 +822,8 @@
       head(r, spec, look, facing);
       headgear(r, spec, look, facing);
     }, .16);
-    part(lerp(j.handR, add(j.handR, j.aim), .45), () => weapon(spec.weapon, j.handR, j.aim, j.side, look, p.charge), .13);
-    if (spec.shield) part(j.handL, () => shield(r, spec, look, facing), .18);
+    part(lerp(j.handR, add(j.handR, j.aim), .45), () => weapon(spec.weapon, j.handR, j.aim, j.side, look, p.charge, spec.weaponTier), .13);
+    if (spec.shield) part(j.handL, () => offhand(r, spec, look, facing), .18);
 
     parts.sort((a, b) => a.depth - b.depth);
     for (const item of parts) item.draw();
@@ -833,7 +884,7 @@
   const CANT = .75, BRACE = .2, FULL_DRAW = .7, ARROW = .82;
   // Position of the support hand along the held weapon, measured from the main hand.
   const supportGrips = { glaive: .26, maul: .34, greatsword: -.24, spear: .26, trident: .26,
-    falx: .26, crossbow: .42, bow: .42, recurve: BRACE };
+    falx: .26, longbow: BRACE, heavycrossbow: .44, crossbow: .42, bow: .42, recurve: BRACE };
   const CAM = [0, Z / Math.hypot(Z, K), K / Math.hypot(Z, K)];   // toward the camera
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   function bowAxes(aim, side, cant = CANT) {
@@ -1064,6 +1115,74 @@
   }
 
   const championGear = {
+    rapier(al, aim, side, look, charge, ornate) {
+      const brass = ornate ? '#ffd777' : '#bc874e';
+      const up = upOf(aim, side);
+      const at = (d, w, h = 0) => add(al(d, w), up.map(v => v * h));
+      taper(al(-.22), al(.10), .056, .064, ornate ? '#18242e' : '#684630');
+      disc(al(-.24), ornate ? .081 : .059, brass);
+      if (ornate) disc(al(-.24), .044, '#44efdf', false);
+      taper(al(.11), al(1.59), .060, .010, '#d8eaf5', .012);
+      fine([al(.16), al(1.55)], '#fffef0', .018);
+      taper(al(.12, -.18), al(.095, .19), .037, .033, brass);
+      for (const sign of [-1, 1]) {
+        const loop = [at(.12, .14 * sign), at(.03, .17 * sign, .09), at(-.12, .12 * sign, .12), at(-.20, 0, .04)];
+        fine(loop, '#512f22', .059); fine(loop, brass, .036);
+        if (ornate) fine([at(.16, 0), at(.10, .19 * sign, -.10), at(-.05, .13 * sign, -.12), at(-.18, 0)], '#fff0a5', .034);
+      }
+    },
+    longbow(al, aim, side, look, charge, ornate) {
+      const state = typeof charge === 'object' ? charge : { draw: BRACE, charge };
+      const { A, U, s } = bowAxes(aim, side, state.stowed ? 0 : CANT);
+      const draw = state.draw ?? BRACE, grip = al(draw);
+      const at = (x, y) => grip.map((v, i) => v + s * (A[i] * x + U[i] * y));
+      const loaded = state.charge >= 0 && !state.stowed;
+      const pull = loaded ? clamp01((draw - BRACE) / (FULL_DRAW - BRACE)) : 0;
+      const timber = ornate ? '#493243' : '#be925b', edge = ornate ? '#efc560' : '#f6d69a';
+      const limb = (u, sign) => at(-(.24 + .18 * pull) * u ** 1.8, sign * (1.13 - .08 * pull) * u);
+      const nock = loaded ? al(0) : at(-.24, 0);
+      const string = [limb(1, -1), nock, limb(1, 1)];
+      stroke(string, .038, ink); stroke(string, .018, '#fff2d6');
+      for (const sign of [-1, 1]) {
+        for (let i = 0; i < 7; i++) {
+          const u = i / 7, v = (i + 1) / 7;
+          taper(limb(u, sign), limb(v, sign), .054 - .029 * u, .054 - .029 * v, timber, false);
+        }
+        fine([limb(.17, sign), limb(.52, sign), limb(.78, sign)], edge, .014);
+        taper(limb(.88, sign), limb(1, sign), .039, .017, edge, false);
+        if (ornate) for (const u of [.25, .48, .72]) taper(limb(u, sign), limb(u + .055, sign), .056, .052, '#fce398', false);
+      }
+      taper(at(0, -.13), at(0, .13), .065, .065, ornate ? '#226d77' : '#6a432f');
+      if (ornate) disc(at(.036, .17), .050, '#58e6dc', false);
+      if (loaded) {
+        const tip = al(.95);
+        stroke([nock, tip], .03, '#ead3a6');
+        poly([al(.8, -.045), tip, al(.8, .045)], '#ecfaff', .01);
+        fine([al(.02, -.04), al(.17)], '#dc7661', .045);
+      }
+    },
+    heavycrossbow(al, aim, side, look, charge, ornate) {
+      const wood = ornate ? '#39323e' : '#9a6241', band = ornate ? '#ffc863' : '#b59672';
+      const up = upOf(aim, side), at = (d, w, h = 0) => add(al(d, w), up.map(v => v * h));
+      // Deep butt, raised rail, broad bow and a short stirrup at the muzzle.
+      taper(at(-.48, 0, -.10), at(.10, 0), .163, .118, wood);
+      taper(at(-.06, 0), at(.77, 0), .114, .089, wood);
+      fine([at(-.19, 0, .11), at(.76, 0, .08)], '#b7c8ce', .055);
+      for (const sign of [-1, 1]) {
+        const arc = [at(.63, 0), at(.68, .25 * sign), at(.51, .58 * sign), at(.32, .78 * sign)];
+        stroke(arc, .13, '#31333d'); stroke(arc, .074, ornate ? '#9a8196' : '#9aaab0');
+        taper(arc[2], arc[3], .062, .037, band, false);
+      }
+      const nock = charge < 0 ? .31 : -.09;
+      stroke([at(.32, -.78), at(nock, 0, .1), at(.32, .78)], .026, '#ffe8c9');
+      fine([at(.69, -.08), at(.92, -.10), at(.96, .10), at(.69, .08)], '#bbbdaf', .041);
+      for (const d of [-.32, .43]) taper(al(d), al(d + .07), .13, .13, band, false);
+      if (ornate) { taper(at(.05, 0, .06), at(.36, 0, .07), .068, .06, '#48cabb'); disc(at(-.28, 0, .09), .06, '#7df5e5'); }
+      if (charge >= 0) {
+        stroke([at(-.10, 0, .13), at(.89, 0, .13)], .039, '#edd9a4');
+        poly([at(.75, -.065, .13), at(.95, 0, .13), at(.75, .065, .13)], metal.edge, .01);
+      }
+    },
     katar(al, aim, side, look) {
       for (const w of [-.10, .10]) taper(al(-.30, w), al(.12, w), .04, .055, '#be8941');
       taper(al(-.08, -.10), al(-.08, .10), .055, .055, look.main);
@@ -1882,12 +2001,12 @@
     // The spare weapon and Cassian's quiver ride on the back or hip.
     part(P(-.42, 0, 1.1), () => {
       if (a?.unarmed || (a && spec.spare === spec.weapon)) return;
-      if (spec.spare === 'recurve') {
+      if (handBow(spec.spare)) {
         // Strapped flat across the back, strung but empty, upper limb over the left shoulder, so
         // from behind it shows its full profile; the quiver crosses over it.
         const aim = vector(0, .9, .42);
-        kept(() => weapon('recurve', add(P(lean * .5 - .36, -.02, chestZ - .1), aim.map(v => -v * BRACE)), aim, vector(-1, 0, 0), look,
-          { draw: BRACE, charge: -1, stowed: true }));
+        kept(() => weapon(spec.spare, add(P(lean * .5 - .36, -.02, chestZ - .1), aim.map(v => -v * BRACE)), aim, vector(-1, 0, 0), look,
+          { draw: BRACE, charge: -1, stowed: true }, spec.spareTier));
       }
       if (!varro) {
         const top = P(lean * .6 - .34, .2, chestZ + .16), bottom = P(-.32, -.14, hipZ);
@@ -1910,10 +2029,10 @@
           const grip = P(lean * .5 - .3 - s * .04, -s * .17, hipZ + .12);
           weapon('pilum', grip, vector(-.22 - s * .12, s * .45, .86).map(v => v * .68), vector(0, .9, -.4), look, 0);
         }
-      } else if (!stowedAtHip.includes(spec.spare) && !['recurve', 'sling'].includes(spec.spare)) {
+      } else if (!stowedAtHip.includes(spec.spare) && !handBow(spec.spare) && spec.spare !== 'sling') {
         // Anything else is slung across the back, grip over the right shoulder.
         const grip = P(lean * .6 - .36, .26, chestZ + .1);
-        weapon(spec.spare, grip, vector(-.12, -.66, -.72).map(v => v * .72), vector(0, .7, -.7), look, 0);
+        weapon(spec.spare, grip, vector(-.12, -.66, -.72).map(v => v * .72), vector(0, .7, -.7), look, 0, spec.spareTier);
       }
     });
     if ((!a || spec.spare !== spec.weapon) && spec.spare === 'sling') {
@@ -2154,17 +2273,17 @@
       }
     }, .16);
     if (!p.thrown && !a?.unarmed) part(lerp(j.handR, add(j.handR, j.aim), .45), () => {
-      const held = () => weapon(spec.weapon, j.handR, j.aim, j.side, look, spec.weapon === 'recurve' && p.draw !== undefined ? { draw: p.draw, charge: p.charge }
-        : spec.weapon === 'flail' ? { fling: p.fling } : spec.weapon === 'sling' ? p.sling : p.charge);
-      if (spec.weapon === 'recurve') kept(held); else held();
+      const held = () => weapon(spec.weapon, j.handR, j.aim, j.side, look, handBow(spec.weapon) && p.draw !== undefined ? { draw: p.draw, charge: p.charge }
+        : spec.weapon === 'flail' ? { fling: p.fling } : spec.weapon === 'sling' ? p.sling : p.charge, spec.weaponTier);
+      if (handBow(spec.weapon) || spec.weapon === 'rapier') kept(held); else held();
       // Fingers close over the grip, drawn after the weapon so the hand holds it.
-      if (spec.weapon === 'recurve') gripWrap(j.handL, bowAxes(j.aim, j.side).U, c.skin, c);
+      if (handBow(spec.weapon)) gripWrap(j.handL, bowAxes(j.aim, j.side).U, c.skin, c);
       else {
         gripWrap(j.handR, j.aim, varro ? c.skin : c.leather, c);
-        if (spec.weapon === 'greatsword' && r.gripping) gripWrap(j.handL, j.aim, c.skin, c);
+        if (['greatsword','heavycrossbow'].includes(spec.weapon) && r.gripping) gripWrap(j.handL, j.aim, c.skin, c);
       }
     }, .13);
-    if (spec.shield) part(j.handL, () => scutum(r, spec, look, facing, c), .18);
+    if (spec.shield) part(j.handL, () => offhand(r, spec, look, facing, c), .18);
 
     parts.sort((a, b) => a.depth - b.depth);
     for (const item of parts) item.draw();
@@ -2272,9 +2391,10 @@
       r.P(.45, .55, .05), r.P(.45, -.55, .05), r.P(-.4, .55, 1.5), r.P(-.4, -.55, 1.5), add(r.j.head, [0, 0, .75])];
     if (newVarro(spec)) points.push(add(j.head, r.vector(-.9 - r.p.sway * .22, 0, .25)));
     if (spec.weapon === 'sling') for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) points.push(add(j.handR, [x * .75, y * .75, .1]));
-    if (spec.weapon === 'recurve') {
+    if (handBow(spec.weapon)) {
       const grip = add(j.handR, j.aim.map(v => v * (r.p.draw ?? BRACE))), { U } = bowAxes(j.aim, j.side);
-      points.push(add(grip, U.map(v => v * .95)), add(grip, U.map(v => v * -.95)));
+      const half = spec.weapon === 'longbow' ? 1.13 * Math.hypot(...j.aim) : .95;
+      points.push(add(grip, U.map(v => v * half)), add(grip, U.map(v => -v * half)));
     }
     let left = 0, right = 0, top = 0, bottom = 0;
     for (const v of points) {
@@ -2392,6 +2512,7 @@
       : Math.min(count - 1, Math.max(0, Math.round(progress * (count - 1))));
     const t = looping ? frame / count : count > 1 ? frame / (count - 1) : 0;
     const key = [spec.team, spec.kit, newVarro(spec) ? 1 : 0, spec.armor, spec.weapon, spec.spare, spec.shield || '-', spec.cracks, spec.frozen ? 1 : 0,
+      hasFinish(spec.weapon) && spec.weaponTier >= 4, hasFinish(spec.spare) && spec.spareTier >= 4,
       spec.appearance ? JSON.stringify(spec.appearance) : '', direction, anim, shape || '-', frame].join('|');
     let sprite = cache.get(key);
     if (sprite) {

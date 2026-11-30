@@ -60,6 +60,7 @@ a { color: #bbed99; margin-left: auto; }
 .slot { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 6px 10px; background: #211a26; border-left: 3px solid var(--team); border-radius: 4px; }
 .slot b { min-width: 64px; font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif; letter-spacing: .05em; color: var(--team); }
 .slot label { display: flex; gap: 6px; align-items: center; color: #dfcdbf; font-size: 12px; }
+.slot label[hidden] { display: none; }
 .slot select { padding: 4px 8px; }
 #log { list-style: none; padding: 0; margin: 12px 0 0; max-height: 84px; overflow: auto; color: #cbb6a8; font-size: 12px; }
 @media (max-width: 760px) {

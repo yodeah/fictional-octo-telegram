@@ -4,6 +4,9 @@
 (function (root) {
   // shape: arc (sweep), thrust (narrow lunge), slam (circle where the weapon lands), bolt (projectile).
   const weapons = {
+    rapier: { name: 'Rapier', style: 'melee', shape: 'thrust', reach: 2.2, spread: .42, damage: 11, energy: 10, windup: .23, recover: .29, stance: 17, block: .20 },
+    longbow: { name: 'Longbow', style: 'ranged', shape: 'bolt', reach: 10.4, speed: 20, damage: 20, energy: 12, windup: .52, recover: .42, stance: 19, block: .30, twoHanded: true },
+    heavycrossbow: { name: 'Heavy crossbow', style: 'ranged', shape: 'bolt', reach: 9.8, speed: 21, damage: 31, energy: 15, windup: .69, recover: .74, stance: 38, push: 1.4, block: .24, twoHanded: true },
     katar: { name: 'Katar', style: 'melee', shape: 'thrust', reach: 1.65, spread: .55, damage: 11, energy: 10, windup: .20, recover: .27, stance: 16, block: .20 },
     glaive: { name: 'Crescent glaive', style: 'melee', shape: 'arc', reach: 2.65, spread: 1.35, damage: 23, energy: 22, windup: .49, recover: .49, stance: 38, block: .28, heavy: true, twoHanded: true },
     sword: { name: 'Sword', style: 'melee', shape: 'arc', reach: 2.0, spread: 1.15, damage: 13, energy: 14, windup: .30, recover: .34, stance: 29, block: .25 },
@@ -38,6 +41,9 @@
   // backhand cut, spin a full turn that hits all round. push below zero drags the rival in;
   // guardBreak keeps a shield down that long; pierce ignores armor; lob flies over pillars.
   const techniques = {
+    rapier: { name: 'Sweeping riposte', use: 'winding', shape: 'hook', reach: 2.15, spread: 1.1, damage: 12, energy: 13, windup: .17, recover: .35, stance: 20, interrupt: true, cooldown: 2.8 },
+    longbow: { name: 'Full draw', use: 'clear', shape: 'bolt', damage: 26, energy: 16, windup: .74, recover: .46, speed: 24, stance: 25, cooldown: 4 },
+    heavycrossbow: { name: 'Siege bolt', use: 'shielded', shape: 'bolt', damage: 33, energy: 19, windup: .85, recover: .80, speed: 23, stance: 44, block: .1, push: 1.7, breaks: true, cooldown: 5 },
     katar: { name: 'Counter jab', use: 'winding', shape: 'thrust', reach: 1.75, spread: .6, damage: 8, energy: 12, windup: .15, recover: .33, stance: 18, interrupt: true, cooldown: 3 },
     glaive: { name: 'Clearing sweep', use: 'crowded', shape: 'arc', reach: 2, spread: 2.1, damage: 12, energy: 16, windup: .33, recover: .45, stance: 30, push: 1.5, cooldown: 3.4 },
     // Just past reach: a long lunge after a rival who steps back.
@@ -84,6 +90,8 @@
     buckler: { name: 'Buckler', defense: 11, mobility: 1.05, energy: 9, durability: 2, block: .02, radius: .27 },
     round: { name: 'Round shield', defense: 20, mobility: .97, energy: 13, durability: 3, block: .10, radius: .38 },
     scutum: { name: 'Scutum', defense: 21, mobility: .93, energy: 15, durability: 3, block: .08, radius: .42 },
+    kite: { name: 'Kite shield', defense: 26, mobility: .92, energy: 15, durability: 3, block: .14, radius: .43 },
+    codex: { name: 'Wizard’s codex', defense: 0, mobility: 1, energy: 0, durability: 0, block: 0, magicDamage: 15 },
     tower: { name: 'Tower shield', defense: 34, mobility: .86, energy: 19, durability: 4, block: .20, radius: .46 }
   };
 

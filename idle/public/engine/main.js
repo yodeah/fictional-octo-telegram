@@ -18,7 +18,7 @@
   // weapons can be changed from the champion's own.
   const keys = Object.keys(kits).filter(key => kits[key].champion);
   const champions = [['murmillo', 'Original Varro'], ['new-varro', 'New Varro'], ['sagittarius', 'Sagittarius']];
-  const gearOf = key => ({ kit: key, rig: 'original', weapon: kits[key].weapon, reserve: kits[key].reserve, armor: kits[key].armor });
+  const gearOf = key => ({ kit: key, rig: 'original', weapon: kits[key].weapon, reserve: kits[key].reserve, shield: kits[key].shield, armor: kits[key].armor, weaponTier: 1 });
   // Leather stands for the champion's own outfit; the others are worn over it.
   const armorChoices = ['leather', 'segmentata', 'cuirass', 'pelt', 'scale', 'mantle'].filter(key => armors[key]);
   // Every fighter who can take the floor. A 1v1 bout uses the first two; 2v2 adds a second pair.
@@ -43,6 +43,7 @@
     const weaponKeys = Object.keys(weapons);
     for (const entry of roster) {
       entry.kit = pick(keys);
+      entry.shield = kits[entry.kit].shield;
       entry.rig = 'original';
       entry.weapon = pick(weaponKeys);
       entry.reserve = pick(weaponKeys.filter(key => key !== entry.weapon));
@@ -70,8 +71,8 @@
     // Only combat gear enters the simulation. The renderer looks up rigs by fighter index.
     const entries = lineup();
     matchup = entries.map(fighter => {
-      const { team, kit, weapon, reserve, armor } = fighter;
-      return { name: fighterName(fighter), team, entry: { kit, weapon, reserve, armor } };
+      const { team, kit, weapon, reserve, armor, shield, weaponTier } = fighter;
+      return { name: fighterName(fighter), team, entry: { kit, weapon, reserve, armor, shield, weaponTier, reserveTier: weaponTier } };
     });
     rigs = entries.map(entry => entry.rig);
     wins[0] = wins[1] = 0;
@@ -98,7 +99,10 @@
       row.style.setProperty('--team', teamColors[entry.team]);
       const name = document.createElement('b');
       name.textContent = fighterName(entry);
+      const finish = choice('Weapon finish', [['1', 'Field'], ['4', 'Gilded']], String(entry.weaponTier), value => { entry.weaponTier = Number(value); changed(); });
+      const showFinish = () => { finish.hidden = ![entry.weapon, entry.reserve].some(key => ['longbow', 'heavycrossbow', 'rapier'].includes(key)); };
       const changed = () => {
+        showFinish();
         if (state === 'finished') bout++;
         newMatchup();
         setup(duel.seed);
@@ -113,7 +117,10 @@
         }),
         choice('Main', weaponOptions, entry.weapon, value => { entry.weapon = value; changed(); }),
         choice('Backup', weaponOptions, entry.reserve, value => { entry.reserve = value; changed(); }),
+        choice('Offhand', Object.entries(shields).map(([key, sh]) => [key, sh.name]), entry.shield, value => { entry.shield = value; changed(); }),
+        finish,
         choice('Armor', armorOptions, entry.armor, value => { entry.armor = value; changed(); }));
+      showFinish();
       return row;
     }));
     updateControls();
@@ -183,7 +190,8 @@
       const { kit } = f;
       const stowed = f.weapon === kit.weapon ? kit.reserve : kit.weapon;
       text($('gear' + i), [`${weapons[f.weapon].name} (spare: ${weapons[stowed].name})`,
-        kit.shield !== 'none' && (!f.shieldHits ? 'Shield broken' : weapons[f.weapon].twoHanded ? 'Shield stowed' : shields[kit.shield].name),
+        kit.shield !== 'none' && (weapons[f.weapon].twoHanded || kit.shield === 'codex' && weapons[f.weapon].style === 'ranged' ? 'Offhand stowed'
+          : kit.shield === 'codex' ? 'Wizard’s codex · +15% spell damage' : f.shieldHits ? shields[kit.shield].name : 'Shield broken'),
         armors[kit.armor].name, moves[kit.move].name].filter(Boolean).join(' · '));
       const status = f.dead ? 'Fallen' : f.frozenUntil > duel.time ? 'Frozen' : f.stunnedUntil > duel.time ? 'Staggered'
         : f.chilledUntil > duel.time ? 'Chilled' : f.hinderedUntil > duel.time ? 'Slowed' : f.hastedUntil > duel.time ? 'Hasted' : '';
@@ -298,7 +306,7 @@
     if (state === 'finished') bout++;
     // Swap the gear of each opposing pair; the names stay on their side.
     for (let k = 0; k + 1 < lineup().length; k += 2) {
-      const a = roster[k], b = roster[k + 1], gear = ({ kit, rig, weapon, reserve, armor }) => ({ kit, rig, weapon, reserve, armor });
+      const a = roster[k], b = roster[k + 1], gear = ({ kit, rig, weapon, reserve, armor, shield, weaponTier }) => ({ kit, rig, weapon, reserve, armor, shield, weaponTier });
       const ga = gear(a);
       Object.assign(a, gear(b));
       Object.assign(b, ga);
@@ -337,6 +345,12 @@
     }).catch(() => {
       note.textContent = 'Blender Varro could not load. Reload the page to retry.';
     });
+  } else if (preset === 'armory') {
+    mode = '2v2';
+    Object.assign(roster[0], gearOf('murmillo'), { weapon: 'rapier', reserve: 'rapier', shield: 'kite', weaponTier: 4 });
+    Object.assign(roster[1], gearOf('sagittarius'), { weapon: 'heavycrossbow', reserve: 'rapier', weaponTier: 4 });
+    Object.assign(roster[2], gearOf('sagittarius'), { weapon: 'longbow', reserve: 'sica' });
+    Object.assign(roster[3], gearOf('sagittarius'), { weapon: 'staff', reserve: 'staff', shield: 'codex' });
   } else if (preset === 'varro-team' || preset === 'varro-mirror') {
     mode = preset === 'varro-team' ? '2v2' : '1v1';
     Object.assign(roster[mode === '2v2' ? 2 : 1], gearOf('murmillo'), { rig: 'new' });
