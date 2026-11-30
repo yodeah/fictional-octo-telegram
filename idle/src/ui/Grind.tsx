@@ -4,6 +4,7 @@ import { xpToNext, MAX_LEVEL } from '../rules/curve.ts';
 import { OFFLINE_CAP } from '../rules/farm.ts';
 import { itemName, stacks } from '../rules/gear.ts';
 import type { RaidRecord } from '../rules/raid.ts';
+import { skillOpen } from '../rules/skillUnlocks.ts';
 import { look, news } from '../rules/seen.ts';
 import { newShade, type Shade } from '../rules/shade.ts';
 import { load, save, useGame, wipe, type AwayReport, type Game } from '../state/store.ts';
@@ -62,7 +63,7 @@ function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
               {choices.map(choice => <option key={choice}>{choice}</option>)}
             </select></label>)}</div>
         </div>
-        <p>You arrive in linen with an empty pack. Fight the Restless Shade bare-handed or forge a weapon in the Workshop.</p>
+        <p>You arrive in linen with an empty pack. Start by hunting the Restless Shade bare-handed. The ferry keeper can open the mines once the landing is clear.</p>
         <button className="primary" type="submit">Wake in Lanternfall</button>
         <p className="fine">Your save lives only on this device. 240 bot shades already farm this world, and they keep climbing while you are away.</p>
       </form>
@@ -122,6 +123,8 @@ function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Ta
   useEffect(() => {
     if (seen && document.visibilityState === 'visible') game.act(s => { s.seen = seen; });
   });
+  const shownTabs = tabs.filter(t => t.id === tab || (t.id !== 'hearth' && t.id !== 'slayer')
+    || skillOpen(shade, t.id === 'hearth' ? 'fishing' : 'slayer'));
   const waiting: Partial<Record<Tab, boolean>> = news(game.shade, game.now);
   const need = xpToNext(shade.level);
   const marks: Partial<Record<Tab, string>> = {};
@@ -131,7 +134,7 @@ function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Ta
   if (!game.ready) return <main className="grind"><p className="muted" role="status">Waking your shade…</p></main>;
   return (
     <main className={`grind${lesson !== null ? ' touring' : ''}`}>
-      <NavDrawer tabs={tabs} tab={tab} marks={marks} purse={shade.purse} name={shade.name} onTab={selectTab}
+      <NavDrawer tabs={shownTabs} tab={tab} marks={marks} purse={shade.purse} name={shade.name} onTab={selectTab}
         onTour={lesson === null ? () => visitLesson(0) : undefined} flash={lesson !== null ? lessons[lesson].tab : undefined} />
       <header className="top">
         <div className="who">

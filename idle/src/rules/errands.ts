@@ -7,10 +7,7 @@ import { addItem, fits, note, removeItem, type Shade } from './shade.ts';
 import { slayerLevel } from './slayer.ts';
 import { skillLevel } from './trades.ts';
 
-export type SkillId = 'mining' | 'smithing' | 'fishing' | 'cooking' | 'slayer' | 'magic';
-export const skillNames: Record<SkillId, string> = {
-  mining: 'Mining', smithing: 'Smithing', fishing: 'Fishing', cooking: 'Cooking', slayer: 'Slayer', magic: 'Magic'
-};
+import { skillOpen, type SkillId } from './skillUnlocks.ts';
 
 export function skillOf(shade: Shade, skill: SkillId): number {
   if (skill === 'magic') return shade.stats.m;
@@ -65,13 +62,16 @@ export const errandDone = (shade: Shade, id: string) => !!shade.quests?.includes
 const meetsRanks = (shade: Shade, errand: Errand) =>
   (Object.keys(errand.needs) as SkillId[]).every(skill => skillOf(shade, skill) >= errand.needs[skill]!);
 
-export const errandReady = (shade: Shade, errand: Errand) => !errandDone(shade, errand.id) && meetsRanks(shade, errand)
+export const errandOffered = (shade: Shade, errand: Errand) =>
+  (Object.keys(errand.needs) as SkillId[]).every(skill => skillOpen(shade, skill));
+
+export const errandReady = (shade: Shade, errand: Errand) => !errandDone(shade, errand.id) && errandOffered(shade, errand) && meetsRanks(shade, errand)
   && Object.entries(errand.deliver).every(([key, qty]) => (shade.pack[key] ?? 0) >= qty);
 
 export function completeErrand(shade: Shade, id: string, now: number): string | null {
   const errand = errands.find(e => e.id === id);
   if (!errand || errandDone(shade, id)) return 'There is nothing to turn in.';
-  if (!meetsRanks(shade, errand)) return 'Your ranks are not high enough yet.';
+  if (!errandOffered(shade, errand) || !meetsRanks(shade, errand)) return 'Your ranks are not high enough yet.';
   const pack = { ...shade.pack };
   for (const [key, qty] of Object.entries(errand.deliver)) {
     if (!removeItem(pack, key, qty)) return `Needs ${qty} × ${itemName(key)}.`;

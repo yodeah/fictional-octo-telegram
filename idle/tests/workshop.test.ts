@@ -6,6 +6,7 @@ import { CART_SIZE, MINING_INTERVAL, startMining, collectCart, smith, skillLevel
 
 test('a saved cart fills offline, caps and pays once, including Mining XP', () => {
   const s = newShade('Miner', 'blade', 0, 1);
+  s.crossingChapter = 1;
   assert.ok(startMining(s, 2, 0));
   assert.equal(startMining(s, 1, 0), null);
   assert.ok(startMining(s, 1, 1));
@@ -26,6 +27,7 @@ test('a saved cart fills offline, caps and pays once, including Mining XP', () =
 
 test('smithing checks materials, skill and space before consuming any scrap', () => {
   const s = newShade('Smith', 'staff', 0, 1);
+  s.quests = ['learn-smithing'];
   assert.ok(smith(s, 1, 'sword'));
   s.pack = { 'scrap.2': 4, 'scrap.1': 8, 'plate@1': PACK_SLOTS - 2 };
   assert.ok(smith(s, 2, 'sword'));
@@ -77,21 +79,24 @@ test('reinforced weapon keys parse, name, price and hit harder', async () => {
 test('reinforcing is safe up to the Smithing rank, risky one past it, refused beyond', async () => {
   const { reinforce, reinforcePlan } = await import('../src/rules/trades.ts');
   const s = newShade('Smith', 'blade', 0, 1);
+  s.quests = ['learn-smithing'];
   s.pack['scrap.1'] = 999;
   s.equip.weapon = 'sword@1';
-  assert.equal(reinforce(s, 'sword@1', false, 0), null);         // +1 at rank 1: safe
+  assert.equal(reinforce(s, 'sword@1', 0), null);         // +1 at rank 1: safe
   assert.equal(s.equip.weapon, 'sword@1+1');
+  assert.equal(s.smithingXp, 20);
   assert.equal(s.pack['scrap.1'], 997);
   s.smithingXp = 0;
   const plan = reinforcePlan(s, 'sword@1+1');
   assert.ok(typeof plan !== 'string' && plan.risky && plan.target === 2);
-  assert.ok(reinforce(s, 'sword@1+1+1', false, 0));
+  assert.ok(reinforce(s, 'sword@1+1+1', 0));
   // Gamble +2 until it either sticks or shatters; both outcomes consume the scrap.
   let outcomes = new Set<string>();
   for (let i = 0; i < 40; i++) {
     const t = newShade('Smith', 'blade', 0, 1000 + i);
+    t.quests = ['learn-smithing'];
     t.pack['scrap.1'] = 10; t.equip.weapon = 'sword@1+1';
-    assert.equal(reinforce(t, 'sword@1+1', true, 0), null);
+    assert.equal(reinforce(t, 'sword@1+1', 0), null);
     assert.equal(t.pack['scrap.1'], 6);
     outcomes.add(String(t.equip.weapon));
     t.smithingXp = 0;
@@ -100,13 +105,14 @@ test('reinforcing is safe up to the Smithing rank, risky one past it, refused be
   assert.deepEqual([...outcomes].sort(), ['null', 'sword@1+2']);
   // A Pack weapon is replaced in place, and too little scrap changes nothing.
   s.pack['mace@1'] = 1; s.pack['scrap.1'] = 1;
-  assert.ok(reinforce(s, 'mace@1', false, 0));
+  assert.ok(reinforce(s, 'mace@1', 0));
   assert.equal(s.pack['mace@1'], 1);
 });
 
 test('pick swings fill the cart faster, respect the swing gap and the cart size', async () => {
   const { swingPick, SWING_GAP } = await import('../src/rules/trades.ts');
   const s = newShade('Miner', 'blade', 0, 1);
+  s.crossingChapter = 1;
   assert.ok(swingPick(s, true, 0));
   startMining(s, 1, 0);
   assert.equal(swingPick(s, true, 100), null);

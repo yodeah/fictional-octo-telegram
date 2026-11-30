@@ -14,3 +14,6 @@ import vault from './art/guide/vault.jpg';
 export const guideArt = { lanternfall, pit, duel, ledger, sutler, workshop, magic, shade, vault };
 
 export const spellbookArt = { ember, frost, storm };
+
+const illustrations = import.meta.glob<string>('./art/chronicle/*.jpg', { eager: true, import: 'default', query: '?url' });
+export const illustration = (id: string) => illustrations[`./art/chronicle/${id}.jpg`];

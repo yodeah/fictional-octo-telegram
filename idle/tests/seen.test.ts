@@ -45,6 +45,7 @@ test('another copy of an owned item marks the Pack again', () => {
 
 test('a ready quest and a full cart are marked once', () => {
   const s = fresh();
+  delete s.apprenticeship;
   s.kills = 3;
   startMining(s, 1, T0);
   const full = T0 + CART_SIZE * MINING_INTERVAL;
@@ -56,6 +57,7 @@ test('a ready quest and a full cart are marked once', () => {
 
 test('the Gloam is marked when it opens; an older save starts with nothing new', () => {
   const s = fresh();
+  delete s.apprenticeship;
   Object.assign(s.stats, { a: 30, s: 30, d: 30 });
   assert.equal(news(s, T0).gloam, true);
   visit(s, 'gloam');
@@ -71,6 +73,7 @@ test('the Gloam is marked when it opens; an older save starts with nothing new',
 
 test('a cart that fills while away still marks the Pack on an older save', () => {
   const s = fresh();
+  delete s.apprenticeship;
   startMining(s, 1, T0);
   s.seen = seenNow(s);
   assert.equal(news(s, T0 + CART_SIZE * MINING_INTERVAL).pack, true);

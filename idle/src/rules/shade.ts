@@ -59,7 +59,9 @@ export interface Shade {
   slayerPoints?: number;
   streak?: number;
   task?: import('./slayer.ts').SlayerTask | null;
-  /** Side quests completed (rules/errands.ts). */
+  /** New shades learn trades through quests; older saves omit this flag. */
+  apprenticeship?: true;
+  /** Side quests and apprenticeships completed. */
   quests?: string[];
   /** A running cart; struck is scrap added by pick swings, swung the last swing's time. */
   mine?: { tier: number; started: number; struck?: number; swung?: number } | null;
@@ -117,7 +119,7 @@ export function newShade(name: string, path: Path, now: number, seed: number, ap
     stats: ones(), unspent: pointsAt(1), auto: null, purse: 25,
     appearance: { ...appearance }, equip: { weapon: null, armor: null, shield: null, charm: null }, pack: {}, hunt: null, carry: 0, lastSeen: now,
     shop: { day: -1, stock: {} }, log: [{ at: now, kind: 'info', text: `${name} wakes on the black sand of Lanternfall.` }],
-    kills: 0, earned: 0, seen: { items: {} }
+    kills: 0, earned: 0, apprenticeship: true, seen: { items: {} }
   };
 }
 

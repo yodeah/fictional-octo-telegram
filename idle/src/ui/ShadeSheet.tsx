@@ -5,6 +5,7 @@ import { describe, item, itemName, statNames, type StatKey } from '../rules/gear
 import { allocate, combatOf, presets, spendByPreset, unequip, type EquipSlot, type Preset } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { fmt } from './format.ts';
+import { SkillHeading } from './SkillCard.tsx';
 import { spellbookArt } from './GuideArt.ts';
 
 const statHelp: Record<StatKey, string> = {
@@ -61,7 +62,7 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
       </div>
 
       <div className="card">
-        <div className="row"><h2>Spellbook</h2><strong>{mana} max mana</strong></div>
+        <div className="row"><SkillHeading skill="magic" /><strong>{mana} max mana</strong></div>
         <p className="muted">Equip a magic weapon to autocast. Start each bout with {mana - 30} mana and recover 6 per second while wielding it.</p>
         <div className="spellbook-picker" role="group" aria-label="Active spellbook">
           {(Object.keys(grimoires) as Book[]).map(id => {

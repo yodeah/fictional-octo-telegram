@@ -1,3 +1,4 @@
+import { skillOpen } from './skillUnlocks.ts';
 import { item, itemName, MAX_PLUS, MAX_TIER, withPlus } from './gear.ts';
 import { learnedPatterns } from './errands.ts';
 import { Rng } from './rng.ts';
@@ -20,6 +21,7 @@ export const skillLevel = (xp = 0) => Math.min(MAX_TIER, 1 + Math.floor(Math.sqr
 export const nextSkillXp = (level: number) => 40 * level ** 2;
 
 export function startMining(shade: Shade, tier: number, now: number) {
+  if (!skillOpen(shade, 'mining')) return 'Complete Sound the landing to unlock Mining.';
   if (!Number.isInteger(tier) || tier < 1 || tier > skillLevel(shade.miningXp)) return 'That seam is beyond your Mining skill.';
   if (shade.mine) return 'Collect your cart first.';
   shade.mine = { tier, started: now };
@@ -57,6 +59,7 @@ export function collectCart(shade: Shade, now: number) {
 }
 
 export function smith(shade: Shade, tier: number, pattern: string) {
+  if (!skillOpen(shade, 'smithing')) return 'Complete The Anvil’s Due to unlock Smithing.';
   const recipe = recipes(shade, tier).find(r => r.type === pattern);
   if (!recipe || !Number.isInteger(tier) || tier < 1 || tier > skillLevel(shade.smithingXp)) return 'That recipe is beyond your Smithing skill.';
   const material = `scrap.${tier}`, gear = `${pattern}@${tier}`;
@@ -72,11 +75,12 @@ export function smith(shade: Shade, tier: number, pattern: string) {
 /** Scrap of the weapon's own metal needed to reach a reinforcement level. */
 export const reinforceCost = (target: number) => 2 * target;
 
-/** Chance the blade shatters when reinforced one level past your Smithing rank; a clean quench halves it. */
-export const breakChance = (target: number, clean: boolean) => (.2 + .04 * target) * (clean ? .5 : 1);
+/** Chance the blade shatters when reinforced one level past your Smithing rank. */
+export const breakChance = (target: number) => .1 + .02 * target;
 
 /** What reinforcing a weapon would take, or why it can't be done. */
 export function reinforcePlan(shade: Shade, key: string) {
+  if (!skillOpen(shade, 'smithing')) return 'Complete The Anvil’s Due to unlock Smithing.';
   const it = item(key);
   if (!it || it.kind !== 'weapon') return 'Only weapons can be reinforced.';
   const target = it.plus + 1, rank = skillLevel(shade.smithingXp);
@@ -86,18 +90,18 @@ export function reinforcePlan(shade: Shade, key: string) {
 }
 
 /** Reinforces a weapon from the Pack, the weapon hand or the secondary. Past your rank the blade can break and is lost. */
-export function reinforce(shade: Shade, key: string, clean: boolean, now: number) {
+export function reinforce(shade: Shade, key: string, now: number) {
   const plan = reinforcePlan(shade, key);
   if (typeof plan === 'string') return plan;
   const equipped = shade.equip.weapon === key ? 'weapon' : shade.equip.reserve === key ? 'reserve' : null;
   if (!equipped && !(shade.pack[key] > 0)) return 'That weapon is not in your Pack.';
   if ((shade.pack[plan.material] ?? 0) < plan.cost) return `Needs ${plan.cost} × ${itemName(plan.material)}.`;
   const rng = new Rng(shade.rng);
-  const broke = plan.risky && rng.chance(breakChance(plan.target, clean));
+  const broke = plan.risky && rng.chance(breakChance(plan.target));
   shade.rng = rng.state;
   removeItem(shade.pack, plan.material, plan.cost);
   if (!equipped) removeItem(shade.pack, key);
-  const xp = 10 * plan.tier * plan.target * (clean ? 2 : 1);
+  const xp = 20 * plan.tier * plan.target;
   if (broke) {
     if (equipped) shade.equip[equipped] = null;
     shade.smithingXp = (shade.smithingXp ?? 0) + Math.round(xp / 2);

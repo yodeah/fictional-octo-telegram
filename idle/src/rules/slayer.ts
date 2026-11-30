@@ -1,3 +1,4 @@
+import { skillOpen } from './skillUnlocks.ts';
 // The Slayer skill: the Gaoler assigns an enemy and a number, only kills on that task earn Slayer
 // XP, and finished tasks pay points and soul essence. Slayer rank opens some enemies and the
 // Gaoler's own wares. rules/farm.ts counts the kills.
@@ -17,7 +18,7 @@ export const nextSlayerXp = (level: number) => 50 * level ** 2;
 export const slayerXpPerKill = (enemy: Enemy) => 6 + Math.round(enemy.level / 2);
 
 /** Whether the shade's Slayer rank is high enough to hunt this enemy at all. */
-export const slayerAllows = (shade: Shade, enemy: Enemy) => slayerLevel(shade.slayerXp) >= (enemy.slayer ?? 1);
+export const slayerAllows = (shade: Shade, enemy: Enemy) => !enemy.slayer || (skillOpen(shade, 'slayer') && slayerLevel(shade.slayerXp) >= enemy.slayer);
 
 export const onTask = (shade: Shade, enemy: Enemy) => shade.task?.enemy === enemy.id;
 
@@ -26,6 +27,7 @@ export const onTask = (shade: Shade, enemy: Enemy) => shade.task?.enemy === enem
  * (the caller has the combat odds).
  */
 export function assignTask(shade: Shade, safe: (enemy: Enemy) => boolean, now: number): string | null {
+  if (!skillOpen(shade, 'slayer')) return 'Complete The Gaoler’s Summons to unlock Slayer.';
   if (shade.task) return 'Finish your task first.';
   const pool = enemies.filter(e => e.level <= shade.level + 5 && slayerAllows(shade, e) && safe(e))
     .sort((a, b) => b.level - a.level).slice(0, 5);
@@ -83,6 +85,7 @@ export const slayerWares: SlayerWare[] = [
 ];
 
 export function buyWare(shade: Shade, key: string): string | null {
+  if (!skillOpen(shade, 'slayer')) return 'Complete The Gaoler’s Summons to unlock Slayer.';
   const ware = slayerWares.find(w => w.key === key);
   if (!ware) return 'The Gaoler does not sell that.';
   if (slayerLevel(shade.slayerXp) < ware.level) return `Needs Slayer ${ware.level}.`;

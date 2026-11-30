@@ -1,5 +1,7 @@
 // Side quests with skill requirements (rules/errands.ts).
-import { completeErrand, errandDone, errandReady, errands, skillNames, skillOf, type SkillId } from '../rules/errands.ts';
+import { completeErrand, errandDone, errandOffered, errandReady, errands, skillOf } from '../rules/errands.ts';
+import { apprenticeships, claimApprenticeship, skillNames, skillOpen, type SkillId } from '../rules/skillUnlocks.ts';
+import { illustration } from './GuideArt.ts';
 import type { Game } from '../state/store.ts';
 import { Icon } from './icons.tsx';
 import { ItemLink } from './ItemView.tsx';
@@ -7,12 +9,35 @@ import { ItemLink } from './ItemView.tsx';
 export function Quests({ game, say }: { game: Game; say: (m: string | null) => void }) {
   const { shade } = game;
   const done = errands.filter(e => errandDone(shade, e.id));
+  const training = shade.apprenticeship ? apprenticeships.filter(q => q.offered(shade)) : [];
+  const available = training.filter(q => !skillOpen(shade, q.skill));
+  const finished = training.filter(q => skillOpen(shade, q.skill));
+  const open = errands.filter(e => !errandDone(shade, e.id) && errandOffered(shade, e));
   return <section className="stack">
-    <p className="muted">{done.length} of {errands.length} complete. The ferry keeper's story, The Last Crossing, is on Hunt.</p>
-    {errands.filter(e => !errandDone(shade, e.id)).map(errand => {
+    <header className="card section-intro">
+      <h2>Quest Journal</h2>
+      <p>Follow <a href="#grind/hunt">The Last Crossing</a> on Hunt. Trade quests appear here as you learn the skills they require.</p>
+    </header>
+    {!skillOpen(shade, 'mining') && <article className="card errand">
+      <QuestHeading art="landing" title="Sound the landing" />
+      <p>Defeat three enemies and claim the ferry keeper’s reward on Hunt to unlock Mining.</p>
+      <a className="action-link" href="#grind/hunt">Go to Hunt →</a>
+    </article>}
+    {available.map(q => <article className="card errand" key={q.skill}>
+      <QuestHeading art={`learn-${q.skill}`} title={q.title} />
+      <p>{q.story}</p>
+      <p className="quest-objective">{q.objective}</p>
+      <p className="quest-reward">Unlocks {skillNames[q.skill]}</p>
+      {q.ready(shade) ?
+        <button data-tutor={`learn-${q.skill}`} className="primary" onClick={() =>
+          say(game.act((s, t) => claimApprenticeship(s, q.skill, t)) ?? `${skillNames[q.skill]} unlocked.`)
+        }>Learn {skillNames[q.skill]}</button> :
+        <a className="action-link" href={`#grind/${q.skill === 'slayer' ? 'hunt' : q.skill === 'cooking' ? 'hearth' : 'pack'}`}>Continue task →</a>}
+    </article>)}
+    {open.map(errand => {
       const ready = errandReady(shade, errand);
       return <article className="card errand" key={errand.id}>
-        <h2><Icon name="scroll" /> {errand.title}</h2>
+        <QuestHeading art={errand.id} title={errand.title} />
         <p>{errand.text}</p>
         <ul className="needs" aria-label="Requirements">
           {(Object.keys(errand.needs) as SkillId[]).map(skill => {
@@ -30,9 +55,19 @@ export function Quests({ game, say }: { game: Game; say: (m: string | null) => v
         </button>
       </article>;
     })}
-    {done.length > 0 && <details className="card">
-      <summary>Completed quests ({done.length})</summary>
-      <ul>{done.map(e => <li key={e.id}><strong>{e.title}.</strong> {e.done}</li>)}</ul>
+    {done.length + finished.length > 0 && <details className="card">
+      <summary>Completed quests ({done.length + finished.length})</summary>
+      <ul className="quest-history">
+        {finished.map(q => <li key={q.skill}><QuestHeading art={`learn-${q.skill}`} title={q.title} /><p>{skillNames[q.skill]} unlocked.</p></li>)}
+        {done.map(e => <li key={e.id}><QuestHeading art={e.id} title={e.title} /><p>{e.done}</p></li>)}
+      </ul>
     </details>}
   </section>;
+}
+
+function QuestHeading({ art, title }: { art: string; title: string }) {
+  return <div className="quest-heading">
+    <img src={illustration(art)} alt="" width="88" height="88" loading="lazy" />
+    <h2>{title}</h2>
+  </div>;
 }

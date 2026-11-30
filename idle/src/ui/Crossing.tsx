@@ -3,18 +3,17 @@ import { enemyFighter, lineup, shadeFighter, type LineupSlot } from '../rules/bu
 import { enemyById } from '../rules/enemies.ts';
 import { FERRY_CHARM } from '../rules/gear.ts';
 import { claimCrossing, crossing, questReady } from '../rules/quests.ts';
+import { skillOpen } from '../rules/skillUnlocks.ts';
 import type { Game } from '../state/store.ts';
-import keeper from './art/crossing/keeper.jpg';
-import repair from './art/crossing/repair.jpg';
-import tollkeeper from './art/crossing/tollkeeper.jpg';
+import { illustration } from './GuideArt.ts';
 import { Icon } from './icons.tsx';
 import { ItemLink } from './ItemView.tsx';
 import { Watch } from './Watch.tsx';
 
 const scenes = [
-  { src: keeper, alt: 'The ferry keeper raises her lantern beside the misty landing.' },
-  { src: repair, alt: 'A bronze buckler covers the hole in the ferry hull.' },
-  { src: tollkeeper, alt: 'The hooded Tollkeeper holds out his hand at the flooded temple.' }
+  { id: 'landing', alt: 'Three shades wait at the ferry landing.' },
+  { id: 'repair', alt: 'A bronze buckler covers the hole in the ferry hull.' },
+  { id: 'tollkeeper', alt: 'The hooded Tollkeeper holds out his hand at the flooded temple.' }
 ];
 
 export function Crossing({ game, say, workshop }: { game: Game; say: (message: string | null) => void; workshop: () => void }) {
@@ -26,9 +25,10 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
     <p>The keeper rings your little bell from the far bank. For a heartbeat you see sunlight on the river. Then the arena horn sounds.</p>
   </details>;
   const ready = questReady(shade, chapter);
+  const smithing = skillOpen(shade, 'smithing');
   return <div className="card quest-card" data-tutor="crossing-card">
     <div className="quest-art">
-      <img src={scenes[chapter].src} alt={scenes[chapter].alt} width="760" height="428" />
+      <img src={illustration(scenes[chapter].id)} alt={scenes[chapter].alt} width="308" height="308" />
       <div className="quest-caption"><span>The Last Crossing · {chapter + 1}/{crossing.length}</span><h2>{quest.title}</h2></div>
     </div>
     <div className="quest-body">
@@ -36,17 +36,17 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
       {chapter === 0 && <p>Defeat three enemies on idle hunts. <b>{Math.min(3, shade.kills)} / 3</b></p>}
       {chapter === 1 && <div className="quest-item">
         <ItemLink source="pack" itemKey="buckler@1" detail="Deliver one from your Pack" />
-        <p>Mine four Bronze scrap in the Workshop and forge a buckler, or bring one you already own.</p>
+        <p>{smithing ? 'Forge a bronze buckler in the Workshop, or bring one you already own.' : 'Mine four pieces of bronze and claim The Anvil’s Due in Quests to learn Smithing, or bring a buckler you already own.'}</p>
       </div>}
       {chapter === 2 && <p>{ready ? 'The toll is paid. Collect your reward.' : 'Defeat the Tollkeeper at the Drowned Temple. You can challenge him again if you fall.'}</p>}
-      <p className="quest-reward"><Icon name="coin" size={18} /> {quest.reward} obols</p>
+      <p className="quest-reward"><Icon name="coin" size={18} /> {quest.reward} obols{chapter === 0 && !skillOpen(shade, 'mining') && ' · Unlocks Mining'}</p>
       {chapter === 2 && <div className="quest-item"><ItemLink source="pack" itemKey={FERRY_CHARM} detail="Quest reward" /></div>}
       {chapter === 1 && !ready && <button data-tutor="crossing" onClick={workshop}>Open Workshop</button>}
       {chapter === 2 && !ready ? <button data-tutor="crossing" className="primary" onClick={() => {
         const keeper = enemyFighter(enemyById('reaver')!);
         setSlots(lineup(shadeFighter(shade), { ...keeper, name: 'The Tollkeeper' }));
       }}>Challenge the Tollkeeper</button> :
-        <button data-tutor={ready ? 'crossing' : undefined} className="primary" disabled={!ready} onClick={() => say(game.act((s, t) => claimCrossing(s, chapter, t)) ?? `${quest.title} complete.`)}>
+        <button data-tutor={ready ? 'crossing' : undefined} className="primary" disabled={!ready} onClick={() => say(game.act((s, t) => claimCrossing(s, chapter, t)) ?? `${quest.title} complete.${chapter === 0 && shade.apprenticeship ? ' Mining unlocked.' : ''}`)}>
           {chapter === 1 ? 'Deliver buckler' : 'Claim reward'}{ready && <em className="badge" aria-hidden="true">!</em>}
         </button>}
     </div>

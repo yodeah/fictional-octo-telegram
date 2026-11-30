@@ -1,14 +1,14 @@
-:root { color-scheme: dark; --gold: #d9a84e; --ink: #100e15; }
+:root { color-scheme: dark; --gold: #d3a454; --ink: #100d15; }
 * { box-sizing: border-box; }
-body { margin: 0; background: radial-gradient(circle at 50% 0, #38202c, #120f16 65%); color: #f3e9d9; min-height: 100vh;
+body { margin: 0; background: radial-gradient(circle at 50% 0, #412846, #110d16 65%); color: #f8eadd; min-height: 100vh;
   font: 14px/1.4 "Avenir Next", "Trebuchet MS", system-ui, sans-serif; }
 main { width: min(1500px, 100%, calc((100vh - 130px) * 1.9)); min-width: min(100%, 700px); margin: 0 auto; padding: 8px 12px 20px; }
 header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-h1 { margin: 0; font: 700 22px/1.3 "Copperplate", "Cinzel", Georgia, serif; letter-spacing: .08em; color: #ffd98a; }
-h1 small { font: 12px "Avenir Next", sans-serif; color: #7fb8ad; letter-spacing: .02em; }
-header p { margin: 0; color: #9fd0c4; }
+h1 { margin: 0; font: 700 22px/1.3 "Palatino Linotype", "Book Antiqua", Georgia, serif; letter-spacing: .08em; color: #ffe0a2; }
+h1 small { font: 12px "Avenir Next", sans-serif; color: #cbb6a8; letter-spacing: .02em; }
+header p { margin: 0; color: #dfcdbf; }
 .stage { position: relative; aspect-ratio: 1.9; border: 2px solid var(--gold); border-radius: 6px; overflow: hidden;
-  box-shadow: 0 0 0 4px var(--ink), 0 0 0 5px #6f5428, 0 18px 50px #000a; margin-top: 8px; }
+  box-shadow: 0 0 0 4px var(--ink), 0 0 0 5px #734031, 0 18px 50px #000a; margin-top: 8px; }
 canvas { display: block; width: 100%; height: 100%; }
 .hud { position: absolute; top: 8px; width: min(290px, 31%); text-shadow: 0 1px 2px #000, 0 0 6px #000; pointer-events: none; }
 .hud.left { left: 10px; }
@@ -16,10 +16,10 @@ canvas { display: block; width: 100%; height: 100%; }
 .card + .card { margin-top: 10px; }
 .hud.team .bar { height: 15px; }
 .hud.team .card p { display: none; }
-.hud h2 { margin: 0 0 2px; font: 700 15px "Copperplate", "Cinzel", Georgia, serif; letter-spacing: .06em; }
-.hud h2 small { color: #ffd98a; font-size: 12px; }
+.hud h2 { margin: 0 0 2px; font: 700 15px "Palatino Linotype", "Book Antiqua", Georgia, serif; letter-spacing: .06em; }
+.hud h2 small { color: #ffe0a2; font-size: 12px; }
 .hud h2 em { color: #ffb36b; font: italic 12px "Avenir Next", sans-serif; }
-.hud p { margin: 3px 0 0; font-size: 11px; color: #bfe0d6; }
+.hud p { margin: 3px 0 0; font-size: 11px; color: #dfcdbf; }
 .bar, .gauge { position: relative; background: #06141cd9; border: 1px solid #000; margin-top: 3px; }
 .bar { height: 19px; border: 2px solid var(--gold); }
 .bar i, .gauge i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--fill); }
@@ -39,28 +39,29 @@ canvas { display: block; width: 100%; height: 100%; }
 .fps { position: absolute; left: 10px; bottom: 6px; margin: 0; font-size: 11px; color: #cfeee4; background: #000a; padding: 4px 8px; }
 .fps[hidden] { display: none; }
 .banner, .result { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none;
-  font-family: "Copperplate", "Cinzel", Georgia, serif; text-shadow: 0 2px 0 #000, 0 0 18px #000; white-space: nowrap; }
+  font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif; text-shadow: 0 2px 0 #000, 0 0 18px #000; white-space: nowrap; }
 .banner { bottom: 12%; font-size: clamp(14px, 2.4vw, 28px); letter-spacing: .12em; color: #ffe6ae; animation: banner 2.4s forwards; }
 @keyframes banner { 0% { opacity: 0; letter-spacing: .4em; } 20%, 70% { opacity: 1; letter-spacing: .12em; } 100% { opacity: 0; } }
 .result { top: 36%; animation: rise .5s ease-out; }
-.result span { display: block; font-size: clamp(28px, 6vw, 70px); letter-spacing: .2em; color: #ffd36b; }
+.result span { display: block; font-size: clamp(28px, 6vw, 70px); letter-spacing: .2em; color: #ffb784; }
 .result strong { font-size: clamp(14px, 2vw, 22px); }
 .result[hidden], .banner[hidden] { display: none; }
 @keyframes rise { from { opacity: 0; margin-top: 24px; } }
 .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
-button, select { font: inherit; color: inherit; background: #33272b; border: 1px solid #8b6c33; border-radius: 4px; padding: 6px 12px; }
+button, select { font: inherit; color: inherit; background: #332539; border: 1px solid #76585c; border-radius: 4px; padding: 6px 12px; }
 button { cursor: pointer; }
-button:hover:enabled { background: #503039; }
+:focus-visible { outline: 2px solid #ffc592; outline-offset: 3px; }
+button:hover:enabled { background: #4a3152; }
 button:disabled, select:disabled { opacity: .45; cursor: default; }
-button.primary { background: linear-gradient(#e6b757, #a7762c); color: #1d1204; font-weight: 800; min-width: 120px; }
-button.primary:hover:enabled { background: linear-gradient(#ffd176, #bd8a37); }
-a { color: #8fd8c8; margin-left: auto; }
+button.primary { background: linear-gradient(#ffce86, #c8883c); color: #1d1204; font-weight: 800; min-width: 120px; }
+button.primary:hover:enabled { background: linear-gradient(#ffe0a4, #dfa051); }
+a { color: #bbed99; margin-left: auto; }
 .loadouts { display: grid; gap: 6px; margin-top: 10px; }
-.slot { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 6px 10px; background: #211c23; border-left: 3px solid var(--team); border-radius: 4px; }
-.slot b { min-width: 64px; font-family: "Copperplate", "Cinzel", Georgia, serif; letter-spacing: .05em; color: var(--team); }
-.slot label { display: flex; gap: 6px; align-items: center; color: #9fd0c4; font-size: 12px; }
+.slot { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 6px 10px; background: #211a26; border-left: 3px solid var(--team); border-radius: 4px; }
+.slot b { min-width: 64px; font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif; letter-spacing: .05em; color: var(--team); }
+.slot label { display: flex; gap: 6px; align-items: center; color: #dfcdbf; font-size: 12px; }
 .slot select { padding: 4px 8px; }
-#log { list-style: none; padding: 0; margin: 12px 0 0; max-height: 84px; overflow: auto; color: #8fb4ac; font-size: 12px; }
+#log { list-style: none; padding: 0; margin: 12px 0 0; max-height: 84px; overflow: auto; color: #cbb6a8; font-size: 12px; }
 @media (max-width: 760px) {
   main { min-width: 0; width: 100%; padding: 6px; }
   .stage { aspect-ratio: 1.45; }

@@ -1,3 +1,4 @@
+import { apprenticeships, skillOpen, skillQuestId } from './skillUnlocks.ts';
 // What is waiting for you that you have not looked at yet: the "!" marks on the tabs.
 
 import { combatLevel } from './combat.ts';
@@ -37,7 +38,10 @@ function owned(shade: Shade) {
 
 const gloamOpen = (shade: Shade) => combatLevel(shade.stats) >= PROTECT_CL;
 const questDone = (shade: Shade) => questReady(shade, shade.crossingChapter ?? 0);
-const readyErrands = (shade: Shade) => errands.filter(e => errandReady(shade, e)).map(e => e.id);
+const readyErrands = (shade: Shade) => [
+  ...apprenticeships.filter(q => !skillOpen(shade, q.skill) && q.offered(shade) && q.ready(shade)).map(q => skillQuestId(q.skill)),
+  ...errands.filter(e => errandReady(shade, e)).map(e => e.id)
+];
 const fullCreel = (shade: Shade, now: number) => creelYield(shade, now) >= CREEL_SIZE ? shade.creel : null;
 
 /** Carry forward everything already present at the last tick of an older save. */

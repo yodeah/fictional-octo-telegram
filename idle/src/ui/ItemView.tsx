@@ -5,6 +5,7 @@ import { shadeHunt } from '../rules/farm.ts';
 import { equip, fits, type Shade } from '../rules/shade.ts';
 import { buy, drinkLethe, lethePrice, sell, shopItems } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
+import { illustration } from './GuideArt.ts';
 import { fmt } from './format.ts';
 import { Icon, type IconName } from './icons.tsx';
 
@@ -34,7 +35,7 @@ export function ItemArt({ itemKey, large = false }: { itemKey: string; large?: b
   const it = item(itemKey);
   // Reinforcement retains the original design. Only use a metal's illustration for that metal.
   const artKey = it?.kind === 'weapon' ? `${it.type}@${it.tier}` : itemKey;
-  const src = art[`./art/items/${artKey}.jpg`];
+  const src = it?.kind === 'scrap' ? illustration(`ore-${it.tier}`) : art[`./art/items/${artKey}.jpg`];
   return <span className={`item-art${large ? ' item-art-large' : ''}`} aria-hidden="true">
     {src ? <img src={src} alt="" draggable={false} loading={large ? 'eager' : 'lazy'} width={384} height={384} />
       : <Icon name={glyph[itemKey === 'essence' ? itemKey : it?.kind ?? itemKey] ?? 'pack'} size={large ? 70 : 26} />}

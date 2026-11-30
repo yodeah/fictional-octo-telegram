@@ -153,6 +153,13 @@ The same build is resolved two different ways.
 - Fishing, Cooking and rations are `rules/supplies.ts`; Slayer is `rules/slayer.ts`; side quests are
   `rules/errands.ts` (the story quest stays in `rules/quests.ts`); enchanting is `rules/enchant.ts`. Mining and
   Smithing are in `rules/trades.ts`. All their save fields are optional.
+- New shades set the optional `apprenticeship` flag. `rules/skillUnlocks.ts` reads Mining access from
+  the first Crossing chapter and the other trade unlocks from apprenticeship IDs in `shade.quests`.
+  Older saves without the flag keep open trades. Magic remains a combat stat, and Enchanting still
+  needs The Lantern Rite.
+- Mining seams (`rules/ores.ts`) award the same numbered `scrap.<tier>` stacks that hunts drop.
+  Smithing folds those materials into gear directly. Reinforcement uses a single action with the
+  previous successful timing bonuses built in.
 - Rations and the Slayer task change idle odds only, so call `shadeHunt()` for the player; `huntInfo()` alone is for
   bots and plain comparisons. Neither affects arena bouts. `advance()` eats the food and counts the task.
 - A quest or Slayer weapon has `base` in `rules/gear.ts`: it uses that arena weapon's timing, moves and art, and

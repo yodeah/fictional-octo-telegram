@@ -1,3 +1,4 @@
+import { skillOpen } from './skillUnlocks.ts';
 // Fishing, Cooking and rations. A creel fills the way the mining cart does; cooked fish is eaten on
 // hunts (rules/farm.ts). The Mining and Smithing counterparts are in rules/trades.ts.
 
@@ -13,6 +14,7 @@ export const CREEL_SIZE = 100;
 export const FOOD_HEAL = [0, 25, 40, 60, 85, 115, 150, 190, 230];
 
 export function startFishing(shade: Shade, tier: number, now: number): string | null {
+  if (!skillOpen(shade, 'fishing')) return 'Complete A Line in the Black to unlock Fishing.';
   if (!Number.isInteger(tier) || tier < 1 || tier > skillLevel(shade.fishingXp)) return 'Those waters are beyond your Fishing skill.';
   if (shade.creel) return 'Haul in your creel first.';
   shade.creel = { tier, started: now };
@@ -51,6 +53,7 @@ export const burnChance = (cooking: number, tier: number) => Math.max(0, .33 - .
 
 /** Cooks every raw fish of a tier. Burnt fish are lost. */
 export function cook(shade: Shade, tier: number, now: number): string | null {
+  if (!skillOpen(shade, 'cooking')) return 'Complete The Ashen Hearth to unlock Cooking.';
   const rank = skillLevel(shade.cookingXp);
   if (!Number.isInteger(tier) || tier < 1 || tier > MAX_TIER || tier > rank) return `Cooking ${fishNames[tier]?.toLowerCase() ?? 'that'} needs Cooking ${tier}.`;
   const raw = `fish.${tier}`, done = `food.${tier}`;

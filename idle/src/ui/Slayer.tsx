@@ -5,7 +5,8 @@ import { itemName } from '../rules/gear.ts';
 import { abandonTask, buyWare, MAX_SLAYER, nextSlayerXp, SKIP_COST, skipTask, slayerLevel, slayerWares, slayerXpPerKill, taskEssence, taskPoints } from '../rules/slayer.ts';
 import type { Game } from '../state/store.ts';
 import { fmt } from './format.ts';
-import { Icon } from './icons.tsx';
+import { skillOpen } from '../rules/skillUnlocks.ts';
+import { SkillHeading } from './SkillCard.tsx';
 import { ItemLink } from './ItemView.tsx';
 
 export function Slayer({ game, say }: { game: Game; say: (m: string | null) => void }) {
@@ -15,9 +16,13 @@ export function Slayer({ game, say }: { game: Game; say: (m: string | null) => v
   const target = task ? enemyById(task.enemy) : undefined;
   const odds = target ? shadeHunt(shade, target) : null;
   const points = shade.slayerPoints ?? 0, streak = shade.streak ?? 0;
+  if (!skillOpen(shade, 'slayer')) return <div className="card section-intro">
+    <h2>Slayer</h2>
+    <p>Complete <a href="#grind/quests">The Gaoler’s Summons</a> to take Slayer tasks.</p>
+  </div>;
   return <section className="stack">
     <div className="card">
-      <h2><Icon name="skull" /> Slayer · {level}</h2>
+      <SkillHeading skill="slayer"> · {level}</SkillHeading>
       <p className="muted">{level >= MAX_SLAYER ? 'Master' : `${fmt(shade.slayerXp ?? 0)} / ${fmt(nextSlayerXp(level))} XP`} · <b className="gold">{points} points</b> · streak {streak}</p>
       {!task ? <>
         <p>The Gaoler names an enemy and a number. Only kills on your task earn Slayer XP. Finish it for points and soul essence; every fifth task in a row pays triple points.</p>

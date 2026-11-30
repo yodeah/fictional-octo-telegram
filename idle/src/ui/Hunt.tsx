@@ -10,12 +10,13 @@ import { clock, duration, fmt } from './format.ts';
 import { Watch } from './Watch.tsx';
 
 import { EnemyPortrait, HuntScene } from './HuntScene.tsx';
+import { apprenticeships, skillOpen } from '../rules/skillUnlocks.ts';
 import { Crossing } from './Crossing.tsx';
 import { RationPicker } from './Hearth.tsx';
 import { onTask, slayerAllows } from '../rules/slayer.ts';
 import { ItemLink, mostValuableDrop } from './ItemView.tsx';
 
-type Go = (tab: 'shade' | 'board' | 'pack') => void;
+type Go = (tab: 'shade' | 'board' | 'pack' | 'quests') => void;
 
 export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) => void; go: Go }) {
   const { shade } = game;
@@ -41,6 +42,8 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
         </div>
       )}
       <Crossing game={game} say={say} workshop={() => go('pack')} />
+      {apprenticeships.some(q => !skillOpen(shade, q.skill) && q.offered(shade) && q.ready(shade)) &&
+        <button className="notice" onClick={() => go('quests')}>An apprenticeship is ready in Quests →</button>}
       {(shade.rations || Object.keys(shade.pack).some(k => k.startsWith('food.'))) && <div className="card"><RationPicker game={game} say={say} /></div>}
       {shade.unspent > 0 && (
         <button className="notice" onClick={() => go('shade')}>

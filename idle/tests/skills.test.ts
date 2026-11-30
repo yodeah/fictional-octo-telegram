@@ -12,19 +12,67 @@ import { combatOf, newShade, spendByPreset, type Shade } from '../src/rules/shad
 import { shopItems } from '../src/rules/shop.ts';
 import { buyWare, skipTask, slayerLevel } from '../src/rules/slayer.ts';
 import { cook, creelYield, CREEL_SIZE, FISHING_INTERVAL, haulCreel, FOOD_HEAL, setRations, startFishing } from '../src/rules/supplies.ts';
-import { recipes, reinforce, smith } from '../src/rules/trades.ts';
+import { claimCrossing } from '../src/rules/quests.ts';
+import { news } from '../src/rules/seen.ts';
+import { claimApprenticeship, skillOpen } from '../src/rules/skillUnlocks.ts';
+import { collectCart, MINING_INTERVAL, recipes, reinforce, smith, startMining } from '../src/rules/trades.ts';
 
 const T0 = Date.UTC(2026, 10, 30, 12);
 
 function shadeAt(level: number): Shade {
   const s = newShade('Test', 'blade', T0, 11);
+  s.quests = ['learn-smithing', 'learn-fishing', 'learn-cooking', 'learn-slayer'];
   s.level = level; s.unspent = pointsAt(level); spendByPreset(s, 'blade');
   s.equip = { weapon: 'sword@1', armor: 'leather@1', shield: 'round@1', charm: null };
   return s;
 }
 
+test('new shades earn their trade access through the crossing and apprenticeships', () => {
+  const s = newShade('Test', 'blade', T0, 3);
+  assert.equal(skillOpen(s, 'magic'), true);
+  assert.match(startMining(s, 1, T0)!, /Sound the landing/);
+  assert.ok(claimApprenticeship(s, 'smithing', T0));
+  assert.ok(startFishing(s, 1, T0));
+  assert.ok(cook(s, 1, T0));
+  assert.ok(takeTask(s, T0));
+  s.kills = 3;
+  assert.equal(claimCrossing(s, 0, T0), null);
+  assert.equal(startMining(s, 1, T0), null);
+  assert.equal(collectCart(s, T0 + 4 * MINING_INTERVAL), null);
+  assert.ok(smith(s, 1, 'buckler'), 'collecting a cart alone cannot open the forge');
+  assert.equal(news(s, T0).quests, true);
+  assert.equal(claimApprenticeship(s, 'smithing', T0), null);
+  assert.ok(claimApprenticeship(s, 'smithing', T0), 'claim is one-time');
+  assert.equal(smith(s, 1, 'buckler'), null);
+  assert.equal(claimApprenticeship(s, 'fishing', T0), null);
+  assert.equal(startFishing(s, 1, T0), null);
+  const later = T0 + FISHING_INTERVAL;
+  assert.equal(haulCreel(s, later), null);
+  assert.equal(claimApprenticeship(s, 'cooking', later), null);
+  assert.equal(cook(s, 1, later), null);
+  assert.ok(claimApprenticeship(s, 'slayer', later));
+  assert.equal(claimCrossing(s, 1, later), null);
+  assert.equal(claimApprenticeship(s, 'slayer', later), null);
+  assert.equal(takeTask(s, later), null);
+  const saved = JSON.parse(JSON.stringify(s)) as Shade;
+  assert.equal(skillOpen(saved, 'slayer'), true);
+  assert.equal(skillOpen(saved, 'smithing'), true);
+});
+
+test('older shades keep their trade access without quest flags', () => {
+  const s = newShade('Old save', 'blade', T0, 3);
+  delete s.apprenticeship;
+  for (const id of ['mining', 'smithing', 'fishing', 'cooking', 'slayer'] as const) {
+    assert.equal(skillOpen(s, id), true);
+  }
+  assert.equal(startMining(s, 1, T0), null);
+  assert.equal(startFishing(s, 1, T0), null);
+  assert.equal(takeTask(s, T0), null);
+});
+
 test('a creel fills offline, caps, and cooking turns the catch into food', () => {
   const s = newShade('Test', 'blade', T0, 3);
+  s.quests = ['learn-fishing', 'learn-cooking'];
   assert.ok(startFishing(s, 2, T0));
   assert.equal(startFishing(s, 1, T0), null);
   assert.equal(creelYield(s, T0 + FISHING_INTERVAL * 1000), CREEL_SIZE);
@@ -133,13 +181,13 @@ test('enchanting is locked until the rite, costs resources, and survives reinfor
   s.pack = { essence: 20, 'scrap.3': 20, 'sword@3': 1 };
   s.purse = 5000;
   assert.equal(typeof enchantPlan(s, 'sword@3', 'ember'), 'string');
-  s.quests = ['rite'];
+  s.quests!.push('rite');
   assert.equal(typeof enchantPlan(s, 'sword@2', 'ember'), 'string');
   assert.equal(enchant(s, 'sword@3', 'ember', T0), null);
   assert.equal(s.pack['sword@3~ember'], 1);
   assert.deepEqual([s.pack.essence, s.pack['scrap.3'], s.purse], [15, 17, 4100]);
   s.smithingXp = 1000;
-  assert.equal(reinforce(s, 'sword@3~ember', true, T0), null);
+  assert.equal(reinforce(s, 'sword@3~ember', T0), null);
   assert.equal(s.pack['sword@3+1~ember'], 1);
   assert.equal(itemName('sword@3+1~ember'), 'Grave-steel sword +1 (Ember)');
   assert.equal(withPlus('sword@3+1~ember', 2), 'sword@3+2~ember');
