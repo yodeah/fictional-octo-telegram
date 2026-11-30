@@ -373,6 +373,16 @@ dialog.shade-profile::backdrop { background: #041014d9; }
 @media(max-width:430px){ .enemies li { gap:5px; } .enemy-portrait { width:31px; height:36px; } .enemies .tag { max-width:60px; } }
 .hunt-expanded .hunt-arena { width:min(100%,125vh); align-self:center; }
 .hunt-preview > .hunt-arena { max-width:615px; margin-inline:auto; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .modal.watch { padding: 4px; }
+  .modal.watch .card { padding: 8px; max-height: 97dvh; }
+  .watch .fight { display: flex; flex-direction: column-reverse; gap: 6px; }
+  .watch .fight-hud { position: static; }
+  .watch .arena-host canvas { aspect-ratio: auto; height: min(60dvh, 132vw); }
+  .hunt-preview > .hunt-arena { aspect-ratio: 1.1; }
+  .hunt-expanded[open] { padding: 8px; }
+  .hunt-expanded .hunt-arena { aspect-ratio: auto; height: min(76dvh, 145vw); }
+}
 .timing { display: grid; gap: 6px; margin: 8px 0; }
 .timing-bar { position: relative; height: 14px; border: 1px solid var(--line); border-radius: 7px; background: var(--ink); overflow: hidden; }
 .timing-band { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, #6b4a14, var(--gold-hi), #6b4a14); opacity: .8; }

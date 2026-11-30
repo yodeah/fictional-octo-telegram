@@ -1030,7 +1030,7 @@
     paintBrazier(bg);
     obstacleArt = paintObstacles(res);
     if (!lavaArt) paintLava();
-    Sprites.setResolution(unit * dpr * 1.25);
+    Sprites.setResolution(unit * dpr * (height >= width * .88 ? 2.5 : 1.25));
     paintFrame();
     paintWeather();
     paintShades(unit * dpr * 1.25);
@@ -2536,7 +2536,9 @@
     const top = Math.min(...ys) * K - 4.2, bottom = Math.max(...ys) * K + 1.4 + sprawl;
     // Held 10% further out than a tight fit, so the fight has room around it.
     const fit = Math.min(width / unit / (right - left), height / unit / (bottom - top)) / 1.1;
-    const zoom = clamp(fit, 1 / 1.1, duel.winner === null ? 1.29 : 1.18);
+    const portrait = height >= width * .88;
+    const zoom = portrait ? Math.min(fit, duel.winner === null ? 2.85 : 2.45)
+      : clamp(fit, 1 / 1.1, duel.winner === null ? 1.29 : 1.18);
     // Never pan far enough to show past the painted scenery.
     const roomX = Math.max(0, 12.4 - width / unit / zoom / 2), roomY = Math.max(0, 7.6 - height / unit / zoom / 2);
     const tx = clamp((left + right) / 2, -roomX, roomX);
@@ -2545,6 +2547,12 @@
     camera.x += (tx - camera.x) * follow;
     camera.y += (ty - camera.y) * follow;
     camera.zoom += (zoom - camera.zoom) * follow;
+    if (portrait) {
+      // Follow a dash smoothly, but give a retreating fighter room immediately at either edge.
+      const halfWidth = Math.max(right - camera.x, camera.x - left);
+      const halfHeight = Math.max(bottom - camera.y + .55, camera.y - top - .55);
+      camera.zoom = Math.min(camera.zoom, width / (2 * unit * halfWidth), height / (2 * unit * halfHeight));
+    }
   }
 
   function draw(duel, dt, { debug = false, pose, rigs, previewSprite, fighterSprite } = {}) {
