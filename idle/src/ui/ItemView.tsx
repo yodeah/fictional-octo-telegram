@@ -1,8 +1,8 @@
 import { useEffect, useRef, type MouseEventHandler, type PointerEventHandler } from 'react';
 import { describe, item, itemName, requirement, sellPrice, slotOf, value } from '../rules/gear.ts';
 import { enemyById, enemyCombatant } from '../rules/enemies.ts';
-import { huntInfo } from '../rules/farm.ts';
-import { combatOf, equip, fits, type Shade } from '../rules/shade.ts';
+import { shadeHunt } from '../rules/farm.ts';
+import { equip, fits, type Shade } from '../rules/shade.ts';
 import { buy, drinkLethe, lethePrice, sell, shopItems } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { fmt } from './format.ts';
@@ -28,7 +28,7 @@ export function mostValuableDrop(keys: string[]): string | undefined {
 }
 
 const art = import.meta.glob<string>('./art/items/*.jpg', { eager: true, import: 'default', query: '?url' });
-const glyph: Record<string, IconName> = { weapon: 'hunt', shield: 'arena', armor: 'shade', charm: 'bell', scrap: 'forge', lethe: 'lantern' };
+const glyph: Record<string, IconName> = { weapon: 'hunt', shield: 'arena', armor: 'shade', charm: 'bell', scrap: 'forge', supply: 'fish', essence: 'lantern', lethe: 'lantern' };
 
 export function ItemArt({ itemKey, large = false }: { itemKey: string; large?: boolean }) {
   const it = item(itemKey);
@@ -37,7 +37,7 @@ export function ItemArt({ itemKey, large = false }: { itemKey: string; large?: b
   const src = art[`./art/items/${artKey}.jpg`];
   return <span className={`item-art${large ? ' item-art-large' : ''}`} aria-hidden="true">
     {src ? <img src={src} alt="" draggable={false} loading={large ? 'eager' : 'lazy'} width={384} height={384} />
-      : <Icon name={glyph[it?.kind ?? itemKey] ?? 'pack'} size={large ? 70 : 26} />}
+      : <Icon name={glyph[itemKey === 'essence' ? itemKey : it?.kind ?? itemKey] ?? 'pack'} size={large ? 70 : 26} />}
   </span>;
 }
 
@@ -55,7 +55,7 @@ export function ItemLink({ source, itemKey, detail, onClick, onPointerDown }: {
 function huntComparison(shade: Shade) {
   const enemy = enemyById(shade.hunt ?? '') ?? enemyById('shade')!;
   const foe = enemyCombatant(enemy);
-  const estimate = (s: Shade) => huntInfo(combatOf(s), enemy, foe);
+  const estimate = (s: Shade) => shadeHunt(s, enemy, foe);
   const current = estimate(shade);
   return { enemy, current, compare(key: string, inPack: boolean, as?: 'reserve') {
     const trial = { ...shade, equip: { ...shade.equip }, pack: { ...shade.pack } };
@@ -111,7 +111,7 @@ export function ItemPage({ itemKey, source, game, say }: {
     <div className="item-page-layout">
       <ItemArt itemKey={itemKey} large />
       <div className="item-page-info">
-        <p className="item-kicker">{lethe ? 'Consumable' : it?.kind === 'scrap' ? 'Smithing material' : it?.kind}</p>
+        <p className="item-kicker">{lethe ? 'Consumable' : it?.kind === 'scrap' ? 'Smithing material' : it?.kind === 'supply' ? 'Supplies' : it?.kind}</p>
         <h2 ref={heading} tabIndex={-1}>{itemLabel(itemKey)}</h2>
         <p>{lethe ? 'Refunds your spent stat points and returns every trained stat to 1.' : describe(itemKey)}</p>
         {requirementInfo && <p className={shade.stats[requirementInfo.stat] < requirementInfo.minimum ? 'warn' : 'muted'}>Requires {requirementInfo.label} to equip</p>}

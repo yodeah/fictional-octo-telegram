@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { combatLevel } from '../rules/combat.ts';
 import { xpToNext, MAX_LEVEL } from '../rules/curve.ts';
 import { OFFLINE_CAP } from '../rules/farm.ts';
-import { itemName } from '../rules/gear.ts';
+import { itemName, stacks } from '../rules/gear.ts';
 import type { RaidRecord } from '../rules/raid.ts';
 import { look, news } from '../rules/seen.ts';
 import { newShade, type Shade } from '../rules/shade.ts';
@@ -15,6 +15,9 @@ import { TutorialBar } from './Tutorial.tsx';
 import { Board } from './Board.tsx';
 import { duration, fmt } from './format.ts';
 import { Hunt } from './Hunt.tsx';
+import { Hearth } from './Hearth.tsx';
+import { Quests } from './Quests.tsx';
+import { Slayer } from './Slayer.tsx';
 import { NavDrawer, type NavTab } from './NavDrawer.tsx';
 import { ItemLink, ItemPage, mostValuableDrop } from './ItemView.tsx';
 import { Pack, Sutler } from './Pack.tsx';
@@ -67,14 +70,17 @@ function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
   );
 }
 
-export type Tab = 'hunt' | 'shade' | 'pack' | 'sutler' | 'pit' | 'gloam' | 'board';
+export type Tab = 'hunt' | 'quests' | 'slayer' | 'hearth' | 'shade' | 'pack' | 'sutler' | 'pit' | 'gloam' | 'board';
 const tabs: NavTab[] = [
   { id: 'hunt', label: 'Hunt', icon: 'hunt', hint: 'Quests and the idle hunt' },
+  { id: 'quests', label: 'Quests', icon: 'scroll', hint: 'Skill quests and new weapons' },
+  { id: 'slayer', label: 'Slayer', icon: 'skull', hint: 'Tasks from the Gaoler' },
+  { id: 'hearth', label: 'Hearth', icon: 'fish', hint: 'Fishing, cooking and rations' },
   { id: 'shade', label: 'Shade', icon: 'shade', hint: 'Stats, skills and spells' },
   { id: 'pack', label: 'Pack', icon: 'pack', hint: 'Gear and the Workshop' },
   { id: 'sutler', label: 'Sutler', icon: 'sutler', hint: 'Buy gear' },
   { id: 'pit', label: 'Cinder Pit', icon: 'pit', hint: 'Wager on duels' },
-  { id: 'gloam', label: 'Gloam', icon: 'skull', hint: 'PK raids and the Vault' },
+  { id: 'gloam', label: 'Gloam', icon: 'eye', hint: 'PK raids and the Vault' },
   { id: 'board', label: 'Highscores', icon: 'board', hint: 'Rivals and ranks' }
 ];
 
@@ -139,6 +145,9 @@ function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Ta
       </header>
       {lesson !== null && <TutorialBar index={lesson} shade={game.shade} now={game.now} tab={tab} watchedFreePit={watchedFreePit} onTab={selectTab} go={visitLesson} />}
       {tab === 'hunt' && <Hunt game={game} say={say} go={selectTab} />}
+      {tab === 'quests' && <Quests game={game} say={say} />}
+      {tab === 'slayer' && <Slayer game={game} say={say} />}
+      {tab === 'hearth' && <Hearth game={game} say={say} />}
       {tab === 'shade' && <ShadeSheet game={game} say={say} onDelete={onDelete} />}
       {tab === 'pack' && <div hidden={!!detail}><Pack game={game} say={say} /></div>}
       {tab === 'sutler' && <div hidden={!!detail}><Sutler game={game} say={say} /></div>}
@@ -154,8 +163,8 @@ function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Ta
 
 function Away({ report, game }: { report: AwayReport; game: Game }) {
   const capped = report.seconds > OFFLINE_CAP;
-  const drops = Object.entries(report.drops).filter(([key]) => !key.startsWith('scrap.'));
-  const scrap = Object.entries(report.drops).filter(([key]) => key.startsWith('scrap.'));
+  const drops = Object.entries(report.drops).filter(([key]) => !stacks(key));
+  const scrap = Object.entries(report.drops).filter(([key]) => stacks(key));
   const highlight = mostValuableDrop((drops.length ? drops : scrap).map(([key]) => key));
   const sold = Object.values(report.sold).reduce((a, b) => a + b, 0);
   const [watch, setWatch] = useState<RaidRecord | null>(null);
@@ -170,6 +179,8 @@ function Away({ report, game }: { report: AwayReport; game: Game }) {
             <li><b>+{fmt(report.xp)}</b> XP</li>
             {report.toLevel > report.fromLevel && <li>Level <b>{report.fromLevel} → {report.toLevel}</b>, +{report.points} points{game.shade.auto ? ' (auto-spent)' : ''}</li>}
             <li><b>+{fmt(report.gold)}</b> obols</li>
+            {report.eaten > 0 && <li><b>{fmt(report.eaten)}</b> meals eaten</li>}
+            {report.tasks > 0 && <li><b>{report.tasks}</b> Slayer task{report.tasks > 1 ? 's' : ''} complete</li>}
             {highlight && <li className="loot-highlight">
               <ItemLink source="pack" itemKey={highlight} detail={`${fmt(report.drops[highlight])} kept`} onClick={event => {
                 if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) game.dismissAway();

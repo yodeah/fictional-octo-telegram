@@ -1,12 +1,20 @@
 import { item, itemName, MAX_PLUS, MAX_TIER, withPlus } from './gear.ts';
+import { learnedPatterns } from './errands.ts';
 import { Rng } from './rng.ts';
 import { addItem, fits, note, removeItem, type Shade } from './shade.ts';
 
 export const MINING_INTERVAL = 6000;
 export const CART_SIZE = 40;
 export const METAL_COST = 4;
-export const patterns = ['sword', 'mace', 'buckler', 'plate', 'reedwand', 'cinderstaff'] as const;
-type Pattern = typeof patterns[number];
+export const patterns = ['sword', 'mace', 'axe', 'spear', 'bow', 'buckler', 'plate', 'reedwand', 'cinderstaff'];
+
+/** What the anvil can make at a metal tier, with each recipe's scrap cost. Quest weapons cost double. */
+export function recipes(shade: Shade, tier: number): { type: string; cost: number }[] {
+  return [
+    ...patterns.map(type => ({ type, cost: METAL_COST })),
+    ...learnedPatterns(shade).filter(p => tier >= p.minTier).map(p => ({ type: p.type, cost: 2 * METAL_COST }))
+  ];
+}
 
 export const skillLevel = (xp = 0) => Math.min(MAX_TIER, 1 + Math.floor(Math.sqrt(xp / 40)));
 export const nextSkillXp = (level: number) => 40 * level ** 2;
@@ -48,11 +56,12 @@ export function collectCart(shade: Shade, now: number) {
   return null;
 }
 
-export function smith(shade: Shade, tier: number, pattern: Pattern) {
-  if (!patterns.includes(pattern) || !Number.isInteger(tier) || tier < 1 || tier > skillLevel(shade.smithingXp)) return 'That recipe is beyond your Smithing skill.';
+export function smith(shade: Shade, tier: number, pattern: string) {
+  const recipe = recipes(shade, tier).find(r => r.type === pattern);
+  if (!recipe || !Number.isInteger(tier) || tier < 1 || tier > skillLevel(shade.smithingXp)) return 'That recipe is beyond your Smithing skill.';
   const material = `scrap.${tier}`, gear = `${pattern}@${tier}`;
   const pack = { ...shade.pack };
-  if (!removeItem(pack, material, METAL_COST)) return `Needs ${METAL_COST} × ${itemName(material)}.`;
+  if (!removeItem(pack, material, recipe.cost)) return `Needs ${recipe.cost} × ${itemName(material)}.`;
   if (!fits(pack, gear)) return 'Make room in your pack before smithing.';
   addItem(pack, gear);
   shade.pack = pack;
@@ -76,11 +85,11 @@ export function reinforcePlan(shade: Shade, key: string) {
   return { target, cost: reinforceCost(target), material: `scrap.${it.tier}`, risky: target > rank, result: withPlus(key, target), tier: it.tier };
 }
 
-/** Reinforces a weapon from the Pack or the weapon hand. Past your rank the blade can break and is lost. */
+/** Reinforces a weapon from the Pack, the weapon hand or the secondary. Past your rank the blade can break and is lost. */
 export function reinforce(shade: Shade, key: string, clean: boolean, now: number) {
   const plan = reinforcePlan(shade, key);
   if (typeof plan === 'string') return plan;
-  const equipped = shade.equip.weapon === key;
+  const equipped = shade.equip.weapon === key ? 'weapon' : shade.equip.reserve === key ? 'reserve' : null;
   if (!equipped && !(shade.pack[key] > 0)) return 'That weapon is not in your Pack.';
   if ((shade.pack[plan.material] ?? 0) < plan.cost) return `Needs ${plan.cost} × ${itemName(plan.material)}.`;
   const rng = new Rng(shade.rng);
@@ -90,12 +99,12 @@ export function reinforce(shade: Shade, key: string, clean: boolean, now: number
   if (!equipped) removeItem(shade.pack, key);
   const xp = 10 * plan.tier * plan.target * (clean ? 2 : 1);
   if (broke) {
-    if (equipped) shade.equip.weapon = null;
+    if (equipped) shade.equip[equipped] = null;
     shade.smithingXp = (shade.smithingXp ?? 0) + Math.round(xp / 2);
     note(shade, now, 'info', `${itemName(key)} shattered on the anvil.`);
     return null;
   }
-  if (equipped) shade.equip.weapon = plan.result;
+  if (equipped) shade.equip[equipped] = plan.result;
   else addItem(shade.pack, plan.result);
   shade.smithingXp = (shade.smithingXp ?? 0) + xp;
   note(shade, now, plan.risky ? 'rare' : 'info', `Reinforced ${itemName(plan.result)}.`);

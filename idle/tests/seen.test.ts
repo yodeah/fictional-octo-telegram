@@ -48,10 +48,10 @@ test('a ready quest and a full cart are marked once', () => {
   s.kills = 3;
   startMining(s, 1, T0);
   const full = T0 + CART_SIZE * MINING_INTERVAL;
-  assert.deepEqual(news(s, full), { hunt: true, pack: true, gloam: false });
+  assert.deepEqual(news(s, full), { hearth: false, quests: false, hunt: true, pack: true, gloam: false });
   visit(s, 'hunt', full);
   visit(s, 'pack', full);
-  assert.deepEqual(news(s, full), { hunt: false, pack: false, gloam: false });
+  assert.deepEqual(news(s, full), { hearth: false, quests: false, hunt: false, pack: false, gloam: false });
 });
 
 test('the Gloam is marked when it opens; an older save starts with nothing new', () => {
@@ -66,7 +66,7 @@ test('the Gloam is marked when it opens; an older save starts with nothing new',
   s.lastSeen = T0 + CART_SIZE * MINING_INTERVAL;
   delete s.seen;
   s.seen = seenNow(s);
-  assert.deepEqual(news(s, s.lastSeen), { hunt: false, pack: false, gloam: false });
+  assert.deepEqual(news(s, s.lastSeen), { hearth: false, quests: false, hunt: false, pack: false, gloam: false });
 });
 
 test('a cart that fills while away still marks the Pack on an older save', () => {

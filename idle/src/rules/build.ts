@@ -7,7 +7,7 @@ import { activeBook, grimoires, manaCapacity } from './magic.ts';
 import { attackRating, effectiveStats, powerMul, type Loadout, type Stats } from './combat.ts';
 import { maxHP, pointsAt } from './curve.ts';
 import { enemyHP, enemyTier, type Enemy } from './enemies.ts';
-import { armorMul, item, styleStat, tierForLevel, type Style } from './gear.ts';
+import { armorMul, enchants, item, styleStat, tierForLevel, weapons, type Style } from './gear.ts';
 import { newShade, paths, spendByPreset, type Path, type Shade } from './shade.ts';
 
 /** The stats block engine/sim.js reads (see createFighter there). */
@@ -87,7 +87,7 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
         shield: shield ? shield.def.defense * armorMul(shield.tier) : 0,
         power: powers(stats, weapon),
         stance: { melee: 1 + (stats.s - 1) / 150, ranged: 1 + (stats.r - 1) / 300, magic: 1 },
-        ...(spare ? { reserve: { power: powers(stats, spare), ar: attackRating(stats, spare.tier, spare.def.magicAttack) } } : null)
+        ...(spare ? { reserve: { power: powers(stats, spare), ar: attackRating(stats, spare.tier, spare.def.magicAttack) * accuracyOf(spare) } } : null)
       }
     }
   };
@@ -98,7 +98,8 @@ function weaponOf(key: string | null): WeaponItem | null {
   const w = key ? item(key) : null;
   return w && w.kind === 'weapon' ? w : null;
 }
-const simWeapon = (w: WeaponItem | null) => !w ? FIST_WEAPON : w.def.style === 'magic' ? 'staff' : w.type;
+const accuracyOf = (w: WeaponItem | null) => 1 + (w?.enchant ? enchants[w.enchant].accuracy : 0);
+const simWeapon = (w: WeaponItem | null) => !w ? FIST_WEAPON : w.def.style === 'magic' ? 'staff' : w.def.base ?? w.type;
 
 /** Damage multiplier by style for a fighter holding this weapon (or bare hands). */
 function powers(stats: Stats, weapon: WeaponItem | null): Record<Style, number> {
@@ -108,6 +109,9 @@ function powers(stats: Stats, weapon: WeaponItem | null): Record<Style, number> 
     power[st] = powerMul(stats[styleStat[st]], st === style ? weapon?.tier ?? 1 : 1, st === style ? weapon?.plus : 0) * (weapon ? 1 : st === 'melee' ? FIST_POWER : 1);
   }
   power.magic *= 1 + (weapon?.def.magicDamage ?? 0) / 100;
+  // A quest weapon swings as its base in the arena, so its extra damage is carried as power.
+  if (weapon?.def.base) power[style] *= weapon.def.damage / weapons[weapon.def.base].damage;
+  if (weapon?.enchant) power[style] *= 1 + enchants[weapon.enchant].power;
   return power;
 }
 

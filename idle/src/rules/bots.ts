@@ -61,7 +61,7 @@ for (let level = 1; level < MAX_LEVEL; level++) {
   const me = combatant(level, statsFor(level, blade.split), { weapon: `sword@${t}`, shield: `round@${t}`, armor: `leather@${t}`, charm: null });
   let best = 0;
   for (const e of enemies) {
-    if (e.level > level + 2) continue;
+    if (e.slayer || e.level > level + 2) continue;
     const info = huntInfo(me, e);
     if (!info.dangerous) best = Math.max(best, info.xpPerHour);
   }
@@ -129,7 +129,7 @@ export function botAt(bot: Bot, now: number): BotView | null {
   const stats = statsFor(level, bot.arch.split);
   const tier = Math.max(1, tierForLevel(level) - (bot.bestGear ? 0 : 1));
   const leveledAt = bot.joined + hoursToReach(level) / bot.diligence * HOUR;
-  const hunting = [...enemies].reverse().find(e => e.level <= level + 1) ?? enemies[0];
+  const hunting = [...enemies].reverse().find(e => !e.slayer && e.level <= level + 1) ?? enemies[0];
   return { bot, level, totalXp, stats, cl: combatLevel(stats), tier, leveledAt, hunting };
 }
 

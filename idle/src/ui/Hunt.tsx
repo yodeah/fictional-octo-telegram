@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { enemyFighter, lineup, shadeFighter } from '../rules/build.ts';
 import { enemies, enemyById, enemyCombatant, zones, type Enemy } from '../rules/enemies.ts';
-import { huntInfo, phase, RISK_BONUS, startHunt, stopHunt } from '../rules/farm.ts';
+import { phase, RISK_BONUS, shadeHunt, startHunt, stopHunt } from '../rules/farm.ts';
 import { itemName, weapons } from '../rules/gear.ts';
 import { combatOf, type Shade } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
@@ -11,13 +11,14 @@ import { Watch } from './Watch.tsx';
 
 import { EnemyPortrait, HuntScene } from './HuntScene.tsx';
 import { Crossing } from './Crossing.tsx';
+import { RationPicker } from './Hearth.tsx';
+import { onTask, slayerAllows } from '../rules/slayer.ts';
 import { ItemLink, mostValuableDrop } from './ItemView.tsx';
 
 type Go = (tab: 'shade' | 'board' | 'pack') => void;
 
 export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) => void; go: Go }) {
   const { shade } = game;
-  const me = combatOf(shade);
   const current = shade.hunt ? enemyById(shade.hunt) : undefined;
   const world = useWorld(shade, game.now);
   const above = world.rival;
@@ -27,7 +28,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
   const ashore = (shade.shore ?? 0) > game.now;
   const hunt = (e: Enemy) => {
     const error = game.act((s, now) => startHunt(s, e, now));
-    const info = huntInfo(me, e);
+    const info = shadeHunt(shade, e);
     say(error ?? (info.risky ? `A risky hunt: ${pct(info.fall)} to fall each kill. Stop in time to keep what you win.` : null));
   };
 
@@ -40,6 +41,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
         </div>
       )}
       <Crossing game={game} say={say} workshop={() => go('pack')} />
+      {(shade.rations || Object.keys(shade.pack).some(k => k.startsWith('food.'))) && <div className="card"><RationPicker game={game} say={say} /></div>}
       {shade.unspent > 0 && (
         <button className="notice" onClick={() => go('shade')}>
           You have <b>{shade.unspent}</b> unspent stat point{shade.unspent > 1 ? 's' : ''}. Spend them on the Shade tab →
@@ -56,23 +58,26 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
           <p className="muted">{zone.blurb}</p>
           <ul className="enemies">
             {enemies.filter(e => e.zone === zone.id).map(e => {
-              const info = huntInfo(me, e);
+              const info = shadeHunt(shade, e);
+              const untrained = !slayerAllows(shade, e);
               const on = shade.hunt === e.id;
               const far = e.level > shade.level + 25;
-              const locked = info.dangerous && !info.risky;
+              const locked = untrained || info.dangerous && !info.risky;
               return (
                 <li key={e.id} className={on ? 'on' : locked ? 'danger' : info.risky ? 'risky' : ''}>
                   <div className="enemy-label"><EnemyPortrait enemy={e} /><div>
                     <strong>{e.name}</strong> <span className="lvl">Lv {e.level}</span>
                     <small>{weapons[e.weapon].name}{far ? '' : ` · ${duration(info.ttk)} a kill · ${Math.round(info.hurtShare * 100)}% of your life`}</small>
+                    {e.slayer && <small className={untrained ? 'warn' : undefined}>Needs Slayer {e.slayer}</small>}
+                    {onTask(shade, e) && <small className="gold">Your task: {shade.task!.left} to go</small>}
                     {info.swapped && !far && <small>Draws your {itemName(shade.equip.reserve!)}</small>}
-                    {info.risky && !far && <small className="risk">Risky: {pct(info.fall)} to fall each kill</small>}
+                    {info.risky && !far && !untrained && <small className="risk">Risky: {pct(info.fall)} to fall each kill</small>}
                   </div></div>
-                  {locked ? <span className="tag">{far ? 'Far beyond you' : 'Too dangerous'}</span> : (
+                  {locked ? <span className="tag">{untrained ? `Slayer ${e.slayer}` : far ? 'Far beyond you' : 'Too dangerous'}</span> : (
                     <div className="rates"><span>{fmt(info.xpPerHour)} XP/h</span><span className="gold">{fmt(info.goldPerHour)} ob/h</span></div>
                   )}
-                  <button data-tutor={info.risky ? undefined : 'hunt'} className={info.risky && !on ? 'risk-btn' : undefined} disabled={locked || on || ashore} onClick={() => hunt(e)}>
-                    {on ? 'Hunting' : info.risky ? 'Risk it' : 'Hunt'}
+                  <button data-tutor={info.risky ? undefined : 'hunt'} className={info.risky && !locked && !on ? 'risk-btn' : undefined} disabled={locked || on || ashore} onClick={() => hunt(e)}>
+                    {on ? 'Hunting' : info.risky && !locked ? 'Risk it' : 'Hunt'}
                   </button>
                 </li>
               );
@@ -101,7 +106,7 @@ function Current({ game }: { game: Game }) {
   const enemy = enemyById(shade.hunt!)!;
   const me = combatOf(shade);
   const foe = enemyCombatant(enemy);
-  const info = huntInfo(me, enemy, foe);
+  const info = shadeHunt(shade, enemy, foe);
   const now = phase(info, shade.carry);
   const [watching, setWatching] = useState(false);
   const close = useCallback(() => setWatching(false), []);
@@ -131,6 +136,8 @@ function Current({ game }: { game: Game }) {
         <div><dt>XP / hour</dt><dd>{fmt(info.xpPerHour)}</dd></div>
         <div><dt>Obols / hour</dt><dd className="gold">{fmt(info.goldPerHour)}</dd></div>
         <div><dt>Kills</dt><dd>{fmt(shade.kills)}</dd></div>
+        {info.meals > 0 && <div><dt>Food / hour</dt><dd>{fmt(info.meals * info.killsPerHour)} <small>({shade.pack[`food.${shade.rations}`]} left)</small></dd></div>}
+        {onTask(shade, enemy) && <div><dt>Slayer task</dt><dd>{shade.task!.left} to go</dd></div>}
         {shade.equip.reserve && <div><dt>Fights with</dt><dd>{itemName((info.swapped ? shade.equip.reserve : shade.equip.weapon) ?? '') || 'Fists'}</dd></div>}
       </dl>
     </div>

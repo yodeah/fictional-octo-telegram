@@ -47,6 +47,20 @@ export interface Shade {
   miningXp?: number;
   book?: Book;
   smithingXp?: number;
+  fishingXp?: number;
+  cookingXp?: number;
+  /** A running creel (rules/supplies.ts), like the mining cart. */
+  creel?: { tier: number; started: number; struck?: number; swung?: number } | null;
+  /** Food tier eaten on hunts, and the share of the current meal already used. */
+  rations?: number | null;
+  eaten?: number;
+  /** Slayer (rules/slayer.ts). */
+  slayerXp?: number;
+  slayerPoints?: number;
+  streak?: number;
+  task?: import('./slayer.ts').SlayerTask | null;
+  /** Side quests completed (rules/errands.ts). */
+  quests?: string[];
   /** A running cart; struck is scrap added by pick swings, swung the last swing's time. */
   mine?: { tier: number; started: number; struck?: number; swung?: number } | null;
   /** The Cinder Pit: which pair is on the sand and the wagering record (rules/pit.ts). */

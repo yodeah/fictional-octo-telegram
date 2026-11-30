@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { combatLevel } from '../rules/combat.ts';
 import { item } from '../rules/gear.ts';
 import type { Shade } from '../rules/shade.ts';
+import { creelYield } from '../rules/supplies.ts';
 import { cartYield, METAL_COST } from '../rules/trades.ts';
 import { lessons } from './Encyclopedia.tsx';
 import type { Tab } from './Grind.tsx';
@@ -40,6 +41,16 @@ const guides: Guide[] = [
     return s.crossingWon ? { hint: 'The toll is paid. Tap Claim reward for the Ferry Bell.', target: 'crossing' }
       : { hint: 'Tap Challenge the Tollkeeper and watch the duel.', target: 'crossing' };
   },
+  (s, start, now) => {
+    if (s.rations) return { hint: 'Rations chosen. Your shade eats them on hunts.', done: true };
+    if (Object.keys(s.pack).some(k => k.startsWith('food.'))) return { hint: 'Choose your cooked fish under Rations.', target: 'rations' };
+    if (s.pack['fish.1'] > 0) return { hint: 'Tap Cook all.', target: 'cook' };
+    if (s.creel) return creelYield(s, now) >= 3 ? { hint: 'Tap Haul in.', target: 'haul' } : { hint: 'Tap Cast as the marker crosses the bright band.', target: 'cast' };
+    return (s.cookingXp ?? 0) > (start.cookingXp ?? 0) ? { hint: 'It all burned. Fish again, or tap Skip.', target: 'fish' } : { hint: 'Tap Fish Ash minnow.', target: 'fish' };
+  },
+  s => !s.task ? (s.slayerXp ? { hint: 'Task done. Take another when you like.', done: true } : { hint: 'Tap Take a task.', target: 'task' })
+    : s.hunt === s.task.enemy ? { hint: 'Hunting your task. Each kill counts.', done: true }
+      : { hint: 'Tap Hunt it. If it is too dangerous, tap Skip here and come back stronger.', target: 'task-hunt' },
   (s, _start, _now, watchedFreePit) => {
     if (s.pit?.bouts) return { hint: 'Wager settled. Check the result in your journal.', done: true };
     if (watchedFreePit) return { hint: 'Bout watched. Tap Next to continue.', done: true };

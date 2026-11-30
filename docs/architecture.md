@@ -148,6 +148,18 @@ The same build is resolved two different ways.
 - Hunt journal entries for kept gear and charms record an optional `itemKey`. Entries from older
   saves still display their text. The journal and away report link their highlight to the Pack item page.
 
+## Skills, supplies, Slayer and quests
+
+- Fishing, Cooking and rations are `rules/supplies.ts`; Slayer is `rules/slayer.ts`; side quests are
+  `rules/errands.ts` (the story quest stays in `rules/quests.ts`); enchanting is `rules/enchant.ts`. Mining and
+  Smithing are in `rules/trades.ts`. All their save fields are optional.
+- Rations and the Slayer task change idle odds only, so call `shadeHunt()` for the player; `huntInfo()` alone is for
+  bots and plain comparisons. Neither affects arena bouts. `advance()` eats the food and counts the task.
+- A quest or Slayer weapon has `base` in `rules/gear.ts`: it uses that arena weapon's timing, moves and art, and
+  `rules/build.ts` turns its extra damage into power. It needs no engine change.
+- An enchantment is the last part of a weapon key: `sword@3+2~ember`.
+- Enemies with `slayer` set are skipped by bots.
+
 ## Determinism
 
 - Rules use seeded randomness (`rules/rng.ts`): `shade.rng` carries farm state, and Pit, PK and raid

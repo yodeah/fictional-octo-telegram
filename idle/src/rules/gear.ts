@@ -9,6 +9,8 @@ export interface WeaponDef {
   name: string; style: Style; damage: number; windup: number; recover: number;
   magicAttack?: number; magicDamage?: number; magicNeeded?: number;
   twoHanded?: boolean; spellPower?: number; factor: number; champion?: boolean;
+  /** A quest or Slayer weapon: it moves like this arena weapon and hits with its own damage. */
+  base?: string;
 }
 export interface ShieldDef { name: string; defense: number; factor: number }
 export interface ArmorDef {
@@ -35,6 +37,15 @@ export const weapons: Record<string, WeaponDef> = {
   cinderstaff: { name: 'Cinder staff', style: 'magic', damage: 8, windup: .42, recover: .42, factor: 1.6, magicNeeded: 9, magicAttack: 2, magicDamage: 10 },
   katar: { name: 'Katar', style: 'melee', damage: 11, windup: .20, recover: .27, factor: 1 },
   glaive: { name: 'Crescent glaive', style: 'melee', damage: 23, windup: .49, recover: .49, twoHanded: true, factor: 1.35 },
+  // Quest and Slayer weapons (rules/errands.ts, rules/slayer.ts). Never sold by the Sutler.
+  cleaver: { name: 'Boilerman’s cleaver', style: 'melee', damage: 21, windup: .40, recover: .44, factor: 1.2, base: 'axe' },
+  widow: { name: 'Widow’s edge', style: 'melee', damage: 15, windup: .30, recover: .34, factor: 1.25, base: 'sword' },
+  gaff: { name: 'Ferryman’s gaff', style: 'melee', damage: 16, windup: .31, recover: .38, factor: 1.2, base: 'trident' },
+  gravepike: { name: 'Warden’s pike', style: 'melee', damage: 16, windup: .31, recover: .38, factor: 1.3, base: 'spear' },
+  seamhammer: { name: 'Seam-breaker', style: 'melee', damage: 19, windup: .47, recover: .46, factor: 1.3, base: 'hammer' },
+  emberfang: { name: 'Glutton’s fang', style: 'melee', damage: 14, windup: .20, recover: .27, factor: 1.6, base: 'katar' },
+  lash: { name: 'Barbed lash', style: 'melee', damage: 20, windup: .35, recover: .4, factor: 1.35, base: 'flail' },
+  mourning: { name: 'Mourning bow', style: 'ranged', damage: 14, windup: .32, recover: .32, factor: 1.35, base: 'bow' },
   // The two champions' gear: Pit Champion drops only.
   gladius: { name: 'Gladius', style: 'melee', damage: 13, windup: .29, recover: .32, factor: 1.4, champion: true },
   sica: { name: 'Sica', style: 'melee', damage: 12, windup: .23, recover: .29, factor: 1.4, champion: true },
@@ -94,33 +105,56 @@ const charmNames: Record<StatKey, string> = {
 export const FERRY_CHARM = 'charm.ferry';
 export const scrapNames = ['', 'Bronze scrap', 'Iron scrap', 'Grave-steel scrap', 'Obsidian shard', 'Ember slag', 'Styx silt', 'Nightglass sliver', 'Lantern-gold flake'];
 
+/** Magic bound into a weapon (rules/enchant.ts). */
+export const enchants = {
+  ember: { name: 'Ember', power: .08, accuracy: 0, summary: '+8% weapon power' },
+  seer: { name: 'Seer', power: 0, accuracy: .12, summary: '+12% accuracy' }
+};
+export type EnchantId = keyof typeof enchants;
+
+export const HOOD = 'charm.hood';
+export const HOOD_BONUS = .12;
+export const ESSENCE = 'essence';
+export const fishNames = ['', 'Ash minnow', 'Reed perch', 'Grave eel', 'Obsidian bass', 'Ember carp', 'Styx pike', 'Night angler', 'Lantern koi'];
+
 export type Item =
-  | { kind: 'weapon'; key: string; type: string; tier: number; plus: number; def: WeaponDef }
+  | { kind: 'weapon'; key: string; type: string; tier: number; plus: number; enchant: EnchantId | null; def: WeaponDef }
   | { kind: 'shield'; key: string; type: string; tier: number; def: ShieldDef }
   | { kind: 'armor'; key: string; type: string; tier: number; def: ArmorDef }
   | { kind: 'charm'; key: string; stat: StatKey; amount: number }
-  | { kind: 'scrap'; key: string; tier: number };
+  | { kind: 'scrap'; key: string; tier: number }
+  | { kind: 'supply'; key: string; supply: 'fish' | 'food' | 'essence'; tier: number };
 
 /** Highest reinforcement a weapon can reach in the Workshop (rules/trades.ts). */
 export const MAX_PLUS = 9;
 /** Extra weapon power per reinforcement level: +9 adds 27%, about five metals' worth. */
 export const PLUS_POWER = .03;
 
-/** Parses an item key: type@tier for gear (weapons may add +N for reinforcement), charm.<stat><n>, scrap.<tier>. */
+/**
+ * Parses an item key: type@tier for gear (weapons may add +N for reinforcement, then ~id for an
+ * enchantment), charm.<stat><n>, scrap.<tier>, fish.<tier>, food.<tier> and essence.
+ */
 export function item(key: string): Item | null {
   const at = key.indexOf('@');
   if (at > 0) {
-    const type = key.slice(0, at), [tierText, plusText, extra] = key.slice(at + 1).split('+');
+    const [body, enchantText, more] = key.slice(at + 1).split('~');
+    const enchant = (enchantText ?? null) as EnchantId | null;
+    if (more !== undefined || (enchant !== null && !Object.hasOwn(enchants, enchant))) return null;
+    const type = key.slice(0, at), [tierText, plusText, extra] = body.split('+');
     const tier = Number(tierText), plus = plusText === undefined ? 0 : Number(plusText);
     if (!(tier >= 1 && tier <= MAX_TIER && Number.isInteger(tier)) || extra !== undefined) return null;
     if (!(plus >= 0 && plus <= MAX_PLUS && Number.isInteger(plus)) || plusText === '0' || plusText === '') return null;
-    if (Object.hasOwn(weapons, type)) return { kind: 'weapon', key, type, tier, plus, def: weapons[type] };
-    if (plus) return null;
+    if (Object.hasOwn(weapons, type)) return { kind: 'weapon', key, type, tier, plus, enchant, def: weapons[type] };
+    if (plus || enchant) return null;
     if (Object.hasOwn(shields, type)) return { kind: 'shield', key, type, tier, def: shields[type] };
     if (Object.hasOwn(armors, type)) return { kind: 'armor', key, type, tier, def: armors[type] };
     return null;
   }
   if (key === FERRY_CHARM) return { kind: 'charm', key, stat: 'd', amount: 2 };
+  if (key === HOOD) return { kind: 'charm', key, stat: 'a', amount: 0 };
+  if (key === ESSENCE) return { kind: 'supply', key, supply: 'essence', tier: 0 };
+  const fish = /^(fish|food)\.([1-8])$/.exec(key);
+  if (fish) return { kind: 'supply', key, supply: fish[1] as 'fish' | 'food', tier: Number(fish[2]) };
   const charm = /^charm\.([asdrm])(\d)$/.exec(key);
   if (charm) return { kind: 'charm', key, stat: charm[1] as StatKey, amount: Number(charm[2]) };
   const scrap = /^scrap\.(\d)$/.exec(key);
@@ -132,13 +166,22 @@ export function itemName(key: string): string {
   const it = item(key);
   if (!it) return key;
   if (key === FERRY_CHARM) return 'Ferry Bell (+2 Defence)';
+  if (key === HOOD) return 'Gaoler’s hood';
+  if (it.kind === 'supply') return it.supply === 'essence' ? 'Soul essence' : it.supply === 'fish' ? `Raw ${fishNames[it.tier].toLowerCase()}` : `Cooked ${fishNames[it.tier].toLowerCase()}`;
   if (it.kind === 'charm') return `${charmNames[it.stat]} (+${it.amount} ${statNames[it.stat]})`;
   if (it.kind === 'scrap') return scrapNames[it.tier];
-  return `${tiers[it.tier]!.name} ${it.def.name.toLowerCase()}${it.kind === 'weapon' && it.plus ? ` +${it.plus}` : ''}`;
+  // Quest weapons are proper names, so they keep their capitals.
+  const name = it.kind === 'weapon' && it.def.base ? it.def.name : it.def.name.toLowerCase();
+  return `${tiers[it.tier]!.name} ${name}${it.kind === 'weapon' && it.plus ? ` +${it.plus}` : ''}${it.kind === 'weapon' && it.enchant ? ` (${enchants[it.enchant].name})` : ''}`;
 }
 
 /** The key of the same weapon at another reinforcement level. */
-export const withPlus = (key: string, plus: number) => key.split('+')[0] + (plus ? `+${plus}` : '');
+export function withPlus(key: string, plus: number) {
+  const [body, enchant] = key.split('~');
+  return body.split('+')[0] + (plus ? `+${plus}` : '') + (enchant ? `~${enchant}` : '');
+}
+
+export const withEnchant = (key: string, id: EnchantId) => `${key.split('~')[0]}~${id}`;
 
 const round10 = (x: number) => Math.round(x / 10) * 10;
 
@@ -146,26 +189,28 @@ const round10 = (x: number) => Math.round(x / 10) * 10;
 export function value(key: string): number {
   const it = item(key);
   if (!it) return 0;
+  if (key === HOOD) return 600;
   if (it.kind === 'charm') return 300 * it.amount * it.amount;
+  if (it.kind === 'supply') return it.supply === 'essence' ? 40 : Math.round(4 * 1.9 ** (it.tier - 1)) * (it.supply === 'food' ? 2 : 1);
   if (it.kind === 'scrap') return Math.round(6 * 1.9 ** (it.tier - 1));
-  return Math.max(10, round10(120 * 2.2 ** (it.tier - 1) * it.def.factor * (it.kind === 'weapon' ? 1 + .25 * it.plus : 1)));
+  return Math.max(10, round10(120 * 2.2 ** (it.tier - 1) * it.def.factor * (it.kind === 'weapon' ? (1 + .25 * it.plus) * (it.enchant ? 1.4 : 1) : 1)));
 }
 
 export const sellPrice = (key: string) => Math.floor(.4 * value(key));
 
-/** Gear and charms take a pack slot each; scrap stacks to 999. */
-export const stacks = (key: string) => key.startsWith('scrap.');
+/** Gear and charms take a pack slot each; materials and food stack to 999. */
+export const stacks = (key: string) => /^(scrap\.|fish\.|food\.|essence$)/.test(key);
 
 export function slotOf(key: string): Slot | null {
   const it = item(key);
-  if (!it || it.kind === 'scrap') return null;
+  if (!it || it.kind === 'scrap' || it.kind === 'supply') return null;
   return it.kind;
 }
 
 /** Equipment checks use trained stats, before any charm bonus. */
 export function requirement(key: string) {
   const it = item(key);
-  if (!it || it.kind === 'scrap') return null;
+  if (!it || it.kind === 'scrap' || it.kind === 'supply') return null;
   const stat: StatKey = it.kind === 'weapon' ? styleStat[it.def.style] : it.kind === 'charm' ? it.stat : 'd';
   const minimum = it.kind === 'charm' ? Math.max(1, (it.amount - 2) * 20) : Math.max(tiers[it.tier]!.threshold, it.kind === 'weapon' ? it.def.magicNeeded ?? 1 : 1);
   return { stat, minimum, label: `${statNames[stat]} ${minimum}` };
@@ -190,7 +235,8 @@ export function describe(key: string): string {
     const attack = it.def.magicAttack ? ` · +${it.def.magicAttack} Magic attack` : '';
     const spell = it.def.magicDamage ? ` · +${it.def.magicDamage}% spell damage` : '';
     const dmg = it.def.style === 'magic' ? 'spells' : `${it.def.damage} dmg`;
-    return `${it.def.style} · ${dmg} · ${cycle.toFixed(2)} s · +${Math.round((powerBonus(it.tier) + PLUS_POWER * it.plus) * 100)}% power · +${Math.round(accBonus(it.tier) * 100)}% accuracy${attack}${spell}${hands}`;
+    const bound = it.enchant ? ` · enchanted: ${enchants[it.enchant].summary}` : '';
+    return `${it.def.style} · ${dmg} · ${cycle.toFixed(2)} s · +${Math.round((powerBonus(it.tier) + PLUS_POWER * it.plus) * 100)}% power · +${Math.round(accBonus(it.tier) * 100)}% accuracy${attack}${spell}${hands}${bound}`;
   }
   if (it.kind === 'shield') return `${Math.round(it.def.defense * armorMul(it.tier))} armor`;
   if (it.kind === 'armor') {
@@ -201,6 +247,11 @@ export function describe(key: string): string {
     }).join(', ');
     return `${Math.round(it.def.defense * armorMul(it.tier))} armor · resistance ${resist} · ${ev >= 0 ? '+' : ''}${ev}% evasion · ${it.def.style} +${Math.round((it.def.power - 1) * 100)}%`;
   }
+  if (key === HOOD) return `+${Math.round(HOOD_BONUS * 100)}% damage against your Slayer task on hunts`;
   if (it.kind === 'charm') return `+${it.amount} ${statNames[it.stat]}`;
+  if (it.kind === 'supply') {
+    if (it.supply === 'essence') return 'from Slayer tasks and their quarry, for quests and enchanting';
+    return it.supply === 'fish' ? 'cook it in the Hearth before eating' : 'eaten on hunts when chosen as your rations';
+  }
   return 'material for smithing';
 }

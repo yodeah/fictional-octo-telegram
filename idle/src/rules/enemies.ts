@@ -10,6 +10,8 @@ export interface Enemy {
   id: string; name: string; level: number; zone: string; kit: string;
   weapon: string; shield: string | null; armor: string;
   charm: StatKey; champion?: string[];
+  /** Slayer rank needed to hunt it. These pay more XP and drop soul essence. */
+  slayer?: number;
 }
 
 export const zones = [
@@ -22,14 +24,18 @@ export const enemies: Enemy[] = [
   { id: 'shade', name: 'Restless Shade', level: 1, zone: 'temple', kit: 'raider', weapon: 'axe', shield: 'buckler', armor: 'leather', charm: 'a' },
   { id: 'reaver', name: 'Shade Reaver', level: 5, zone: 'temple', kit: 'raider', weapon: 'axe', shield: 'buckler', armor: 'pelt', charm: 's' },
   { id: 'archer', name: 'Bone Archer', level: 10, zone: 'temple', kit: 'huntress', weapon: 'bow', shield: 'buckler', armor: 'leather', charm: 'r' },
+  { id: 'lurker', name: 'Mire Lurker', level: 13, zone: 'temple', kit: 'huntress', weapon: 'trident', shield: 'buckler', armor: 'pelt', charm: 'a', slayer: 3 },
   { id: 'legionary', name: 'Drowned Legionary', level: 16, zone: 'temple', kit: 'hoplite', weapon: 'spear', shield: 'tower', armor: 'plate', charm: 'd' },
   { id: 'centurion', name: 'Drowned Centurion', level: 23, zone: 'temple', kit: 'hoplite', weapon: 'sword', shield: 'scutum', armor: 'segmentata', charm: 'd' },
   { id: 'cultist', name: 'Ember Cultist', level: 30, zone: 'forge', kit: 'emberpriest', weapon: 'staff', shield: null, armor: 'robes', charm: 'm' },
+  { id: 'husk', name: 'Cinder Husk', level: 34, zone: 'forge', kit: 'breaker', weapon: 'hammer', shield: 'round', armor: 'scale', charm: 's', slayer: 6 },
   { id: 'thrall', name: 'Forge Thrall', level: 37, zone: 'forge', kit: 'breaker', weapon: 'maul', shield: null, armor: 'plate', charm: 's' },
   { id: 'duelist', name: 'Hollow Duelist', level: 44, zone: 'forge', kit: 'duelist', weapon: 'katar', shield: 'round', armor: 'leather', charm: 'a' },
   { id: 'marksman', name: 'Slag Marksman', level: 51, zone: 'forge', kit: 'marksman', weapon: 'crossbow', shield: null, armor: 'cuirass', charm: 'r' },
+  { id: 'banshee', name: 'Pale Banshee', level: 55, zone: 'forge', kit: 'frostmage', weapon: 'staff', shield: null, armor: 'mantle', charm: 'm', slayer: 10 },
   { id: 'revenant', name: 'Frost Revenant', level: 58, zone: 'garden', kit: 'frostmage', weapon: 'staff', shield: null, armor: 'robes', charm: 'm' },
   { id: 'warden', name: 'Grave Warden', level: 66, zone: 'garden', kit: 'executioner', weapon: 'glaive', shield: null, armor: 'plate', charm: 'd' },
+  { id: 'gaoler', name: 'Chained Gaoler', level: 70, zone: 'garden', kit: 'executioner', weapon: 'flail', shield: 'tower', armor: 'plate', charm: 'd', slayer: 14 },
   { id: 'wraith', name: 'Storm Wraith', level: 74, zone: 'garden', kit: 'stormmage', weapon: 'staff', shield: null, armor: 'robes', charm: 'm' },
   { id: 'reaper', name: 'Garden Reaper', level: 82, zone: 'garden', kit: 'raider', weapon: 'falx', shield: null, armor: 'pelt', charm: 's' },
   { id: 'murmillo', name: 'Pit Champion', level: 90, zone: 'garden', kit: 'murmillo', weapon: 'gladius', shield: 'scutum', armor: 'leather', charm: 'a', champion: ['gladius', 'pilum'] },
@@ -68,6 +74,7 @@ export function dropTable(e: Enemy): DropLine[] {
   const t = enemyTier(e), top = tierForLevel(e.level);
   const types = [e.weapon, e.shield, e.armor].filter((x): x is string => !!x && !['gladius', 'recurve'].includes(x));
   const lines: DropLine[] = [{ key: `scrap.${t}`, chance: 1 / 8 }];
+  if (e.slayer) lines.push({ key: 'essence', chance: 1 / 12 });
   for (const type of types) lines.push({ key: `${type}@${t}`, chance: 1 / 60 / types.length });
   if (top > t) for (const type of types) lines.push({ key: `${type}@${top}`, chance: 1 / 250 / types.length });
   lines.push({ key: `charm.${e.charm}${charmAmount(e)}`, chance: 1 / 2000 });

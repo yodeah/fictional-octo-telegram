@@ -4,8 +4,10 @@
 import { bestArm, dps, SWAP_SECONDS, type Combatant } from './combat.ts';
 import { MAX_LEVEL, maxHP, xpToNext } from './curve.ts';
 import { dropTable, enemyById, enemyCombatant, goldPerKill, xpPerKill, type Enemy } from './enemies.ts';
-import { itemName, sellPrice } from './gear.ts';
+import { HOOD_BONUS, itemName, sellPrice, stacks } from './gear.ts';
 import { Rng } from './rng.ts';
+import { assignTask, countKill, onTask, slayerAllows } from './slayer.ts';
+import { rationHeal } from './supplies.ts';
 import { addItem, combatOf, fits, note, removeItem, spendByPreset, type Shade } from './shade.ts';
 
 export const LOOT_SECONDS = 3;
@@ -15,35 +17,50 @@ export const RISK_CAP = 1;             // and one that takes more than all your 
 export const SHORE_SECONDS = 5 * 60;   // time washed up on the shore after a fall
 export const RISK_BONUS = 1.25;        // risky kills pay this much more XP and obols
 export const OFFLINE_CAP = 24 * 3600;  // seconds
+export const EAT_SECONDS = 1;          // time a whole meal takes
+export const SLAYER_XP_BONUS = 1.15;   // Slayer-only enemies pay this much more XP
+
+/** What helps on a hunt beyond the loadout: life per meal, and whether this is the Slayer task. */
+export interface HuntAids { heal?: number; task?: boolean }
 
 export interface HuntInfo {
   ttk: number; hurt: number; rest: number; cycle: number;
   hurtShare: number; dangerous: boolean;
   /** True when the secondary weapon does the killing. */
   swapped: boolean;
+  /** Meals eaten per kill, from the chosen rations. */
+  meals: number;
   /** Dangerous but within reach: farmable, with `fall` chance per kill of losing the run. */
   risky: boolean; fall: number;
   xpKill: number; goldKill: number;
   killsPerHour: number; xpPerHour: number; goldPerHour: number;
 }
 
-export function huntInfo(self: Combatant, enemy: Enemy, foe: Combatant = enemyCombatant(enemy)): HuntInfo {
+export function huntInfo(self: Combatant, enemy: Enemy, foe: Combatant = enemyCombatant(enemy), aids: HuntAids = {}): HuntInfo {
   // The shade opens with the main weapon and draws the secondary if it hits this foe harder.
   const me = bestArm(self, foe), swapped = me !== self;
-  const ttk = foe.hp / dps(me, foe) + (swapped ? SWAP_SECONDS : 0);
-  const hurt = dps(foe, me) * ttk;
+  const hooded = self.hood && aids.task ? 1 + HOOD_BONUS : 1;
+  const ttk = foe.hp / (dps(me, foe) * hooded) + (swapped ? SWAP_SECONDS : 0);
+  // At most one meal a kill: it closes wounds on an easy hunt and makes a harder one survivable.
+  const wounds = dps(foe, me) * ttk, heal = aids.heal ?? 0;
+  const healed = Math.min(heal, wounds), meals = heal ? healed / heal : 0;
+  const hurt = wounds - healed;
   const rest = hurt / (REST_RATE * me.hp);
-  const cycle = ttk + LOOT_SECONDS + rest;
+  const cycle = ttk + LOOT_SECONDS + rest + meals * EAT_SECONDS;
   const hurtShare = hurt / me.hp;
   const dangerous = hurtShare > DANGER, risky = dangerous && hurtShare <= RISK_CAP;
   const bonus = risky ? RISK_BONUS : 1;
-  const xpKill = Math.round(xpPerKill(enemy.level) * bonus), goldKill = goldPerKill(enemy.level) * bonus;
+  const xpKill = Math.round(xpPerKill(enemy.level) * bonus * (enemy.slayer ? SLAYER_XP_BONUS : 1)), goldKill = goldPerKill(enemy.level) * bonus;
   const killsPerHour = 3600 / cycle;
   return {
-    ttk, hurt, rest, cycle, hurtShare, dangerous, swapped, risky, fall: risky ? fallChance(hurtShare) : 0,
+    ttk, hurt, rest, cycle, hurtShare, dangerous, swapped, meals, risky, fall: risky ? fallChance(hurtShare) : 0,
     xpKill, goldKill, killsPerHour, xpPerHour: killsPerHour * xpKill, goldPerHour: killsPerHour * goldKill
   };
 }
+
+/** The odds for this shade as it stands, with its rations and Slayer task. */
+export const shadeHunt = (shade: Shade, enemy: Enemy, foe: Combatant = enemyCombatant(enemy)) =>
+  huntInfo(combatOf(shade), enemy, foe, { heal: rationHeal(shade), task: onTask(shade, enemy) });
 
 /** 2% a kill just past the danger line, rising to 25% when a kill takes all your life. */
 export function fallChance(hurtShare: number): number {
@@ -62,6 +79,9 @@ export interface Report {
   drops: Record<string, number>;
   sold: Record<string, number>;
   soldFor: number;
+  /** Cooked food eaten, and Slayer tasks finished. */
+  eaten: number;
+  tasks: number;
   stopped: string | null;
   /** What a fall cost, when the shade fell on a risky hunt. */
   fell?: { enemy: string; gold: number; items: number } | null;
@@ -69,7 +89,7 @@ export interface Report {
 
 export const emptyReport = (level: number): Report => ({
   seconds: 0, kills: 0, xp: 0, gold: 0, fromLevel: level, toLevel: level, points: 0,
-  drops: {}, sold: {}, soldFor: 0, stopped: null
+  drops: {}, sold: {}, soldFor: 0, eaten: 0, tasks: 0, stopped: null
 });
 
 /** Gives XP and handles level-ups: +3 points and +4 HP each. */
@@ -96,7 +116,7 @@ export function stow(shade: Shade, key: string, report: Report, at: number) {
     addItem(shade.pack, key);
     if (shade.run) shade.run.drops[key] = (shade.run.drops[key] ?? 0) + 1;
     report.drops[key] = (report.drops[key] ?? 0) + 1;
-    if (!key.startsWith('scrap.')) {
+    if (!stacks(key)) {
       note(shade, at, key.startsWith('charm.') || key.endsWith('@8') ? 'rare' : 'drop', `Found ${itemName(key)}.`, key);
     }
   } else {
@@ -121,8 +141,8 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
   const start = now - seconds * 1000;
   shade.carry += seconds;
   let elapsed = 0;
-  let info = huntInfo(combatOf(shade), enemy, foe);
-  if (info.dangerous && !info.risky) {
+  let info = shadeHunt(shade, enemy, foe);
+  if (!slayerAllows(shade, enemy) || (info.dangerous && !info.risky)) {
     shade.hunt = null;
     shade.carry = 0;
     shade.run = null;
@@ -147,12 +167,35 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
     report.gold += gold;
     for (const line of drops) if (rng.chance(line.chance)) stow(shade, line.key, report, at);
     if (shade.run) shade.run.gold += shade.purse - purse;
-    const level = shade.level;
+    const level = shade.level, meal = info.meals > 0;
     gainXp(shade, info.xpKill, report, at);
-    if (shade.level !== level) info = huntInfo(combatOf(shade), enemy, foe);
+    if (meal) eat(shade, info.meals, report);
+    const essence = countKill(shade, enemy, at);
+    if (essence) {
+      report.tasks++;
+      for (let i = 0; i < essence; i++) stow(shade, 'essence', report, at);
+    }
+    const hungry = meal && !rationHeal(shade);
+    if (shade.level !== level || hungry || essence) info = shadeHunt(shade, enemy, foe);
+    if (hungry && info.dangerous && !info.risky) {
+      shade.rng = rng.state;
+      stopHunt(shade);
+      report.stopped = `Your food ran out and ${enemy.name} is too dangerous without it.`;
+      return report;
+    }
   }
   shade.rng = rng.state;
   return report;
+}
+
+/** Eats a kill's share of a meal, taking a fish from the pack each time a whole one is gone. */
+function eat(shade: Shade, meals: number, report: Report) {
+  const key = `food.${shade.rations}`;
+  shade.eaten = (shade.eaten ?? 0) + meals;
+  while (shade.eaten >= 1 && removeItem(shade.pack, key)) {
+    shade.eaten--;
+    report.eaten++;
+  }
 }
 
 /** The shade falls on a risky hunt: the run's obols and the items still in the pack are lost. XP stays. */
@@ -183,10 +226,14 @@ export function fall(shade: Shade, enemy: Enemy, at: number, report: Report) {
   report.fell = { enemy: enemy.name, gold, items };
 }
 
+/** A new task from the Gaoler, among enemies this shade can farm without risk. */
+export const takeTask = (shade: Shade, now: number) => assignTask(shade, e => !shadeHunt(shade, e).dangerous, now);
+
 /** Starts hunting an enemy, or returns why not. A risky hunt starts a fresh run; the shore blocks hunting for a while. */
 export function startHunt(shade: Shade, enemy: Enemy, now: number): string | null {
   if ((shade.shore ?? 0) > now) return 'You are still washed up on the shore.';
-  const info = huntInfo(combatOf(shade), enemy);
+  if (!slayerAllows(shade, enemy)) return `${enemy.name} needs Slayer ${enemy.slayer}.`;
+  const info = shadeHunt(shade, enemy);
   if (info.dangerous && !info.risky) return `${enemy.name} is too dangerous for you now.`;
   shade.hunt = enemy.id;
   shade.huntStartKills = shade.kills;

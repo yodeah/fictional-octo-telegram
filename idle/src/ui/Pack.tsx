@@ -12,7 +12,7 @@ import { usePackDrag } from './PackDrag.ts';
 import { Workshop } from './Workshop.tsx';
 
 const slots = { weapon: 'Weapon', reserve: 'Secondary', shield: 'Shield', armor: 'Armor', charm: 'Charm' } satisfies Record<EquipSlot, string>;
-const order = { weapon: 0, shield: 1, armor: 2, charm: 3, scrap: 4 };
+const order = { weapon: 0, shield: 1, armor: 2, charm: 3, scrap: 4, supply: 5 };
 type Category = keyof typeof order;
 type Props = { game: Game; say: (m: string | null) => void };
 
@@ -27,7 +27,7 @@ function Categories<T extends Category>({ options, selected, select }: {
   return <div className="seg pack-filters" role="group" aria-label="Item category">
     {(['all', ...options] as const).map(kind =>
       <button key={kind} aria-pressed={selected === kind} className={selected === kind ? 'on' : ''} onClick={() => select(kind)}>
-        {kind === 'scrap' ? 'Materials' : kind[0].toUpperCase() + kind.slice(1)}
+        {kind === 'scrap' ? 'Materials' : kind === 'supply' ? 'Supplies' : kind[0].toUpperCase() + kind.slice(1)}
       </button>)}
   </div>;
 }
@@ -95,7 +95,7 @@ export function Pack({ game, say }: Props) {
         {drag.active?.move.from === 'equipped' && <p className="muted">Drop here to put it back in your Pack.</p>}
         {used >= PACK_SLOTS && <p className="warn">Your pack is full. New loot goes straight to the Sutler at 40%.</p>}
         <Suggestions game={game} keys={keys} source="pack" />
-        {keys.length > 0 && <Categories options={['weapon', 'shield', 'armor', 'charm', 'scrap']} selected={filter} select={setFilter} />}
+        {keys.length > 0 && <Categories options={['weapon', 'shield', 'armor', 'charm', 'scrap', 'supply']} selected={filter} select={setFilter} />}
         {keys.length === 0 ? <p className="muted">Loot from your hunts and gear from the Workshop land here.</p>
           : visible.length === 0 ? <p className="muted">No items in this category.</p> : (
           <ul className="item-grid">
@@ -107,7 +107,7 @@ export function Pack({ game, say }: Props) {
                 <ItemLink source="pack" itemKey={key}
                   onPointerDown={slot && qualified ? e => drag.start(e, { from: 'pack', key, slot }) : undefined}
                   detail={<>{shade.pack[key] > 1 && `×${shade.pack[key]} · `}
-                    {need ? <span className={qualified ? '' : 'warn'}>Requires {need.label}</span> : 'Smithing material'}
+                    {need ? <span className={qualified ? '' : 'warn'}>Requires {need.label}</span> : item(key)?.kind === 'supply' ? 'Supplies' : 'Smithing material'}
                     {fresh.has(key) && <em className="badge" title="New">!</em>}</>} />
                 <div className="item-actions">
                   {slot && <button data-tutor={slot === 'weapon' ? 'equip' : undefined} disabled={!qualified}

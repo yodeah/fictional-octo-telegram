@@ -14,7 +14,7 @@ export const utcDay = (now: number) => Math.floor(now / DAY);
 export const untilReset = (now: number) => (utcDay(now) + 1) * DAY - now;
 
 export const shopItems: string[] = SHOP_TIERS.flatMap(tier => [
-  ...Object.keys(weapons).filter(k => !weapons[k].champion),
+  ...Object.keys(weapons).filter(k => !weapons[k].champion && !weapons[k].base),
   ...Object.keys(shields),
   ...Object.keys(armors)
 ].map(type => `${type}@${tier}`));
