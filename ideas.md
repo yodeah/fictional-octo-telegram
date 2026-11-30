@@ -33,6 +33,7 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Item art for the eight quest and Slayer weapons, the Gaoler's hood, fish, food and soul essence (they show line icons now) | 3 | 14k | 2.1 | `gpt-6.2-sol` medium |
 | Better fallen poses and rare weapon-specific finishers | 3 | 15k | 2.0 | `gpt-6.2-astra` medium |
 | Painted portraits and a Hades-style versus card between bouts | 3 | 15k | 2.0 | `gpt-6.2-astra` medium |
+| Art for the descent through hell's levels: a painted arrival scene for each location, a portrait for each location's sutler, and a darker palette for each deeper circle. Reuse the three stage paintings where they fit. Goes with the Claude "Locations to descend through" row and the route map | 3 | 15k | 2.0 | `gpt-6.2-sol` medium |
 | Paint heraldic emblems for the Gloam ladder ranks and reuse them on rival profiles and Highscores | 2 | 12k | 1.7 | `gpt-6.2-sol` medium |
 | Extend the item art to the rest of the catalog and show it on Gloam targets | 4 | 25k | 1.6 | `gpt-6.2-sol` medium |
 | Push notifications (attacked, offline cap reached, order filled); needs the server | 3 | 20k | 1.5 | `gpt-6.2-sol` high |
@@ -93,6 +94,7 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Pin one unfinished quest. Show its current objective and progress on Hunt and the relevant trade screen | 3 | 12k | 2.5 | `claude-sonnet-5-5` |
 | Show each item's stats (damage, speed, defense, mobility) as a tooltip or line in the Fight Sim's loadout row | 2 | 8k | 2.5 | `claude-sonnet-5-5` |
 | Bounties: put obols on a marked shade's head; bots claim them too | 3 | 12k | 2.5 | `claude-sonnet-5-5` |
+| Locations to descend through, each with its own Sutler. Turn the three zones (Drowned Temple, Molten Forge, Elysian Garden, and later circles) into places you travel to as you descend through hell's levels. Each one opens with a story chapter or zone boss, and its traders sell different things. The Temple sutler sells bronze blades and shields; the Forge smith sells iron, heavy weapons and hammers; the Garden's keeper sells grave-steel, staves and charms. Each sutler restocks on its own. Traveling sets where you hunt and which sutler you see, so a new circle feels like a new place to shop and not just a new row on Hunt. Fits with the story chapters, Glimpses and route map ideas. The art is a separate Codex row | 4 | 18k | 2.2 | `claude-sonnet-5-5` |
 | Rebalance the older weapons: the axe, mace and greatsword win only 15–25% against Varro's own gladius | 2 | 10k | 2.0 | `claude-sonnet-5-5` |
 | Find why some 1v1 loadouts (a sword or war hammer main) still run past 150 s now and then | 2 | 10k | 2.0 | `claude-sonnet-5-5` |
 | Feats (achievements) with titles shown on the highscores | 3 | 15k | 2.0 | `claude-sonnet-5-5` |
