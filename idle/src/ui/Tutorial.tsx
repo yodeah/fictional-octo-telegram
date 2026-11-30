@@ -86,7 +86,7 @@ export function TutorialBar({ index, shade, now, tab, watchedFreePit, onTab, go 
       <button className="tutor-close" onClick={() => go(null)} aria-label="Leave tutorial">✕</button>
     </div>
     {open && <p className="tutor-more">{lesson.text}</p>}
-    <p className="tutor-hint">{away ? <button className="linkish" onClick={() => onTab(lesson.tab)}>Open the flashing tab ↑</button> : step.hint}</p>
+    <p className="tutor-hint">{away ? <button className="linkish" onClick={() => onTab(lesson.tab)}>Take me there →</button> : step.hint}</p>
     <div className="tutor-nav">
       <button disabled={index === 0} onClick={() => go(index - 1)}>Back</button>
       <button className="primary" data-tutor="tutor-next" onClick={() => go(last ? null : index + 1)}>{last ? 'Finish' : step.done ? 'Next →' : 'Skip'}{step.done && !last && <em className="badge" aria-hidden="true">!</em>}</button>

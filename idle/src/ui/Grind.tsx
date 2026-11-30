@@ -15,7 +15,7 @@ import { TutorialBar } from './Tutorial.tsx';
 import { Board } from './Board.tsx';
 import { duration, fmt } from './format.ts';
 import { Hunt } from './Hunt.tsx';
-import { Icon, type IconName } from './icons.tsx';
+import { NavDrawer, type NavTab } from './NavDrawer.tsx';
 import { ItemLink, ItemPage, mostValuableDrop } from './ItemView.tsx';
 import { Pack, Sutler } from './Pack.tsx';
 import { Pit } from './Pit.tsx';
@@ -68,11 +68,14 @@ function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
 }
 
 export type Tab = 'hunt' | 'shade' | 'pack' | 'sutler' | 'pit' | 'gloam' | 'board';
-const tabs: { id: Tab; label: string; short: string; icon: IconName }[] = [
-  { id: 'hunt', label: 'Hunt', short: 'Hunt', icon: 'hunt' }, { id: 'shade', label: 'Shade', short: 'Shade', icon: 'shade' },
-  { id: 'pack', label: 'Pack', short: 'Pack', icon: 'pack' }, { id: 'sutler', label: 'Sutler', short: 'Sutler', icon: 'sutler' },
-  { id: 'pit', label: 'Cinder Pit', short: 'Pit', icon: 'pit' },
-  { id: 'gloam', label: 'Gloam', short: 'PK', icon: 'skull' }, { id: 'board', label: 'Highscores', short: 'Ranks', icon: 'board' }
+const tabs: NavTab[] = [
+  { id: 'hunt', label: 'Hunt', icon: 'hunt', hint: 'Quests and the idle hunt' },
+  { id: 'shade', label: 'Shade', icon: 'shade', hint: 'Stats, skills and spells' },
+  { id: 'pack', label: 'Pack', icon: 'pack', hint: 'Gear and the Workshop' },
+  { id: 'sutler', label: 'Sutler', icon: 'sutler', hint: 'Buy gear' },
+  { id: 'pit', label: 'Cinder Pit', icon: 'pit', hint: 'Wager on duels' },
+  { id: 'gloam', label: 'Gloam', icon: 'skull', hint: 'PK raids and the Vault' },
+  { id: 'board', label: 'Highscores', icon: 'board', hint: 'Rivals and ranks' }
 ];
 
 function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Tab | 'tutorial'; itemKey?: string; onDelete: () => void }) {
@@ -115,12 +118,16 @@ function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Ta
   });
   const waiting: Partial<Record<Tab, boolean>> = news(game.shade, game.now);
   const need = xpToNext(shade.level);
+  const marks: Partial<Record<Tab, string>> = {};
+  for (const t of tabs) if (waiting[t.id]) marks[t.id] = '!';
+  if (shade.unspent > 0) marks.shade = String(shade.unspent);
   // No screen, and so no action, before the first catch-up can include raids.
   if (!game.ready) return <main className="grind"><p className="muted" role="status">Waking your shade…</p></main>;
   return (
     <main className={`grind${lesson !== null ? ' touring' : ''}`}>
+      <NavDrawer tabs={tabs} tab={tab} marks={marks} purse={shade.purse} name={shade.name} onTab={selectTab}
+        onTour={lesson === null ? () => visitLesson(0) : undefined} flash={lesson !== null ? lessons[lesson].tab : undefined} />
       <header className="top">
-        <div className="row"><a className="back" href="#">&larr; Menu</a><span className="row-links">{lesson === null && <button className="linkish tour-link" onClick={() => visitLesson(0)}><Icon name="tutorial" size={17} /><span>Tour</span></button>}<a href="#encyclopedia">Encyclopedia</a></span></div>
         <div className="who">
           <h1>{shade.name}</h1>
           <p>Level <b>{shade.level}</b> · CL {combatLevel(shade.stats)} · <span className="gold">{fmt(shade.purse)} obols</span>{shade.vault ? <span className="muted"> · {fmt(shade.vault)} banked</span> : null}</p>
@@ -130,19 +137,6 @@ function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Ta
           <span>{shade.level >= MAX_LEVEL ? 'Max level' : `${fmt(shade.xp)} / ${fmt(need)} XP`}</span>
         </div>
       </header>
-      <nav className="tabs">
-        {tabs.map(t => {
-          const fresh = tab !== t.id && !!waiting[t.id];
-          const points = t.id === 'shade' ? shade.unspent : 0;
-          const label = fresh ? `${t.label}, something new` : points > 0 ? `${t.label}, ${points} unspent stat points` : t.label;
-          return <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => selectTab(t.id)} aria-label={label} data-tutor={`tab-${t.id}`}>
-            <Icon name={t.icon} size={20} />
-            <span className="long">{t.label}</span><span className="short">{t.short}</span>
-            {points > 0 ? <em className="badge" aria-hidden="true">{points}</em> : null}
-            {fresh ? <em className="badge" aria-hidden="true">!</em> : null}
-          </button>;
-        })}
-      </nav>
       {lesson !== null && <TutorialBar index={lesson} shade={game.shade} now={game.now} tab={tab} watchedFreePit={watchedFreePit} onTab={selectTab} go={visitLesson} />}
       {tab === 'hunt' && <Hunt game={game} say={say} go={selectTab} />}
       {tab === 'shade' && <ShadeSheet game={game} say={say} onDelete={onDelete} />}

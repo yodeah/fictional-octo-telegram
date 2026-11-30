@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 
-export type IconName = 'arena' | 'hunt' | 'shade' | 'pack' | 'sutler' | 'board' | 'pit' | 'skull' | 'install' | 'coin' | 'lantern' | 'eye' | 'bell' | 'forge' | 'tutorial';
+export type IconName = 'arena' | 'hunt' | 'shade' | 'pack' | 'sutler' | 'board' | 'pit' | 'skull' | 'install' | 'coin' | 'lantern' | 'eye' | 'bell' | 'forge' | 'tutorial' | 'menu' | 'gate';
 
 const paths: Record<IconName, ReactNode> = {
   bell: <><path d="M5 17h14l-2-3V10a5 5 0 0 0-10 0v4z" fill="currentColor" fillOpacity=".18" /><path d="M10 20q2 2 4 0M12 3v2M8 14h8" /></>,
@@ -28,6 +28,9 @@ const paths: Record<IconName, ReactNode> = {
   coin: <><circle cx="12" cy="12" r="8" /><path d="M12 7.5v9M9.5 9.5h5M9.5 14.5h5" /></>,
   // A hanging lantern.
   lantern: <><path d="M12 2v3M9 5h6l1 3v9l-1 3H9l-1-3V8z" /><path d="M8 8h8M8 17h8" /><path d="M12 10.5c.9 1 .9 2.5 0 3.5-.9-1-.9-2.5 0-3.5z" /></>,
+  menu: <path d="M4 6.5h16M4 12h16M4 17.5h16" />,
+  // An arched gate: back to the title menu.
+  gate: <><path d="M4 21V10a8 8 0 0 1 16 0v11" /><path d="M8 21v-9a4 4 0 0 1 8 0v9M2.5 21h19" /></>,
   eye: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></>
 };
 
