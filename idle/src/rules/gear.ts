@@ -12,7 +12,7 @@ export interface WeaponDef {
   /** A quest or Slayer weapon: it moves like this arena weapon and hits with its own damage. */
   base?: string;
 }
-export interface ShieldDef { name: string; defense: number; factor: number }
+export interface ShieldDef { name: string; defense: number; factor: number; magicDamage?: number }
 export interface ArmorDef {
   name: string; style: Style; power: number; defense: number; evasion: number;
   taken: Record<Style, number>; factor: number;
@@ -29,6 +29,9 @@ export const weapons: Record<string, WeaponDef> = {
   maul: { name: 'War maul', style: 'melee', damage: 31, windup: .66, recover: .62, twoHanded: true, factor: 1.3 },
   greatsword: { name: 'Greatsword', style: 'melee', damage: 26, windup: .54, recover: .54, twoHanded: true, factor: 1.3 },
   falx: { name: 'Falx', style: 'melee', damage: 26, windup: .43, recover: .45, twoHanded: true, factor: 1.5 },
+  rapier: { name: 'Rapier', style: 'melee', damage: 11, windup: .23, recover: .29, factor: 1.15 },
+  longbow: { name: 'Longbow', style: 'ranged', damage: 20, windup: .52, recover: .42, twoHanded: true, factor: 1.25 },
+  heavycrossbow: { name: 'Heavy crossbow', style: 'ranged', damage: 31, windup: .69, recover: .74, twoHanded: true, factor: 1.4 },
   bow: { name: 'Repeating bow', style: 'ranged', damage: 12, windup: .32, recover: .32, factor: 1 },
   sling: { name: 'Sling', style: 'ranged', damage: 12, windup: .42, recover: .3, factor: .9 },
   crossbow: { name: 'Crossbow', style: 'ranged', damage: 23, windup: .54, recover: .48, factor: 1.15 },
@@ -57,6 +60,8 @@ export const shields: Record<string, ShieldDef> = {
   buckler: { name: 'Buckler', defense: 11, factor: .7 },
   round: { name: 'Round shield', defense: 20, factor: .8 },
   scutum: { name: 'Scutum', defense: 21, factor: .85 },
+  kite: { name: 'Kite shield', defense: 26, factor: .95 },
+  codex: { name: 'Wizard’s codex', defense: 0, magicDamage: 15, factor: 1.2 },
   tower: { name: 'Tower shield', defense: 34, factor: 1 }
 };
 
@@ -211,7 +216,7 @@ export function slotOf(key: string): Slot | null {
 export function requirement(key: string) {
   const it = item(key);
   if (!it || it.kind === 'scrap' || it.kind === 'supply') return null;
-  const stat: StatKey = it.kind === 'weapon' ? styleStat[it.def.style] : it.kind === 'charm' ? it.stat : 'd';
+  const stat: StatKey = it.kind === 'shield' && it.def.magicDamage ? 'm' : it.kind === 'weapon' ? styleStat[it.def.style] : it.kind === 'charm' ? it.stat : 'd';
   const minimum = it.kind === 'charm' ? Math.max(1, (it.amount - 2) * 20) : Math.max(tiers[it.tier]!.threshold, it.kind === 'weapon' ? it.def.magicNeeded ?? 1 : 1);
   return { stat, minimum, label: `${statNames[stat]} ${minimum}` };
 }
@@ -222,6 +227,7 @@ export function shieldAllowed(weaponKey: string | null, shieldKey: string): bool
   const w = item(weaponKey);
   if (!w || w.kind !== 'weapon') return true;
   if (w.def.twoHanded) return false;
+  if (shieldKey.startsWith('codex@')) return w.def.style !== 'ranged';
   if (w.def.style !== 'melee') return shieldKey.startsWith('buckler@');
   return true;
 }
@@ -231,13 +237,14 @@ export function describe(key: string): string {
   if (!it) return '';
   if (it.kind === 'weapon') {
     const cycle = it.def.windup + .1 + it.def.recover;
-    const hands = it.def.twoHanded ? ' · two-handed' : it.def.style !== 'melee' ? ' · buckler only' : '';
+    const hands = it.def.twoHanded ? ' · two-handed' : it.def.style === 'magic' ? ' · buckler or codex' : it.def.style === 'ranged' ? ' · buckler only' : '';
     const attack = it.def.magicAttack ? ` · +${it.def.magicAttack} Magic attack` : '';
     const spell = it.def.magicDamage ? ` · +${it.def.magicDamage}% spell damage` : '';
     const dmg = it.def.style === 'magic' ? 'spells' : `${it.def.damage} dmg`;
     const bound = it.enchant ? ` · enchanted: ${enchants[it.enchant].summary}` : '';
     return `${it.def.style} · ${dmg} · ${cycle.toFixed(2)} s · +${Math.round((powerBonus(it.tier) + PLUS_POWER * it.plus) * 100)}% power · +${Math.round(accBonus(it.tier) * 100)}% accuracy${attack}${spell}${hands}${bound}`;
   }
+  if (it.kind === 'shield' && it.def.magicDamage) return `+${it.def.magicDamage}% spell damage · 0 armor · cannot block or bash`;
   if (it.kind === 'shield') return `${Math.round(it.def.defense * armorMul(it.tier))} armor`;
   if (it.kind === 'armor') {
     const ev = Math.round(it.def.evasion * 100);

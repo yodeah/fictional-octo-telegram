@@ -11,7 +11,7 @@ import { ItemLink, LETHE, suggestions, type ItemSource } from './ItemView.tsx';
 import { usePackDrag } from './PackDrag.ts';
 import { Workshop } from './Workshop.tsx';
 
-const slots = { weapon: 'Weapon', reserve: 'Secondary', shield: 'Shield', armor: 'Armor', charm: 'Charm' } satisfies Record<EquipSlot, string>;
+const slots = { weapon: 'Weapon', reserve: 'Secondary', shield: 'Offhand', armor: 'Armor', charm: 'Charm' } satisfies Record<EquipSlot, string>;
 const order = { weapon: 0, shield: 1, armor: 2, charm: 3, scrap: 4, supply: 5 };
 type Category = keyof typeof order;
 type Props = { game: Game; say: (m: string | null) => void };
@@ -27,7 +27,7 @@ function Categories<T extends Category>({ options, selected, select }: {
   return <div className="seg pack-filters" role="group" aria-label="Item category">
     {(['all', ...options] as const).map(kind =>
       <button key={kind} aria-pressed={selected === kind} className={selected === kind ? 'on' : ''} onClick={() => select(kind)}>
-        {kind === 'scrap' ? 'Materials' : kind === 'supply' ? 'Supplies' : kind[0].toUpperCase() + kind.slice(1)}
+        {kind === 'shield' ? 'Offhand' : kind === 'scrap' ? 'Materials' : kind === 'supply' ? 'Supplies' : kind[0].toUpperCase() + kind.slice(1)}
       </button>)}
   </div>;
 }

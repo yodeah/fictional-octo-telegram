@@ -7,7 +7,7 @@ import { addItem, fits, note, removeItem, type Shade } from './shade.ts';
 export const MINING_INTERVAL = 6000;
 export const CART_SIZE = 40;
 export const METAL_COST = 4;
-export const patterns = ['sword', 'mace', 'axe', 'spear', 'bow', 'buckler', 'plate', 'reedwand', 'cinderstaff'];
+export const patterns = ['sword', 'mace', 'axe', 'spear', 'bow', 'buckler', 'plate', 'reedwand', 'cinderstaff', 'rapier', 'longbow', 'heavycrossbow', 'kite', 'codex'];
 
 /** What the anvil can make at a metal tier, with each recipe's scrap cost. Quest weapons cost double. */
 export function recipes(shade: Shade, tier: number): { type: string; cost: number }[] {

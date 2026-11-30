@@ -30,6 +30,8 @@ export interface SimEntry {
   kit: string;
   weapon: string;
   reserve: string;
+  weaponTier?: number;
+  reserveTier?: number;
   shield: string;
   armor: string;
   appearance?: { skin: string; hair: Appearance['hair']; color: string; gender: Appearance['gender']; bare: boolean; unarmed: boolean };
@@ -72,7 +74,7 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
     name,
     entry: {
       kit: body[style],
-      weapon: key, reserve,
+      weapon: key, reserve, weaponTier: wTier, reserveTier: spare?.tier ?? wTier,
       shield: shield ? shield.type : 'none',
       // No armor draws as the champion's own outfit (leather) but adds no armor rating.
       armor: armor ? armor.type : 'leather',
@@ -85,9 +87,9 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
         d: stats.d,
         armor: (armor ? armor.def.defense * armorMul(armor.tier) : 0) + .4 * stats.d,
         shield: shield ? shield.def.defense * armorMul(shield.tier) : 0,
-        power: powers(stats, weapon),
+        power: powers(stats, weapon, shield?.def.magicDamage),
         stance: { melee: 1 + (stats.s - 1) / 150, ranged: 1 + (stats.r - 1) / 300, magic: 1 },
-        ...(spare ? { reserve: { power: powers(stats, spare), ar: attackRating(stats, spare.tier, spare.def.magicAttack) * accuracyOf(spare) } } : null)
+        ...(spare ? { reserve: { power: powers(stats, spare, shield?.def.magicDamage), ar: attackRating(stats, spare.tier, spare.def.magicAttack) * accuracyOf(spare) } } : null)
       }
     }
   };
@@ -102,13 +104,13 @@ const accuracyOf = (w: WeaponItem | null) => 1 + (w?.enchant ? enchants[w.enchan
 const simWeapon = (w: WeaponItem | null) => !w ? FIST_WEAPON : w.def.style === 'magic' ? 'staff' : w.def.base ?? w.type;
 
 /** Damage multiplier by style for a fighter holding this weapon (or bare hands). */
-function powers(stats: Stats, weapon: WeaponItem | null): Record<Style, number> {
+function powers(stats: Stats, weapon: WeaponItem | null, offhandMagic = 0): Record<Style, number> {
   const style: Style = weapon ? weapon.def.style : 'melee';
   const power = {} as Record<Style, number>;
   for (const st of ['melee', 'ranged', 'magic'] as Style[]) {
     power[st] = powerMul(stats[styleStat[st]], st === style ? weapon?.tier ?? 1 : 1, st === style ? weapon?.plus : 0) * (weapon ? 1 : st === 'melee' ? FIST_POWER : 1);
   }
-  power.magic *= 1 + (weapon?.def.magicDamage ?? 0) / 100;
+  power.magic *= (1 + (weapon?.def.magicDamage ?? 0) / 100) * (1 + offhandMagic / 100);
   // A quest weapon swings as its base in the arena, so its extra damage is carried as power.
   if (weapon?.def.base) power[style] *= weapon.def.damage / weapons[weapon.def.base].damage;
   if (weapon?.enchant) power[style] *= 1 + enchants[weapon.enchant].power;

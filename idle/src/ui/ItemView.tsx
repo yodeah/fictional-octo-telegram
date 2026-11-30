@@ -33,8 +33,9 @@ const glyph: Record<string, IconName> = { weapon: 'hunt', shield: 'arena', armor
 
 export function ItemArt({ itemKey, large = false }: { itemKey: string; large?: boolean }) {
   const it = item(itemKey);
-  // Reinforcement retains the original design. Only use a metal's illustration for that metal.
-  const artKey = it?.kind === 'weapon' ? `${it.type}@${it.tier}` : itemKey;
+  const artKey = it?.kind === 'weapon'
+    ? `${it.type}@${['longbow', 'heavycrossbow', 'rapier'].includes(it.type) ? (it.tier >= 4 ? 4 : 1) : it.tier}`
+    : it?.kind === 'shield' && ['kite', 'codex'].includes(it.type) ? `${it.type}@1` : itemKey;
   const src = it?.kind === 'scrap' ? illustration(`ore-${it.tier}`) : art[`./art/items/${artKey}.jpg`];
   return <span className={`item-art${large ? ' item-art-large' : ''}`} aria-hidden="true">
     {src ? <img src={src} alt="" draggable={false} loading={large ? 'eager' : 'lazy'} width={384} height={384} />
@@ -112,7 +113,7 @@ export function ItemPage({ itemKey, source, game, say }: {
     <div className="item-page-layout">
       <ItemArt itemKey={itemKey} large />
       <div className="item-page-info">
-        <p className="item-kicker">{lethe ? 'Consumable' : it?.kind === 'scrap' ? 'Smithing material' : it?.kind === 'supply' ? 'Supplies' : it?.kind}</p>
+        <p className="item-kicker">{lethe ? 'Consumable' : it?.kind === 'scrap' ? 'Smithing material' : it?.kind === 'supply' ? 'Supplies' : it?.kind === 'shield' ? 'Offhand' : it?.kind}</p>
         <h2 ref={heading} tabIndex={-1}>{itemLabel(itemKey)}</h2>
         <p>{lethe ? 'Refunds your spent stat points and returns every trained stat to 1.' : describe(itemKey)}</p>
         {requirementInfo && <p className={shade.stats[requirementInfo.stat] < requirementInfo.minimum ? 'warn' : 'muted'}>Requires {requirementInfo.label} to equip</p>}
@@ -139,7 +140,7 @@ export function ItemPage({ itemKey, source, game, say }: {
       {worn ? <ItemLink source={source} itemKey={worn} detail={describe(worn)} /> : <p className="muted">Your {slot} slot is empty.</p>}
       {preview.reason && <p className="warn">{preview.reason}</p>}
       {preview.next && <p><strong>{comparison.enemy.name}</strong> · {rate(comparison.current)} → <strong className="gold">{rate(preview.next)}</strong></p>}
-      {preview.stowsShield && <p className="warn">Equipping this weapon puts your shield back in the Pack.</p>}
+      {preview.stowsShield && <p className="warn">Equipping this weapon puts your offhand item back in the Pack.</p>}
       {asReserve?.next && <p>As your secondary · {rate(comparison.current)} → <strong className="gold">{rate(asReserve.next)}</strong>{asReserve.next.swapped ? ' (drawn for this hunt)' : ' (stays on your back here)'}</p>}
       {asReserve?.reason && <p className="muted">As your secondary: {asReserve.reason}</p>}
     </div>}

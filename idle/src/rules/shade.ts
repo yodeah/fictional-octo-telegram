@@ -166,10 +166,10 @@ export function equip(shade: Shade, key: string, as?: 'reserve'): string | null 
   if (shade.stats[need.stat] < need.minimum) return `Needs ${need.label}.`;
   if (slot === 'shield') {
     const clash = [shade.equip.weapon, shade.equip.reserve ?? null].find(w => !shieldAllowed(w, key));
-    if (clash !== undefined) return twoHanded(clash) ? `Your ${clash === shade.equip.weapon ? 'weapon' : 'secondary'} needs both hands.` : 'Only a buckler fits beside a bow, sling, crossbow or staff.';
+    if (clash !== undefined) return twoHanded(clash) ? `Your ${clash === shade.equip.weapon ? 'weapon' : 'secondary'} needs both hands.` : 'A ranged weapon can only share its offhand with a buckler. Magic weapons allow a buckler or codex.';
   }
   if (slot === 'reserve' && shade.equip.shield && !shieldAllowed(key, shade.equip.shield)) {
-    return twoHanded(key) ? 'It needs both hands, and you carry a shield.' : 'Only a buckler fits beside a bow, sling, crossbow or staff.';
+    return twoHanded(key) ? 'It needs both hands, and your offhand is occupied.' : 'A ranged weapon can only share its offhand with a buckler. Magic weapons allow a buckler or codex.';
   }
   const out: string[] = [];
   const old = shade.equip[slot] ?? null;
@@ -190,7 +190,7 @@ export function equip(shade: Shade, key: string, as?: 'reserve'): string | null 
 export function swapWeapons(shade: Shade): string | null {
   const { weapon, reserve = null, shield } = shade.equip;
   if (!reserve) return 'You carry no secondary weapon.';
-  if (shield && !shieldAllowed(reserve, shield)) return 'Your shield does not fit beside that weapon.';
+  if (shield && !shieldAllowed(reserve, shield)) return 'Your offhand does not fit beside that weapon.';
   shade.equip.weapon = reserve;
   shade.equip.reserve = weapon;
   return null;

@@ -50,6 +50,7 @@ audio work, so which ideas get which is a judgment call. Re-check when new model
 | Blood magic as a fourth spellbook: the engine already has Drain, Surge and Pact, but nothing in the game uses them | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Watched bouts fill the screen in landscape on a phone (rotate hint, hide the card chrome) | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
 | Cinder Pit board: net winnings and biggest single win on the highscores | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
+| Scale the wizard’s codex by metal: every tier gives the same +15% spell damage while asking for more Magic and obols | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Open the relevant Encyclopedia entry directly from a help button beside a screen or action | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Pacing simulator (`tools/pacing.js`): a scripted player runs 30 idle days and prints level, gold and tier per day | 3 | 7k | 4.3 | `claude-sonnet-5-5` |
 | Cook while away: a hearth that cooks the creel on a timer, so long hunts need less tapping | 3 | 7k | 4.3 | `claude-sonnet-5-5` |

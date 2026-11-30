@@ -94,6 +94,8 @@ public/fight.html ── <script> tags ─────────────�
 
 The Fight Sim’s [armory exhibition](../idle/public/fight.html?preset=armory&seed=7) fields the rapier, longbow, heavy crossbow, kite shield and wizard’s codex. The rig draws the weapon in hand and the spare with their own finish. Rapier thrusts alternate between a straight point and a disengage, with a sweeping riposte against a winding opponent. Both new ranged weapons occupy both hands. The codex has zero shield durability, so it can never block or bash.
 
+In the RPG, all five are ordinary `rules/gear.ts` entries, so the Sutler and the Workshop offer them. The codex is a `shield` with `magicDamage`: it requires Magic, adds spell damage in `rules/combat.ts` and, through `SimStats.power`, in rated arena bouts. The unrated sim applies the same bonus from `engine/data.js`.
+
 In [Sprite Preview](http://localhost:8164/sprite-preview.html), choose Rapier, Longbow or Heavy crossbow to see the field and gilded versions side by side. Choose an attack, pose and frame, then rotate the facing. Rapier carries the kite shield here. Staff carries the open codex.
 
 ## Two combat models
