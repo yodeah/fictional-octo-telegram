@@ -21,6 +21,8 @@ export interface SimStats {
   shield: number;
   power: Record<Style, number>;
   stance: Record<Style, number>;
+  /** Damage and accuracy while the secondary weapon is drawn, when it differs from the main one. */
+  reserve?: { power: Record<Style, number>; ar: number };
 }
 
 /** A sim lineup entry's fighter: a kit, its gear and the stats block. */
@@ -55,30 +57,26 @@ const FIST_WEAPON = 'sica', FIST_POWER = .5;
 /** A sim fighter for any level, stats and gear. hp defaults to a shade's life at that level. */
 export function fighterFrom(name: string, level: number, baseStats: Stats, loadout: Loadout, hp = maxHP(level), spells?: string[]): SimFighter {
   const stats = effectiveStats(baseStats, loadout.charm);
-  const w = loadout.weapon ? item(loadout.weapon) : null;
-  const weapon = w && w.kind === 'weapon' ? w : null;
+  const weapon = weaponOf(loadout.weapon), spare = weaponOf(loadout.reserve ?? null);
   const a = loadout.armor ? item(loadout.armor) : null;
   const armor = a && a.kind === 'armor' ? a : null;
   const s = loadout.shield ? item(loadout.shield) : null;
   const shield = s && s.kind === 'shield' ? s : null;
   const style: Style = weapon ? weapon.def.style : 'melee';
   const wTier = weapon ? weapon.tier : 1;
-  const power = {} as Record<Style, number>;
-  for (const st of ['melee', 'ranged', 'magic'] as Style[]) {
-    power[st] = powerMul(stats[styleStat[st]], st === style ? wTier : 1, st === style ? weapon?.plus : 0) * (weapon ? 1 : st === 'melee' ? FIST_POWER : 1);
-  }
-  power.magic *= 1 + (weapon?.def.magicDamage ?? 0) / 100;
-  const key = style === 'magic' ? 'staff' : weapon ? weapon.type : FIST_WEAPON;
+  const key = simWeapon(weapon);
+  // Without a secondary the backup is the main weapon again, and the fighter never swaps.
+  const reserve = spare ? simWeapon(spare) : key;
+  const magic = style === 'magic' || spare?.def.style === 'magic';
   return {
     name,
     entry: {
       kit: body[style],
-      // One weapon in the RPG, so the backup is the same weapon and the fighter never swaps.
-      weapon: key, reserve: key,
+      weapon: key, reserve,
       shield: shield ? shield.type : 'none',
       // No armor draws as the champion's own outfit (leather) but adds no armor rating.
       armor: armor ? armor.type : 'leather',
-      ...(style === 'magic' ? { spells: spells ?? spellbooks.emberpriest } : null),
+      ...(magic ? { spells: spells ?? spellbooks.emberpriest } : null),
       stats: {
         hp,
         mana: manaCapacity(stats.m) - 30,
@@ -87,11 +85,30 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
         d: stats.d,
         armor: (armor ? armor.def.defense * armorMul(armor.tier) : 0) + .4 * stats.d,
         shield: shield ? shield.def.defense * armorMul(shield.tier) : 0,
-        power,
-        stance: { melee: 1 + (stats.s - 1) / 150, ranged: 1 + (stats.r - 1) / 300, magic: 1 }
+        power: powers(stats, weapon),
+        stance: { melee: 1 + (stats.s - 1) / 150, ranged: 1 + (stats.r - 1) / 300, magic: 1 },
+        ...(spare ? { reserve: { power: powers(stats, spare), ar: attackRating(stats, spare.tier, spare.def.magicAttack) } } : null)
       }
     }
   };
+}
+
+type WeaponItem = Extract<NonNullable<ReturnType<typeof item>>, { kind: 'weapon' }>;
+function weaponOf(key: string | null): WeaponItem | null {
+  const w = key ? item(key) : null;
+  return w && w.kind === 'weapon' ? w : null;
+}
+const simWeapon = (w: WeaponItem | null) => !w ? FIST_WEAPON : w.def.style === 'magic' ? 'staff' : w.type;
+
+/** Damage multiplier by style for a fighter holding this weapon (or bare hands). */
+function powers(stats: Stats, weapon: WeaponItem | null): Record<Style, number> {
+  const style: Style = weapon ? weapon.def.style : 'melee';
+  const power = {} as Record<Style, number>;
+  for (const st of ['melee', 'ranged', 'magic'] as Style[]) {
+    power[st] = powerMul(stats[styleStat[st]], st === style ? weapon?.tier ?? 1 : 1, st === style ? weapon?.plus : 0) * (weapon ? 1 : st === 'melee' ? FIST_POWER : 1);
+  }
+  power.magic *= 1 + (weapon?.def.magicDamage ?? 0) / 100;
+  return power;
 }
 
 export function shadeFighter(shade: Shade): SimFighter {

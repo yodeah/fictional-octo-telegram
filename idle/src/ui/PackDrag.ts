@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import type { Slot } from '../rules/gear.ts';
+import type { EquipSlot } from '../rules/shade.ts';
 
-type Move = { from: 'pack' | 'equipped'; key: string; slot: Slot };
+/** slot is where the item sits (equipped) or its own slot (in the pack). A pack weapon can also drop on the secondary slot. */
+type Move = { from: 'pack' | 'equipped'; key: string; slot: EquipSlot };
 
-export function usePackDrag(onDrop: (move: Move) => void) {
+export function usePackDrag(onDrop: (move: Move, to: EquipSlot | 'pack') => void) {
   const [active, setActive] = useState<{ move: Move; x: number; y: number } | null>(null);
 
   const cancel = useRef<(() => void) | null>(null);
@@ -49,7 +50,9 @@ export function usePackDrag(onDrop: (move: Move) => void) {
       link.addEventListener('click', preventClick, { capture: true, once: true });
       setTimeout(() => link.removeEventListener('click', preventClick, true), 0);
       const target = document.elementFromPoint(pointer.clientX, pointer.clientY)?.closest<HTMLElement>('[data-pack-drop]');
-      if (target?.dataset.packDrop === (move.from === 'pack' ? move.slot : 'pack')) onDrop(move);
+      const to = target?.dataset.packDrop as EquipSlot | 'pack' | undefined;
+      if (to && to === (move.from === 'pack' ? move.slot : 'pack')) onDrop(move, to);
+      else if (to === 'reserve' && move.from === 'pack' && move.slot === 'weapon') onDrop(move, to);
     }
 
     function clear() {

@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { enemyFighter, lineup, shadeFighter } from '../rules/build.ts';
 import { enemies, enemyById, enemyCombatant, zones, type Enemy } from '../rules/enemies.ts';
 import { huntInfo, phase, RISK_BONUS, startHunt, stopHunt } from '../rules/farm.ts';
-import { weapons } from '../rules/gear.ts';
+import { itemName, weapons } from '../rules/gear.ts';
 import { combatOf, type Shade } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { useWorld } from './Board.tsx';
@@ -65,6 +65,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
                   <div className="enemy-label"><EnemyPortrait enemy={e} /><div>
                     <strong>{e.name}</strong> <span className="lvl">Lv {e.level}</span>
                     <small>{weapons[e.weapon].name}{far ? '' : ` · ${duration(info.ttk)} a kill · ${Math.round(info.hurtShare * 100)}% of your life`}</small>
+                    {info.swapped && !far && <small>Draws your {itemName(shade.equip.reserve!)}</small>}
                     {info.risky && !far && <small className="risk">Risky: {pct(info.fall)} to fall each kill</small>}
                   </div></div>
                   {locked ? <span className="tag">{far ? 'Far beyond you' : 'Too dangerous'}</span> : (
@@ -130,6 +131,7 @@ function Current({ game }: { game: Game }) {
         <div><dt>XP / hour</dt><dd>{fmt(info.xpPerHour)}</dd></div>
         <div><dt>Obols / hour</dt><dd className="gold">{fmt(info.goldPerHour)}</dd></div>
         <div><dt>Kills</dt><dd>{fmt(shade.kills)}</dd></div>
+        {shade.equip.reserve && <div><dt>Fights with</dt><dd>{itemName((info.swapped ? shade.equip.reserve : shade.equip.weapon) ?? '') || 'Fists'}</dd></div>}
       </dl>
     </div>
   );

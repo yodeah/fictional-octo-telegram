@@ -9,6 +9,8 @@ import { defaultAppearance, type Appearance } from './appearance.ts';
 
 export type Path = 'blade' | 'bow' | 'staff';
 export type Preset = 'blade' | 'tank' | 'bow' | 'staff';
+/** An equipment slot: the four item slots and the secondary weapon. */
+export type EquipSlot = Slot | 'reserve';
 export type LogKind = 'level' | 'drop' | 'rare' | 'info' | 'sold' | 'fall';
 
 export interface Shade {
@@ -138,17 +140,23 @@ export function removeItem(pack: Record<string, number>, key: string, qty = 1): 
   return true;
 }
 
-/** Puts on an item from the pack. Returns an error to show, or null. */
-export function equip(shade: Shade, key: string): string | null {
-  const slot = slotOf(key);
-  if (!slot || !shade.pack[key]) return 'You do not have that.';
+/** Puts on an item from the pack, in its own slot or, for a weapon, as the secondary. Returns an error to show, or null. */
+export function equip(shade: Shade, key: string, as?: 'reserve'): string | null {
+  const kind = slotOf(key);
+  if (!kind || !shade.pack[key]) return 'You do not have that.';
+  if (as === 'reserve' && kind !== 'weapon') return 'Only a weapon can be your secondary.';
+  const slot: EquipSlot = as ?? kind;
   const need = requirement(key)!;
   if (shade.stats[need.stat] < need.minimum) return `Needs ${need.label}.`;
-  if (slot === 'shield' && !shieldAllowed(shade.equip.weapon, key)) {
-    return twoHanded(shade.equip.weapon) ? 'Your weapon needs both hands.' : 'Only a buckler fits beside a bow, sling, crossbow or staff.';
+  if (slot === 'shield') {
+    const clash = [shade.equip.weapon, shade.equip.reserve ?? null].find(w => !shieldAllowed(w, key));
+    if (clash !== undefined) return twoHanded(clash) ? `Your ${clash === shade.equip.weapon ? 'weapon' : 'secondary'} needs both hands.` : 'Only a buckler fits beside a bow, sling, crossbow or staff.';
+  }
+  if (slot === 'reserve' && shade.equip.shield && !shieldAllowed(key, shade.equip.shield)) {
+    return twoHanded(key) ? 'It needs both hands, and you carry a shield.' : 'Only a buckler fits beside a bow, sling, crossbow or staff.';
   }
   const out: string[] = [];
-  const old = shade.equip[slot];
+  const old = shade.equip[slot] ?? null;
   if (old) out.push(old);
   const shield = shade.equip.shield;
   const dropShield = slot === 'weapon' && !!shield && !shieldAllowed(key, shield);
@@ -162,9 +170,19 @@ export function equip(shade: Shade, key: string): string | null {
   return null;
 }
 
+/** Trades the main weapon and the secondary. */
+export function swapWeapons(shade: Shade): string | null {
+  const { weapon, reserve = null, shield } = shade.equip;
+  if (!reserve) return 'You carry no secondary weapon.';
+  if (shield && !shieldAllowed(reserve, shield)) return 'Your shield does not fit beside that weapon.';
+  shade.equip.weapon = reserve;
+  shade.equip.reserve = weapon;
+  return null;
+}
+
 /** Preserve owned gear when loading a legacy save or refunding its stat points. */
 export function stowUnqualified(shade: Shade) {
-  for (const slot of Object.keys(shade.equip) as Slot[]) {
+  for (const slot of Object.keys(shade.equip) as EquipSlot[]) {
     const key = shade.equip[slot];
     const need = key && requirement(key);
     if (key && need && shade.stats[need.stat] < need.minimum) {
@@ -179,7 +197,7 @@ function twoHanded(key: string | null): boolean {
   return !!it && it.kind === 'weapon' && !!it.def.twoHanded;
 }
 
-export function unequip(shade: Shade, slot: Slot): string | null {
+export function unequip(shade: Shade, slot: EquipSlot): string | null {
   const key = shade.equip[slot];
   if (!key) return null;
   if (!fits(shade.pack, key)) return 'Your pack is full.';

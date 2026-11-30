@@ -1,8 +1,8 @@
 import { combatLevel, throughArmor } from '../rules/combat.ts';
 import { activeBook, grimoires, manaCapacity, type Book } from '../rules/magic.ts';
 import { MAX_STAT, pointsAt } from '../rules/curve.ts';
-import { describe, item, itemName, statNames, type Slot, type StatKey } from '../rules/gear.ts';
-import { allocate, combatOf, presets, spendByPreset, unequip, type Preset } from '../rules/shade.ts';
+import { describe, item, itemName, statNames, type StatKey } from '../rules/gear.ts';
+import { allocate, combatOf, presets, spendByPreset, unequip, type EquipSlot, type Preset } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { fmt } from './format.ts';
 import { spellbookArt } from './GuideArt.ts';
@@ -14,8 +14,8 @@ const statHelp: Record<StatKey, string> = {
   r: 'Damage with bows, slings and crossbows.',
   m: 'Spell damage, mana capacity and spellbook access.'
 };
-const slots: { id: Slot; label: string }[] = [
-  { id: 'weapon', label: 'Weapon' }, { id: 'shield', label: 'Shield' }, { id: 'armor', label: 'Armor' }, { id: 'charm', label: 'Charm' }
+const slots: { id: EquipSlot; label: string }[] = [
+  { id: 'weapon', label: 'Weapon' }, { id: 'reserve', label: 'Secondary' }, { id: 'shield', label: 'Shield' }, { id: 'armor', label: 'Armor' }, { id: 'charm', label: 'Charm' }
 ];
 
 export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: string | null) => void; onDelete: () => void }) {
@@ -98,7 +98,7 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
         <h2>Equipment</h2>
         <ul className="gear">
           {slots.map(slot => {
-            const key = shade.equip[slot.id];
+            const key = shade.equip[slot.id] ?? null;
             return (
               <li key={slot.id}>
                 <small>{slot.label}</small>
@@ -108,7 +108,7 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
             );
           })}
         </ul>
-        <p className="fine">Equip gear in your Pack. Melee weapons require Strength, bows and other ranged weapons require Ranged, and staves require Magic. Armor and shields require Defence. Charms check the stat they boost.</p>
+        <p className="fine">Equip gear in your Pack. A secondary weapon rides on your back: in a fight your gladiator draws whichever suits it better, and the swap costs a moment and some energy. Melee weapons require Strength, bows and other ranged weapons require Ranged, and staves require Magic. Armor and shields require Defence. Charms check the stat they boost.</p>
       </div>
 
       <div className="card">

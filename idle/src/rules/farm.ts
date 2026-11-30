@@ -1,7 +1,7 @@
 // AFK farming and offline progress (plan §4). The same advance() runs every quarter second while the
 // app is open and once on return, so live and offline progress follow identical rules.
 
-import { dps, type Combatant } from './combat.ts';
+import { bestArm, dps, SWAP_SECONDS, type Combatant } from './combat.ts';
 import { MAX_LEVEL, maxHP, xpToNext } from './curve.ts';
 import { dropTable, enemyById, enemyCombatant, goldPerKill, xpPerKill, type Enemy } from './enemies.ts';
 import { itemName, sellPrice } from './gear.ts';
@@ -19,14 +19,18 @@ export const OFFLINE_CAP = 24 * 3600;  // seconds
 export interface HuntInfo {
   ttk: number; hurt: number; rest: number; cycle: number;
   hurtShare: number; dangerous: boolean;
+  /** True when the secondary weapon does the killing. */
+  swapped: boolean;
   /** Dangerous but within reach: farmable, with `fall` chance per kill of losing the run. */
   risky: boolean; fall: number;
   xpKill: number; goldKill: number;
   killsPerHour: number; xpPerHour: number; goldPerHour: number;
 }
 
-export function huntInfo(me: Combatant, enemy: Enemy, foe: Combatant = enemyCombatant(enemy)): HuntInfo {
-  const ttk = foe.hp / dps(me, foe);
+export function huntInfo(self: Combatant, enemy: Enemy, foe: Combatant = enemyCombatant(enemy)): HuntInfo {
+  // The shade opens with the main weapon and draws the secondary if it hits this foe harder.
+  const me = bestArm(self, foe), swapped = me !== self;
+  const ttk = foe.hp / dps(me, foe) + (swapped ? SWAP_SECONDS : 0);
   const hurt = dps(foe, me) * ttk;
   const rest = hurt / (REST_RATE * me.hp);
   const cycle = ttk + LOOT_SECONDS + rest;
@@ -36,7 +40,7 @@ export function huntInfo(me: Combatant, enemy: Enemy, foe: Combatant = enemyComb
   const xpKill = Math.round(xpPerKill(enemy.level) * bonus), goldKill = goldPerKill(enemy.level) * bonus;
   const killsPerHour = 3600 / cycle;
   return {
-    ttk, hurt, rest, cycle, hurtShare, dangerous, risky, fall: risky ? fallChance(hurtShare) : 0,
+    ttk, hurt, rest, cycle, hurtShare, dangerous, swapped, risky, fall: risky ? fallChance(hurtShare) : 0,
     xpKill, goldKill, killsPerHour, xpPerHour: killsPerHour * xpKill, goldPerHour: killsPerHour * goldKill
   };
 }

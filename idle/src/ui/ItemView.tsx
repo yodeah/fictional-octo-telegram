@@ -57,10 +57,10 @@ function huntComparison(shade: Shade) {
   const foe = enemyCombatant(enemy);
   const estimate = (s: Shade) => huntInfo(combatOf(s), enemy, foe);
   const current = estimate(shade);
-  return { enemy, current, compare(key: string, inPack: boolean) {
+  return { enemy, current, compare(key: string, inPack: boolean, as?: 'reserve') {
     const trial = { ...shade, equip: { ...shade.equip }, pack: { ...shade.pack } };
     if (!inPack) trial.pack[key] = (trial.pack[key] ?? 0) + 1;
-    const reason = equip(trial, key);
+    const reason = equip(trial, key, as);
     if (reason) return { reason, next: null, stowsShield: false };
     return { reason: null, next: estimate(trial), stowsShield: !!shade.equip.shield && !trial.equip.shield };
   } };
@@ -104,6 +104,7 @@ export function ItemPage({ itemKey, source, game, say }: {
   const canBuy = soldHere && stock > 0 && shade.purse >= price && fits(shade.pack, itemKey);
   const comparison = huntComparison(shade);
   const preview = slot && worn !== itemKey ? comparison.compare(itemKey, count > 0) : null;
+  const asReserve = slot === 'weapon' && shade.equip.reserve !== itemKey ? comparison.compare(itemKey, count > 0, 'reserve') : null;
   const rate = (info: typeof comparison.current) => info.dangerous ? 'Too dangerous' : `${fmt(Math.round(info.killsPerHour))} kills/hr`;
   return <section className="card item-page">
     {back}
@@ -115,12 +116,14 @@ export function ItemPage({ itemKey, source, game, say }: {
         <p>{lethe ? 'Refunds your spent stat points and returns every trained stat to 1.' : describe(itemKey)}</p>
         {requirementInfo && <p className={shade.stats[requirementInfo.stat] < requirementInfo.minimum ? 'warn' : 'muted'}>Requires {requirementInfo.label} to equip</p>}
         {worn === itemKey && <p className="gold">Equipped</p>}
+        {slot === 'weapon' && shade.equip.reserve === itemKey && <p className="gold">Carried as your secondary</p>}
         {count > 0 && <p className="muted">{count} in Pack</p>}
         {soldHere && <p className="muted">{stock} in stock at the Sutler · {fmt(price)} obols</p>}
         {it && <p className="muted">Sell value {fmt(sellPrice(itemKey))} obols</p>}
         {lethe && <p className="muted">Price rises with your level · {fmt(price)} obols</p>}
         <div className="item-actions">
           {source === 'pack' && count > 0 && slot && <button className="primary" disabled={!!preview?.reason} onClick={() => say(game.act(s => equip(s, itemKey)))}>Equip</button>}
+          {source === 'pack' && count > 0 && asReserve && <button disabled={!!asReserve.reason} onClick={() => say(game.act(s => equip(s, itemKey, 'reserve')))}>As secondary</button>}
           {source === 'pack' && count > 0 && <button onClick={() => game.act(s => { sell(s, itemKey); })}>Sell one · {fmt(sellPrice(itemKey))}</button>}
           {source === 'sutler' && soldHere && <button className="primary" disabled={!canBuy} onClick={() =>
             say(game.act((s, now) => buy(s, itemKey, now)) ?? `Bought ${itemLabel(itemKey)}. Equip it from your Pack.`)}>Buy · {fmt(price)}</button>}
@@ -136,6 +139,8 @@ export function ItemPage({ itemKey, source, game, say }: {
       {preview.reason && <p className="warn">{preview.reason}</p>}
       {preview.next && <p><strong>{comparison.enemy.name}</strong> · {rate(comparison.current)} → <strong className="gold">{rate(preview.next)}</strong></p>}
       {preview.stowsShield && <p className="warn">Equipping this weapon puts your shield back in the Pack.</p>}
+      {asReserve?.next && <p>As your secondary · {rate(comparison.current)} → <strong className="gold">{rate(asReserve.next)}</strong>{asReserve.next.swapped ? ' (drawn for this hunt)' : ' (stays on your back here)'}</p>}
+      {asReserve?.reason && <p className="muted">As your secondary: {asReserve.reason}</p>}
     </div>}
   </section>;
 }

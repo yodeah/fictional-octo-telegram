@@ -9,9 +9,10 @@ import { createRequire } from 'node:module';
 const load = createRequire(import.meta.url);
 const { kits, maps } = load('../public/engine/data.js');
 const sim = load('../public/engine/sim.js');
-const HASH = '60f9679f8a7a5482';
+// Re-pinned when fighters began leading with the weapon style they are stronger in (balance tool unchanged).
+const HASH = 'de04dc765f18b2bb';
 
-test('unrated bouts are bit-identical to the Fight Sim before stats existed', () => {
+test('unrated bouts match the pinned Fight Sim baseline', () => {
   const h = createHash('sha256');
   // Pin the original roster so catalog additions leave the baseline matchups intact.
   const wk = ['sword', 'spear', 'axe', 'maul', 'greatsword', 'mace', 'crossbow', 'bow', 'gladius', 'pilum', 'recurve', 'sica', 'trident', 'flail', 'falx', 'hammer', 'sling', 'staff'];

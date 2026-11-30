@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
-import { item, itemName, requirement, sellPrice, slotOf, tiers, value, type Slot } from '../rules/gear.ts';
+import { item, itemName, requirement, sellPrice, slotOf, tiers, value } from '../rules/gear.ts';
 import { shadeFighter } from '../rules/build.ts';
 import { newItems } from '../rules/seen.ts';
 import { ChampionPreview } from './ChampionPreview.tsx';
-import { equip, fits, PACK_SLOTS, slotsUsed, unequip } from '../rules/shade.ts';
+import { equip, fits, PACK_SLOTS, slotsUsed, swapWeapons, unequip, type EquipSlot } from '../rules/shade.ts';
 import { buy, lethePrice, SHOP_TIERS, sell, shopItems, untilReset } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
@@ -11,7 +11,7 @@ import { ItemLink, LETHE, suggestions, type ItemSource } from './ItemView.tsx';
 import { usePackDrag } from './PackDrag.ts';
 import { Workshop } from './Workshop.tsx';
 
-const slots = { weapon: 'Weapon', shield: 'Shield', armor: 'Armor', charm: 'Charm' } satisfies Record<Slot, string>;
+const slots = { weapon: 'Weapon', reserve: 'Secondary', shield: 'Shield', armor: 'Armor', charm: 'Charm' } satisfies Record<EquipSlot, string>;
 const order = { weapon: 0, shield: 1, armor: 2, charm: 3, scrap: 4 };
 type Category = keyof typeof order;
 type Props = { game: Game; say: (m: string | null) => void };
@@ -49,9 +49,9 @@ function Suggestions({ game, keys, source }: { game: Game; keys: string[]; sourc
 export function Pack({ game, say }: Props) {
   const { shade } = game;
   const [filter, setFilter] = useState<Category | 'all'>('all');
-  const drag = usePackDrag(move => {
+  const drag = usePackDrag((move, to) => {
     say(game.act(s => {
-      if (move.from === 'pack') return equip(s, move.key);
+      if (move.from === 'pack') return equip(s, move.key, to === 'reserve' ? 'reserve' : undefined);
       if (s.equip[move.slot] === move.key) return unequip(s, move.slot);
       return null;
     }));
@@ -71,15 +71,17 @@ export function Pack({ game, say }: Props) {
         <div className="loadout-layout">
           <ChampionPreview name={shade.name} entry={shadeFighter(shade).entry} />
           <ul className="pack-loadout" aria-label="Equipped gear">
-            {(Object.keys(slots) as Slot[]).map(slot => {
-              const key = shade.equip[slot];
-              const target = drag.active?.move.from === 'pack' && drag.active.move.slot === slot;
+            {(Object.keys(slots) as EquipSlot[]).map(slot => {
+              const key = shade.equip[slot] ?? null;
+              const held = drag.active?.move.from === 'pack' ? drag.active.move.slot : null;
+              const target = held === slot || slot === 'reserve' && held === 'weapon';
               return <li key={slot} data-pack-drop={slot} className={target ? 'drop-ready' : undefined}>
                 <div className="pack-slot-name">{slots[slot]}</div>
                 {key ? <div className="pack-slot-item">
                   <ItemLink source="pack" itemKey={key} onPointerDown={e => drag.start(e, { from: 'equipped', key, slot })} />
                   <button aria-label={`Remove ${slots[slot].toLowerCase()}`} onClick={() => say(game.act(s => unequip(s, slot)))}>Remove</button>
-                </div> : <p className="muted">Empty</p>}
+                  {slot === 'reserve' && <button aria-label="Swap main and secondary weapons" onClick={() => say(game.act(swapWeapons))}>Swap</button>}
+                </div> : <p className="muted">{slot === 'reserve' ? 'Empty · drawn when it suits the fight' : 'Empty'}</p>}
               </li>;
             })}
           </ul>
@@ -110,6 +112,7 @@ export function Pack({ game, say }: Props) {
                 <div className="item-actions">
                   {slot && <button data-tutor={slot === 'weapon' ? 'equip' : undefined} disabled={!qualified}
                     onClick={() => say(game.act(s => equip(s, key)))}>Equip</button>}
+                  {slot === 'weapon' && <button disabled={!qualified} onClick={() => say(game.act(s => equip(s, key, 'reserve')))}>As secondary</button>}
                   <button onClick={() => game.act(s => { sell(s, key); })}>Sell · {fmt(sellPrice(key))}</button>
                 </div>
               </li>;

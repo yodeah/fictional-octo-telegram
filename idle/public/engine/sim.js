@@ -24,6 +24,10 @@
   }
 
   const styleOf = f => weapons[f.weapon].style;
+  // A rated fighter's damage and accuracy for the weapon in hand: the secondary has its own.
+  // f.holding says which slot is in hand, so a secondary of the same model as the main weapon (a
+  // better staff, a higher-tier gladius) still counts as drawn.
+  const rating = f => f.holding === 'reserve' && f.stats.reserve ? f.stats.reserve : f.stats;
 
   // entry is a kit key, or { kit, weapon, reserve, armor } to change that kit's gear. A fighter who
   // picks up a staff without a spellbook of their own gets the Ember Priest's.
@@ -47,7 +51,7 @@
     const x = team ? 6 : -6, y = size > 1 ? (slot - (size - 1) / 2) * 3.2 : 0;
     const hp = stats ? Math.round(stats.hp) : kit.hp, mana = stats ? stats.mana : 70;
     return {
-      index, team, name, kitKey, kit, weapon: kit.weapon, swapReady: 1.2, shots: 0, x, y, vx: 0, vy: 0, facing: team ? Math.PI : 0,
+      index, team, name, kitKey, kit, weapon: kit.weapon, holding: 'weapon', swapReady: 1.2, shots: 0, x, y, vx: 0, vy: 0, facing: team ? Math.PI : 0,
       target: null, retargetAt: 0,
       hp, maxHP: hp, mana, maxMana: mana + 30, energy: 100, stance: 0, ward: 0, wardUntil: 0,
       shieldHits: shields[kit.shield].durability, move: kit.move, charges: move.charges, rechargeAt: 0,
@@ -277,39 +281,65 @@
     return best;
   }
 
-  // Which of the two weapons suits this moment. Called between attacks.
+  // How strong a fighter is with a weapon's style of attack. A rated fighter goes by its stats and
+  // that weapon's tier; anyone else is surest with the style of their kit's own main weapon. Armor
+  // cut for a style (a pelt for shooting, a cuirass for the blade) adds its edge.
+  function strength(f, slot) {
+    const style = weapons[f.kit[slot]].style, armor = armors[f.kit.armor];
+    const edge = armor.style === style ? armor.power : 1;
+    if (f.stats) return (slot === 'reserve' && f.stats.reserve ? f.stats.reserve : f.stats).power[style] * edge;
+    return (weapons[kits[f.kitKey].weapon].style === style ? 1.15 : 1) * edge;
+  }
+
+  // The slot a fighter leads with: the main weapon, unless the backup is clearly stronger.
+  function leadSlot(f) {
+    if (f.kit.reserve === f.kit.weapon && !f.stats?.reserve) return 'weapon';
+    return strength(f, 'reserve') > strength(f, 'weapon') * 1.15 ? 'reserve' : 'weapon';
+  }
+
+  // Which of the two weapon slots suits this moment. Called between attacks. Fighters lead with the
+  // style they are stronger in and reach for the other only when the moment calls for it.
   function pickWeapon(duel, f, rival) {
-    const main = weapons[f.kit.weapon], spare = weapons[f.kit.reserve];
-    const holdingSpare = f.weapon === f.kit.reserve;
+    const lead = leadSlot(f), back = lead === 'weapon' ? 'reserve' : 'weapon';
+    const leadKey = f.kit[lead], backKey = f.kit[back];
+    // Two of the same weapon: only the numbers differ, so keep the better one in hand.
+    if (leadKey === backKey) return lead;
+    const main = weapons[leadKey], spare = weapons[backKey];
+    const holdingSpare = f.holding === back;
     const d = dist(f, rival);
+    // How much the backup gives up against the lead, so a weak one is drawn less eagerly.
+    const worth = Math.min(1, strength(f, back) / strength(f, lead));
     if (main.style === 'melee' && spare.style !== 'melee') {
       // A couple of shots from range, then back to the blade.
-      if (holdingSpare) return d < 3.2 || f.shots >= 2 ? f.kit.weapon : f.kit.reserve;
-      const stuck = styleOf(rival) === 'melee' ? d > 5 && duel.random() < .4 : d > 4.5 && f.charges < 1;
-      return stuck && lineOfSight(f, rival, .5) ? f.kit.reserve : f.kit.weapon;
+      if (holdingSpare) return d < 3.2 || f.shots >= 2 ? lead : back;
+      const stuck = styleOf(rival) === 'melee' ? d > 5 && duel.random() < .4 * worth : d > 4.5 && f.charges < 1;
+      return stuck && lineOfSight(f, rival, .5) ? back : lead;
     }
     if (main.style !== 'melee') {
       // Shooters and mages draw steel only when caught with no escape left.
-      if (holdingSpare) return d > 3.3 || f.charges > 0 ? f.kit.weapon : f.kit.reserve;
+      if (holdingSpare) return d > 3.3 || f.charges > 0 ? lead : back;
       const novaFirst = main.style === 'magic' && duel.time >= f.novaReady;
-      return d < 2.2 && f.charges < 1 && !novaFirst && styleOf(rival) === 'melee' ? f.kit.reserve : f.kit.weapon;
+      return d < 2.2 && f.charges < 1 && !novaFirst && styleOf(rival) === 'melee' ? back : lead;
     }
     // Two melee weapons: a spear gives way to a sword up close, a maul when the arms are tired.
-    if (main.shape === 'thrust') return d < (holdingSpare ? 2.1 : 1.45) ? f.kit.reserve : f.kit.weapon;
-    if (rival.stunnedUntil > duel.time || rival.frozenUntil > duel.time) return f.kit.weapon;
-    return f.energy < (holdingSpare ? 55 : 30) ? f.kit.reserve : f.kit.weapon;
+    if (main.shape === 'thrust') return d < (holdingSpare ? 2.1 : 1.45) ? back : lead;
+    if (rival.stunnedUntil > duel.time || rival.frozenUntil > duel.time) return lead;
+    // A much weaker backup isn't worth a tired swap (and the swaps would only flip-flop).
+    if (worth < .5) return lead;
+    return f.energy < (holdingSpare ? 55 : 30) * worth ? back : lead;
   }
 
   function swapWeapon(duel, f, rival) {
     if (duel.time < f.swapReady || f.energy < switchCost) return false;
     const next = pickWeapon(duel, f, rival);
-    if (next === f.weapon) return false;
-    f.weapon = next;
+    if (next === f.holding) return false;
+    f.holding = next;
+    f.weapon = f.kit[next];
     f.energy -= switchCost;
     f.shots = 0;
     f.swapReady = duel.time + 1.8;
     f.readyAt = duel.time + .22;
-    emit(duel, 'swap', { who: f.index, weapon: next });
+    emit(duel, 'swap', { who: f.index, weapon: f.weapon });
     return true;
   }
 
@@ -403,7 +433,7 @@
         duel.projectiles.push({
           id: duel.nextId++, owner: f.index, x: f.x + Math.cos(angle) * .7, y: f.y + Math.sin(angle) * .7,
           vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: range / speed + (alt?.lob ? 0 : .25),
-          flight: range / speed, spellKey: action.spellKey, weapon: action.weapon, fatigue: action.fatigue, alt: !!alt, lob: !!alt?.lob,
+          flight: range / speed, spellKey: action.spellKey, weapon: action.weapon, rating: f.stats ? rating(f) : null, fatigue: action.fatigue, alt: !!alt, lob: !!alt?.lob,
           // In a volley only the middle arrow counts a dodge, so one volley reads as one shot.
           passed: i !== Math.floor(count / 2),
           homing: spell ? .9 : 0, crowded: !spell && dist(f, rival) < 2.6, target: rival.index
@@ -419,7 +449,7 @@
   function applySupport(duel, f, spell) {
     let text;
     // A rated caster's Magic scales heals and wards like spell damage.
-    const boost = f.stats ? f.stats.power.magic : 1;
+    const boost = f.stats ? rating(f).power.magic : 1;
     if (spell.heal) {
       const amount = Math.min(Math.round(spell.heal * armors[f.kit.armor].power * 1.2 * boost), f.maxHP - f.hp);
       f.hp += amount;
@@ -465,7 +495,7 @@
     // half the stance, never critical, and it neither freezes nor knocks a windup aside, so a watched
     // blow never passes through a body.
     const rated = !!(attacker.stats && defender.stats);
-    const glance = rated && duel.random() >= hitChance(attacker.stats.ar, defender.stats.dr);
+    const glance = rated && duel.random() >= hitChance((hit.rating || rating(attacker)).ar, defender.stats.dr);
     if (rated) hit = { ...hit, stance: hit.stance * attacker.stats.stance[hit.style] * (glance ? .5 : 1) };
     const facingBlow = Math.abs(angleDiff(defender.facing, Math.atan2(-hit.dirY, -hit.dirX))) < 1.25;
     const guard = shields[defender.kit.shield];
@@ -479,7 +509,7 @@
     const rear = Math.abs(angleDiff(defender.facing, Math.atan2(hit.dirY, hit.dirX))) < .9;
     const critical = !glance && (rear || duel.random() < .09);
     let damage = rated
-      ? Math.max(1, Math.round((hit.damage + duel.random() * 4) * attacker.stats.power[hit.style] * through(defender, hit)
+      ? Math.max(1, Math.round((hit.damage + duel.random() * 4) * (hit.rating || rating(attacker)).power[hit.style] * through(defender, hit)
         * armor.taken[hit.style] * (armors[attacker.kit.armor].style === hit.style ? armors[attacker.kit.armor].power : 1)
         * (critical ? 1.28 : 1) * (defender.stunnedUntil > duel.time ? 1.15 : 1) * frenzy(duel) * (glance ? .25 : 1)))
       : Math.max(1, Math.round((hit.damage + duel.random() * 4) * armor.taken[hit.style] * absorption
@@ -647,7 +677,7 @@
             style: spell ? 'magic' : weapon.style, spellKey: p.spellKey, stance: spell ? 13 : shot.stance,
             block: spell ? .06 : shot.block * .5, push: spell ? 0 : shot.push, hinder: spell ? 0 : shot.hinder,
             breaks: !spell && p.alt && shot.breaks, guardBreak: !spell && p.alt && shot.guardBreak,
-            projectile: true, dirX, dirY
+            projectile: true, dirX, dirY, rating: p.rating
           });
         }
       }
@@ -964,7 +994,7 @@
     const rival = other(duel, f);
     const kit = f.kit, move = moves[f.move];
     if (!f.dead) {
-      f.mana = Math.min(f.maxMana, f.mana + dt * (weapons[kit.weapon].style === 'magic' ? 6 : 3));
+      f.mana = Math.min(f.maxMana, f.mana + dt * (weapons[kit[leadSlot(f)]].style === 'magic' ? 6 : 3));
       f.energy = clamp(f.energy + dt * 11, 0, 100);
       if (f.charges < move.charges && duel.time >= f.rechargeAt) {
         f.charges++;

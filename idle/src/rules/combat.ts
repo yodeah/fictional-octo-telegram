@@ -6,7 +6,8 @@ import { maxHP } from './curve.ts';
 import { accBonus, armorMul, item, PLUS_POWER, powerBonus, styleStat, type StatKey, type Style } from './gear.ts';
 
 export type Stats = Record<StatKey, number>;
-export interface Loadout { weapon: string | null; shield: string | null; armor: string | null; charm: string | null }
+/** reserve is the secondary weapon: carried on the back, drawn when it suits the fight better. */
+export interface Loadout { weapon: string | null; shield: string | null; armor: string | null; charm: string | null; reserve?: string | null }
 
 export interface Combatant {
   hp: number;
@@ -19,7 +20,12 @@ export interface Combatant {
   maxHit: number;
   cycle: number;   // seconds per swing, cast or shot
   taken: Record<Style, number>;
+  /** The same fighter holding the secondary weapon, when one is carried. */
+  alt?: Combatant;
 }
+
+/** Seconds an idle kill loses when the shade draws the secondary weapon. */
+export const SWAP_SECONDS = .6;
 
 const CRIT = 1 + .09 * .28;
 const FISTS = { style: 'melee' as Style, damage: 6, windup: .25, recover: .35 };
@@ -58,7 +64,10 @@ export function combatant(level: number, baseStats: Stats, loadout: Loadout, hp 
   const mul = powerMul(stats[styleStat[style]], wTier, weapon?.plus) * stylePower * (1 + (weapon?.def.magicDamage ?? 0) / 100);
   const armorValue = (armor ? armor.def.defense * armorMul(armor.tier) : 0)
     + (shield ? shield.def.defense * armorMul(shield.tier) : 0) + .4 * stats.d;
+  const r = loadout.reserve ? item(loadout.reserve) : null;
+  const alt = r && r.kind === 'weapon' ? combatant(level, baseStats, { ...loadout, weapon: loadout.reserve!, reserve: null }, hp, book) : undefined;
   return {
+    ...(alt ? { alt } : null),
     hp,
     style,
     ar: attackRating(stats, wTier, weapon?.def.magicAttack),
@@ -95,6 +104,11 @@ export function engage(att: Combatant, def: Combatant): number {
 
 export function dps(att: Combatant, def: Combatant): number {
   return swing(att, def) / att.cycle * engage(att, def);
+}
+
+/** Which weapon a fighter fights this foe with: the secondary when it deals more damage. */
+export function bestArm(me: Combatant, foe: Combatant): Combatant {
+  return me.alt && dps(me.alt, foe) > dps(me, foe) ? me.alt : me;
 }
 
 /** Combat level: a second or third damage stat counts half. */

@@ -108,6 +108,13 @@ The same build is resolved two different ways.
   shade wins and paces it so the enemy falls when the formulas say. Watching a hunt fight is for show
   too; neither changes the save.
 - A balance change usually has to be made, or at least checked, in both models.
+- The secondary weapon (`Loadout.reserve`) is the sim's backup. In the formulas `combatant()` builds the same
+  fighter holding it as `alt`, and `huntInfo()` fights with whichever deals more damage (`bestArm()`), adding
+  `SWAP_SECONDS` to the kill when that is the secondary. In the sim the `stats.reserve` block carries its own
+  power and accuracy. `pickWeapon()` leads with the weapon whose style the fighter is stronger in (`strength()`:
+  stats for rated fighters, the kit's own style otherwise) and draws the other less eagerly the weaker it is.
+  A swap costs `switchCost` energy and has a 1.8 s cooldown. `f.holding` names the slot in hand, so a same-model
+  secondary of a better tier still counts, and a projectile keeps the rating of the weapon that fired it.
 
 ## Save and time
 

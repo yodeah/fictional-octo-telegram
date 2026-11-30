@@ -5,14 +5,14 @@ import type { SimEntry } from '../rules/build.ts';
 import { describe, itemName, type Slot } from '../rules/gear.ts';
 
 const slots = [
-  ['weapon', 'Weapon'], ['shield', 'Shield'], ['armor', 'Armor'], ['charm', 'Charm']
+  ['weapon', 'Weapon'], ['reserve', 'Secondary'], ['shield', 'Shield'], ['armor', 'Armor'], ['charm', 'Charm']
 ] as const;
 
-export function EquippedGear({ loadout, remove }: { loadout: Loadout; remove?: (slot: Slot) => void }) {
+export function EquippedGear({ loadout, remove }: { loadout: Loadout; remove?: (slot: Slot | 'reserve') => void }) {
   return (
     <ul className="equipped-list">
       {slots.map(([slot, label]) => {
-        const key = loadout[slot];
+        const key = loadout[slot] ?? null;
         return (
           <li key={slot}>
             <div><small>{label}</small><strong>{key ? itemName(key) : 'Empty'}</strong>{key && <small>{describe(key)}</small>}</div>
@@ -27,7 +27,7 @@ export function EquippedGear({ loadout, remove }: { loadout: Loadout; remove?: (
 export function ChampionPreview({ name, entry, walking = false }: { name: string; entry: SimEntry; walking?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
-  const { kit, armor, weapon, shield, appearance } = entry;
+  const { kit, armor, weapon, reserve, shield, appearance } = entry;
   const appearanceKey = JSON.stringify(appearance);
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export function ChampionPreview({ name, entry, walking = false }: { name: string
     if (!ctx) return;
     let cancelled = false, frame = 0;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    const spec = { team: 0, appearance, kit, armor, weapon, spare: weapon, shield: shield === 'none' ? null : shield, cracks: 0, frozen: false };
+    const spec = { team: 0, appearance, kit, armor, weapon, spare: reserve, shield: shield === 'none' ? null : shield, cracks: 0, frozen: false };
     setFailed(false);
     loadHades().then(({ Sprites }) => {
       if (cancelled) return;
@@ -63,7 +63,7 @@ export function ChampionPreview({ name, entry, walking = false }: { name: string
       tick(performance.now());
     }).catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; cancelAnimationFrame(frame); };
-  }, [kit, armor, weapon, shield, walking, appearanceKey]);
+  }, [kit, armor, weapon, reserve, shield, walking, appearanceKey]);
 
   return (
     <div className="champion-preview">
