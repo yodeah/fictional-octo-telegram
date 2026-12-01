@@ -11,14 +11,14 @@ import { clock, duration, fmt } from './format.ts';
 import { Watch } from './Watch.tsx';
 
 import { EnemyPortrait, HuntScene } from './HuntScene.tsx';
-import { apprenticeships, skillOpen } from '../rules/skillUnlocks.ts';
+import { NextSteps } from './NextSteps.tsx';
 import { Crossing } from './Crossing.tsx';
 import { Descent, LastEmber } from './Descent.tsx';
 import { RationPicker } from './Hearth.tsx';
 import { onTask, slayerAllows } from '../rules/slayer.ts';
 import { ItemLink, mostValuableDrop } from './ItemView.tsx';
 
-type Go = (tab: 'shade' | 'board' | 'pack' | 'quests') => void;
+type Go = (tab: 'shade' | 'board' | 'pack' | 'quests' | 'sutler') => void;
 
 export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) => void; go: Go }) {
   const { shade } = game;
@@ -40,6 +40,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
   return (
     <section className="stack">
       {current ? <Current key={current.id} game={game} /> : ashore ? <Shore shade={shade} now={game.now} /> : null}
+      <NextSteps game={game} say={say} go={go} />
       <Descent game={game} say={say} />
       {here === 'forge' && <LastEmber game={game} say={say} />}
       <div className="card zone">
@@ -56,7 +57,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
               <li key={e.id} className={on ? 'on' : locked ? 'danger' : info.risky ? 'risky' : ''}>
                 <div className="enemy-label"><EnemyPortrait enemy={e} /><div>
                   <strong>{e.name}</strong> <span className="lvl">Lv {e.level}</span>
-                  <small>{weapons[e.weapon].name}{far ? '' : ` · ${duration(info.ttk)} a kill · ${Math.round(info.hurtShare * 100)}% of your life`}</small>
+                  <small>{weapons[e.weapon].name}{far ? '' : ` · ${duration(info.ttk)} fight + ${duration(Math.round(info.cycle) - Math.round(info.ttk))} rest · ${Math.round(info.hurtShare * 100)}% of your life`}</small>
                   {quickKill(shade, e) && <small className="gold">Quick kills: {QUICK_KILLS - shade.kills} left</small>}
                   {e.slayer && <small className={untrained ? 'warn' : undefined}>Needs Slayer {e.slayer}</small>}
                   {onTask(shade, e) && <small className="gold">Your task: {shade.task!.left} to go</small>}
@@ -75,8 +76,6 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
         </ul>
       </div>
       {here === 'temple' && <Crossing game={game} say={say} workshop={() => go('pack')} />}
-      {apprenticeships.some(q => !skillOpen(shade, q.skill) && q.offered(shade) && q.ready(shade)) &&
-        <button className="notice" onClick={() => go('quests')}>An apprenticeship is ready in Quests →</button>}
       {(shade.rations || Object.keys(shade.pack).some(k => k.startsWith('food.'))) && <div className="card"><RationPicker game={game} say={say} /></div>}
       {shade.unspent > 0 && (
         <button className="notice" onClick={() => go('shade')}>
@@ -135,7 +134,7 @@ function Current({ game }: { game: Game }) {
       </div>
       <div className="cycle"><i style={{ width: `${now.progress * 100}%` }} /></div>
       <dl className="facts">
-        <div><dt>Kill cycle</dt><dd>{duration(info.cycle)}</dd></div>
+        <div><dt>Kill, with rest</dt><dd>{duration(info.cycle)}</dd></div>
         <div><dt>XP / hour</dt><dd>{fmt(info.xpPerHour)}</dd></div>
         <div><dt>Obols / hour</dt><dd className="gold">{fmt(info.goldPerHour)}</dd></div>
         <div><dt>Kills</dt><dd>{fmt(shade.kills)}</dd></div>

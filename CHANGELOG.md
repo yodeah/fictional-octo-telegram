@@ -2,6 +2,9 @@
 
 ## 2026-12-01
 
+- Hunt has a What next card: a better-paying safe hunt or the next enemy to work toward, the next weapon metal, and the quest to turn in or work on.
+- Hunt rows now show the fight and the rest after it separately, so they add up to the kill time in the live panel.
+- Fight Sim no longer shows the art-comparison links to players. Open `fight.html?dev` to get them back.
 - A new gladiator’s first 10 Restless Shade kills take about 8 seconds each, so the first level-up comes within a minute. The very first kill drops a bronze sword to equip from the Pack.
 - Claim the Ferry Bell to see your first glimpse of the living world. It stays in the Encyclopedia to read again.
 - Travel between the Drowned Temple, Molten Forge and Elysian Garden from Hunt. Finish The Last Crossing to open the Forge, then light the brazier in The Last Ember to reach the Garden. Travel changes your local hunts and sutler.

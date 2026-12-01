@@ -5,6 +5,13 @@
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const preset = params.get('preset');
+  // The comparison bouts and Sprite Preview are art tools: ?dev shows their links.
+  if (params.has('dev')) {
+    for (const link of document.querySelectorAll('[data-dev]')) {
+      link.hidden = false;
+      if (link.getAttribute('href').startsWith('?')) link.href += '&dev';
+    }
+  }
   const blenderBout = preset === 'varro-blender';
   const step = 1 / 60;
   const speeds = [1, 2, .5];
