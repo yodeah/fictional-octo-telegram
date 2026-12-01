@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { fill } from './fill.ts';
 import assert from 'node:assert/strict';
 import { claimCrossing } from '../src/rules/quests.ts';
 import { FERRY_CHARM } from '../src/rules/gear.ts';
@@ -17,10 +18,10 @@ test('the crossing preserves turn-ins across reloads and pays each chapter once'
   assert.equal(restored.pack['buckler@1'], undefined);
   assert.ok(claimCrossing(restored, 2, 3));
   restored.crossingWon = true;
-  restored.pack['sword@1'] = PACK_SLOTS;
+  restored.pack = fill(PACK_SLOTS);
   assert.ok(claimCrossing(restored, 2, 3));
   assert.equal(restored.purse, 175);
-  delete restored.pack['sword@1'];
+  delete restored.pack['spear@1'];
   assert.equal(claimCrossing(restored, 2, 4), null);
   assert.ok(claimCrossing(restored, 2, 5));
   assert.equal(restored.purse, 325);

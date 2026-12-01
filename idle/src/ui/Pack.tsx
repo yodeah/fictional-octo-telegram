@@ -5,6 +5,7 @@ import { locationInfo, locationOf } from '../rules/locations.ts';
 import { newItems } from '../rules/seen.ts';
 import { ChampionPreview } from './ChampionPreview.tsx';
 import { equip, fits, PACK_SLOTS, slotsUsed, swapWeapons, unequip, type EquipSlot } from '../rules/shade.ts';
+import { salvageSpares, spares } from '../rules/salvage.ts';
 import { buy, lethePrice, sell, stockFor, sutlers, untilReset } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
@@ -63,6 +64,7 @@ export function Pack({ game, say }: Props) {
   const scrap = keys.filter(k => item(k)?.kind === 'scrap');
   const scrapValue = scrap.reduce((sum, k) => sum + sellPrice(k) * shade.pack[k], 0);
   const used = slotsUsed(shade.pack);
+  const spare = Object.values(spares(shade)).reduce((a, b) => a + b, 0);
   // Keep the arrival badge for this Pack visit, even after the tab acknowledges it.
   const fresh = useRef(new Set<string>()).current;
   for (const key of newItems(shade)) fresh.add(key);
@@ -96,6 +98,16 @@ export function Pack({ game, say }: Props) {
         </div>
         {drag.active?.move.from === 'equipped' && <p className="muted">Drop here to put it back in your Pack.</p>}
         {used >= PACK_SLOTS && <p className="warn">Your pack is full. New loot goes straight to the Sutler at 40%.</p>}
+        <label className="follow">
+          <input type="checkbox" checked={!!shade.salvage} onChange={e => { const on = e.target.checked; game.act(s => { s.salvage = on; }); }} />
+          Salvage spare loot into scrap
+        </label>
+        <p className="fine">Keeps one of each. A further copy no better in metal than what you wear in its slot becomes 1 scrap.</p>
+        {spare > 0 && <button onClick={() => {
+          let n = 0;
+          const error = game.act(s => { n = salvageSpares(s); });
+          say(error ?? `Salvaged ${n} spare${n > 1 ? 's' : ''} into scrap.`);
+        }}>Salvage {spare} spare{spare > 1 ? 's' : ''} now</button>}
         <Suggestions game={game} keys={keys} source="pack" />
         {keys.length > 0 && <Categories options={['weapon', 'shield', 'armor', 'charm', 'scrap', 'supply']} selected={filter} select={setFilter} />}
         {keys.length === 0 ? <p className="muted">Loot from your hunts and gear from the Workshop land here.</p>

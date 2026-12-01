@@ -2,6 +2,7 @@
 // climb the PK ladder, and look back at the bots who raided you while you were away.
 
 import { useMemo, useState } from 'react';
+import { useOdds } from './useOdds.ts';
 import { loadHades } from '../fight/FightView.tsx';
 import { botAt, makeBots, type Bot } from '../rules/bots.ts';
 import { lineup, lineup2v2, shadeFighter, type LineupSlot } from '../rules/build.ts';
@@ -17,6 +18,7 @@ import {
   marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, withdraw, GRUDGES, type AttackResult
 } from '../rules/pk.ts';
 import type { RaidRecord } from '../rules/raid.ts';
+import { TRIAL_BOUTS } from '../rules/odds.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
 import { Icon } from './icons.tsx';
@@ -44,6 +46,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
     .sort((x, y) => (y.marked ? 1 : 0) - (x.marked ? 1 : 0) || Math.abs(x.v.cl - myCL) - Math.abs(y.v.cl - myCL) || y.purse - x.purse)
     .slice(0, 12), [bots, bucket, myCL, pk.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const ladder = useMemo(() => ladderBots(bots, bucket), [bots, bucket]);
+  const odds = useOdds(shade, myCL < 10 ? [] : targets.map(t => t.v));
 
   const attack = async (bot: Bot, mode: LadderKind = '1v1') => {
     const v = botAt(bot, Date.now());
@@ -110,6 +113,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
                     <strong>{v.bot.name}</strong>{mk && <span className="warn"> Bloodmarked</span>}
                     <span className="muted">CL {v.cl} {v.bot.arch.name} · {zones.find(z => z.id === v.hunting.zone)?.name}</span>
                     <span className="muted">Purse ~{fmt(purse)} · win {fmt(goldTaken(purse, v.cl, false))} obols, {fmt(pkXp(myCL, v.cl))} XP, {pkInfamy(myCL, v.cl)} Infamy{f === 0 ? ' (too weak to count)' : ''}</span>
+                    <span className="odds">{odds[v.bot.id] === undefined ? 'Sizing them up…' : `You won ${odds[v.bot.id]} of ${TRIAL_BOUTS} trial bouts`}</span>
                   </div>
                   <button data-tutor="attack" className="primary" disabled={busy || pk.grudges <= 0} onClick={() => attack(v.bot)}>Attack</button>
                 </li>
@@ -117,7 +121,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
             })}
           </ul>
         )}
-        <p className="fine">A loss costs you 5% of your purse, at most 100 × your CL. Grudges refill to {GRUDGES} at 00:00 UTC. Bloodmarked shades show first.</p>
+        <p className="fine">A loss costs you 5% of your purse, at most 100 × your CL. Grudges refill to {GRUDGES} at 00:00 UTC. Bloodmarked shades show first. Trial bouts are practice with other dice: the real attack can go differently.</p>
       </div>
       <div className="card">
         <h2>Your Sworn</h2>

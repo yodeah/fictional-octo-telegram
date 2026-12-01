@@ -2,6 +2,8 @@
 
 ## 2026-12-01
 
+- Identical items now share one Pack slot. An optional salvage setting turns spare gear into scrap, and a button clears the spares you already hold.
+- Gloam targets show how many practice bouts you won against them before you spend a grudge.
 - Turn on Move to a better safe hunt on Hunt and your gladiator steps up as it levels, even while you’re away. A new gladiator’s first Spend all as choice now carries on to later points.
 - The start screen shows what is waiting: quests and chapters to claim, Pack news and unspent stat points.
 - Hunt has a What next card: a better-paying safe hunt or the next enemy to work toward, the next weapon metal, and the quest to turn in or work on.

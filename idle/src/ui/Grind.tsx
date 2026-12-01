@@ -183,6 +183,7 @@ function Away({ report, game }: { report: AwayReport; game: Game }) {
             <li><b>+{fmt(report.xp)}</b> XP</li>
             {report.toLevel > report.fromLevel && <li>Level <b>{report.fromLevel} → {report.toLevel}</b>, +{report.points} points{game.shade.auto ? ' (auto-spent)' : ''}</li>}
             <li><b>+{fmt(report.gold)}</b> obols</li>
+            {!!report.salvaged && <li>Salvaged <b>{fmt(report.salvaged)}</b> spare item{report.salvaged > 1 ? 's' : ''} into scrap</li>}
             {report.movedTo && <li>Moved on to hunt <b>{report.movedTo}</b></li>}
             {report.eaten > 0 && <li><b>{fmt(report.eaten)}</b> meals eaten</li>}
             {report.tasks > 0 && <li><b>{report.tasks}</b> Slayer task{report.tasks > 1 ? 's' : ''} complete</li>}

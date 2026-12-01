@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { fill } from './fill.ts';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { combatant, combatLevel, hitChance } from '../src/rules/combat.ts';
@@ -137,7 +138,7 @@ test('catch-up is capped at 24 hours and ignores a clock moved back', () => {
 test('a full pack sells new loot to the Sutler', () => {
   const s = fresh();
   spendByPreset(s, 'blade');
-  for (let i = 0; i < PACK_SLOTS; i++) s.pack[`charm.a${2 + (i % 4)}`] = (s.pack[`charm.a${2 + (i % 4)}`] ?? 0) + 1;
+  s.pack = fill(PACK_SLOTS);
   assert.equal(slotsUsed(s.pack), PACK_SLOTS);
   s.hunt = 'shade';
   const r = advance(s, 24 * 3600, T0 + 24 * 3600e3);

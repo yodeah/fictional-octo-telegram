@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { fill } from './fill.ts';
 import assert from 'node:assert/strict';
 import { look, news, newItems, seenNow } from '../src/rules/seen.ts';
 import { addItem, equip, newShade, removeItem, unequip, PACK_SLOTS, type Shade } from '../src/rules/shade.ts';
@@ -48,7 +49,7 @@ test('a ready quest and blocked mining are marked once', () => {
   delete s.apprenticeship;
   s.kills = 3;
   startMining(s, 1, T0);
-  addItem(s.pack, 'sword@1', PACK_SLOTS);
+  Object.assign(s.pack, fill(PACK_SLOTS));
   assert.deepEqual(news(s), { hearth: false, quests: false, hunt: true, pack: true, gloam: false });
   visit(s, 'hunt');
   visit(s, 'pack');
@@ -74,10 +75,10 @@ test('a paused gathering job can be marked again after it resumes', () => {
   const s = fresh();
   delete s.apprenticeship;
   startMining(s, 1, T0);
-  addItem(s.pack, 'sword@1', PACK_SLOTS);
+  Object.assign(s.pack, fill(PACK_SLOTS));
   visit(s, 'pack');
-  removeItem(s.pack, 'sword@1');
+  removeItem(s.pack, 'spear@1');
   visit(s, 'hunt');
-  addItem(s.pack, 'sword@1');
+  addItem(s.pack, 'spear@1');
   assert.equal(news(s).pack, true);
 });

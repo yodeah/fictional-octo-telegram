@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { fill } from './fill.ts';
 import { catchUp, OFFLINE_CAP } from '../src/rules/farm.ts';
 import { gatheringBlocked, stopGathering } from '../src/rules/gathering.ts';
 import { startFishing } from '../src/rules/supplies.ts';
@@ -32,12 +33,12 @@ test('smithing checks materials, skill and space before consuming any scrap', ()
   const s = newShade('Smith', 'staff', 0, 1);
   s.quests = ['learn-smithing'];
   assert.ok(smith(s, 1, 'sword'));
-  s.pack = { 'scrap.2': 4, 'scrap.1': 8, 'plate@1': PACK_SLOTS - 2 };
+  s.pack = { 'scrap.2': 4, 'scrap.1': 8, ...fill(PACK_SLOTS - 2) };
   assert.ok(smith(s, 2, 'sword'));
   assert.ok(smith(s, 1, 'sword'));
   assert.equal(s.pack['scrap.1'], 8);
   assert.equal(s.smithingXp, undefined);
-  s.pack['plate@1']--;
+  delete s.pack['spear@1'];
   assert.equal(smith(s, 1, 'sword'), null);
   assert.equal(smith(s, 1, 'buckler'), null);
   assert.equal(skillLevel(s.smithingXp), 2);
@@ -116,13 +117,13 @@ test('a legacy cart keeps its pending haul while the Pack is full', () => {
   const s = newShade('Miner', 'blade', 0, 1);
   s.mine = { tier: 1, started: 0, struck: 3 };
   s.lastSeen = 2 * MINING_INTERVAL;
-  s.pack = { 'sword@1': PACK_SLOTS - 1, 'scrap.1': 997 };
+  s.pack = { ...fill(PACK_SLOTS - 1), 'scrap.1': 997 };
   catchUp(s, 3 * MINING_INTERVAL);
   assert.equal(s.pack['scrap.1'], 999);
   assert.equal(s.miningXp, 10);
   assert.equal(gatheringBlocked(s, 'mine'), true);
   assert.ok(stopGathering(s, 'mine'));
-  s.pack['sword@1']--;
+  delete s.pack['spear@1'];
   catchUp(s, 4 * MINING_INTERVAL);
   assert.equal(s.pack['scrap.1'], 1003, 'three saved pieces and one new piece');
   assert.equal(s.miningXp, 30);
@@ -133,7 +134,7 @@ test('the first gathering cycle claims the last Pack slot consistently', () => {
   const s = newShade('Gatherer', 'blade', 0, 1);
   s.crossingChapter = 1;
   s.quests = ['learn-fishing'];
-  s.pack = { 'sword@1': PACK_SLOTS - 1 };
+  s.pack = fill(PACK_SLOTS - 1);
   startFishing(s, 1, 0);
   startMining(s, 1, 3000);
   const online = structuredClone(s);

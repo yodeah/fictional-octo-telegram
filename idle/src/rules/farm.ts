@@ -8,6 +8,7 @@ import { gather } from './gathering.ts';
 import { HOOD_BONUS, itemName, sellPrice, stacks } from './gear.ts';
 import { forgeChapter, locationGate, locationInfo, locationOf, locationOpen } from './locations.ts';
 import { Rng } from './rng.ts';
+import { salvageable, scrapOf } from './salvage.ts';
 import { assignTask, countKill, onTask, slayerAllows } from './slayer.ts';
 import { rationHeal } from './supplies.ts';
 import { addItem, combatOf, fits, note, removeItem, spendByPreset, type Shade } from './shade.ts';
@@ -134,6 +135,8 @@ export interface Report {
   eaten: number;
   tasks: number;
   stopped: string | null;
+  /** Spare loot turned into scrap. */
+  salvaged?: number;
   /** The last enemy a following shade moved on to. */
   movedTo?: string;
   /** What a fall cost, when the shade fell on a risky hunt. */
@@ -165,6 +168,11 @@ export function gainXp(shade: Shade, xp: number, report: Report, at: number) {
 
 /** Puts loot in the pack; what doesn't fit goes to the Sutler at 40%. */
 export function stow(shade: Shade, key: string, report: Report, at: number) {
+  if (shade.salvage && shade.pack[key] && salvageable(shade, key)) {
+    report.salvaged = (report.salvaged ?? 0) + 1;
+    stow(shade, scrapOf(key), report, at);
+    return;
+  }
   if (fits(shade.pack, key)) {
     addItem(shade.pack, key);
     if (shade.run) shade.run.drops[key] = (shade.run.drops[key] ?? 0) + 1;

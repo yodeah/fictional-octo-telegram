@@ -3,7 +3,7 @@
 import { combatant, type Combatant, type Loadout, type Stats } from './combat.ts';
 import { activeBook, type Book } from './magic.ts';
 import { MAX_STAT, pointsAt } from './curve.ts';
-import { item, requirement, shieldAllowed, slotOf, stacks, type Slot, type StatKey } from './gear.ts';
+import { item, requirement, shieldAllowed, slotOf, type Slot, type StatKey } from './gear.ts';
 
 import type { LocationId } from './enemies.ts';
 import { defaultAppearance, type Appearance } from './appearance.ts';
@@ -36,6 +36,8 @@ export interface Shade {
   auto: Preset | null;
   /** The player has chosen how new points are spent, so a preset no longer sets it. */
   autoSet?: true;
+  /** Turn spare loot into scrap (rules/salvage.ts). */
+  salvage?: boolean;
   /** Move to a better safe hunt after each level (rules/farm.ts). */
   follow?: boolean;
   purse: number;
@@ -144,19 +146,17 @@ export function note(shade: Shade, at: number, kind: LogKind, text: string, item
   if (shade.log.length > 40) shade.log.length = 40;
 }
 
+/** Identical items share a slot, up to STACK of them. */
 export function slotsUsed(pack: Record<string, number>): number {
   let used = 0;
-  for (const [key, qty] of Object.entries(pack)) used += stacks(key) ? Math.ceil(qty / STACK) : qty;
+  for (const qty of Object.values(pack)) used += Math.ceil(qty / STACK);
   return used;
 }
 
 /** Whether qty more of an item fit in the pack. */
 export function fits(pack: Record<string, number>, key: string, qty = 1): boolean {
-  if (stacks(key)) {
-    const have = pack[key] ?? 0;
-    return slotsUsed(pack) - Math.ceil(have / STACK) + Math.ceil((have + qty) / STACK) <= PACK_SLOTS;
-  }
-  return slotsUsed(pack) + qty <= PACK_SLOTS;
+  const have = pack[key] ?? 0;
+  return slotsUsed(pack) - Math.ceil(have / STACK) + Math.ceil((have + qty) / STACK) <= PACK_SLOTS;
 }
 
 export function addItem(pack: Record<string, number>, key: string, qty = 1) {
@@ -191,8 +191,11 @@ export function equip(shade: Shade, key: string, as?: 'reserve'): string | null 
   const shield = shade.equip.shield;
   const dropShield = slot === 'weapon' && !!shield && !shieldAllowed(key, shield);
   if (dropShield) out.push(shield!);
-  // Gear takes one slot each, and taking the new item out frees one.
-  if (slotsUsed(shade.pack) - 1 + out.length > PACK_SLOTS) return 'Your pack is full.';
+  // Try the exchange first: taking the last of a stack frees its slot.
+  const after = { ...shade.pack };
+  removeItem(after, key);
+  for (const k of out) addItem(after, k);
+  if (slotsUsed(after) > PACK_SLOTS) return 'Your pack is full.';
   removeItem(shade.pack, key);
   for (const k of out) addItem(shade.pack, k);
   shade.equip[slot] = key;
