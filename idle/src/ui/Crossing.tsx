@@ -9,6 +9,7 @@ import { illustration } from './GuideArt.ts';
 import { Icon } from './icons.tsx';
 import { ItemLink } from './ItemView.tsx';
 import { Watch } from './Watch.tsx';
+import { Glimpse } from './Glimpse.tsx';
 
 const scenes = [
   { id: 'landing', alt: 'Three shades wait at the ferry landing.' },
@@ -21,9 +22,14 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
   const chapter = shade.crossingChapter ?? 0;
   const quest = crossing[chapter];
   const [slots, setSlots] = useState<LineupSlot[] | null>(null);
-  if (!quest) return <details className="card"><summary><Icon name="bell" size={18} /> The Last Crossing · Complete</summary>
-    <p>The keeper rings your little bell from the far bank. For a heartbeat you see sunlight on the river. Then the arena horn sounds. The stair to the Molten Forge stands open.</p>
-  </details>;
+  const [glimpse, setGlimpse] = useState(false);
+  if (!quest) return <>
+    <details className="card"><summary><Icon name="bell" size={18} /> The Last Crossing · Complete</summary>
+      <p>The keeper rings your little bell from the far bank. For a heartbeat you see sunlight on the river. Then the arena horn sounds. The stair to the Molten Forge stands open.</p>
+      <a href="#encyclopedia">Reread your glimpse in the Encyclopedia →</a>
+    </details>
+    {glimpse && <Glimpse name={shade.name} onClose={() => setGlimpse(false)} />}
+  </>;
   const ready = questReady(shade, chapter);
   const smithing = skillOpen(shade, 'smithing');
   return <div className="card quest-card" data-tutor="crossing-card">
@@ -46,7 +52,11 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
         const keeper = enemyFighter(enemyById('reaver')!);
         setSlots(lineup(shadeFighter(shade), { ...keeper, name: 'The Tollkeeper' }));
       }}>Challenge the Tollkeeper</button> :
-        <button data-tutor={ready ? 'crossing' : undefined} className="primary" disabled={!ready} onClick={() => say(game.act((s, t) => claimCrossing(s, chapter, t)) ?? `${quest.title} complete.${chapter === 0 && shade.apprenticeship ? ' Mining unlocked.' : chapter === 2 ? ' The Molten Forge opens.' : ''}`)}>
+        <button data-tutor={ready ? 'crossing' : undefined} className="primary" disabled={!ready} onClick={() => {
+          const error = game.act((s, t) => claimCrossing(s, chapter, t));
+          if (!error && chapter === 2) setGlimpse(true);
+          say(error ?? `${quest.title} complete.${chapter === 0 && shade.apprenticeship ? ' Mining unlocked.' : chapter === 2 ? ' The Molten Forge opens.' : ''}`);
+        }}>
           {chapter === 1 ? 'Deliver buckler' : 'Claim reward'}{ready && <em className="badge" aria-hidden="true">!</em>}
         </button>}
     </div>

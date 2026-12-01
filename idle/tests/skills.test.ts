@@ -6,7 +6,7 @@ import { pointsAt } from '../src/rules/curve.ts';
 import { enchant, enchantPlan } from '../src/rules/enchant.ts';
 import { enemies, enemyById } from '../src/rules/enemies.ts';
 import { completeErrand, errandReady, errands } from '../src/rules/errands.ts';
-import { advance, catchUp, huntInfo, shadeHunt, startHunt, takeTask, travel } from '../src/rules/farm.ts';
+import { advance, catchUp, huntInfo, QUICK_KILLS, shadeHunt, startHunt, takeTask, travel } from '../src/rules/farm.ts';
 import { item, itemName, slotOf, stacks, weapons, withEnchant, withPlus } from '../src/rules/gear.ts';
 import { combatOf, newShade, spendByPreset, type Shade } from '../src/rules/shade.ts';
 import { sutlers } from '../src/rules/shop.ts';
@@ -136,6 +136,7 @@ test('slayer tasks count kills, pay points and essence, and gate enemies', () =>
 
 test('the Gaoler’s hood only counts against the task', () => {
   const s = shadeAt(10);
+  s.kills = QUICK_KILLS;
   s.equip.charm = 'charm.hood';
   const e = enemyById('shade')!;
   assert.equal(shadeHunt(s, e).ttk, huntInfo({ ...combatOf(s), hood: false }, e).ttk);

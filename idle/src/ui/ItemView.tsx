@@ -1,7 +1,7 @@
 import { useEffect, useRef, type MouseEventHandler, type PointerEventHandler } from 'react';
 import { describe, item, itemName, requirement, sellPrice, slotOf, value } from '../rules/gear.ts';
 import { enemies, enemyById, enemyCombatant } from '../rules/enemies.ts';
-import { shadeHunt } from '../rules/farm.ts';
+import { QUICK_KILLS, shadeHunt } from '../rules/farm.ts';
 import { locationOf } from '../rules/locations.ts';
 import { equip, fits, type Shade } from '../rules/shade.ts';
 import { buy, drinkLethe, lethePrice, sell, stockFor, sutlers } from '../rules/shop.ts';
@@ -58,7 +58,7 @@ export function ItemLink({ source, itemKey, detail, onClick, onPointerDown }: {
 function huntComparison(shade: Shade) {
   const enemy = enemyById(shade.hunt ?? '') ?? enemies.find(e => e.zone === locationOf(shade))!;
   const foe = enemyCombatant(enemy);
-  const estimate = (s: Shade) => shadeHunt(s, enemy, foe);
+  const estimate = (s: Shade) => shadeHunt({ ...s, kills: Math.max(s.kills, QUICK_KILLS) }, enemy, foe);
   const current = estimate(shade);
   return { enemy, current, compare(key: string, inPack: boolean, as?: 'reserve') {
     const trial = { ...shade, equip: { ...shade.equip }, pack: { ...shade.pack } };

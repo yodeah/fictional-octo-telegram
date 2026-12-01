@@ -43,7 +43,7 @@ const guides: Guide[] = [
     if (chapter === 0) return s.kills >= 3 ? { hint: 'Three kills. Tap Claim reward.', target: 'crossing' }
       : { hint: s.hunt ? `Let your hunt run: ${s.kills} / 3 kills.` : 'Start a hunt first: tap Hunt on the Restless Shade.', target: s.hunt ? 'crossing-card' : 'hunt' };
     if (chapter === 1) return (s.pack['buckler@1'] ?? 0) > 0 ? { hint: 'Tap Deliver buckler.', target: 'crossing' }
-      : { hint: 'Forge a bronze buckler: tap Open Workshop.', target: 'crossing' };
+      : { hint: skillOpen(s, 'smithing') ? 'Forge a bronze buckler: tap Open Workshop.' : 'Tap Open Workshop and mine bronze, then claim The Anvil’s Due in Quests.', target: 'crossing' };
     return s.crossingWon ? { hint: 'The toll is paid. Tap Claim reward for the Ferry Bell.', target: 'crossing' }
       : { hint: 'Tap Challenge the Tollkeeper and watch the duel.', target: 'crossing' };
   },

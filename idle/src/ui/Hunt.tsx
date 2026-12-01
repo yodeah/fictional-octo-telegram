@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { enemyFighter, lineup, shadeFighter } from '../rules/build.ts';
 import { enemies, enemyById, enemyCombatant, type Enemy } from '../rules/enemies.ts';
-import { phase, RISK_BONUS, shadeHunt, startHunt, stopHunt } from '../rules/farm.ts';
+import { phase, QUICK_KILLS, quickKill, RISK_BONUS, shadeHunt, startHunt, stopHunt } from '../rules/farm.ts';
 import { itemName, weapons } from '../rules/gear.ts';
 import { locationInfo, locationOf } from '../rules/locations.ts';
 import { combatOf, type Shade } from '../rules/shade.ts';
@@ -57,6 +57,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
                 <div className="enemy-label"><EnemyPortrait enemy={e} /><div>
                   <strong>{e.name}</strong> <span className="lvl">Lv {e.level}</span>
                   <small>{weapons[e.weapon].name}{far ? '' : ` · ${duration(info.ttk)} a kill · ${Math.round(info.hurtShare * 100)}% of your life`}</small>
+                  {quickKill(shade, e) && <small className="gold">Quick kills: {QUICK_KILLS - shade.kills} left</small>}
                   {e.slayer && <small className={untrained ? 'warn' : undefined}>Needs Slayer {e.slayer}</small>}
                   {onTask(shade, e) && <small className="gold">Your task: {shade.task!.left} to go</small>}
                   {info.swapped && !far && <small>Draws your {itemName(shade.equip.reserve!)}</small>}

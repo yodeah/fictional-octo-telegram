@@ -21,9 +21,18 @@ export const RISK_BONUS = 1.25;        // risky kills pay this much more XP and 
 export const OFFLINE_CAP = 24 * 3600;  // seconds
 export const EAT_SECONDS = 1;          // time a whole meal takes
 export const SLAYER_XP_BONUS = 1.15;   // Slayer-only enemies pay this much more XP
+// A new shade's first kills are quick, so the first level-up comes within a minute.
+export const QUICK_KILLS = 10;         // lifetime kills the head start covers
+export const QUICK_TTK = 4;
+export const QUICK_REST = 1;
 
 /** What helps on a hunt beyond the loadout: life per meal, and whether this is the Slayer task. */
-export interface HuntAids { heal?: number; task?: boolean }
+export interface HuntAids {
+  heal?: number;
+  task?: boolean;
+  /** One of the first QUICK_KILLS kills, against the Restless Shade. */
+  quick?: boolean;
+}
 
 export interface HuntInfo {
   ttk: number; hurt: number; rest: number; cycle: number;
@@ -42,12 +51,14 @@ export function huntInfo(self: Combatant, enemy: Enemy, foe: Combatant = enemyCo
   // The shade opens with the main weapon and draws the secondary if it hits this foe harder.
   const me = bestArm(self, foe), swapped = me !== self;
   const hooded = self.hood && aids.task ? 1 + HOOD_BONUS : 1;
-  const ttk = foe.hp / (dps(me, foe) * hooded) + (swapped ? SWAP_SECONDS : 0);
+  const fight = foe.hp / (dps(me, foe) * hooded) + (swapped ? SWAP_SECONDS : 0);
+  const ttk = aids.quick ? Math.min(fight, QUICK_TTK) : fight;
   // At most one meal a kill: it closes wounds on an easy hunt and makes a harder one survivable.
-  const wounds = dps(foe, me) * ttk, heal = aids.heal ?? 0;
+  const wounds = dps(foe, me) * fight, heal = aids.heal ?? 0;
   const healed = Math.min(heal, wounds), meals = heal ? healed / heal : 0;
   const hurt = wounds - healed;
-  const rest = hurt / (REST_RATE * me.hp);
+  const recovery = hurt / (REST_RATE * me.hp);
+  const rest = aids.quick ? Math.min(recovery, QUICK_REST) : recovery;
   const cycle = ttk + LOOT_SECONDS + rest + meals * EAT_SECONDS;
   const hurtShare = hurt / me.hp;
   const dangerous = hurtShare > DANGER, risky = dangerous && hurtShare <= RISK_CAP;
@@ -62,13 +73,18 @@ export function huntInfo(self: Combatant, enemy: Enemy, foe: Combatant = enemyCo
 
 /** The odds for this shade as it stands, with its rations and Slayer task. */
 export const shadeHunt = (shade: Shade, enemy: Enemy, foe: Combatant = enemyCombatant(enemy)) =>
-  huntInfo(combatOf(shade), enemy, foe, { heal: rationHeal(shade), task: onTask(shade, enemy) });
+  huntInfo(combatOf(shade), enemy, foe, { heal: rationHeal(shade), task: onTask(shade, enemy), quick: quickKill(shade, enemy) });
+
+export const quickKill = (shade: Shade, enemy: Enemy) => enemy.id === 'shade' && shade.kills < QUICK_KILLS;
 
 /** 2% a kill just past the danger line, rising to 25% when a kill takes all your life. */
 export function fallChance(hurtShare: number): number {
   const t = Math.min(1, Math.max(0, (hurtShare - DANGER) / (RISK_CAP - DANGER)));
   return .02 + .23 * t * t;
 }
+
+/** What a new shade's first kill always drops. */
+export const FIRST_WEAPON = 'sword@1';
 
 export interface Report {
   seconds: number;
@@ -184,6 +200,7 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
     shade.earned += gold;
     report.gold += gold;
     for (const line of drops) if (rng.chance(line.chance)) stow(shade, line.key, report, at);
+    if (shade.kills === 1 && shade.apprenticeship) stow(shade, FIRST_WEAPON, report, at);
     if (shade.run) shade.run.gold += shade.purse - purse;
     const level = shade.level, meal = info.meals > 0;
     gainXp(shade, info.xpKill, report, at);
@@ -194,7 +211,7 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
       for (let i = 0; i < essence; i++) stow(shade, 'essence', report, at);
     }
     const hungry = meal && !rationHeal(shade);
-    if (shade.level !== level || hungry || essence) info = shadeHunt(shade, enemy, foe);
+    if (shade.level !== level || hungry || essence || shade.kills === QUICK_KILLS) info = shadeHunt(shade, enemy, foe);
     if (hungry && info.dangerous && !info.risky) {
       shade.rng = rng.state;
       stopHunt(shade);
