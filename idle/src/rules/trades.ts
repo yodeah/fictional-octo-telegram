@@ -5,7 +5,6 @@ import { Rng } from './rng.ts';
 import { addItem, fits, note, removeItem, type Shade } from './shade.ts';
 
 export const MINING_INTERVAL = 6000;
-export const CART_SIZE = 40;
 export const METAL_COST = 4;
 export const patterns = ['sword', 'mace', 'axe', 'spear', 'bow', 'buckler', 'plate', 'reedwand', 'cinderstaff', 'rapier', 'longbow', 'heavycrossbow', 'kite', 'codex'];
 
@@ -23,38 +22,8 @@ export const nextSkillXp = (level: number) => 40 * level ** 2;
 export function startMining(shade: Shade, tier: number, now: number) {
   if (!skillOpen(shade, 'mining')) return 'Complete Sound the landing to unlock Mining.';
   if (!Number.isInteger(tier) || tier < 1 || tier > skillLevel(shade.miningXp)) return 'That seam is beyond your Mining skill.';
-  if (shade.mine) return 'Collect your cart first.';
-  shade.mine = { tier, started: now };
-  return null;
-}
-
-export function cartYield(shade: Shade, now: number) {
-  return shade.mine ? Math.min(CART_SIZE, Math.max(0, Math.floor((now - shade.mine.started) / MINING_INTERVAL)) + (shade.mine.struck ?? 0)) : 0;
-}
-
-/** Shortest time between two pick swings. */
-export const SWING_GAP = 700;
-
-/** A pick swing at the seam: a clean strike (in the bright band) loads 2 scrap, a glancing one 1. */
-export function swingPick(shade: Shade, clean: boolean, now: number) {
-  const mine = shade.mine;
-  if (!mine) return 'Choose a seam first.';
-  if (cartYield(shade, now) >= CART_SIZE) return 'The cart is full. Collect it.';
-  if (mine.swung !== undefined && now - mine.swung < SWING_GAP) return 'Steady. Lift the pick again.';
-  mine.struck = (mine.struck ?? 0) + Math.min(clean ? 2 : 1, CART_SIZE - cartYield(shade, now));
-  mine.swung = now;
-  return null;
-}
-
-export function collectCart(shade: Shade, now: number) {
-  const qty = cartYield(shade, now);
-  if (!shade.mine || !qty) return 'Your cart is still empty.';
-  const { tier } = shade.mine;
-  const key = `scrap.${tier}`;
-  if (!fits(shade.pack, key, qty)) return 'Make room in your pack before collecting.';
-  addItem(shade.pack, key, qty);
-  shade.miningXp = (shade.miningXp ?? 0) + 5 * tier * qty;
-  shade.mine = null;
+  if (shade.mine) return 'Stop mining before choosing another seam.';
+  shade.mine = { tier, started: now, nextAt: now + MINING_INTERVAL };
   return null;
 }
 

@@ -3,21 +3,20 @@ import { apprenticeships, skillOpen, skillQuestId } from './skillUnlocks.ts';
 
 import { combatLevel } from './combat.ts';
 import { errandReady, errands } from './errands.ts';
-import { CREEL_SIZE, creelYield } from './supplies.ts';
+import { gatheringBlocked } from './gathering.ts';
 import { item } from './gear.ts';
 import { PROTECT_CL } from './pk.ts';
 import { questReady } from './quests.ts';
 import type { Shade } from './shade.ts';
-import { CART_SIZE, cartYield } from './trades.ts';
 
 export interface Seen {
   /** How many of each piece of gear you had, worn or packed, when you last looked at the Pack. */
   items: Record<string, number>;
   /** The quest chapter whose finished state you have seen. */
   quest?: number;
-  /** The start time of the full cart you have seen. */
+  /** The start time of the Pack-blocked mining job you have seen. */
   cart?: number;
-  /** The start time of the full creel you have seen. */
+  /** The start time of the Pack-blocked fishing job you have seen. */
   creel?: number;
   /** Side quests whose ready state you have seen. */
   errands?: string[];
@@ -42,14 +41,15 @@ const readyErrands = (shade: Shade) => [
   ...apprenticeships.filter(q => !skillOpen(shade, q.skill) && q.offered(shade) && q.ready(shade)).map(q => skillQuestId(q.skill)),
   ...errands.filter(e => errandReady(shade, e)).map(e => e.id)
 ];
-const fullCreel = (shade: Shade, now: number) => creelYield(shade, now) >= CREEL_SIZE ? shade.creel : null;
+const blockedMine = (shade: Shade) => gatheringBlocked(shade, 'mine') ? shade.mine : null;
+const blockedCreel = (shade: Shade) => gatheringBlocked(shade, 'creel') ? shade.creel : null;
 
 /** Carry forward everything already present at the last tick of an older save. */
 export function seenNow(shade: Shade): Seen {
   const seen: Seen = { items: owned(shade), gloam: gloamOpen(shade) };
   if (questDone(shade)) seen.quest = shade.crossingChapter ?? 0;
-  if (shade.mine && cartYield(shade, shade.lastSeen) >= CART_SIZE) seen.cart = shade.mine.started;
-  if (shade.creel && creelYield(shade, shade.lastSeen) >= CREEL_SIZE) seen.creel = shade.creel.started;
+  if (shade.mine && blockedMine(shade)) seen.cart = shade.mine.started;
+  if (shade.creel && blockedCreel(shade)) seen.creel = shade.creel.started;
   const ready = readyErrands(shade);
   if (ready.length) seen.errands = ready;
   return seen;
@@ -60,12 +60,10 @@ export function newItems(shade: Shade): string[] {
   return before ? Object.entries(owned(shade)).filter(([key, n]) => n > (before[key] ?? 0)).map(([key]) => key) : [];
 }
 
-const fullCart = (shade: Shade, now: number) => cartYield(shade, now) >= CART_SIZE ? shade.mine : null;
-
 /** Which tabs have something you have not seen. */
-export function news(shade: Shade, now: number) {
+export function news(shade: Shade) {
   const seen = shade.seen;
-  const cart = fullCart(shade, now), creel = fullCreel(shade, now);
+  const cart = blockedMine(shade), creel = blockedCreel(shade);
   return {
     hearth: !!seen && !!creel && seen.creel !== creel.started,
     quests: !!seen && readyErrands(shade).some(id => !seen.errands?.includes(id)),
@@ -76,18 +74,20 @@ export function news(shade: Shade, now: number) {
 }
 
 /** What `seen` becomes while this tab is open. Returns null when nothing changes. */
-export function look(shade: Shade, tab: string, now: number): Seen | null {
+export function look(shade: Shade, tab: string): Seen | null {
   if (!shade.seen) return seenNow(shade);
   const have = owned(shade);
   const next: Seen = { ...shade.seen };
   // Away from the Pack, only forget what is gone, so getting it again counts as new.
   next.items = tab === 'pack' ? have : Object.fromEntries(Object.entries(shade.seen.items)
     .filter(([key]) => have[key]).map(([key, n]) => [key, Math.min(n, have[key])]));
-  const cart = fullCart(shade, now);
-  if (tab === 'pack' && cart) next.cart = cart.started;
+  const cart = blockedMine(shade);
+  if (!cart) delete next.cart;
+  else if (tab === 'pack') next.cart = cart.started;
   if (tab === 'hunt' && questDone(shade)) next.quest = shade.crossingChapter ?? 0;
-  const creel = fullCreel(shade, now);
-  if (tab === 'hearth' && creel) next.creel = creel.started;
+  const creel = blockedCreel(shade);
+  if (!creel) delete next.creel;
+  else if (tab === 'hearth') next.creel = creel.started;
   const ready = readyErrands(shade);
   // Like items: away from Quests, only forget what is no longer ready.
   const marked = tab === 'quests' ? ready : (shade.seen.errands ?? []).filter(id => ready.includes(id));

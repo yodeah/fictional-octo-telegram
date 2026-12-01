@@ -19,7 +19,7 @@ export const apprenticeships: Apprenticeship[] = [
   {
     skill: 'smithing', title: 'The Anvil’s Due',
     story: 'The smith hears the rattle of your first cart and pulls a spare hammer from the coals.',
-    objective: 'Collect four pieces of bronze from mining carts. Keep the bronze for your first forge.',
+    objective: 'Mine four pieces of bronze. Keep the bronze for your first forge.',
     offered: s => skillOpen(s, 'mining'), ready: s => (s.miningXp ?? 0) >= 20
   },
   {

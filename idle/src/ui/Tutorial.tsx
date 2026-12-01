@@ -5,8 +5,7 @@ import { combatLevel } from '../rules/combat.ts';
 import { item } from '../rules/gear.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import type { Shade } from '../rules/shade.ts';
-import { creelYield } from '../rules/supplies.ts';
-import { cartYield, METAL_COST } from '../rules/trades.ts';
+import { METAL_COST } from '../rules/trades.ts';
 import { lessons } from './Encyclopedia.tsx';
 import type { Tab } from './Grind.tsx';
 
@@ -22,7 +21,7 @@ const guides: Guide[] = [
     : { hint: 'Tap Hunt beside the Restless Shade.', target: 'hunt' },
   (s, start) => s.unspent < start.unspent || !start.unspent ? { hint: start.unspent ? 'Point spent. Each level brings more.' : 'No points to spend yet. Each level brings more.', done: true }
     : { hint: 'Tap +1 beside a stat. Strength powers a sword.', target: 'stat' },
-  (s, _, now) => {
+  s => {
     if (s.equip.weapon) return { hint: 'A weapon in hand. Later, reinforce it in the Workshop.', done: true };
     if (owns(s, 'weapon')) return { hint: 'Tap Equip on your new weapon in the Pack.', target: 'equip' };
     if (!skillOpen(s, 'mining')) return s.kills >= 3
@@ -30,9 +29,8 @@ const guides: Guide[] = [
       : { hint: s.hunt ? `Clear the landing: ${s.kills} / 3 kills.` : 'Start a hunt to clear the landing.', target: s.hunt ? 'crossing-card' : 'hunt', tab: 'hunt' };
     if (!skillOpen(s, 'smithing') && (s.miningXp ?? 0) >= 20) return { hint: 'Claim The Anvil’s Due to learn Smithing.', target: 'learn-smithing', tab: 'quests' };
     if (skillOpen(s, 'smithing') && (s.pack['scrap.1'] ?? 0) >= METAL_COST) return { hint: 'Pick a pattern, then tap Forge.', target: 'forge' };
-    if (s.mine && cartYield(s, now) > 0 && (skillOpen(s, 'smithing') ? (s.pack['scrap.1'] ?? 0) + cartYield(s, now) >= METAL_COST : (s.miningXp ?? 0) + 5 * cartYield(s, now) >= 20)) return { hint: 'Enough ore. Tap Collect.', target: 'collect' };
-    if (s.mine) return { hint: 'Tap Swing as the marker crosses the bright band: 2 scrap for a clean strike.', target: 'swing' };
-    return { hint: 'Tap Mine Verdigris vein to start a cart.', target: 'mine' };
+    if (s.mine) return { hint: 'Mining is running. Bronze goes into your Pack automatically.' };
+    return { hint: 'Tap Mine Verdigris vein to start mining.', target: 'mine' };
   },
   (s, start) => s.purse < start.purse ? { hint: 'Bought. Equip it from your Pack.', done: true }
     : { hint: 'Open a stock item to compare it with your gear. Buy one you can wear and afford, or tap Skip.', target: 'buy' },
@@ -46,7 +44,7 @@ const guides: Guide[] = [
     return s.crossingWon ? { hint: 'The toll is paid. Tap Claim reward for the Ferry Bell.', target: 'crossing' }
       : { hint: 'Tap Challenge the Tollkeeper and watch the duel.', target: 'crossing' };
   },
-  (s, start, now) => {
+  (s, start) => {
     if (!skillOpen(s, 'fishing')) return (s.smithingXp ?? 0) >= 20
       ? { hint: 'Claim A Line in the Black to learn Fishing.', target: 'learn-fishing', tab: 'quests' }
       : { hint: 'Forge a bronze item first. You can return to this lesson later.', tab: 'pack' };
@@ -54,7 +52,7 @@ const guides: Guide[] = [
     if (s.rations) return { hint: 'Rations chosen. Your shade eats them on hunts.', done: true };
     if (Object.keys(s.pack).some(k => k.startsWith('food.'))) return { hint: 'Choose your cooked fish under Rations.', target: 'rations' };
     if (s.pack['fish.1'] > 0) return { hint: 'Tap Cook all.', target: 'cook' };
-    if (s.creel) return creelYield(s, now) >= 3 ? { hint: 'Tap Haul in.', target: 'haul' } : { hint: 'Tap Cast as the marker crosses the bright band.', target: 'cast' };
+    if (s.creel) return { hint: 'Fishing is running. Your catch goes into your Pack automatically.' };
     return (s.cookingXp ?? 0) > (start.cookingXp ?? 0) ? { hint: 'It all burned. Fish again, or tap Skip.', target: 'fish' } : { hint: 'Tap Fish Ash minnow.', target: 'fish' };
   },
   s => !skillOpen(s, 'slayer') ? ((s.crossingChapter ?? 0) >= 2

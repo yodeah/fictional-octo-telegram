@@ -1,28 +1,31 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { catchUp, OFFLINE_CAP } from '../src/rules/farm.ts';
+import { gatheringBlocked, stopGathering } from '../src/rules/gathering.ts';
+import { startFishing } from '../src/rules/supplies.ts';
 import { newShade, equip, stowUnqualified, PACK_SLOTS } from '../src/rules/shade.ts';
 import { drinkLethe } from '../src/rules/shop.ts';
-import { CART_SIZE, MINING_INTERVAL, startMining, collectCart, smith, skillLevel } from '../src/rules/trades.ts';
+import { MINING_INTERVAL, startMining, smith, skillLevel } from '../src/rules/trades.ts';
 
-test('a saved cart fills offline, caps and pays once, including Mining XP', () => {
-  const s = newShade('Miner', 'blade', 0, 1);
+test('mining and fishing pay directly offline, cap at 24 hours, and can be stopped', () => {
+  const s = newShade('Gatherer', 'blade', 0, 1);
   s.crossingChapter = 1;
+  s.quests = ['learn-fishing'];
   assert.ok(startMining(s, 2, 0));
   assert.equal(startMining(s, 1, 0), null);
-  assert.ok(startMining(s, 1, 1));
-  assert.ok(collectCart(s, MINING_INTERVAL - 1));
+  assert.equal(startFishing(s, 1, 0), null);
   const loaded = JSON.parse(JSON.stringify(s)) as typeof s;
-  const now = MINING_INTERVAL * (CART_SIZE + 10);
-  loaded.pack['sword@1'] = PACK_SLOTS;
-  assert.ok(collectCart(loaded, now));
-  assert.ok(loaded.mine);
-  delete loaded.pack['sword@1'];
-  assert.equal(collectCart(loaded, now), null);
-  assert.equal(loaded.pack['scrap.1'], CART_SIZE);
-  assert.equal(loaded.miningXp, CART_SIZE * 5);
-  assert.ok(collectCart(loaded, now));
+  const now = 2 * OFFLINE_CAP * 1000;
+  const report = catchUp(loaded, now);
+  assert.deepEqual(report.gathered, { 'scrap.1': 14400, 'fish.1': 10800 });
+  assert.equal(loaded.miningXp, 14400 * 5);
+  assert.equal(loaded.fishingXp, 10800 * 5);
+  assert.equal(loaded.pack['scrap.1'], 14400);
+  assert.equal(stopGathering(loaded, 'mine'), null);
   assert.equal(startMining(loaded, 2, now), null);
-  assert.equal(skillLevel(loaded.smithingXp), 1);
+  catchUp(loaded, now + MINING_INTERVAL);
+  assert.equal(loaded.pack['scrap.2'], 1);
+  assert.equal(loaded.pack['scrap.1'], 14400);
 });
 
 test('smithing checks materials, skill and space before consuming any scrap', () => {
@@ -109,17 +112,34 @@ test('reinforcing is safe up to the Smithing rank, risky one past it, refused be
   assert.equal(s.pack['mace@1'], 1);
 });
 
-test('pick swings fill the cart faster, respect the swing gap and the cart size', async () => {
-  const { swingPick, SWING_GAP } = await import('../src/rules/trades.ts');
+test('a legacy cart keeps its pending haul while the Pack is full', () => {
   const s = newShade('Miner', 'blade', 0, 1);
+  s.mine = { tier: 1, started: 0, struck: 3 };
+  s.lastSeen = 2 * MINING_INTERVAL;
+  s.pack = { 'sword@1': PACK_SLOTS - 1, 'scrap.1': 997 };
+  catchUp(s, 3 * MINING_INTERVAL);
+  assert.equal(s.pack['scrap.1'], 999);
+  assert.equal(s.miningXp, 10);
+  assert.equal(gatheringBlocked(s, 'mine'), true);
+  assert.ok(stopGathering(s, 'mine'));
+  s.pack['sword@1']--;
+  catchUp(s, 4 * MINING_INTERVAL);
+  assert.equal(s.pack['scrap.1'], 1003, 'three saved pieces and one new piece');
+  assert.equal(s.miningXp, 30);
+  assert.equal(stopGathering(s, 'mine'), null);
+});
+
+test('the first gathering cycle claims the last Pack slot consistently', () => {
+  const s = newShade('Gatherer', 'blade', 0, 1);
   s.crossingChapter = 1;
-  assert.ok(swingPick(s, true, 0));
-  startMining(s, 1, 0);
-  assert.equal(swingPick(s, true, 100), null);
-  assert.ok(swingPick(s, true, 200));
-  assert.equal(swingPick(s, false, 100 + SWING_GAP), null);
-  assert.equal(s.mine!.struck, 3);
-  for (let t = 2000; t < 100000; t += SWING_GAP) swingPick(s, true, t);
-  assert.equal(collectCart(s, 100000), null);
-  assert.equal(s.pack['scrap.1'], CART_SIZE);
+  s.quests = ['learn-fishing'];
+  s.pack = { 'sword@1': PACK_SLOTS - 1 };
+  startFishing(s, 1, 0);
+  startMining(s, 1, 3000);
+  const online = structuredClone(s);
+  for (let t = 0; t <= 30000; t += 250) catchUp(online, t);
+  catchUp(s, 30000);
+  assert.deepEqual(s.pack, online.pack);
+  assert.equal(s.pack['fish.1'], 3);
+  assert.equal(s.pack['scrap.1'], undefined);
 });

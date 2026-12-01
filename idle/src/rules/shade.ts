@@ -13,6 +13,10 @@ export type Preset = 'blade' | 'tank' | 'bow' | 'staff';
 export type EquipSlot = Slot | 'reserve';
 export type LogKind = 'level' | 'drop' | 'rare' | 'info' | 'sold' | 'fall';
 
+export type GatheringJob =
+  | { tier: number; started: number; nextAt: number; pending?: number }
+  | { tier: number; started: number; struck?: number; nextAt?: undefined };
+
 export interface Shade {
   v: 1;
   name: string;
@@ -49,8 +53,7 @@ export interface Shade {
   smithingXp?: number;
   fishingXp?: number;
   cookingXp?: number;
-  /** A running creel (rules/supplies.ts), like the mining cart. */
-  creel?: { tier: number; started: number; struck?: number; swung?: number } | null;
+  creel?: GatheringJob | null;
   /** Food tier eaten on hunts, and the share of the current meal already used. */
   rations?: number | null;
   eaten?: number;
@@ -63,8 +66,7 @@ export interface Shade {
   apprenticeship?: true;
   /** Side quests and apprenticeships completed. */
   quests?: string[];
-  /** A running cart; struck is scrap added by pick swings, swung the last swing's time. */
-  mine?: { tier: number; started: number; struck?: number; swung?: number } | null;
+  mine?: GatheringJob | null;
   /** The Cinder Pit: which pair is on the sand and the wagering record (rules/pit.ts). */
   pit?: { n: number; bouts: number; won: number; staked: number; returned: number; best: number };
   wager?: { n: number; around: number; side: 0 | 1; stake: number; payout: number } | null;

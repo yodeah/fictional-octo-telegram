@@ -4,6 +4,7 @@
 import { bestArm, dps, SWAP_SECONDS, type Combatant } from './combat.ts';
 import { MAX_LEVEL, maxHP, xpToNext } from './curve.ts';
 import { dropTable, enemyById, enemyCombatant, goldPerKill, xpPerKill, type Enemy } from './enemies.ts';
+import { gather } from './gathering.ts';
 import { HOOD_BONUS, itemName, sellPrice, stacks } from './gear.ts';
 import { Rng } from './rng.ts';
 import { assignTask, countKill, onTask, slayerAllows } from './slayer.ts';
@@ -77,6 +78,7 @@ export interface Report {
   toLevel: number;
   points: number;
   drops: Record<string, number>;
+  gathered: Record<string, number>;
   sold: Record<string, number>;
   soldFor: number;
   /** Cooked food eaten, and Slayer tasks finished. */
@@ -89,7 +91,7 @@ export interface Report {
 
 export const emptyReport = (level: number): Report => ({
   seconds: 0, kills: 0, xp: 0, gold: 0, fromLevel: level, toLevel: level, points: 0,
-  drops: {}, sold: {}, soldFor: 0, eaten: 0, tasks: 0, stopped: null
+  drops: {}, gathered: {}, sold: {}, soldFor: 0, eaten: 0, tasks: 0, stopped: null
 });
 
 /** Gives XP and handles level-ups: +3 points and +4 HP each. */
@@ -134,19 +136,30 @@ export function stow(shade: Shade, key: string, report: Report, at: number) {
  */
 export function advance(shade: Shade, seconds: number, now: number, report = emptyReport(shade.level)): Report {
   report.seconds += seconds;
+  let gatheringFrom = now - seconds * 1000;
+  const gatherThrough = (at: number) => {
+    if (shade.mine || shade.creel) gather(shade, gatheringFrom, at, report.gathered);
+    gatheringFrom = at;
+  };
   const enemy = shade.hunt ? enemyById(shade.hunt) : undefined;
-  if (!enemy) { shade.hunt = null; shade.carry = 0; return report; }
+  if (!enemy) {
+    shade.hunt = null;
+    shade.carry = 0;
+    gatherThrough(now);
+    return report;
+  }
   const foe = enemyCombatant(enemy);
   const rng = new Rng(shade.rng);
   const start = now - seconds * 1000;
   shade.carry += seconds;
-  let elapsed = 0;
+  let elapsed = -(shade.carry - seconds);
   let info = shadeHunt(shade, enemy, foe);
   if (!slayerAllows(shade, enemy) || (info.dangerous && !info.risky)) {
     shade.hunt = null;
     shade.carry = 0;
     shade.run = null;
     report.stopped = `${enemy.name} is too dangerous for you now.`;
+    gatherThrough(now);
     return report;
   }
   const drops = dropTable(enemy);
@@ -154,6 +167,7 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
     shade.carry -= info.cycle;
     elapsed += info.cycle;
     const at = Math.round(start + elapsed * 1000);
+    gatherThrough(Math.max(gatheringFrom, Math.min(now, at)));
     if (info.risky) {
       shade.run ??= { gold: 0, drops: {} };
       if (rng.chance(info.fall)) { fall(shade, enemy, at, report); break; }
@@ -181,10 +195,12 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
       shade.rng = rng.state;
       stopHunt(shade);
       report.stopped = `Your food ran out and ${enemy.name} is too dangerous without it.`;
+      gatherThrough(now);
       return report;
     }
   }
   shade.rng = rng.state;
+  gatherThrough(now);
   return report;
 }
 

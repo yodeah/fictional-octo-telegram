@@ -1,14 +1,12 @@
 import { skillOpen } from './skillUnlocks.ts';
-// Fishing, Cooking and rations. A creel fills the way the mining cart does; cooked fish is eaten on
-// hunts (rules/farm.ts). The Mining and Smithing counterparts are in rules/trades.ts.
+// Fishing, Cooking and rations. The gathering clock is in rules/gathering.ts.
 
 import { fishNames, MAX_TIER } from './gear.ts';
 import { Rng } from './rng.ts';
 import { addItem, fits, note, removeItem, type Shade } from './shade.ts';
-import { skillLevel, SWING_GAP } from './trades.ts';
+import { skillLevel } from './trades.ts';
 
 export const FISHING_INTERVAL = 8000;
-export const CREEL_SIZE = 100;
 
 /** Life one cooked fish of each tier restores. */
 export const FOOD_HEAL = [0, 25, 40, 60, 85, 115, 150, 190, 230];
@@ -16,35 +14,8 @@ export const FOOD_HEAL = [0, 25, 40, 60, 85, 115, 150, 190, 230];
 export function startFishing(shade: Shade, tier: number, now: number): string | null {
   if (!skillOpen(shade, 'fishing')) return 'Complete A Line in the Black to unlock Fishing.';
   if (!Number.isInteger(tier) || tier < 1 || tier > skillLevel(shade.fishingXp)) return 'Those waters are beyond your Fishing skill.';
-  if (shade.creel) return 'Haul in your creel first.';
-  shade.creel = { tier, started: now };
-  return null;
-}
-
-export function creelYield(shade: Shade, now: number): number {
-  return shade.creel ? Math.min(CREEL_SIZE, Math.max(0, Math.floor((now - shade.creel.started) / FISHING_INTERVAL)) + (shade.creel.struck ?? 0)) : 0;
-}
-
-/** A cast by hand: a clean one (in the bright band) lands 2 fish, a poor one 1. */
-export function castLine(shade: Shade, clean: boolean, now: number): string | null {
-  const creel = shade.creel;
-  if (!creel) return 'Choose waters first.';
-  if (creelYield(shade, now) >= CREEL_SIZE) return 'The creel is full. Haul it in.';
-  if (creel.swung !== undefined && now - creel.swung < SWING_GAP) return 'Let the line settle.';
-  creel.struck = (creel.struck ?? 0) + Math.min(clean ? 2 : 1, CREEL_SIZE - creelYield(shade, now));
-  creel.swung = now;
-  return null;
-}
-
-export function haulCreel(shade: Shade, now: number): string | null {
-  const qty = creelYield(shade, now);
-  if (!shade.creel || !qty) return 'Your creel is still empty.';
-  const { tier } = shade.creel;
-  const key = `fish.${tier}`;
-  if (!fits(shade.pack, key, qty)) return 'Make room in your pack before hauling in.';
-  addItem(shade.pack, key, qty);
-  shade.fishingXp = (shade.fishingXp ?? 0) + 5 * tier * qty;
-  shade.creel = null;
+  if (shade.creel) return 'Stop fishing before choosing another catch.';
+  shade.creel = { tier, started: now, nextAt: now + FISHING_INTERVAL };
   return null;
 }
 

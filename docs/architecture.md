@@ -163,7 +163,10 @@ The same build is resolved two different ways.
   the first Crossing chapter and the other trade unlocks from apprenticeship IDs in `shade.quests`.
   Older saves without the flag keep open trades. Magic remains a combat stat, and Enchanting still
   needs The Lantern Rite.
-- Mining seams (`rules/ores.ts`) award the same numbered `scrap.<tier>` stacks that hunts drop.
+- Mining and Fishing deposit items and XP directly into the Pack while active. `rules/gathering.ts`
+  advances both jobs alongside hunt kills. A full Pack pauses the job, and older carts and creels
+  retain their accumulated haul. Mining seams (`rules/ores.ts`) award the same numbered
+  `scrap.<tier>` stacks that hunts drop.
   Smithing folds those materials into gear directly. Reinforcement uses a single action with the
   previous successful timing bonuses built in.
 - Rations and the Slayer task change idle odds only, so call `shadeHunt()` for the player; `huntInfo()` alone is for

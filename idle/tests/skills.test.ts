@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { catchUp } from '../src/rules/farm.ts';
 import assert from 'node:assert/strict';
 import { shadeFighter } from '../src/rules/build.ts';
 import { combatant } from '../src/rules/combat.ts';
@@ -11,11 +12,11 @@ import { item, itemName, slotOf, stacks, weapons, withEnchant, withPlus } from '
 import { combatOf, newShade, spendByPreset, type Shade } from '../src/rules/shade.ts';
 import { shopItems } from '../src/rules/shop.ts';
 import { buyWare, skipTask, slayerLevel } from '../src/rules/slayer.ts';
-import { cook, creelYield, CREEL_SIZE, FISHING_INTERVAL, haulCreel, FOOD_HEAL, setRations, startFishing } from '../src/rules/supplies.ts';
+import { cook, FISHING_INTERVAL, FOOD_HEAL, setRations, startFishing } from '../src/rules/supplies.ts';
 import { claimCrossing } from '../src/rules/quests.ts';
 import { news } from '../src/rules/seen.ts';
 import { claimApprenticeship, skillOpen } from '../src/rules/skillUnlocks.ts';
-import { collectCart, MINING_INTERVAL, recipes, reinforce, smith, startMining } from '../src/rules/trades.ts';
+import { MINING_INTERVAL, recipes, reinforce, smith, startMining } from '../src/rules/trades.ts';
 
 const T0 = Date.UTC(2026, 10, 30, 12);
 
@@ -38,16 +39,16 @@ test('new shades earn their trade access through the crossing and apprenticeship
   s.kills = 3;
   assert.equal(claimCrossing(s, 0, T0), null);
   assert.equal(startMining(s, 1, T0), null);
-  assert.equal(collectCart(s, T0 + 4 * MINING_INTERVAL), null);
+  catchUp(s, T0 + 4 * MINING_INTERVAL);
   assert.ok(smith(s, 1, 'buckler'), 'collecting a cart alone cannot open the forge');
-  assert.equal(news(s, T0).quests, true);
+  assert.equal(news(s).quests, true);
   assert.equal(claimApprenticeship(s, 'smithing', T0), null);
   assert.ok(claimApprenticeship(s, 'smithing', T0), 'claim is one-time');
   assert.equal(smith(s, 1, 'buckler'), null);
   assert.equal(claimApprenticeship(s, 'fishing', T0), null);
-  assert.equal(startFishing(s, 1, T0), null);
-  const later = T0 + FISHING_INTERVAL;
-  assert.equal(haulCreel(s, later), null);
+  assert.equal(startFishing(s, 1, T0 + 4 * MINING_INTERVAL), null);
+  const later = T0 + 4 * MINING_INTERVAL + FISHING_INTERVAL;
+  catchUp(s, later);
   assert.equal(claimApprenticeship(s, 'cooking', later), null);
   assert.equal(cook(s, 1, later), null);
   assert.ok(claimApprenticeship(s, 'slayer', later));
@@ -70,17 +71,16 @@ test('older shades keep their trade access without quest flags', () => {
   assert.equal(takeTask(s, T0), null);
 });
 
-test('a creel fills offline, caps, and cooking turns the catch into food', () => {
+test('fish arrive offline and cooking turns the catch into food', () => {
   const s = newShade('Test', 'blade', T0, 3);
   s.quests = ['learn-fishing', 'learn-cooking'];
   assert.ok(startFishing(s, 2, T0));
   assert.equal(startFishing(s, 1, T0), null);
-  assert.equal(creelYield(s, T0 + FISHING_INTERVAL * 1000), CREEL_SIZE);
-  assert.equal(haulCreel(s, T0 + FISHING_INTERVAL * 1000), null);
-  assert.equal(s.pack['fish.1'], CREEL_SIZE);
+  catchUp(s, T0 + FISHING_INTERVAL * 100);
+  assert.equal(s.pack['fish.1'], 100);
   assert.equal(cook(s, 1, T0), null);
   assert.equal(s.pack['fish.1'], undefined);
-  assert.ok(s.pack['food.1'] > 0 && s.pack['food.1'] < CREEL_SIZE, 'some burn at rank 1');
+  assert.ok(s.pack['food.1'] > 0 && s.pack['food.1'] < 100, 'some burn at rank 1');
   assert.equal(s.cookingXp, 6 * s.pack['food.1']);
   assert.ok(stacks('food.1') && !slotOf('food.1'));
 });
