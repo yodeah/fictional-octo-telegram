@@ -4,7 +4,7 @@ import { xpToNext, MAX_LEVEL } from '../rules/curve.ts';
 import { locationOf } from '../rules/locations.ts';
 import { OFFLINE_CAP } from '../rules/farm.ts';
 import { itemName, stacks } from '../rules/gear.ts';
-import type { RaidRecord } from '../rules/raid.ts';
+import { closestRaid, type RaidRecord } from '../rules/raid.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import { look, news } from '../rules/seen.ts';
 import { newShade, type Shade } from '../rules/shade.ts';
@@ -165,6 +165,17 @@ function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Ta
   );
 }
 
+const raidLine = (r: RaidRecord) => r.won ? `You beat off ${r.bot} (CL ${r.cl}): +${fmt(r.gold)} obols, +${r.infamy} Infamy.`
+  : r.draw ? `A standstill with ${r.bot} (CL ${r.cl}).`
+    : `${r.bot} (CL ${r.cl}) raided you and took ${fmt(-r.gold)} obols.`;
+
+/** How close the raid came, from the winner's life left. */
+function closenessLine(r: RaidRecord): string {
+  if (r.draw || r.margin === undefined) return '';
+  const left = Math.max(1, Math.round(r.margin * 100));
+  return r.won ? ` You had ${left}% of your life left.` : ` They had ${left}% of their life left.`;
+}
+
 function Away({ report, game }: { report: AwayReport; game: Game }) {
   const capped = report.seconds > OFFLINE_CAP;
   const drops = Object.entries(report.drops).filter(([key]) => !stacks(key));
@@ -172,6 +183,7 @@ function Away({ report, game }: { report: AwayReport; game: Game }) {
   const highlight = mostValuableDrop((drops.length ? drops : scrap).map(([key]) => key));
   const sold = Object.values(report.sold).reduce((a, b) => a + b, 0);
   const [watch, setWatch] = useState<RaidRecord | null>(null);
+  const closest = closestRaid(report.raids);
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="away-title">
       <div className="card">
@@ -185,6 +197,7 @@ function Away({ report, game }: { report: AwayReport; game: Game }) {
             <li><b>+{fmt(report.gold)}</b> obols</li>
             {!!report.salvaged && <li>Salvaged <b>{fmt(report.salvaged)}</b> spare item{report.salvaged > 1 ? 's' : ''} into scrap</li>}
             {report.movedTo && <li>Moved on to hunt <b>{report.movedTo}</b></li>}
+            {!!report.equipped?.length && <li>Put on <b>{[...new Set(report.equipped)].map(itemName).join(', ')}</b></li>}
             {report.eaten > 0 && <li><b>{fmt(report.eaten)}</b> meals eaten</li>}
             {report.tasks > 0 && <li><b>{report.tasks}</b> Slayer task{report.tasks > 1 ? 's' : ''} complete</li>}
             {highlight && <li className="loot-highlight">
@@ -201,13 +214,20 @@ function Away({ report, game }: { report: AwayReport; game: Game }) {
           {Object.entries(report.gathered).map(([key, qty]) => <li key={key}>Gathered {fmt(qty)} × {itemName(key)}</li>)}
         </ul>}
         {report.stopped && <p className="warn">{report.stopped}</p>}
-        {report.raids.length > 0 && (
+        {closest && (
+          <div className="raid-highlight">
+            <div>
+              <strong>{report.raids.length > 1 ? 'Closest raid' : 'Raided'}: {closest.bot} <span className="muted">CL {closest.cl}</span></strong>
+              <small>{closest.won ? `You beat them off: +${fmt(closest.gold)} obols, +${closest.infamy} Infamy.` : closest.draw ? 'A standstill.' : `They took ${fmt(-closest.gold)} obols.`}{closenessLine(closest)}</small>
+            </div>
+            <button className="primary" onClick={() => setWatch(closest)}>Watch it</button>
+          </div>
+        )}
+        {report.raids.length > 1 && (
           <ul className="summary raids">
-            {report.raids.map((r, i) => (
+            {report.raids.filter(r => r !== closest).map((r, i) => (
               <li key={i}>
-                {r.won ? `You beat off ${r.bot} (CL ${r.cl}): +${fmt(r.gold)} obols, +${r.infamy} Infamy.`
-                  : r.draw ? `A standstill with ${r.bot} (CL ${r.cl}).`
-                    : `${r.bot} (CL ${r.cl}) raided you and took ${fmt(-r.gold)} obols.`}
+                {raidLine(r)}
                 <button onClick={() => setWatch(r)}>Watch</button>
               </li>
             ))}

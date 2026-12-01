@@ -41,6 +41,26 @@ export function wipe() {
 
 export interface AwayReport extends Report { raids: RaidRecord[] }
 
+/** Folds a later absence into a report the player hasn't closed yet, so a second catch-up (a phone
+ * locked again, a throttled tab) never hides what the first one found. */
+export function mergeAway(a: AwayReport, b: AwayReport): AwayReport {
+  const add = (x: Record<string, number>, y: Record<string, number>) => {
+    const out = { ...x };
+    for (const [k, n] of Object.entries(y)) out[k] = (out[k] ?? 0) + n;
+    return out;
+  };
+  return {
+    seconds: a.seconds + b.seconds, kills: a.kills + b.kills, xp: a.xp + b.xp, gold: a.gold + b.gold,
+    fromLevel: a.fromLevel, toLevel: Math.max(a.toLevel, b.toLevel), points: a.points + b.points,
+    drops: add(a.drops, b.drops), gathered: add(a.gathered, b.gathered), sold: add(a.sold, b.sold),
+    soldFor: a.soldFor + b.soldFor, eaten: a.eaten + b.eaten, tasks: a.tasks + b.tasks,
+    stopped: b.stopped ?? a.stopped, salvaged: (a.salvaged ?? 0) + (b.salvaged ?? 0) || undefined,
+    movedTo: b.movedTo ?? a.movedTo, fell: b.fell ?? a.fell,
+    equipped: [...(a.equipped ?? []), ...(b.equipped ?? [])],
+    raids: [...a.raids, ...b.raids]
+  };
+}
+
 export interface Game {
   shade: Shade;
   now: number;
@@ -85,7 +105,7 @@ export function useGame(shade: Shade): Game {
       const report = catchUpNow(now);
       restock(shade, now);
       if (report.stopped && !report.fell) note(shade, now, 'info', report.stopped);
-      if (report.seconds > AWAY_SECONDS || report.raids.length > 0) { setAway(report); save(shade); }
+      if (report.seconds > AWAY_SECONDS || report.raids.length > 0) { setAway(open => open ? mergeAway(open, report) : report); save(shade); }
       redraw();
     };
     tick();

@@ -40,6 +40,8 @@ export interface Shade {
   salvage?: boolean;
   /** Move to a better safe hunt after each level (rules/farm.ts). */
   follow?: boolean;
+  /** Put on Pack gear that is a clear upgrade for the current hunt (rules/farm.ts). */
+  autoEquip?: boolean;
   purse: number;
   equip: Loadout;
   pack: Record<string, number>;

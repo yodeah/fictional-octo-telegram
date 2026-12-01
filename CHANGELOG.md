@@ -2,6 +2,9 @@
 
 ## 2026-12-01
 
+- Turn on Put on upgrades for my hunt in the Pack and your gladiator wears better loot as it drops, even while you’re away. The away report lists what it put on.
+- The away report leads with the closest raid, with how much life the winner had left and a button to watch it.
+- A second short absence before you close the away report now adds to it instead of replacing it.
 - Every item has a painted illustration in the Pack, at the sutler and on its detail page. See the brazier in The Last Ember and the living arena in the glimpse after The Last Crossing.
 - Live hunts draw reliably when the arena opens mid-fight.
 - Identical items now share one Pack slot. An optional salvage setting turns spare gear into scrap, and a button clears the spares you already hold.

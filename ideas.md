@@ -46,8 +46,6 @@ explanations say what was seen, so the impact can be judged without replaying.
 
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
-| Away report highlight: offer to watch the closest bot raid instead of only listing them | 3 | 5k | 6.0 | `claude-sonnet-5-5` |
-| Opt-in auto-equip. **(playtest 2026-11-30)** After 8 h away the shade still had empty shield and armor slots, with 8 bucklers and 11 leathers in the Pack. A Pack toggle that equips an item when it is a clear upgrade for the current hunt (the Pack already computes "+N% kills/hr"), and says so in the away report | 3 | 5k | 6.0 | `claude-sonnet-5-5` |
 | Measure ENGAGE in the sim: watched kills take 1.3–1.9× the idle formula's time-to-kill, so the 0.5 swing share is high | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Blood magic as a fourth spellbook: the engine already has Drain, Surge and Pact, but nothing in the game uses them | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Check PK XP against hunting. **(playtest 2026-11-30)** A level-10 shade earning 5,494 XP/h on hunts was offered 4,029 XP for one CL 17 win and up to ~107k XP for a CL 56 Bloodmarked target. Run trial bouts to see how often an under-levelled shade wins those, then cap PK XP (for example to an hour of the shade's best hunt) if it beats farming | 3 | 6k | 5.0 | `claude-opus-5-5` |

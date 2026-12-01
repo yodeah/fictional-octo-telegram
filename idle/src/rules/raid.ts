@@ -8,7 +8,7 @@ import { aggressionOf, botAt, raidsFrom, type Bot, type BotView } from './bots.t
 import { lineup, shadeFighter, type LineupSlot } from './build.ts';
 import { combatLevel } from './combat.ts';
 import { enemyById } from './enemies.ts';
-import { runBout, type SimApi } from './pit.ts';
+import { boutResult, type SimApi } from './pit.ts';
 import { botFighter, botProtected, botPurse, DEFENCE_INFAMY, failedAttack, goldTaken, inRange, marked, pkState, shadeProtected } from './pk.ts';
 import { hash } from './rng.ts';
 import { note, type Shade } from './shade.ts';
@@ -22,6 +22,8 @@ export const RAID_HISTORY = 10;
 export interface RaidRecord {
   at: number; bot: string; cl: number; won: boolean; draw: boolean; gold: number; infamy: number;
   seed: number; map: string; slots: LineupSlot[];
+  /** The winner's share of life left (0 for a draw); missing on raids saved before it was kept. */
+  margin?: number;
 }
 
 interface Candidate { bot: Bot; at: number; day: number; i: number }
@@ -115,12 +117,23 @@ export function catchUpWithRaids(shade: Shade, bots: Bot[], now: number, sim: Si
     const seed = hash(`${shade.seed}:raid:${c.bot.id}:${c.day}:${c.i}`) >>> 0;
     const map = (shade.hunt && enemyById(shade.hunt)?.zone) ?? view.hunting.zone;
     const slots = lineup(botFighter(view), shadeFighter(shade));
-    const winner = runBout(sim, slots, seed, map);
-    raids.push(applyRaid(shade, c.bot, view, winner, c.at, seed, map, slots));
+    const { winner, margin } = boutResult(sim, slots, seed, map);
+    raids.push({ ...applyRaid(shade, c.bot, view, winner, c.at, seed, map, slots), margin });
   }
   if (now > t) advance(shade, (now - t) / 1000, now, report);
   report.seconds = Math.max(0, away);
   shade.lastSeen = now;
   recordRaids(shade, raids);
   return { report, raids };
+}
+
+/** The raid most worth watching: the decided fight that came down to the least life, else a standstill.
+ * Raids saved without a margin count as decided by everything. */
+export function closestRaid(raids: RaidRecord[]): RaidRecord | null {
+  let best: RaidRecord | null = null, bar = Infinity;
+  for (const r of raids) {
+    const score = r.draw ? 2 : r.margin ?? 1;
+    if (score < bar) { best = r; bar = score; }
+  }
+  return best;
 }

@@ -190,6 +190,13 @@ button.danger { border-color: #8a2d2d; color: #ffb3a8; margin-top: 10px; }
 .modal .card { max-width: 420px; width: 100%; max-height: 90vh; overflow: auto; border-left-color: var(--gold-hi); }
 .summary li { padding: 4px 0; border-top: 1px solid #54382f; }
 .modal .primary { margin-top: 14px; width: 100%; }
+.raid-highlight {
+  display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px;
+  border: 1px solid var(--gold); border-radius: 6px; background: #2c1f2a;
+}
+.raid-highlight > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.raid-highlight small { color: var(--muted); }
+.modal .raid-highlight .primary { margin-top: 0; width: auto; flex: none; }
 
 .follow { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 44px; font-size: 13px; }
 .follow input { flex: none; width: 18px; height: 18px; margin: 0; }

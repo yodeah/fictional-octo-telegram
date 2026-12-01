@@ -96,6 +96,10 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
 - **Salvage** (optional): a further looted copy of a weapon, shield or armor you already hold becomes
   1 scrap, if it is no better in metal than what you wear in that slot. One of each is kept. Nothing
   reinforced, enchanted or from a Champion is salvaged. A button salvages spares already held.
+- **Auto-equip** (optional, `farm.ts` `autoEquip`): after a new kind of item lands or a level, puts on
+  Pack gear that is a clear upgrade for the current hunt. Safe beats dangerous, then kills an hour. An
+  empty slot takes anything that helps (or keeps the rate and takes less damage); worn gear is
+  replaced only by +2% kills an hour. Main slots only, never the secondary.
 
 ## Story, quests and locations
 
@@ -205,7 +209,8 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
 - Each target shows your record over 8 practice bouts (`odds.ts`), on other seeds than the attack.
 - **Vault:** gold there can't be taken. Deposits cost 1%, withdrawals are free.
 - **Raids** (`raid.ts`): bots attack you as time passes, including while away. Beating one off pays
-  obols and 3 Infamy. The last 10 can be rewatched.
+  obols and 3 Infamy. The last 10 can be rewatched. Each raid keeps the winner's share of life left;
+  the away report offers the closest decided raid to watch first.
 - **Ladder** (`ladder.ts`): top 10 for 1v1 and 2v2; beat the holder to take the rank. 2v2 needs a
   Sworn recruited from the bots.
 

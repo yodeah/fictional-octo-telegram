@@ -5,13 +5,13 @@ import { bestArm, dps, SWAP_SECONDS, type Combatant } from './combat.ts';
 import { MAX_LEVEL, maxHP, xpToNext } from './curve.ts';
 import { dropTable, enemies, enemyById, enemyCombatant, goldPerKill, xpPerKill, type Enemy, type LocationId } from './enemies.ts';
 import { gather } from './gathering.ts';
-import { HOOD_BONUS, itemName, sellPrice, stacks } from './gear.ts';
+import { HOOD_BONUS, itemName, sellPrice, slotOf, stacks } from './gear.ts';
 import { forgeChapter, locationGate, locationInfo, locationOf, locationOpen } from './locations.ts';
 import { Rng } from './rng.ts';
 import { salvageable, scrapOf } from './salvage.ts';
 import { assignTask, countKill, onTask, slayerAllows } from './slayer.ts';
 import { rationHeal } from './supplies.ts';
-import { addItem, combatOf, fits, note, removeItem, spendByPreset, type Shade } from './shade.ts';
+import { addItem, combatOf, equip, fits, note, removeItem, spendByPreset, type Shade } from './shade.ts';
 
 export const LOOT_SECONDS = 3;
 export const REST_RATE = .03;          // share of max HP healed per second between fights
@@ -110,6 +110,46 @@ export function followHunt(shade: Shade, at: number): Enemy | null {
   return next;
 }
 
+/** An upgrade has to speed the hunt up by this much before auto-equip puts it on, so it never dithers. */
+export const AUTO_EQUIP_GAIN = 1.02;
+
+/**
+ * With auto-equip on, puts on Pack gear that is a clear upgrade for the current hunt: safe beats
+ * dangerous, then more kills an hour. Takes the best swap, then looks again, so a new weapon and
+ * the shield it allows can both go on. Returns what it put on.
+ */
+export function autoEquip(shade: Shade, at: number): string[] {
+  const enemy = shade.autoEquip && shade.hunt ? enemyById(shade.hunt) : undefined;
+  if (!enemy) return [];
+  const foe = enemyCombatant(enemy);
+  const score = (s: Shade) => {
+    const info = shadeHunt({ ...s, kills: Math.max(s.kills, QUICK_KILLS) }, enemy, foe);
+    return { safe: !info.dangerous, rate: info.killsPerHour, hurt: info.hurtShare };
+  };
+  type Score = ReturnType<typeof score>;
+  // Filling an empty slot only has to help; replacing worn gear has to beat it by AUTO_EQUIP_GAIN.
+  const beats = (next: Score, bar: Score, gain: number) => next.safe !== bar.safe ? next.safe
+    : next.rate > bar.rate * gain || (next.rate >= bar.rate && next.hurt < bar.hurt && gain === 1);
+  const put: string[] = [];
+  for (let pass = 0; pass < 5; pass++) {
+    const now = score(shade);
+    let best: string | null = null, bestScore: Score | null = null;
+    for (const key of Object.keys(shade.pack)) {
+      const slot = slotOf(key);
+      if (!slot || shade.equip[slot] === key) continue;
+      const trial = { ...shade, equip: { ...shade.equip }, pack: { ...shade.pack } };
+      if (equip(trial, key)) continue;
+      const next = score(trial);
+      if (!beats(next, now, shade.equip[slot] ? AUTO_EQUIP_GAIN : 1)) continue;
+      if (!bestScore || beats(next, bestScore, 1)) { best = key; bestScore = next; }
+    }
+    if (!best || equip(shade, best)) break;
+    put.push(best);
+    note(shade, at, 'info', `Put on ${itemName(best)}.`, best);
+  }
+  return put;
+}
+
 /** 2% a kill just past the danger line, rising to 25% when a kill takes all your life. */
 export function fallChance(hurtShare: number): number {
   const t = Math.min(1, Math.max(0, (hurtShare - DANGER) / (RISK_CAP - DANGER)));
@@ -139,6 +179,8 @@ export interface Report {
   salvaged?: number;
   /** The last enemy a following shade moved on to. */
   movedTo?: string;
+  /** Gear auto-equip put on. */
+  equipped?: string[];
   /** What a fall cost, when the shade fell on a risky hunt. */
   fell?: { enemy: string; gold: number; items: number } | null;
 }
@@ -231,7 +273,7 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
       shade.run ??= { gold: 0, drops: {} };
       if (rng.chance(info.fall)) { fall(shade, enemy, at, report); break; }
     } else shade.run = null;
-    const purse = shade.purse;
+    const purse = shade.purse, held = Object.keys(shade.pack).length;
     shade.kills++;
     report.kills++;
     if (enemy.zone === 'forge' && !locationOpen(shade, 'garden')) {
@@ -260,7 +302,10 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
       drops = dropTable(moved);
       report.movedTo = moved.name;
     }
-    if (shade.level !== level || hungry || essence || shade.kills === QUICK_KILLS) info = shadeHunt(shade, enemy, foe);
+    // Only a new kind of item or a level (new stat requirements met, or a new hunt) can change the best kit.
+    const put = shade.autoEquip && (shade.level !== level || Object.keys(shade.pack).length > held) ? autoEquip(shade, at) : [];
+    if (put.length) report.equipped = [...(report.equipped ?? []), ...put];
+    if (shade.level !== level || hungry || essence || put.length || shade.kills === QUICK_KILLS) info = shadeHunt(shade, enemy, foe);
     if (hungry && info.dangerous && !info.risky) {
       shade.rng = rng.state;
       stopHunt(shade);

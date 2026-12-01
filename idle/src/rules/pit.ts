@@ -26,7 +26,7 @@ export interface Wager { n: number; around: number; side: 0 | 1; stake: number; 
 export interface PitRecord { n: number; bouts: number; won: number; staked: number; returned: number; best: number }
 
 export interface SimApi {
-  createBattle(slots: LineupSlot[], seed: number, map: string): { winner: number | null; time: number; events: unknown[] };
+  createBattle(slots: LineupSlot[], seed: number, map: string): { winner: number | null; time: number; events: unknown[]; fighters?: { team: number; hp: number; maxHP: number }[] };
   step(duel: unknown, dt: number): void;
 }
 
@@ -71,12 +71,21 @@ export const gearLine = (f: PitFighter) => [f.weapon, f.shield, f.armor].filter(
 
 /** Runs a bout to its end without drawing it. Returns the winning side, or null for a draw. */
 export function runBout(sim: SimApi, slots: LineupSlot[], seed: number, map = PIT_MAP): number | null {
+  return boutResult(sim, slots, seed, map).winner;
+}
+
+/** Runs a bout to the end. `margin` is the share of life the winning side has left (0 for a draw):
+ * the smaller it is, the closer the fight. */
+export function boutResult(sim: SimApi, slots: LineupSlot[], seed: number, map = PIT_MAP): { winner: number | null; margin: number } {
   const duel = sim.createBattle(slots, seed, map);
   while (duel.winner === null && duel.time < BOUT_LIMIT) {
     sim.step(duel, STEP);
     duel.events.length = 0;
   }
-  return duel.winner;
+  const side = (duel.fighters ?? []).filter(f => f.team === duel.winner);
+  const max = side.reduce((sum, f) => sum + f.maxHP, 0);
+  const margin = duel.winner === null || !max ? 0 : side.reduce((sum, f) => sum + Math.max(0, f.hp), 0) / max;
+  return { winner: duel.winner, margin };
 }
 
 /** Seeds for the trial bouts behind the odds, never the bout's own. */

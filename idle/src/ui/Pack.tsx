@@ -6,6 +6,7 @@ import { newItems } from '../rules/seen.ts';
 import { ChampionPreview } from './ChampionPreview.tsx';
 import { equip, fits, PACK_SLOTS, slotsUsed, swapWeapons, unequip, type EquipSlot } from '../rules/shade.ts';
 import { salvageSpares, spares } from '../rules/salvage.ts';
+import { autoEquip } from '../rules/farm.ts';
 import { buy, lethePrice, sell, stockFor, sutlers, untilReset } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
@@ -103,6 +104,16 @@ export function Pack({ game, say }: Props) {
           Salvage spare loot into scrap
         </label>
         <p className="fine">Keeps one of each. A further copy no better in metal than what you wear in its slot becomes 1 scrap.</p>
+        <label className="follow">
+          <input type="checkbox" checked={!!shade.autoEquip} onChange={e => {
+            const on = e.target.checked;
+            let put: string[] = [];
+            const error = game.act((s, now) => { s.autoEquip = on; if (on) put = autoEquip(s, now); });
+            say(error ?? (put.length ? `Put on ${put.map(itemName).join(', ')}.` : null));
+          }} />
+          Put on upgrades for my hunt
+        </label>
+        <p className="fine">When loot or a level makes Pack gear safer or faster for your current hunt, your shade wears it, even while you are away.</p>
         {spare > 0 && <button onClick={() => {
           let n = 0;
           const error = game.act(s => { n = salvageSpares(s); });
