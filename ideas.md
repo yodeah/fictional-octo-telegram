@@ -30,11 +30,10 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Paint a compact route map linking the Drowned Temple, Molten Forge and Elysian Garden. Reuse the three existing stage paintings as chapter previews | 3 | 11k | 2.7 | `gpt-6.2-sol` medium |
 | Earned scars and trophies on the shade's sprite from bosses and kill milestones | 2 | 8k | 2.5 | `gpt-6.2-sol` medium |
 | Crowd favor: big moments (staggers, wall slams, guard breaks) fill a meter over the HUD; a full meter lets that fighter's next killing blow be a rare weapon-specific execution | 5 | 22k | 2.3 | `gpt-6.2-astra` high |
-| Item art for the eight quest and Slayer weapons, the Gaoler's hood, fish, food and soul essence (they show line icons now) | 3 | 14k | 2.1 | `gpt-6.2-sol` medium |
+| Show the existing item art for rival loadouts on Gloam targets | 2 | 9k | 2.2 | `gpt-6.2-sol` medium |
 | Better fallen poses and rare weapon-specific finishers | 3 | 15k | 2.0 | `gpt-6.2-astra` medium |
 | Painted portraits and a Hades-style versus card between bouts | 3 | 15k | 2.0 | `gpt-6.2-astra` medium |
 | Paint heraldic emblems for the Gloam ladder ranks and reuse them on rival profiles and Highscores | 2 | 12k | 1.7 | `gpt-6.2-sol` medium |
-| Extend the item art to the rest of the catalog and show it on Gloam targets | 4 | 25k | 1.6 | `gpt-6.2-sol` medium |
 | Push notifications (attacked, offline cap reached, order filled); needs the server | 3 | 20k | 1.5 | `gpt-6.2-sol` high |
 | Own arena sprites for the quest and Slayer weapons (they draw as the weapon they move like) | 3 | 20k | 1.5 | `gpt-6.2-astra` high |
 | Own looks for the four Slayer enemies, which reuse existing fighter kits | 3 | 25k | 1.2 | `gpt-6.2-astra` high |

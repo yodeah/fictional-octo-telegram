@@ -4,6 +4,7 @@ import { travel } from '../rules/farm.ts';
 import { claimForgeChapter, forgeChapter, forgeChapterReady, locationGate, locationOf, locationOpen } from '../rules/locations.ts';
 import { sutlers } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
+import { illustration } from './GuideArt.ts';
 import { stageArt } from './LocationArt.ts';
 
 type Props = { game: Game; say: (message: string | null) => void };
@@ -57,14 +58,19 @@ export function LastEmber({ game, say }: Props) {
     <p>{forgeChapter.completed}</p>
   </details>;
   const ready = forgeChapterReady(shade);
-  return <div className="card ember-chapter">
-    <h2>{forgeChapter.title}</h2>
-    <p>{forgeChapter.story}</p>
-    <p>Defeat enemies in the Molten Forge. <b>{shade.forgeKills ?? 0} / {forgeChapter.kills}</b></p>
-    <button className="primary" disabled={!ready} onClick={() => {
-      const error = game.act(claimForgeChapter);
-      if (!error) setJustLit(true);
-      say(error ?? 'The Elysian Garden opens.');
-    }}>Light the brazier</button>
+  return <div className="card quest-card ember-chapter">
+    <div className="quest-art">
+      <img src={illustration('last-ember')} alt="An ember glows in the ash of a bronze brazier." width="768" height="480" />
+      <div className="quest-caption"><h2>{forgeChapter.title}</h2></div>
+    </div>
+    <div className="quest-body">
+      <p className="quest-story">{forgeChapter.story}</p>
+      <p>Defeat enemies in the Molten Forge. <b>{shade.forgeKills ?? 0} / {forgeChapter.kills}</b></p>
+      <button className="primary" disabled={!ready} onClick={() => {
+        const error = game.act(claimForgeChapter);
+        if (!error) setJustLit(true);
+        say(error ?? 'The Elysian Garden opens.');
+      }}>Light the brazier</button>
+    </div>
   </div>;
 }

@@ -49,15 +49,6 @@ export function loadHades(): Promise<Hades> {
 }
 
 let canvas: HTMLCanvasElement | null = null;
-function arenaCanvas(render: Hades['Render']): HTMLCanvasElement {
-  if (!canvas) {
-    canvas = document.createElement('canvas');
-    canvas.className = 'arena';
-    canvas.setAttribute('aria-label', 'The bout in the arena, seen from above at an angle');
-    render.init(canvas);
-  }
-  return canvas;
-}
 
 // Only the view mounted last has the arena: a watched bout opened over the live hunt takes it, and
 // the hunt takes it back on close.
@@ -77,7 +68,16 @@ export function claimArena() {
 /** Moves the arena into `host`, with a clean renderer, if it isn't there already. */
 export function showArena(host: HTMLElement, render: Hades['Render']) {
   if (canvas?.parentElement === host) return;
-  host.append(arenaCanvas(render));
+  if (canvas) {
+    host.append(canvas);
+  } else {
+    canvas = document.createElement('canvas');
+    canvas.className = 'arena';
+    canvas.setAttribute('aria-label', 'The bout in the arena, seen from above at an angle');
+    // Impacts can arrive before the first draw. Mount the canvas so init can size its layers.
+    host.append(canvas);
+    render.init(canvas);
+  }
   render.reset();
 }
 

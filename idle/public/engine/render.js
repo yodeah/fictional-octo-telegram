@@ -2163,6 +2163,7 @@
   const bloods = ['#a3122a', '#c71f35', '#6d0c1e'];
 
   function stain(x, y, r, alpha = .75) {
+    if (!decalCtx) return;
     decalCtx.fillStyle = `rgba(${Math.round(rand(80, 125))},8,26,${alpha})`;
     decalCtx.beginPath();
     decalCtx.ellipse(x, y * K, r, r * K, 0, 0, Math.PI * 2);

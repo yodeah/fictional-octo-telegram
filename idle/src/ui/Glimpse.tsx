@@ -1,10 +1,10 @@
 // A glimpse of the living world: the nearest thing to redemption the descent offers.
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import river from './art/crossing/lanternfall.jpg';
+import livingArena from './art/crossing/living-arena.jpg';
 
 export function GlimpseScene({ name }: { name: string }) {
   return <div className="glimpse-scene">
-    <img src={river} alt="A lantern-lit ferry on black water below the stair into the underworld." width="1440" height="810" />
+    <img src={livingArena} alt="From the sunlit arena sand, a spectator stands out in the stone terraces." width="1440" height="810" />
     <p>The keeper rings your bell from the far bank, and the black water turns gold.</p>
     <p>For one breath it is noon above the arena. Warm sand under your knees. The crowd on its feet. Someone in the third row is calling, over and over, <b>“{name}!”</b></p>
     <p>You remember now. You were looking for that face when the blade came down.</p>

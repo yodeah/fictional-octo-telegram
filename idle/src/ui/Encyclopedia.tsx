@@ -69,11 +69,11 @@ export function Encyclopedia() {
   const glimpsed = (shade?.crossingChapter ?? 0) >= crossing.length && matches('Your glimpses The first glimpse living memory');
   const topics = entries.filter(e => matches(e.title + ' ' + e.text));
   const seams = ores.filter(o => matches(`Mining ore ${o.name} ${o.lore} ${itemName(`scrap.${o.tier}`)} ${tiers[o.tier].name}`));
-  const questList: { id: string; title: string; detail: string; art?: string }[] = [
+  const questList: { id: string; title: string; detail: string }[] = [
     { id: 'landing', title: 'Sound the landing', detail: 'Defeat three enemies in idle hunts. Claim the reward on Hunt to unlock Mining.' },
     { id: 'repair', title: 'A patch for the hull', detail: 'Deliver a bronze buckler from your Pack. Completing this chapter prepares The Gaoler’s Summons.' },
     { id: 'tollkeeper', title: 'The other ferryman', detail: 'Defeat the Tollkeeper in the Drowned Temple and claim the Ferry Bell to open the Molten Forge.' },
-    { id: 'last-ember', art: forge, title: forgeChapter.title, detail: `Defeat ${forgeChapter.kills} enemies in the Molten Forge, then light its brazier on Hunt to open the Elysian Garden.` },
+    { id: 'last-ember', title: forgeChapter.title, detail: `Defeat ${forgeChapter.kills} enemies in the Molten Forge, then light its brazier on Hunt to open the Elysian Garden.` },
     ...apprenticeships.map(q => ({ id: `learn-${q.skill}`, title: q.title, detail: `${q.objective} Unlocks ${skillNames[q.skill]}.` })),
     ...errands.map(e => ({ id: e.id, title: e.title, detail: `Needs ${(Object.keys(e.needs) as SkillId[]).map(k => `${skillNames[k]} ${e.needs[k]}`).join(', ')}. Reward: ${e.unlocks ?? itemName(e.weapon!)}.` }))
   ].filter(q => matches(q.title + ' ' + q.detail));
@@ -110,7 +110,7 @@ export function Encyclopedia() {
         <summary>Story, apprenticeships and side quests</summary>
         <p>New shades learn trades through Quests and the ferry story. Side quests appear as you learn the required skills.</p>
         <ul className="guide-spellbooks">{questList.map(q => <li key={q.id}>
-          <img src={q.art ?? illustration(q.id)} alt="" loading="lazy" width="66" height="66" />
+          <img src={illustration(q.id)} alt="" loading="lazy" width="66" height="66" />
           <div><strong>{q.title}</strong><p>{q.detail}</p></div>
         </li>)}</ul>
       </details>

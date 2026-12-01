@@ -30,14 +30,22 @@ export function mostValuableDrop(keys: string[]): string | undefined {
 }
 
 const art = import.meta.glob<string>('./art/items/*.jpg', { eager: true, import: 'default', query: '?url' });
+const itemImage = (key: string) => art[`./art/items/${key}.jpg`];
 const glyph: Record<string, IconName> = { weapon: 'hunt', shield: 'arena', armor: 'shade', charm: 'bell', scrap: 'forge', supply: 'fish', essence: 'lantern', lethe: 'lantern' };
 
 export function ItemArt({ itemKey, large = false }: { itemKey: string; large?: boolean }) {
   const it = item(itemKey);
-  const artKey = it?.kind === 'weapon'
-    ? `${it.type}@${['longbow', 'heavycrossbow', 'rapier'].includes(it.type) ? (it.tier >= 4 ? 4 : 1) : it.tier}`
-    : it?.kind === 'shield' && ['kite', 'codex'].includes(it.type) ? `${it.type}@1` : itemKey;
-  const src = it?.kind === 'scrap' ? illustration(`ore-${it.tier}`) : art[`./art/items/${artKey}.jpg`];
+  let src = itemImage(itemKey);
+  if (it?.kind === 'weapon' || it?.kind === 'shield' || it?.kind === 'armor') {
+    src = itemImage(`${it.type}@${it.tier}`)
+      ?? (it.tier > 4 ? itemImage(`${it.type}@4`) : undefined)
+      ?? itemImage(`${it.type}@1`)
+      ?? itemImage(it.type);
+  } else if (it?.kind === 'scrap') {
+    src = illustration(`ore-${it.tier}`);
+  } else if (it?.kind === 'charm') {
+    src ??= itemImage(`charm.${it.stat}`);
+  }
   return <span className={`item-art${large ? ' item-art-large' : ''}`} aria-hidden="true">
     {src ? <img src={src} alt="" draggable={false} loading={large ? 'eager' : 'lazy'} width={384} height={384} />
       : <Icon name={glyph[itemKey === 'essence' ? itemKey : it?.kind ?? itemKey] ?? 'pack'} size={large ? 70 : 26} />}
