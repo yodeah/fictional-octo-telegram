@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { combatLevel } from '../rules/combat.ts';
 import { xpToNext, MAX_LEVEL } from '../rules/curve.ts';
+import { locationOf } from '../rules/locations.ts';
 import { OFFLINE_CAP } from '../rules/farm.ts';
 import { itemName, stacks } from '../rules/gear.ts';
 import type { RaidRecord } from '../rules/raid.ts';
@@ -79,7 +80,7 @@ const tabs: NavTab[] = [
   { id: 'hearth', label: 'Hearth', icon: 'fish', hint: 'Fishing, cooking and rations' },
   { id: 'shade', label: 'Shade', icon: 'shade', hint: 'Stats, skills and spells' },
   { id: 'pack', label: 'Pack', icon: 'pack', hint: 'Gear and the Workshop' },
-  { id: 'sutler', label: 'Sutler', icon: 'sutler', hint: 'Buy gear' },
+  { id: 'sutler', label: 'Sutler', icon: 'sutler', hint: 'Trade with the local sutler' },
   { id: 'pit', label: 'Cinder Pit', icon: 'pit', hint: 'Wager on duels' },
   { id: 'gloam', label: 'Gloam', icon: 'eye', hint: 'PK raids and the Vault' },
   { id: 'board', label: 'Highscores', icon: 'board', hint: 'Rivals and ranks' }
@@ -133,7 +134,7 @@ function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Ta
   // No screen, and so no action, before the first catch-up can include raids.
   if (!game.ready) return <main className="grind"><p className="muted" role="status">Waking your shade…</p></main>;
   return (
-    <main className={`grind${lesson !== null ? ' touring' : ''}`}>
+    <main className={`grind${lesson !== null ? ' touring' : ''}`} data-location={locationOf(shade)}>
       <NavDrawer tabs={shownTabs} tab={tab} marks={marks} purse={shade.purse} name={shade.name} onTab={selectTab}
         onTour={lesson === null ? () => visitLesson(0) : undefined} flash={lesson !== null ? lessons[lesson].tab : undefined} />
       <header className="top">

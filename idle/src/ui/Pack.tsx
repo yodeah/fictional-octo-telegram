@@ -1,15 +1,17 @@
 import { useRef, useState } from 'react';
-import { item, itemName, requirement, sellPrice, slotOf, tiers, value } from '../rules/gear.ts';
+import { item, itemName, requirement, sellPrice, slotOf, value } from '../rules/gear.ts';
 import { shadeFighter } from '../rules/build.ts';
+import { locationInfo, locationOf } from '../rules/locations.ts';
 import { newItems } from '../rules/seen.ts';
 import { ChampionPreview } from './ChampionPreview.tsx';
 import { equip, fits, PACK_SLOTS, slotsUsed, swapWeapons, unequip, type EquipSlot } from '../rules/shade.ts';
-import { buy, lethePrice, SHOP_TIERS, sell, shopItems, untilReset } from '../rules/shop.ts';
+import { buy, lethePrice, sell, stockFor, sutlers, untilReset } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
 import { ItemLink, LETHE, suggestions, type ItemSource } from './ItemView.tsx';
 import { usePackDrag } from './PackDrag.ts';
 import { Workshop } from './Workshop.tsx';
+import { sutlerArt } from './LocationArt.ts';
 
 const slots = { weapon: 'Weapon', reserve: 'Secondary', shield: 'Offhand', armor: 'Armor', charm: 'Charm' } satisfies Record<EquipSlot, string>;
 const order = { weapon: 0, shield: 1, armor: 2, charm: 3, scrap: 4, supply: 5 };
@@ -131,29 +133,34 @@ export function Pack({ game, say }: Props) {
 
 export function Sutler({ game, say }: Props) {
   const { shade } = game;
-  const [tier, setTier] = useState(1);
-  const [category, setCategory] = useState<'all' | 'weapon' | 'shield' | 'armor'>('all');
+  const here = locationOf(shade);
+  const merchant = sutlers[here];
+  const stock = stockFor(shade, here);
+  const [category, setCategory] = useState<'all' | 'weapon' | 'shield' | 'armor' | 'charm'>('all');
   const [search, setSearch] = useState('');
-  const visible = shopItems.filter(k => k.endsWith(`@${tier}`) && (category === 'all' || item(k)?.kind === category)
+  const visible = merchant.items.filter(k => (category === 'all' || item(k)?.kind === category)
     && itemName(k).toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <section className="stack">
-      <div className="card item-panel">
-        <div className="row">
-          <h2>The Sutler</h2>
-          <span className="muted">Restocks in {duration(untilReset(game.now) / 1000)}</span>
+      <div className="card sutler-intro">
+        <img src={sutlerArt[here]} alt="" width="420" height="420" />
+        <div>
+          <p className="fine">{locationInfo(here)?.name} · Sutler</p>
+          <h2>{merchant.name}</h2>
+          <p>{merchant.specialty}</p>
+          <p className="muted">Restocks in {duration(untilReset(game.now, here) / 1000)}</p>
+          <a href="#grind/hunt">Back to Hunt and travel →</a>
         </div>
-        <Suggestions game={game} keys={shopItems} source="sutler" />
+      </div>
+      <div className="card item-panel">
+        <Suggestions game={game} keys={merchant.items} source="sutler" />
         <div className="shop-tools">
-          <div className="seg" role="group" aria-label="Metal tier">
-            {SHOP_TIERS.map(t => <button key={t} aria-pressed={tier === t} className={tier === t ? 'on' : ''} onClick={() => setTier(t)}>{tiers[t]!.name}</button>)}
-          </div>
           <input type="search" aria-label="Search stock" placeholder="Search stock" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
-        <Categories options={['weapon', 'shield', 'armor']} selected={category} select={setCategory} />
+        <Categories options={here === 'garden' ? ['weapon', 'shield', 'armor', 'charm'] : ['weapon', 'shield', 'armor']} selected={category} select={setCategory} />
         {visible.length ? <ul className="item-grid shop-grid">
           {visible.map(key => {
-            const stock = shade.shop.stock[key] ?? 0;
+            const remaining = stock[key] ?? 0;
             const price = value(key);
             const need = requirement(key)!;
             const worn = Object.values(shade.equip).includes(key);
@@ -163,8 +170,8 @@ export function Sutler({ game, say }: Props) {
                 {worn && ' · Equipped'}
               </>} />
               <div className="item-actions">
-                <small>{stock ? `${stock} left` : 'Sold out'}</small>
-                <button data-tutor="buy" disabled={!stock || shade.purse < price || !fits(shade.pack, key)} onClick={() =>
+                <small>{remaining ? `${remaining} left` : 'Sold out'}</small>
+                <button data-tutor="buy" disabled={!remaining || shade.purse < price || !fits(shade.pack, key)} onClick={() =>
                   say(game.act((s, now) => buy(s, key, now)) ?? `Bought ${itemName(key)}. Equip it from your Pack.`)}>Buy · {fmt(price)}</button>
               </div>
             </li>;

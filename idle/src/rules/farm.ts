@@ -3,9 +3,10 @@
 
 import { bestArm, dps, SWAP_SECONDS, type Combatant } from './combat.ts';
 import { MAX_LEVEL, maxHP, xpToNext } from './curve.ts';
-import { dropTable, enemyById, enemyCombatant, goldPerKill, xpPerKill, type Enemy } from './enemies.ts';
+import { dropTable, enemyById, enemyCombatant, goldPerKill, xpPerKill, type Enemy, type LocationId } from './enemies.ts';
 import { gather } from './gathering.ts';
 import { HOOD_BONUS, itemName, sellPrice, stacks } from './gear.ts';
+import { forgeChapter, locationGate, locationInfo, locationOf, locationOpen } from './locations.ts';
 import { Rng } from './rng.ts';
 import { assignTask, countKill, onTask, slayerAllows } from './slayer.ts';
 import { rationHeal } from './supplies.ts';
@@ -175,6 +176,9 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
     const purse = shade.purse;
     shade.kills++;
     report.kills++;
+    if (enemy.zone === 'forge' && !locationOpen(shade, 'garden')) {
+      shade.forgeKills = Math.min(forgeChapter.kills, (shade.forgeKills ?? 0) + 1);
+    }
     const gold = Math.max(1, Math.round(info.goldKill * rng.range(.5, 1.5)));
     shade.purse += gold;
     shade.earned += gold;
@@ -248,6 +252,7 @@ export const takeTask = (shade: Shade, now: number) => assignTask(shade, e => !s
 /** Starts hunting an enemy, or returns why not. A risky hunt starts a fresh run; the shore blocks hunting for a while. */
 export function startHunt(shade: Shade, enemy: Enemy, now: number): string | null {
   if ((shade.shore ?? 0) > now) return 'You are still washed up on the shore.';
+  if (enemy.zone !== locationOf(shade)) return `Travel to the ${locationInfo(enemy.zone)?.name ?? enemy.zone} to hunt ${enemy.name}.`;
   if (!slayerAllows(shade, enemy)) return `${enemy.name} needs Slayer ${enemy.slayer}.`;
   const info = shadeHunt(shade, enemy);
   if (info.dangerous && !info.risky) return `${enemy.name} is too dangerous for you now.`;
@@ -263,6 +268,19 @@ export function stopHunt(shade: Shade) {
   shade.hunt = null;
   shade.carry = 0;
   shade.run = null;
+}
+
+/** Travel ends the hunt and banks anything it won. */
+export function travel(shade: Shade, id: LocationId, now: number): string | null {
+  const destination = locationInfo(id);
+  if (!destination) return 'That location is unknown.';
+  const gate = locationGate(shade, id);
+  if (gate) return `${gate} to reach the ${destination.name}.`;
+  if (locationOf(shade) === id) return null;
+  stopHunt(shade);
+  shade.location = id;
+  note(shade, now, 'info', `Arrived at the ${destination.name}.`);
+  return null;
 }
 
 /** Catches up on time away, capped at 24 hours. A clock moved back gives nothing. */

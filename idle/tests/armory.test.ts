@@ -5,7 +5,7 @@ import { fighterFrom, lineup } from '../src/rules/build.ts';
 import { combatant } from '../src/rules/combat.ts';
 import { describe, MAX_TIER, requirement, shieldAllowed } from '../src/rules/gear.ts';
 import { equip, newShade } from '../src/rules/shade.ts';
-import { shopItems } from '../src/rules/shop.ts';
+import { sutlers } from '../src/rules/shop.ts';
 import { recipes } from '../src/rules/trades.ts';
 
 const sim = createRequire(import.meta.url)('../public/engine/sim.js');
@@ -16,7 +16,7 @@ const stats = { a: 40, s: 40, d: 40, r: 40, m: 40 };
 test('the Sutler sells and the Workshop forges the new arms', () => {
   const patterns = recipes(newShade('Test', 'blade', T0, 1), 1).map(r => r.type);
   for (const type of arms) {
-    assert.ok(shopItems.includes(`${type}@1`), type);
+    assert.ok(sutlers.temple.items.includes(`${type}@1`), type);
     assert.ok(patterns.includes(type), type);
   }
 });

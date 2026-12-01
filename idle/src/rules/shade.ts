@@ -5,6 +5,7 @@ import { activeBook, type Book } from './magic.ts';
 import { MAX_STAT, pointsAt } from './curve.ts';
 import { item, requirement, shieldAllowed, slotOf, stacks, type Slot, type StatKey } from './gear.ts';
 
+import type { LocationId } from './enemies.ts';
 import { defaultAppearance, type Appearance } from './appearance.ts';
 
 export type Path = 'blade' | 'bow' | 'staff';
@@ -16,6 +17,8 @@ export type LogKind = 'level' | 'drop' | 'rare' | 'info' | 'sold' | 'fall';
 export type GatheringJob =
   | { tier: number; started: number; nextAt: number; pending?: number }
   | { tier: number; started: number; struck?: number; nextAt?: undefined };
+
+export interface ShopState { day: number; stock: Record<string, number> }
 
 export interface Shade {
   v: 1;
@@ -42,7 +45,12 @@ export interface Shade {
   shore?: number;
   carry: number;         // seconds into the current kill cycle
   lastSeen: number;
-  shop: { day: number; stock: Record<string, number> };
+  /** The Temple shop retains its original save field. */
+  shop: ShopState;
+  otherShops?: Partial<Record<Exclude<LocationId, 'temple'>, ShopState>>;
+  location?: LocationId;
+  deepestLocation?: Exclude<LocationId, 'temple'>;
+  forgeKills?: number;
   log: { at: number; kind: LogKind; text: string; itemKey?: string }[];
   kills: number;
   earned: number;
@@ -120,7 +128,7 @@ export function newShade(name: string, path: Path, now: number, seed: number, ap
     v: 1, name, path, created: now, seed, rng: seed, level: 1, xp: 0, totalXp: 0,
     stats: ones(), unspent: pointsAt(1), auto: null, purse: 25,
     appearance: { ...appearance }, equip: { weapon: null, armor: null, shield: null, charm: null }, pack: {}, hunt: null, carry: 0, lastSeen: now,
-    shop: { day: -1, stock: {} }, log: [{ at: now, kind: 'info', text: `${name} wakes on the black sand of Lanternfall.` }],
+    location: 'temple', shop: { day: -1, stock: {} }, log: [{ at: now, kind: 'info', text: `${name} wakes on the black sand of Lanternfall.` }],
     kills: 0, earned: 0, apprenticeship: true, seen: { items: {} }
   };
 }

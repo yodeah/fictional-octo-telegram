@@ -1,6 +1,8 @@
 // The optional tutorial: a small bar at the bottom that names the next action, flashes the button
 // that does it and ticks the step off once the action is complete.
 import { useEffect, useRef, useState } from 'react';
+import { enemyById } from '../rules/enemies.ts';
+import { locationInfo, locationOf } from '../rules/locations.ts';
 import { combatLevel } from '../rules/combat.ts';
 import { item } from '../rules/gear.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
@@ -18,7 +20,7 @@ const owns = (s: Shade, kind: string) => Object.keys(s.pack).some(k => s.pack[k]
 /** One guide per entry in `lessons`, in the same order. */
 const guides: Guide[] = [
   s => s.hunt ? { hint: 'Your shade is hunting. Kills, loot and rests repeat on their own, even while the app is closed.', done: true }
-    : { hint: 'Tap Hunt beside the Restless Shade.', target: 'hunt' },
+    : { hint: 'Tap Hunt beside an enemy you can fight.', target: 'hunt' },
   (s, start) => s.unspent < start.unspent || !start.unspent ? { hint: start.unspent ? 'Point spent. Each level brings more.' : 'No points to spend yet. Each level brings more.', done: true }
     : { hint: 'Tap +1 beside a stat. Strength powers a sword.', target: 'stat' },
   s => {
@@ -36,6 +38,7 @@ const guides: Guide[] = [
     : { hint: 'Open a stock item to compare it with your gear. Buy one you can wear and afford, or tap Skip.', target: 'buy' },
   (s, start) => {
     const chapter = s.crossingChapter ?? 0, from = start.crossingChapter ?? 0;
+    if (chapter < 3 && locationOf(s) !== 'temple') return { hint: 'Return to the Drowned Temple to continue The Last Crossing.' };
     if (chapter > from || chapter >= 3) return { hint: chapter >= 3 ? 'The crossing is complete.' : 'Chapter claimed. The next one waits on Hunt.', done: true };
     if (chapter === 0) return s.kills >= 3 ? { hint: 'Three kills. Tap Claim reward.', target: 'crossing' }
       : { hint: s.hunt ? `Let your hunt run: ${s.kills} / 3 kills.` : 'Start a hunt first: tap Hunt on the Restless Shade.', target: s.hunt ? 'crossing-card' : 'hunt' };
@@ -60,7 +63,9 @@ const guides: Guide[] = [
     : { hint: 'Deliver the ferry keeper’s buckler first, or return to this lesson later.', tab: 'hunt' })
     : !s.task ? (s.slayerXp ? { hint: 'Task done. Take another when you like.', done: true } : { hint: 'Tap Take a task.', target: 'task' })
     : s.hunt === s.task.enemy ? { hint: 'Hunting your task. Each kill counts.', done: true }
-      : { hint: 'Tap Hunt it. If it is too dangerous, tap Skip here and come back stronger.', target: 'task-hunt' },
+      : enemyById(s.task.enemy)?.zone !== locationOf(s)
+        ? { hint: `Travel to the ${locationInfo(enemyById(s.task.enemy)?.zone ?? '')?.name} to hunt your quarry.`, target: 'task-travel' }
+        : { hint: 'Tap Hunt it. If it is too dangerous, tap Skip here and come back stronger.', target: 'task-hunt' },
   (s, _start, _now, watchedFreePit) => {
     if (s.pit?.bouts) return { hint: 'Wager settled. Check the result in your journal.', done: true };
     if (watchedFreePit) return { hint: 'Bout watched. Tap Next to continue.', done: true };

@@ -5,6 +5,7 @@ import { combatLevel } from './combat.ts';
 import { errandReady, errands } from './errands.ts';
 import { gatheringBlocked } from './gathering.ts';
 import { item } from './gear.ts';
+import { forgeChapterReady } from './locations.ts';
 import { PROTECT_CL } from './pk.ts';
 import { questReady } from './quests.ts';
 import type { Shade } from './shade.ts';
@@ -14,6 +15,7 @@ export interface Seen {
   items: Record<string, number>;
   /** The quest chapter whose finished state you have seen. */
   quest?: number;
+  forgeChapter?: boolean;
   /** The start time of the Pack-blocked mining job you have seen. */
   cart?: number;
   /** The start time of the Pack-blocked fishing job you have seen. */
@@ -67,7 +69,7 @@ export function news(shade: Shade) {
   return {
     hearth: !!seen && !!creel && seen.creel !== creel.started,
     quests: !!seen && readyErrands(shade).some(id => !seen.errands?.includes(id)),
-    hunt: !!seen && questDone(shade) && seen.quest !== (shade.crossingChapter ?? 0),
+    hunt: !!seen && ((questDone(shade) && seen.quest !== (shade.crossingChapter ?? 0)) || (forgeChapterReady(shade) && !seen.forgeChapter)),
     pack: newItems(shade).length > 0 || (!!seen && !!cart && seen.cart !== cart.started),
     gloam: !!seen && gloamOpen(shade) && !seen.gloam
   };
@@ -85,6 +87,7 @@ export function look(shade: Shade, tab: string): Seen | null {
   if (!cart) delete next.cart;
   else if (tab === 'pack') next.cart = cart.started;
   if (tab === 'hunt' && questDone(shade)) next.quest = shade.crossingChapter ?? 0;
+  if (tab === 'hunt' && forgeChapterReady(shade)) next.forgeChapter = true;
   const creel = blockedCreel(shade);
   if (!creel) delete next.creel;
   else if (tab === 'hearth') next.creel = creel.started;

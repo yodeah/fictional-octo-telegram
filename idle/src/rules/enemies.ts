@@ -7,7 +7,7 @@ import { maxHP } from './curve.ts';
 import { tierForLevel, type StatKey } from './gear.ts';
 
 export interface Enemy {
-  id: string; name: string; level: number; zone: string; kit: string;
+  id: string; name: string; level: number; zone: LocationId; kit: string;
   weapon: string; shield: string | null; armor: string;
   charm: StatKey; champion?: string[];
   /** Slayer rank needed to hunt it. These pay more XP and drop soul essence. */
@@ -15,10 +15,12 @@ export interface Enemy {
 }
 
 export const zones = [
-  { id: 'temple', name: 'Drowned Temple', blurb: 'Flooded halls where the newly dead wash up.' },
-  { id: 'forge', name: 'Molten Forge', blurb: 'Slag pits and the thralls who stoke them.' },
-  { id: 'garden', name: 'Elysian Garden', blurb: 'Pale terraces kept by the oldest of the dead.' }
+  { id: 'temple', name: 'Drowned Temple', blurb: 'Flooded halls where the newly dead wash up.', arrival: 'The ferry scrapes the flooded steps. Beyond the broken pillars, the horn is already sounding.' },
+  { id: 'forge', name: 'Molten Forge', blurb: 'Slag pits and the thralls who stoke them.', arrival: 'The Ferry Bell rings once in the foundry. Deep in the smoke, the hammers answer.' },
+  { id: 'garden', name: 'Elysian Garden', blurb: 'Pale terraces kept by the oldest of the dead.', arrival: 'The stair ends under cold olive trees. The moon lights the terraces, but every path leads back to the sand.' }
 ] as const;
+
+export type LocationId = typeof zones[number]['id'];
 
 export const enemies: Enemy[] = [
   { id: 'shade', name: 'Restless Shade', level: 1, zone: 'temple', kit: 'raider', weapon: 'axe', shield: 'buckler', armor: 'leather', charm: 'a' },

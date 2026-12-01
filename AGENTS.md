@@ -6,6 +6,12 @@ After each coherent change passes verification, create a Git commit for it.
 - Review the diff and stage only the files relevant to the change. Leave unrelated edits alone.
 - Use a concise commit message that describes the outcome.
 
+## Update log and deployment
+
+- Record each meaningful update in `CHANGELOG.md` in the same commit when possible. Put the newest entries first and describe what players can see or do.
+- After verifying each meaningful update, push the relevant commits, deploy to GitHub Pages and confirm the live `/idle/` page serves the new build before reporting completion.
+- The Pages workflow runs on `swords-and-sandals` and builds Ash & Obol from `claude/idle-rpg-6210f4`. After pushing the game branch, run `gh workflow run pages.yml --ref swords-and-sandals` and follow the run through deployment.
+
 ## One game
 
 Ash & Obol is the only game here, in `idle/`. The arena engine (`idle/public/engine/`) and the Fight Sim (`idle/public/fight.html`) are parts of it. Don't treat them as a separate game in code, docs, UI text or `ideas.md`, and don't bring back the "Underworld Duel" name or a root-level `index.html`.
@@ -45,6 +51,5 @@ The arena leans gory. Use stylized blood at the point of impact, stains on the s
 
 ## Premise and content
 
-- Pages builds the game from this branch and publishes `idle/dist/` at `/idle/`.
 - Update the in-game Encyclopedia with relevant player-facing information in the same change whenever major mechanics, progression, quests, stages or enemies change. Keep the optional tutorial aligned with the screens and actions it describes.
 - Ash & Obol follows a gladiator who died on the sand and is trapped in hell fighting for eternity. A fleeting glance at the living world is the closest they come to redemption. Keep this premise consistent across quests, onboarding and art.

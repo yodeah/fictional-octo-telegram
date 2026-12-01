@@ -94,7 +94,7 @@ public/fight.html ── <script> tags ─────────────�
 
 The Fight Sim’s [armory exhibition](../idle/public/fight.html?preset=armory&seed=7) fields the rapier, longbow, heavy crossbow, kite shield and wizard’s codex. The rig draws the weapon in hand and the spare with their own finish. Rapier thrusts alternate between a straight point and a disengage, with a sweeping riposte against a winding opponent. Both new ranged weapons occupy both hands. The codex has zero shield durability, so it can never block or bash.
 
-In the RPG, all five are ordinary `rules/gear.ts` entries, so the Sutler and the Workshop offer them. The codex is a `shield` with `magicDamage`: it requires Magic, adds spell damage in `rules/combat.ts` and, through `SimStats.power`, in rated arena bouts. `offhandSpell` raises the bonus with the item’s metal. The unrated sim has no metals and applies the bronze bonus from `engine/data.js`.
+In the RPG, all five are ordinary `rules/gear.ts` entries, so the local sutlers and the Workshop offer them. The codex is a `shield` with `magicDamage`: it requires Magic, adds spell damage in `rules/combat.ts` and, through `SimStats.power`, in rated arena bouts. `offhandSpell` raises the bonus with the item’s metal. The unrated sim has no metals and applies the bronze bonus from `engine/data.js`.
 
 In [Sprite Preview](http://localhost:8164/sprite-preview.html), choose Rapier, Longbow or Heavy crossbow to see the field and gilded versions side by side. Choose an attack, pose and frame, then rotate the facing. Rapier carries the kite shield here. Staff carries the open codex.
 
@@ -136,7 +136,7 @@ The same build is resolved two different ways.
   the same object. An error string from `fn` discards the clone. The copy is `Object.assign`, so
   **deleting a top-level field inside `act` doesn't stick**; set it to `null`.
 - Rules functions mutate the shade they are given and return an error string or `null`.
-- Daily resets (shop, grudges) use the UTC day.
+- Grudges reset at midnight UTC. The three sutlers reset at 00:00, 08:00 and 16:00 UTC.
 - `shade.seen` remembers what you have looked at, for the "!" marks in the game menu (`rules/seen.ts`, shown by `ui/NavDrawer.tsx`). `load()`
   sets a baseline for older saves before offline catch-up, so gains while away can still be marked.
 - Risky hunts (`rules/farm.ts`): an enemy taking more than `DANGER` but at most `RISK_CAP` of your life per kill
@@ -153,6 +153,17 @@ The same build is resolved two different ways.
   the Pack buttons pass the real swap through `game.act()`.
 - Hunt journal entries for kept gear and charms record an optional `itemKey`. Entries from older
   saves still display their text. The journal and away report link their highlight to the Pack item page.
+
+## Travel and trade
+
+- `rules/locations.ts` tracks the shade’s current place and story access. The Last Crossing opens the
+  Forge. Ten Forge hunt kills make The Last Ember ready to claim, which opens the Garden. Older saves
+  keep access to their active hunt and any already assigned Slayer task.
+- Hunt lists local enemies and `startHunt()` enforces the location. Travel ends the hunt and banks its
+  loot as `stopHunt()` does. New Slayer tasks use local enemies. Existing tasks stay assigned on travel.
+- `rules/shop.ts` defines local catalogs and clocks. Temple inventory keeps the older `shade.shop`
+  field. Forge and Garden inventory live in optional `shade.otherShops`. Purchases and item pages use
+  the current location. The Fight Sim and bot hunts use the existing arena zones directly.
 
 ## Skills, supplies, Slayer and quests
 

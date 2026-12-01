@@ -4,6 +4,7 @@ import { skillOpen } from './skillUnlocks.ts';
 // Gaoler's own wares. rules/farm.ts counts the kills.
 
 import { enemies, type Enemy } from './enemies.ts';
+import { locationOf } from './locations.ts';
 import { Rng } from './rng.ts';
 import { addItem, fits, note, type Shade } from './shade.ts';
 
@@ -29,9 +30,11 @@ export const onTask = (shade: Shade, enemy: Enemy) => shade.task?.enemy === enem
 export function assignTask(shade: Shade, safe: (enemy: Enemy) => boolean, now: number): string | null {
   if (!skillOpen(shade, 'slayer')) return 'Complete The Gaoler’s Summons to unlock Slayer.';
   if (shade.task) return 'Finish your task first.';
-  const pool = enemies.filter(e => e.level <= shade.level + 5 && slayerAllows(shade, e) && safe(e))
+  const location = locationOf(shade);
+  const pool = enemies.filter(e => e.zone === location && e.level <= shade.level + 5 && slayerAllows(shade, e) && safe(e))
     .sort((a, b) => b.level - a.level).slice(0, 5);
-  // A shade too weak for anything is still sent after the first enemy.
+  if (!pool.length && location !== 'temple') return 'No task is within reach here. Return to an earlier location to take a task.';
+  // New shades can always take a task at the landing.
   const rng = new Rng(shade.rng);
   const enemy = pool.length ? rng.pick(pool) : enemies[0];
   const total = 12 + Math.floor(rng.float() * 19);

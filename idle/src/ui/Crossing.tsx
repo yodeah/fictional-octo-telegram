@@ -22,7 +22,7 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
   const quest = crossing[chapter];
   const [slots, setSlots] = useState<LineupSlot[] | null>(null);
   if (!quest) return <details className="card"><summary><Icon name="bell" size={18} /> The Last Crossing · Complete</summary>
-    <p>The keeper rings your little bell from the far bank. For a heartbeat you see sunlight on the river. Then the arena horn sounds.</p>
+    <p>The keeper rings your little bell from the far bank. For a heartbeat you see sunlight on the river. Then the arena horn sounds. The stair to the Molten Forge stands open.</p>
   </details>;
   const ready = questReady(shade, chapter);
   const smithing = skillOpen(shade, 'smithing');
@@ -46,7 +46,7 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
         const keeper = enemyFighter(enemyById('reaver')!);
         setSlots(lineup(shadeFighter(shade), { ...keeper, name: 'The Tollkeeper' }));
       }}>Challenge the Tollkeeper</button> :
-        <button data-tutor={ready ? 'crossing' : undefined} className="primary" disabled={!ready} onClick={() => say(game.act((s, t) => claimCrossing(s, chapter, t)) ?? `${quest.title} complete.${chapter === 0 && shade.apprenticeship ? ' Mining unlocked.' : ''}`)}>
+        <button data-tutor={ready ? 'crossing' : undefined} className="primary" disabled={!ready} onClick={() => say(game.act((s, t) => claimCrossing(s, chapter, t)) ?? `${quest.title} complete.${chapter === 0 && shade.apprenticeship ? ' Mining unlocked.' : chapter === 2 ? ' The Molten Forge opens.' : ''}`)}>
           {chapter === 1 ? 'Deliver buckler' : 'Claim reward'}{ready && <em className="badge" aria-hidden="true">!</em>}
         </button>}
     </div>

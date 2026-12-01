@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
 import { enemyFighter, lineup, shadeFighter } from '../rules/build.ts';
-import { enemies, enemyById, enemyCombatant, zones, type Enemy } from '../rules/enemies.ts';
+import { enemies, enemyById, enemyCombatant, type Enemy } from '../rules/enemies.ts';
 import { phase, RISK_BONUS, shadeHunt, startHunt, stopHunt } from '../rules/farm.ts';
 import { itemName, weapons } from '../rules/gear.ts';
+import { locationInfo, locationOf } from '../rules/locations.ts';
 import { combatOf, type Shade } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { useWorld } from './Board.tsx';
@@ -12,6 +13,7 @@ import { Watch } from './Watch.tsx';
 import { EnemyPortrait, HuntScene } from './HuntScene.tsx';
 import { apprenticeships, skillOpen } from '../rules/skillUnlocks.ts';
 import { Crossing } from './Crossing.tsx';
+import { Descent, LastEmber } from './Descent.tsx';
 import { RationPicker } from './Hearth.tsx';
 import { onTask, slayerAllows } from '../rules/slayer.ts';
 import { ItemLink, mostValuableDrop } from './ItemView.tsx';
@@ -20,6 +22,8 @@ type Go = (tab: 'shade' | 'board' | 'pack' | 'quests') => void;
 
 export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) => void; go: Go }) {
   const { shade } = game;
+  const here = locationOf(shade);
+  const zone = locationInfo(here)!;
   const current = shade.hunt ? enemyById(shade.hunt) : undefined;
   const world = useWorld(shade, game.now);
   const above = world.rival;
@@ -35,13 +39,41 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
 
   return (
     <section className="stack">
-      {current ? <Current key={current.id} game={game} /> : ashore ? <Shore shade={shade} now={game.now} /> : (
-        <div className="card idle">
-          <h2>Resting in Lanternfall</h2>
-          <p>Pick an enemy below. Your shade keeps hunting it while the app is closed, for up to 24 hours.</p>
-        </div>
-      )}
-      <Crossing game={game} say={say} workshop={() => go('pack')} />
+      {current ? <Current key={current.id} game={game} /> : ashore ? <Shore shade={shade} now={game.now} /> : null}
+      <Descent game={game} say={say} />
+      {here === 'forge' && <LastEmber game={game} say={say} />}
+      <div className="card zone">
+        <h2>Hunt in the {zone.name}</h2>
+        {!current && !ashore && <p className="muted">Pick an enemy. Your hunt keeps going for up to 24 hours while you’re away.</p>}
+        <ul className="enemies">
+          {enemies.filter(e => e.zone === zone.id).map(e => {
+            const info = shadeHunt(shade, e);
+            const untrained = !slayerAllows(shade, e);
+            const on = shade.hunt === e.id;
+            const far = e.level > shade.level + 25;
+            const locked = untrained || info.dangerous && !info.risky;
+            return (
+              <li key={e.id} className={on ? 'on' : locked ? 'danger' : info.risky ? 'risky' : ''}>
+                <div className="enemy-label"><EnemyPortrait enemy={e} /><div>
+                  <strong>{e.name}</strong> <span className="lvl">Lv {e.level}</span>
+                  <small>{weapons[e.weapon].name}{far ? '' : ` · ${duration(info.ttk)} a kill · ${Math.round(info.hurtShare * 100)}% of your life`}</small>
+                  {e.slayer && <small className={untrained ? 'warn' : undefined}>Needs Slayer {e.slayer}</small>}
+                  {onTask(shade, e) && <small className="gold">Your task: {shade.task!.left} to go</small>}
+                  {info.swapped && !far && <small>Draws your {itemName(shade.equip.reserve!)}</small>}
+                  {info.risky && !far && !untrained && <small className="risk">Risky: {pct(info.fall)} to fall each kill</small>}
+                </div></div>
+                {locked ? <span className="tag">{untrained ? `Slayer ${e.slayer}` : far ? 'Far beyond you' : 'Too dangerous'}</span> : (
+                  <div className="rates"><span>{fmt(info.xpPerHour)} XP/h</span><span className="gold">{fmt(info.goldPerHour)} ob/h</span></div>
+                )}
+                <button data-tutor={info.risky ? undefined : 'hunt'} className={info.risky && !locked && !on ? 'risk-btn' : undefined} disabled={locked || on || ashore} onClick={() => hunt(e)}>
+                  {on ? 'Hunting' : info.risky && !locked ? 'Risk it' : 'Hunt'}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      {here === 'temple' && <Crossing game={game} say={say} workshop={() => go('pack')} />}
       {apprenticeships.some(q => !skillOpen(shade, q.skill) && q.offered(shade) && q.ready(shade)) &&
         <button className="notice" onClick={() => go('quests')}>An apprenticeship is ready in Quests →</button>}
       {(shade.rations || Object.keys(shade.pack).some(k => k.startsWith('food.'))) && <div className="card"><RationPicker game={game} say={say} /></div>}
@@ -55,39 +87,6 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
           Rank <b>#{world.rank}</b> of {world.total}. Next to pass: <b>{above.name}</b>, level {above.level}, {fmt(above.totalXp - shade.totalXp)} XP ahead →
         </button>
       )}
-      {zones.map(zone => (
-        <div className="card zone" key={zone.id}>
-          <h2>{zone.name}</h2>
-          <p className="muted">{zone.blurb}</p>
-          <ul className="enemies">
-            {enemies.filter(e => e.zone === zone.id).map(e => {
-              const info = shadeHunt(shade, e);
-              const untrained = !slayerAllows(shade, e);
-              const on = shade.hunt === e.id;
-              const far = e.level > shade.level + 25;
-              const locked = untrained || info.dangerous && !info.risky;
-              return (
-                <li key={e.id} className={on ? 'on' : locked ? 'danger' : info.risky ? 'risky' : ''}>
-                  <div className="enemy-label"><EnemyPortrait enemy={e} /><div>
-                    <strong>{e.name}</strong> <span className="lvl">Lv {e.level}</span>
-                    <small>{weapons[e.weapon].name}{far ? '' : ` · ${duration(info.ttk)} a kill · ${Math.round(info.hurtShare * 100)}% of your life`}</small>
-                    {e.slayer && <small className={untrained ? 'warn' : undefined}>Needs Slayer {e.slayer}</small>}
-                    {onTask(shade, e) && <small className="gold">Your task: {shade.task!.left} to go</small>}
-                    {info.swapped && !far && <small>Draws your {itemName(shade.equip.reserve!)}</small>}
-                    {info.risky && !far && !untrained && <small className="risk">Risky: {pct(info.fall)} to fall each kill</small>}
-                  </div></div>
-                  {locked ? <span className="tag">{untrained ? `Slayer ${e.slayer}` : far ? 'Far beyond you' : 'Too dangerous'}</span> : (
-                    <div className="rates"><span>{fmt(info.xpPerHour)} XP/h</span><span className="gold">{fmt(info.goldPerHour)} ob/h</span></div>
-                  )}
-                  <button data-tutor={info.risky ? undefined : 'hunt'} className={info.risky && !locked && !on ? 'risk-btn' : undefined} disabled={locked || on || ashore} onClick={() => hunt(e)}>
-                    {on ? 'Hunting' : info.risky && !locked ? 'Risk it' : 'Hunt'}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
       <div className="card">
         <h2>Journal</h2>
         <ul className="log">

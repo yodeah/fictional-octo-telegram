@@ -1,5 +1,4 @@
 import { test } from 'node:test';
-import { catchUp } from '../src/rules/farm.ts';
 import assert from 'node:assert/strict';
 import { shadeFighter } from '../src/rules/build.ts';
 import { combatant } from '../src/rules/combat.ts';
@@ -7,10 +6,10 @@ import { pointsAt } from '../src/rules/curve.ts';
 import { enchant, enchantPlan } from '../src/rules/enchant.ts';
 import { enemies, enemyById } from '../src/rules/enemies.ts';
 import { completeErrand, errandReady, errands } from '../src/rules/errands.ts';
-import { advance, huntInfo, shadeHunt, startHunt, takeTask } from '../src/rules/farm.ts';
+import { advance, catchUp, huntInfo, shadeHunt, startHunt, takeTask, travel } from '../src/rules/farm.ts';
 import { item, itemName, slotOf, stacks, weapons, withEnchant, withPlus } from '../src/rules/gear.ts';
 import { combatOf, newShade, spendByPreset, type Shade } from '../src/rules/shade.ts';
-import { shopItems } from '../src/rules/shop.ts';
+import { sutlers } from '../src/rules/shop.ts';
 import { buyWare, skipTask, slayerLevel } from '../src/rules/slayer.ts';
 import { cook, FISHING_INTERVAL, FOOD_HEAL, setRations, startFishing } from '../src/rules/supplies.ts';
 import { claimCrossing } from '../src/rules/quests.ts';
@@ -100,6 +99,8 @@ test('a hunt eats its rations and stops when they run out on a hunt too strong w
   const s = shadeAt(20);
   const me = combatOf(s);
   const hard = enemies.find(e => !e.slayer && huntInfo(me, e).dangerous && !huntInfo(me, e).risky && !huntInfo(me, e, undefined, { heal: FOOD_HEAL[8] }).dangerous)!;
+  s.crossingChapter = 3;
+  assert.equal(travel(s, hard.zone, T0), null);
   assert.ok(startHunt(s, hard, T0));
   s.pack['food.8'] = 3;
   assert.equal(setRations(s, 8), null);
@@ -165,7 +166,7 @@ test('every quest and Slayer weapon parses, is not sold, and hits harder than it
   const stats = { a: 40, s: 40, d: 40, r: 40, m: 1 };
   for (const [type, w] of Object.entries(weapons)) {
     if (!w.base) continue;
-    assert.ok(!shopItems.some(k => k.startsWith(`${type}@`)), type);
+    assert.ok(!Object.values(sutlers).some(shop => shop.items.some(k => k.startsWith(`${type}@`))), type);
     const load = (k: string) => ({ weapon: `${k}@3`, armor: null, shield: null, charm: null });
     assert.ok(combatant(30, stats, load(type)).base > combatant(30, stats, load(w.base)).base, type);
     const s = shadeAt(30);

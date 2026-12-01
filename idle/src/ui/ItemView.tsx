@@ -1,9 +1,10 @@
 import { useEffect, useRef, type MouseEventHandler, type PointerEventHandler } from 'react';
 import { describe, item, itemName, requirement, sellPrice, slotOf, value } from '../rules/gear.ts';
-import { enemyById, enemyCombatant } from '../rules/enemies.ts';
+import { enemies, enemyById, enemyCombatant } from '../rules/enemies.ts';
 import { shadeHunt } from '../rules/farm.ts';
+import { locationOf } from '../rules/locations.ts';
 import { equip, fits, type Shade } from '../rules/shade.ts';
-import { buy, drinkLethe, lethePrice, sell, shopItems } from '../rules/shop.ts';
+import { buy, drinkLethe, lethePrice, sell, stockFor, sutlers } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { illustration } from './GuideArt.ts';
 import { fmt } from './format.ts';
@@ -55,7 +56,7 @@ export function ItemLink({ source, itemKey, detail, onClick, onPointerDown }: {
 }
 
 function huntComparison(shade: Shade) {
-  const enemy = enemyById(shade.hunt ?? '') ?? enemyById('shade')!;
+  const enemy = enemyById(shade.hunt ?? '') ?? enemies.find(e => e.zone === locationOf(shade))!;
   const foe = enemyCombatant(enemy);
   const estimate = (s: Shade) => shadeHunt(s, enemy, foe);
   const current = estimate(shade);
@@ -70,10 +71,11 @@ function huntComparison(shade: Shade) {
 
 export function suggestions(shade: Shade, keys: string[], source: ItemSource) {
   const comparison = huntComparison(shade);
+  const stock = stockFor(shade);
   const offers = keys.flatMap(key => {
     const slot = slotOf(key);
     if (!slot || shade.equip[slot] === key) return [];
-    if (source === 'sutler' && ((shade.shop.stock[key] ?? 0) <= 0 || shade.purse < value(key) || !fits(shade.pack, key) || shade.pack[key])) return [];
+    if (source === 'sutler' && ((stock[key] ?? 0) <= 0 || shade.purse < value(key) || !fits(shade.pack, key) || shade.pack[key])) return [];
     const { next } = comparison.compare(key, source === 'pack');
     if (!next || next.dangerous) return [];
     const gain = comparison.current.dangerous ? 100 : Math.round((next.killsPerHour / comparison.current.killsPerHour - 1) * 100);
@@ -100,8 +102,9 @@ export function ItemPage({ itemKey, source, game, say }: {
   const worn = slot ? shade.equip[slot] : null;
   const count = shade.pack[itemKey] ?? 0;
   const requirementInfo = requirement(itemKey);
-  const stock = shade.shop.stock[itemKey] ?? 0;
-  const soldHere = shopItems.includes(itemKey);
+  const merchant = sutlers[locationOf(shade)];
+  const soldHere = merchant.items.includes(itemKey);
+  const stock = stockFor(shade)[itemKey] ?? 0;
   const price = lethe ? lethePrice(shade.level) : value(itemKey);
   const canBuy = soldHere && stock > 0 && shade.purse >= price && fits(shade.pack, itemKey);
   const comparison = huntComparison(shade);
@@ -120,7 +123,8 @@ export function ItemPage({ itemKey, source, game, say }: {
         {worn === itemKey && <p className="gold">Equipped</p>}
         {slot === 'weapon' && shade.equip.reserve === itemKey && <p className="gold">Carried as your secondary</p>}
         {count > 0 && <p className="muted">{count} in Pack</p>}
-        {soldHere && <p className="muted">{stock} in stock at the Sutler · {fmt(price)} obols</p>}
+        {soldHere && <p className="muted">{stock} in stock at {merchant.name} · {fmt(price)} obols</p>}
+        {source === 'sutler' && it && !soldHere && <p className="muted">{merchant.name} does not carry this item.</p>}
         {it && <p className="muted">Sell value {fmt(sellPrice(itemKey))} obols</p>}
         {lethe && <p className="muted">Price rises with your level · {fmt(price)} obols</p>}
         <div className="item-actions">
