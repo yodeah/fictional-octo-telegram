@@ -3,7 +3,7 @@
 
 import { bestArm, dps, SWAP_SECONDS, type Combatant } from './combat.ts';
 import { MAX_LEVEL, maxHP, xpToNext } from './curve.ts';
-import { dropTable, enemyById, enemyCombatant, goldPerKill, xpPerKill, type Enemy, type LocationId } from './enemies.ts';
+import { dropTable, enemies, enemyById, enemyCombatant, goldPerKill, xpPerKill, type Enemy, type LocationId } from './enemies.ts';
 import { gather } from './gathering.ts';
 import { HOOD_BONUS, itemName, sellPrice, stacks } from './gear.ts';
 import { forgeChapter, locationGate, locationInfo, locationOf, locationOpen } from './locations.ts';
@@ -21,6 +21,7 @@ export const RISK_BONUS = 1.25;        // risky kills pay this much more XP and 
 export const OFFLINE_CAP = 24 * 3600;  // seconds
 export const EAT_SECONDS = 1;          // time a whole meal takes
 export const SLAYER_XP_BONUS = 1.15;   // Slayer-only enemies pay this much more XP
+export const WORTH_MOVING = 1.05;      // another hunt must pay this much more XP to be worth a switch
 // A new shade's first kills are quick, so the first level-up comes within a minute.
 export const QUICK_KILLS = 10;         // lifetime kills the head start covers
 export const QUICK_TTK = 4;
@@ -77,6 +78,37 @@ export const shadeHunt = (shade: Shade, enemy: Enemy, foe: Combatant = enemyComb
 
 export const quickKill = (shade: Shade, enemy: Enemy) => enemy.id === 'shade' && shade.kills < QUICK_KILLS;
 
+/**
+ * The safe hunt in this location that pays clearly more XP than the current one, if any. A risky
+ * hunt or a Slayer task is the player's choice, so neither is left.
+ */
+export function betterHunt(shade: Shade): Enemy | null {
+  const current = shade.hunt ? enemyById(shade.hunt) : undefined;
+  if (!current || onTask(shade, current)) return null;
+  // Judged past the head start, which flatters the first enemy.
+  const settled = { ...shade, kills: Math.max(shade.kills, QUICK_KILLS) };
+  const now = shadeHunt(settled, current);
+  if (now.risky) return null;
+  let best: Enemy | null = null, bar = now.xpPerHour * WORTH_MOVING;
+  for (const e of enemies) {
+    if (e.zone !== current.zone || e.id === current.id || !slayerAllows(shade, e)) continue;
+    const info = shadeHunt(settled, e);
+    if (!info.dangerous && info.xpPerHour > bar) { best = e; bar = info.xpPerHour; }
+  }
+  return best;
+}
+
+/** Moves a following shade to a better hunt. Returns the new enemy, if it moved. */
+export function followHunt(shade: Shade, at: number): Enemy | null {
+  const next = shade.follow ? betterHunt(shade) : null;
+  if (!next) return null;
+  shade.hunt = next.id;
+  shade.huntStartKills = shade.kills;
+  shade.run = null;
+  note(shade, at, 'info', `Moved on to hunt ${next.name}.`);
+  return next;
+}
+
 /** 2% a kill just past the danger line, rising to 25% when a kill takes all your life. */
 export function fallChance(hurtShare: number): number {
   const t = Math.min(1, Math.max(0, (hurtShare - DANGER) / (RISK_CAP - DANGER)));
@@ -102,6 +134,8 @@ export interface Report {
   eaten: number;
   tasks: number;
   stopped: string | null;
+  /** The last enemy a following shade moved on to. */
+  movedTo?: string;
   /** What a fall cost, when the shade fell on a risky hunt. */
   fell?: { enemy: string; gold: number; items: number } | null;
 }
@@ -158,14 +192,14 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
     if (shade.mine || shade.creel) gather(shade, gatheringFrom, at, report.gathered);
     gatheringFrom = at;
   };
-  const enemy = shade.hunt ? enemyById(shade.hunt) : undefined;
+  let enemy = shade.hunt ? enemyById(shade.hunt) : undefined;
   if (!enemy) {
     shade.hunt = null;
     shade.carry = 0;
     gatherThrough(now);
     return report;
   }
-  const foe = enemyCombatant(enemy);
+  let foe = enemyCombatant(enemy);
   const rng = new Rng(shade.rng);
   const start = now - seconds * 1000;
   shade.carry += seconds;
@@ -179,7 +213,7 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
     gatherThrough(now);
     return report;
   }
-  const drops = dropTable(enemy);
+  let drops = dropTable(enemy);
   while (shade.carry >= info.cycle) {
     shade.carry -= info.cycle;
     elapsed += info.cycle;
@@ -211,6 +245,13 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
       for (let i = 0; i < essence; i++) stow(shade, 'essence', report, at);
     }
     const hungry = meal && !rationHeal(shade);
+    const moved = shade.level !== level ? followHunt(shade, at) : null;
+    if (moved) {
+      enemy = moved;
+      foe = enemyCombatant(moved);
+      drops = dropTable(moved);
+      report.movedTo = moved.name;
+    }
     if (shade.level !== level || hungry || essence || shade.kills === QUICK_KILLS) info = shadeHunt(shade, enemy, foe);
     if (hungry && info.dangerous && !info.risky) {
       shade.rng = rng.state;

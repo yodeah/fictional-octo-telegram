@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { enemyFighter, lineup, shadeFighter } from '../rules/build.ts';
 import { enemies, enemyById, enemyCombatant, type Enemy } from '../rules/enemies.ts';
-import { phase, QUICK_KILLS, quickKill, RISK_BONUS, shadeHunt, startHunt, stopHunt } from '../rules/farm.ts';
+import { followHunt, phase, QUICK_KILLS, quickKill, RISK_BONUS, shadeHunt, startHunt, stopHunt } from '../rules/farm.ts';
 import { itemName, weapons } from '../rules/gear.ts';
 import { locationInfo, locationOf } from '../rules/locations.ts';
 import { combatOf, type Shade } from '../rules/shade.ts';
@@ -46,6 +46,13 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
       <div className="card zone">
         <h2>Hunt in the {zone.name}</h2>
         {!current && !ashore && <p className="muted">Pick an enemy. Your hunt keeps going for up to 24 hours while you’re away.</p>}
+        <label className="follow">
+          <input type="checkbox" checked={!!shade.follow} onChange={e => {
+            const on = e.target.checked;
+            game.act((s, now) => { s.follow = on; followHunt(s, now); });
+          }} />
+          Move to a better safe hunt here as I level
+        </label>
         <ul className="enemies">
           {enemies.filter(e => e.zone === zone.id).map(e => {
             const info = shadeHunt(shade, e);

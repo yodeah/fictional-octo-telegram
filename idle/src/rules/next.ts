@@ -2,7 +2,7 @@
 
 import { enemies, enemyById, type Enemy, type LocationId } from './enemies.ts';
 import { errandDone, errandOffered, errandReady, errands } from './errands.ts';
-import { QUICK_KILLS, shadeHunt } from './farm.ts';
+import { QUICK_KILLS, shadeHunt, WORTH_MOVING } from './farm.ts';
 import { item, MAX_TIER, requirement, styleStat, tiers, type StatKey } from './gear.ts';
 import { forgeChapter, forgeChapterReady, locationOpen } from './locations.ts';
 import { crossing, questReady } from './quests.ts';
@@ -14,9 +14,6 @@ export type HuntStep =
   | { kind: 'better'; enemy: Enemy; xpPerHour: number }
   | { kind: 'goal'; enemy: Enemy; hurtShare: number };
 
-// A switch has to be worth this much more XP to be suggested.
-const WORTH = 1.05;
-
 /** A safe hunt that pays clearly more than the current one, or else the next enemy still too strong. */
 export function nextHunt(shade: Shade): HuntStep | null {
   // Judge past the head start, which makes the first enemy look better than it is.
@@ -27,7 +24,7 @@ export function nextHunt(shade: Shade): HuntStep | null {
   const best = safe.reduce<typeof safe[number] | null>((a, b) => !a || b.info.xpPerHour > a.info.xpPerHour ? b : a, null);
   const current = shade.hunt ? enemyById(shade.hunt) : undefined;
   if (best && best.enemy.id !== current?.id
-    && (!current || best.info.xpPerHour > shadeHunt(settled, current).xpPerHour * WORTH)) {
+    && (!current || best.info.xpPerHour > shadeHunt(settled, current).xpPerHour * WORTH_MOVING)) {
     return { kind: 'better', enemy: best.enemy, xpPerHour: best.info.xpPerHour };
   }
   const goal = rated.find(r => r.info.dangerous && r.enemy.level > (best?.enemy.level ?? 0));

@@ -2,7 +2,7 @@ import { combatLevel, throughArmor } from '../rules/combat.ts';
 import { activeBook, grimoires, manaCapacity, type Book } from '../rules/magic.ts';
 import { MAX_STAT, pointsAt } from '../rules/curve.ts';
 import { describe, item, itemName, statNames, type StatKey } from '../rules/gear.ts';
-import { allocate, combatOf, presets, spendByPreset, unequip, type EquipSlot, type Preset } from '../rules/shade.ts';
+import { allocate, choosePreset, combatOf, presets, unequip, type EquipSlot, type Preset } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { fmt } from './format.ts';
 import { SkillHeading } from './SkillCard.tsx';
@@ -47,13 +47,17 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
           <div className="presets">
             <span>Spend all as</span>
             {(Object.keys(presets) as Preset[]).map(p => (
-              <button key={p} onClick={() => game.act(s => { spendByPreset(s, p); })}>{presets[p].name}</button>
+              <button key={p} onClick={() => {
+                let kept = false;
+                game.act(s => { kept = choosePreset(s, p); });
+                if (kept) say(`Later points will be spent as ${presets[p].name} too. Change that below.`);
+              }}>{presets[p].name}</button>
             ))}
           </div>
         )}
         <label className="auto">
           Points earned while away
-          <select value={shade.auto ?? ''} onChange={e => game.act(s => { s.auto = (e.target.value || null) as Preset | null; })}>
+          <select value={shade.auto ?? ''} onChange={e => game.act(s => { s.auto = (e.target.value || null) as Preset | null; s.autoSet = true; })}>
             <option value="">wait for me</option>
             {(Object.keys(presets) as Preset[]).map(p => <option key={p} value={p}>auto-spend as {presets[p].name}</option>)}
           </select>

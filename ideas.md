@@ -47,11 +47,8 @@ explanations say what was seen, so the impact can be judged without replaying.
 
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
-| Don't spoil Gloam bouts. **(playtest 2026-11-30)** After Attack, the record already read "1 lost" and the purse had dropped while the bout was still playing, at the bottom of a long page below the Sworn and Ladder lists. Play the bout in a modal like the Tollkeeper's and reveal the result, purse change and Infamy only when it ends (Skip reveals at once) | 3 | 4k | 7.5 | `claude-sonnet-5-5` |
 | Away report highlight: offer to watch the closest bot raid instead of only listing them | 3 | 5k | 6.0 | `claude-sonnet-5-5` |
 | Opt-in auto-equip. **(playtest 2026-11-30)** After 8 h away the shade still had empty shield and armor slots, with 8 bucklers and 11 leathers in the Pack. A Pack toggle that equips an item when it is a clear upgrade for the current hunt (the Pack already computes "+N% kills/hr"), and says so in the away report | 3 | 5k | 6.0 | `claude-sonnet-5-5` |
-| Show what is waiting on the menu. **(playtest 2026-11-30)** Nothing on the start screen says grudges have refilled, the Sutler restocked, the cart or creel is full or a quest can be claimed. Put small counts on the Lanternfall card and shortcuts, from the same data as the "!" marks in the game menu | 3 | 5k | 6.0 | `claude-sonnet-5-5` |
-| Follow the best hunt. **(playtest 2026-11-30)** The shade farmed a level-1 Restless Shade all night while it climbed from level 2 to 10, and 24 stat points sat unspent because "wait for me" is the default. Add an optional "move to the best safe target" setting that `advance()` checks after each level, and default new shades to auto-spend in the style they picked first | 4 | 7k | 5.7 | `claude-sonnet-5-5` |
 | Win odds on Gloam targets from a few trial bouts, like the Pit (equal-CL bots won 3 of 4 against a tier-behind test shade) | 4 | 8k | 5.0 | `claude-sonnet-5-5` |
 | Measure ENGAGE in the sim: watched kills take 1.3–1.9× the idle formula's time-to-kill, so the 0.5 swing share is high | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Blood magic as a fourth spellbook: the engine already has Drain, Surge and Pact, but nothing in the game uses them | 3 | 6k | 5.0 | `claude-sonnet-5-5` |

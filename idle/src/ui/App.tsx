@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { news } from '../rules/seen.ts';
+import { load } from '../state/store.ts';
 import { Encyclopedia } from './Encyclopedia.tsx';
 import { Grind, type Tab } from './Grind.tsx';
 import { guideArt } from './GuideArt.ts';
@@ -77,7 +79,20 @@ const shortcuts: ({ tab: Tab; label: string } & ({ art: string } | { icon: IconN
   { tab: 'board', art: guideArt.ledger, label: 'Ranks' }
 ];
 
+// What the "!" marks in the game menu would show, so the start screen says why to come back.
+const waitingText: Partial<Record<Tab, string>> = {
+  hunt: 'a story chapter to claim', quests: 'a quest to turn in', pack: 'news in your Pack', hearth: 'a full creel', gloam: 'the Gloam is open'
+};
+
 function Menu() {
+  const [shade] = useState(load);
+  const marks: Partial<Record<Tab, string>> = {};
+  const waiting: string[] = [];
+  if (shade) {
+    const found: Partial<Record<Tab, boolean>> = news(shade);
+    for (const tab of Object.keys(waitingText) as Tab[]) if (found[tab]) { marks[tab] = '!'; waiting.push(waitingText[tab]!); }
+    if (shade.unspent > 0) { marks.shade = String(shade.unspent); waiting.push(`${shade.unspent} stat point${shade.unspent > 1 ? 's' : ''} to spend`); }
+  }
   return (
     <main className="menu">
       <div className="menu-bg" aria-hidden="true" />
@@ -90,7 +105,9 @@ function Menu() {
           <a key={m.href} className="mode" href={m.href}>
             <img className="mode-art" src={m.art} alt="" />
             <strong>{m.title}</strong>
-            <span className="mode-text">{m.text}</span>
+            <span className="mode-text">{m.text}
+              {m.href === '#grind' && waiting.length > 0 && <b className="waiting">Waiting: {waiting.join(', ')}.</b>}
+            </span>
             <span className="mode-go" aria-hidden="true">→</span>
           </a>
         ))}
@@ -99,7 +116,7 @@ function Menu() {
         {shortcuts.map(s => (
           <a key={s.tab} href={`#grind/${s.tab}`} className={'icon' in s ? 'menu-icon' : undefined}>
             {'icon' in s ? <Icon name={s.icon} size={26} /> : <img src={s.art} alt="" />}
-            <span>{s.label}</span>
+            <span>{s.label}{marks[s.tab] && <em className="badge">{marks[s.tab]}</em>}</span>
           </a>
         ))}
       </nav>

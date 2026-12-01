@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { nextGear, nextHunt, nextQuest } from '../src/rules/next.ts';
-import { equip, newShade, spendByPreset } from '../src/rules/shade.ts';
+import { enemyById } from '../src/rules/enemies.ts';
+import { advance, betterHunt, startHunt } from '../src/rules/farm.ts';
+import { choosePreset, equip, newShade, spendByPreset } from '../src/rules/shade.ts';
 
 test('a new shade is pointed at the first enemy, then at the next one up', () => {
   const s = newShade('Ada', 'blade', 0, 1);
@@ -35,4 +37,32 @@ test('the quest step puts anything ready to turn in first', () => {
   s.miningXp = 20;
   assert.equal(nextQuest(s)!.title, 'The Anvil’s Due');
   assert.equal(nextQuest(s)!.at, 'quests');
+});
+
+test('a following shade moves up as it levels, and only when asked', () => {
+  const s = newShade('Ada', 'blade', 0, 1);
+  s.equip.weapon = 'sword@2';
+  s.equip.armor = 'plate@2';
+  assert.equal(choosePreset(s, 'blade'), true);
+  assert.equal(s.auto, 'blade');
+  startHunt(s, enemyById('shade')!, 0);
+  const stay = structuredClone(s);
+  advance(stay, 8 * 3600, 8 * 3600e3);
+  assert.equal(stay.hunt, 'shade');
+  s.follow = true;
+  const report = advance(s, 8 * 3600, 8 * 3600e3);
+  assert.notEqual(s.hunt, 'shade');
+  assert.ok(report.movedTo);
+  assert.ok(s.totalXp > stay.totalXp);
+});
+
+test('a Slayer task is not abandoned', () => {
+  const s = newShade('Ada', 'blade', 0, 1);
+  s.level = 40;
+  s.stats = { a: 40, s: 40, d: 40, r: 1, m: 1 };
+  s.equip.weapon = 'sword@3';
+  s.hunt = 'shade';
+  assert.ok(betterHunt(s));
+  s.task = { enemy: 'shade', left: 5, total: 5 };
+  assert.equal(betterHunt(s), null);
 });

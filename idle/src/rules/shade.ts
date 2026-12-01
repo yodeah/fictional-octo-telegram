@@ -34,6 +34,10 @@ export interface Shade {
   stats: Stats;
   unspent: number;
   auto: Preset | null;
+  /** The player has chosen how new points are spent, so a preset no longer sets it. */
+  autoSet?: true;
+  /** Move to a better safe hunt after each level (rules/farm.ts). */
+  follow?: boolean;
   purse: number;
   equip: Loadout;
   pack: Record<string, number>;
@@ -237,6 +241,14 @@ export function allocate(shade: Shade, stat: StatKey, n: number): number {
   shade.stats[stat] += amount;
   shade.unspent -= amount;
   return amount;
+}
+
+/** A preset button. A new shade's first pick also becomes how later points are spent. */
+export function choosePreset(shade: Shade, preset: Preset): boolean {
+  const first = !!shade.apprenticeship && !shade.autoSet && !shade.auto;
+  spendByPreset(shade, preset);
+  if (first) { shade.auto = preset; shade.autoSet = true; }
+  return first;
 }
 
 /** Spends points one at a time on whichever stat is furthest below the preset's split. */
