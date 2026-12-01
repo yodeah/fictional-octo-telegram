@@ -1,0 +1,223 @@
+# Game mechanics
+
+What the game does, with its numbers. Written 2026-12-01 against `8d4857b`. The code wins over this
+file; fix it when they disagree. `docs/architecture.md` covers how it is built, and
+`docs/idle-rpg-plan.md` is the original design, not a description of the build.
+
+Paths are under `idle/src/rules/` unless said otherwise.
+
+## Premise and start
+
+You are a gladiator who died on the sand and fights on in hell. A new shade picks a name and an
+appearance (looks only), and arrives at level 1 with no gear, an empty Pack, 25 obols and 8 stat
+points (`shade.ts`).
+
+## Levels and stats
+
+- Max level 100, max stat 99. XP to the next level is `50 × L^2.1 × 1.02^L`, rounded to 10 (`curve.ts`).
+- 8 points to start and 3 a level, into Attack, Strength, Defence, Ranged and Magic.
+- Life is `150 + 3 × level`.
+- Combat level (CL): `(Attack + Defence + best damage stat + half the other two) / 3`.
+- Spend all as Blade, Tank, Archer or Mage splits points by a preset. Points can also be spent
+  automatically on level-up. A new shade's first preset button also sets the automatic choice.
+- Draught of Lethe (`10 × level²` obols) refunds every point; gear you no longer qualify for goes to the Pack.
+
+## Combat formulas (idle hunts, `combat.ts`)
+
+- Damage multiplier: `(1 + (stat − 1) / 40) × (1 + metal bonus + reinforcement)`, with armor, offhand
+  and enchantment bonuses on top.
+- Hit chance: `1 / (1 + (evasion / accuracy)^1.5 / 3)`, between 5% and 97%. A miss is a glance for 25%.
+- Armor lets through `100 / (100 + armor)`. Magic ignores half the armor.
+- A fighter swings half the time; a blade chasing a shooter or caster 42%.
+- The weapon that deals more damage to the foe is used. Drawing the secondary adds 0.6 s to a kill.
+
+## Hunting (`farm.ts`, `enemies.ts`)
+
+- A kill cycle is fight + 3 s looting + rest (3% of life a second) + eating (1 s a meal).
+- The first 10 lifetime kills, against the Restless Shade only, take at most 4 s fighting and 1 s
+  resting. What counts as dangerous is unchanged.
+- A new shade's first kill always drops a bronze sword.
+- XP a kill: `10 + 4L + 0.04L²` (L is the enemy's level). Slayer enemies pay 15% more.
+- Obols a kill: `1 + L / 2`, rolled between half and one and a half times.
+- Hunts run while the app is closed, up to 24 h.
+- **Risky hunts:** a kill costing 75–100% of your life pays 25% more XP and obols, with a 2–25% chance
+  per kill to fall. A fall keeps the XP, loses the run's obols and items, ends the hunt and bars
+  hunting for 5 minutes. A kill costing more than all your life can't be hunted.
+- **Follow the best hunt** (optional): after each level, moves to the safe enemy in the same location
+  paying at least 5% more XP. It never travels, leaves a risky hunt or drops a Slayer task.
+- **What next** (`next.ts`): a better hunt or the next enemy too strong, the next weapon metal, and
+  one quest step.
+
+### Enemies and drops
+
+An enemy has every stat at its level, 60% of a shade's life and gear one metal below its level.
+The Restless Shade has 51 life.
+
+| Location | Enemies (level) |
+| --- | --- |
+| Drowned Temple | Restless Shade 1, Shade Reaver 5, Bone Archer 10, Mire Lurker 13 (Slayer 3), Drowned Legionary 16, Drowned Centurion 23 |
+| Molten Forge | Ember Cultist 30, Cinder Husk 34 (Slayer 6), Forge Thrall 37, Hollow Duelist 44, Slag Marksman 51, Pale Banshee 55 (Slayer 10) |
+| Elysian Garden | Frost Revenant 58, Grave Warden 66, Chained Gaoler 70 (Slayer 14), Storm Wraith 74, Garden Reaper 82, Pit Champion 90, Pit Champion Archer 98 |
+
+| Drop, rolled on each kill | Chance |
+| --- | --- |
+| Scrap of the enemy's metal | 1 in 8 |
+| Soul essence (Slayer enemies) | 1 in 12 |
+| A piece of the enemy's gear | 1 in 60 in all |
+| The same, one metal better where the level allows | 1 in 250 in all |
+| Charm (+2 to +5; +6 from Champions) | 1 in 2,000 |
+| Champion weapon (Champions only, top metal) | 1 in 400 each |
+
+Loot that doesn't fit in the Pack is sold at 40%.
+
+## Gear (`gear.ts`)
+
+Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
+
+| Bronze | Iron | Grave-steel | Obsidian | Ember-forged | Styx-tempered | Nightglass | Lantern-gold |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 10 | 20 | 30 | 45 | 60 | 75 | 90 |
+
+- Each metal above bronze adds 5% weapon power, 4% accuracy and more armor.
+- Slots: weapon, secondary, offhand, armor, charm.
+- Two-handed weapons take no offhand. Bows, crossbows and slings allow only a buckler. Magic weapons
+  allow a buckler or codex.
+- The codex adds 15% spell damage in bronze and 2 points per metal; no armor, no block or bash.
+- Armor has its own resistances, evasion and a bonus to one style.
+- A charm adds to one stat, needs that stat at `(amount − 2) × 20`, and applies after the check.
+  The Ferry Bell is +2 Defence. The Gaoler's hood is +12% damage on your Slayer task, hunts only.
+- Eight quest and Slayer weapons move like a common one and hit harder. Champion weapons (gladius,
+  sica, pilum, composite bow) only drop from Champions.
+- Sell price is 40% of value.
+
+## Pack (`shade.ts`, `salvage.ts`)
+
+- 32 slots. Identical items share a slot, up to 999.
+- **Salvage** (optional): a further looted copy of a weapon, shield or armor you already hold becomes
+  1 scrap, if it is no better in metal than what you wear in that slot. One of each is kept. Nothing
+  reinforced, enchanted or from a Champion is salvaged. A button salvages spares already held.
+
+## Story, quests and locations
+
+**The Last Crossing** (`quests.ts`), on Hunt in the Temple:
+
+1. Sound the landing: 3 kills. 50 obols, opens Mining.
+2. A patch for the hull: deliver a bronze buckler. 100 obols.
+3. The other ferryman: beat the Tollkeeper in a watched duel. 150 obols, the Ferry Bell, opens the
+   Molten Forge, and shows the first glimpse of the living (reread in the Encyclopedia).
+
+**The Last Ember** (`locations.ts`): 10 Forge kills, then light the brazier to open the Elysian
+Garden. Travel ends the hunt and banks what it won.
+
+**Apprenticeships** (`skillUnlocks.ts`):
+
+| Quest | Needs | Opens |
+| --- | --- | --- |
+| The Anvil's Due | 20 Mining XP | Smithing |
+| A Line in the Black | 20 Smithing XP | Fishing |
+| The Ashen Hearth | 5 Fishing XP | Cooking |
+| The Gaoler's Summons | the buckler delivered | Slayer |
+
+**Side quests** (`errands.ts`), each once:
+
+| Quest | Ranks | Hand over | Reward |
+| --- | --- | --- | --- |
+| The Gaoler's Supper | Fishing 2, Cooking 2 | 5 cooked tier-1, 3 tier-2 fish | 150 obols, cleaver |
+| The Drowned Smith's Blade | Mining 3, Smithing 3 | 12 grave-steel scrap | 250, Widow's edge |
+| The River Contest | Fishing 3, Smithing 3 | 10 tier-3 fish, 4 grave-steel scrap | 300, gaff |
+| The Restless Warden | Slayer 5 | 3 essence | 300, Warden's pike |
+| Beneath the Seventh Seam | Mining 4, Smithing 4 | 10 obsidian shards, 4 cooked tier-3 fish | 500, Seam-breaker |
+| The Lantern Rite | Magic 30, Smithing 4, Slayer 8 | 10 essence, 8 obsidian shards | 500, enchanting |
+| The Glutton Below | Slayer 12, Smithing 5, Cooking 4 | 12 essence, 8 cooked tier-4 fish, 8 ember slag | 1,500, Glutton's fang |
+
+A quest weapon's pattern can then be forged, in its metal or better, for 8 scrap.
+
+## Trades
+
+Mining, Smithing, Fishing and Cooking rank 1–8; rank is `1 + √(XP / 40)`.
+
+- **Mining:** one scrap every 6 s from the chosen seam, 5 × tier XP.
+- **Fishing:** one fish every 8 s, 5 × tier XP.
+- Both run while away and pause while the Pack has no room (`gathering.ts`).
+- **Smithing** (`trades.ts`): 4 scrap makes a piece of that metal, 20 × tier XP.
+- **Reinforcing:** +1 to +9, each +3% weapon power, costs `2 × target` scrap of the weapon's metal.
+  Safe up to your Smithing rank. One step past it breaks the weapon with chance `10% + 2% × target`.
+- **Cooking** (`supplies.ts`): burns 33% at the fish's own rank, 11 points less per rank above. 6 × tier
+  XP per fish cooked.
+- **Food** heals 25, 40, 60, 85, 115, 150, 190, 230 by tier. As rations it is eaten on hunts, at most one
+  a kill. Not used in duels, the Pit or PK.
+- **Enchanting** (`enchant.ts`): Magic 30, weapon of Grave-steel or better (not Champion). Ember: +8%
+  power. Seer: +12% accuracy. Costs `tier + 2` essence, 3 scrap and `100 × tier²` obols.
+
+## Slayer (`slayer.ts`)
+
+- Rank 1–20, `1 + √(XP / 50)`. Only task kills give XP: `6 + L / 2` each.
+- A task is 12–30 kills of one of the five strongest safe enemies here, up to 5 levels above you.
+- Reward: `5 + L / 10` points (triple every fifth in a row) and `2 + L / 25` essence.
+- Skip for 4 points and keep the streak, or give up free and lose it.
+- The Gaoler sells essence, the hood (Slayer 5), the barbed lash (8) and the Mourning bow (12).
+
+## Magic (`magic.ts`)
+
+Mana capacity `70 + 2 × Magic`; a bout starts 30 below it.
+
+| Spellbook | Magic | Spells |
+| --- | --- | --- |
+| Ember Rite | 1 | Ember Bolt, Iron Ward, Second Wind |
+| Winter Vigil | 5 | Frost Lance, Winter Barrage, Glacial Shell |
+| Storm Litany | 9 | Arc Flash, Thunderclap, Tailwind |
+
+## Sutlers (`shop.ts`)
+
+| Sutler | Location | Sells | Restocks (UTC) |
+| --- | --- | --- | --- |
+| Eudora of the Steps | Temple | bronze | 00:00 |
+| The Iron Widow | Forge | iron, bronze heavy weapons | 08:00 |
+| Ione the Gravekeeper | Garden | grave-steel, staves, codices, charms | 16:00 |
+
+Five of each item per reset.
+
+## Arena bouts (`idle/public/engine/`)
+
+Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts. Fights take no input.
+
+- Fighters move, attack, use each weapon's second attack, kick, bash, block, cast and swap weapons.
+- Energy caps at 100. A weapon swap costs 7 and has a 1.8 s cooldown.
+- Dash, roll or blink: 2 charges each.
+- Blows build stance; a broken stance staggers for about a second and the target takes 15% more.
+- Rear hits and 9% of others are criticals (×1.28). Rated misses glance for a quarter.
+- Damage rises 2.5% a second after 45 s. A bout with no winner at 150 s is a draw.
+- The live hunt and Watch a kill are for show; they never change the save.
+
+## The Gloam (PK, `pk.ts`)
+
+- Opens at CL 10. New shades can't be raided for 72 h unless they attack first.
+- 4 grudges a day, refilled at 00:00 UTC. Targets can be at most `2 × bracket` CL below you
+  (bracket is CL / 10, at least 4).
+- Reward factor `1 + (their CL − yours) / (2 × bracket)`, between 0 and 1.5. It scales XP (10% of
+  their level's XP) and Infamy (10).
+- Winning takes 10% of their purse, at most `100 × their CL`. Losing costs 5% of yours, at most
+  `100 × your CL`.
+- Every attack Bloodmarks you for 12 h. While marked you can't bank, and a raid that beats you takes
+  25% (cap `250 × CL`).
+- Rivals shown as Bloodmarked sort first. Attacking one gives the normal reward and still marks you.
+  The original design says otherwise (plan §5.4–5.5).
+- Each target shows your record over 8 practice bouts (`odds.ts`), on other seeds than the attack.
+- **Vault:** gold there can't be taken. Deposits cost 1%, withdrawals are free.
+- **Raids** (`raid.ts`): bots attack you as time passes, including while away. Beating one off pays
+  obols and 3 Infamy. The last 10 can be rewatched.
+- **Ladder** (`ladder.ts`): top 10 for 1v1 and 2v2; beat the holder to take the rank. 2v2 needs a
+  Sworn recruited from the bots.
+
+## Cinder Pit (`pit.ts`)
+
+Wager on two fighters near your level. Odds come from 24 trial bouts with a 10% house cut; a side
+that would pay under 1.05 takes no bets. Maximum stake `50 × level` (at least 10). Free viewing is allowed.
+
+## World and interface
+
+- 240 bot shades climb the same curve and fill the highscores and the Gloam (`bots.ts`).
+- Away report on return; "!" marks in the game menu and on the start screen show what is new (`seen.ts`).
+- Fight Sim (`fight.html`): free 1v1 and 2v2 bouts. `?dev` shows the art-comparison links.
+- Encyclopedia and an optional tutorial.
+- One save on the device, no server.

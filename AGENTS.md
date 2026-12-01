@@ -49,6 +49,10 @@ Every commit that changes the game must be a meaningful improvement in a working
 
 The arena leans gory. Use stylized blood at the point of impact, stains on the sand and occasional bloody weapon-specific finishes. Keep injuries readable at the normal arena camera distance. Reserve severing for rare or signature executions. Keep the violence brief and leave anatomical close-ups and prolonged suffering out of the presentation. A heavy weapon should visibly shift the opponent’s weight in the direction of the blow.
 
+## Game mechanics
+
+`docs/mechanics.md` lists what the game does, with its numbers. When a change adds, removes or alters a mechanic or its numbers, update that file in the same commit. Check it against the code, not the design plan.
+
 ## Premise and content
 
 - Update the in-game Encyclopedia with relevant player-facing information in the same change whenever major mechanics, progression, quests, stages or enemies change. Keep the optional tutorial aligned with the screens and actions it describes.
