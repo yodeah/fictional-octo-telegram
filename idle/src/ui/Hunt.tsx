@@ -190,10 +190,11 @@ function Drops({ enemy }: { enemy: Enemy }) {
   const shown = [
     ...lines.filter(l => l.key.startsWith('scrap.') || l.key === 'essence'),
     ...(gear.length ? [{ key: gear[0].key, chance: gear.reduce((n, l) => n + l.chance, 0) }] : []),
-    ...lines.filter(l => l.key.startsWith('charm.'))
+    ...lines.filter(l => l.key.startsWith('charm.')),
+    ...lines.filter(l => l.key.endsWith('!.'))
   ];
   return <span className="drops" aria-label="Some drops">
-    {shown.map(l => <span key={l.key} className="drop" title={`${itemName(l.key)}${l.key === gear[0]?.key ? ' or other gear' : ''}: ${chance(l.chance)} per kill`}>
+    {shown.map(l => <span key={l.key} className="drop" title={`${itemName(l.key)}${l.key === gear[0]?.key ? ' or other gear' : l.key.endsWith('!.') ? ' (three sockets: ' + chance(lines.find(x => x.key.endsWith('!...'))!.chance) + ')' : ''}: ${chance(l.chance)} per kill`}>
       <ItemArt itemKey={l.key} /><small>1/{Math.round(1 / l.chance).toLocaleString('en-US')}</small>
     </span>)}
   </span>;

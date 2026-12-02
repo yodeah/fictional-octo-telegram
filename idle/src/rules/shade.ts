@@ -87,6 +87,8 @@ export interface Shade {
   mine?: GatheringJob | null;
   /** The Cinder Pit: which pair is on the sand and the wagering record (rules/pit.ts). */
   pit?: { n: number; bouts: number; won: number; staked: number; returned: number; best: number };
+  /** What the Grand Exchange sold you today (rules/exchange.ts). */
+  exchange?: { day: number; bought: Partial<Record<import('./gear.ts').GemId, number>> };
   wager?: { n: number; around: number; side: 0 | 1; stake: number; payout: number } | null;
   /** PK points, earned in the Gloam once PK arrives; the Infamy board ranks them. */
   infamy?: number;

@@ -8,7 +8,7 @@ import { addItem, removeItem, slotsUsed, PACK_SLOTS, type Shade } from './shade.
 export function salvageable(shade: Shade, key: string): boolean {
   const it = item(key);
   if (!it || (it.kind !== 'weapon' && it.kind !== 'shield' && it.kind !== 'armor')) return false;
-  if (it.kind === 'weapon' && (it.plus || it.enchant || it.def.champion || it.def.base)) return false;
+  if (it.kind === 'weapon' && (it.plus || it.enchant || it.sockets || it.def.champion || it.def.base)) return false;
   const slot = slotOf(key)!;
   const worn = shade.equip[slot] ? item(shade.equip[slot]!) : null;
   return !!worn && 'tier' in worn && it.tier <= worn.tier;

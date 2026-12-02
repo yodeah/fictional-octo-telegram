@@ -12,7 +12,7 @@ export interface Duel { time: number; winner: number | null; map: string; events
 export type SpritePose = 'idle' | 'run' | 'windup' | 'active' | 'recover' | 'dead';
 export interface SpriteSpec {
   team: number; kit: string; rig?: 'original' | 'new'; armor: string; weapon: string; spare: string;
-  shield: string | null; cracks: number; frozen: boolean;
+  shield: string | null; cracks: number; frozen: boolean; appearance?: object;
 }
 interface Hades {
   Sprites: {

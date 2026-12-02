@@ -9,6 +9,7 @@ import { lineup, lineup2v2, shadeFighter, type LineupSlot } from '../rules/build
 import { combatLevel } from '../rules/combat.ts';
 import { describe, itemName } from '../rules/gear.ts';
 import { ItemArt } from './ItemView.tsx';
+import { FighterPortrait } from './FighterPortrait.tsx';
 import { zones } from '../rules/enemies.ts';
 import {
   claimLadderRank, ladderBots, ladderRank, ladderRankOf, recruitSworn, swornCandidates, swornFighter, swornFor,
@@ -28,7 +29,7 @@ import { Watch } from './Watch.tsx';
 
 // What you can read of a rival before you fight: the primary weapon, shield and armor with their
 // stats. A secondary weapon or a charm would show on their model but never its stats or bonuses.
-function Gear({ loadout }: { loadout: ReturnType<typeof botLoadout> }) {
+function Gear({ loadout }: { loadout: { weapon: string | null; shield: string | null; armor: string | null } }) {
   const rows = [loadout.weapon, loadout.shield, loadout.armor].filter((k): k is string => !!k).map(key => {
     const parts = describe(key).split(' · ');
     const stats = key.startsWith('buckler') || parts[0].endsWith('armor') ? parts[0] : [parts[1], parts[3]].filter(Boolean).join(' · ');
@@ -90,6 +91,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
     } finally { setBusy(false); }
   };
 
+  const hidden = [shade.equip.reserve && 'secondary weapon', shade.equip.charm && 'charm'].filter((x): x is string => !!x);
   const vault = shade.vault ?? 0;
   const youSafe = shadeProtected(shade, now);
   const raids = shade.raids ?? [];
@@ -107,6 +109,16 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
           <div><dt>Targets</dt><dd>CL {myCL} and up</dd></div>
         </dl>
         {youSafe && <p className="fine">{myCL < 10 ? 'Below CL 10 you are protected and cannot hunt shades.' : 'You are protected for your first 72 h. Attacking ends it early.'}</p>}
+      </div>
+      <div className="card">
+        <h2>What rivals see</h2>
+        <div className="seen-by">
+          <FighterPortrait fighter={shadeFighter(shade)} />
+          <div>
+            <Gear loadout={{ weapon: shade.equip.weapon, shield: shade.equip.shield, armor: shade.equip.armor }} />
+            <p className="fine">Rivals read your primary weapon, shield and armor. {hidden.length ? `Your ${hidden.join(' and ')} ${hidden.length > 1 ? 'show' : 'shows'} on your model, but never ${hidden.length > 1 ? 'their' : 'its'} stats or bonuses.` : 'A secondary weapon or charm would show on your model but never its stats, so you can keep a buffed blade hidden.'}</p>
+          </div>
+        </div>
       </div>
       <div className="card">
         <div className="row"><h2>The Vault</h2><span className="gold">{fmt(vault)} obols</span></div>

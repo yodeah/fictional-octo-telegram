@@ -71,6 +71,8 @@ The Restless Shade has 51 life.
 | The same, one metal better where the level allows | 1 in 250 in all |
 | Charm (+2 to +5; +6 from Champions) | 1 in 2,000 |
 | Champion weapon (Champions only, top metal) | 1 in 400 each |
+| The enemy's own weapon with 1 empty gem socket (not Champion or quest weapons) | 1 in 1,500 |
+| The same with 3 sockets | 1 in 15,000 |
 
 Loot that doesn't fit in the Pack is sold at 40%.
 
@@ -152,6 +154,13 @@ Mining, Smithing, Fishing and Cooking rank 1–8; rank is `1 + √(XP / 40)`.
 - **Fishing:** one fish every 8 s, 5 × tier XP.
 - Both run while away and pause while the Pack has no room (`gathering.ts`).
 - **Smithing** (`trades.ts`): 4 scrap makes a piece of that metal, 20 × tier XP.
+- **Gems and sockets** (`gear.ts`, `exchange.ts`): a socketed weapon keeps its sockets through reinforcing
+  and enchanting. A gem in a socket is permanent. Ruby +6% power, Sapphire +8% accuracy, Onyx +3% power
+  and +4% accuracy; three rubies add 18%, under a +9 reinforcement's 27%. Socketed weapons can't be sold
+  or salvaged, and a full Pack keeps one anyway. Gems are set at the Smithing station.
+- **Grand Exchange** (Sutler tab, level 10): the only place gems are sold. Each UTC day every gem has
+  0 to 3 (Onyx 0 to 2) for sale at its base price (Ruby and Sapphire 4,000, Onyx 7,000) from −15% to +25%.
+  Gems sell back to nobody; a socketed weapon can never be sold.
 - **Reinforcing:** +1 to +9, each +3% weapon power, costs `2 × target` scrap of the weapon's metal.
   Safe up to your Smithing rank. One step past it breaks the weapon with chance `10% + 2% × target`.
 - **Cooking** (`supplies.ts`): burns 33% at the fish's own rank, 11 points less per rank above. 6 × tier

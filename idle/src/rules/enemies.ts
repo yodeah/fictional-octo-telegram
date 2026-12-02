@@ -4,7 +4,7 @@
 import { combatant, type Combatant } from './combat.ts';
 import { schoolForKit } from './magic.ts';
 import { maxHP } from './curve.ts';
-import { tierForLevel, type StatKey } from './gear.ts';
+import { tierForLevel, weapons, type StatKey } from './gear.ts';
 
 export interface Enemy {
   id: string; name: string; level: number; zone: LocationId; kit: string;
@@ -72,6 +72,9 @@ export const charmAmount = (e: Enemy) => e.champion ? 6 : Math.min(5, 2 + Math.f
 export interface DropLine { key: string; chance: number }
 
 /** Each kill rolls every line once. */
+/** Odds per kill of a weapon with one socket, and with three. */
+export const SOCKET_ODDS = [1 / 1500, 1 / 15000];
+
 export function dropTable(e: Enemy): DropLine[] {
   const t = enemyTier(e), top = tierForLevel(e.level);
   const types = [e.weapon, e.shield, e.armor].filter((x): x is string => !!x && !['gladius', 'recurve'].includes(x));
@@ -80,6 +83,11 @@ export function dropTable(e: Enemy): DropLine[] {
   for (const type of types) lines.push({ key: `${type}@${t}`, chance: 1 / 60 / types.length });
   if (top > t) for (const type of types) lines.push({ key: `${type}@${top}`, chance: 1 / 250 / types.length });
   lines.push({ key: `charm.${e.charm}${charmAmount(e)}`, chance: 1 / 2000 });
+  // A rare copy of the enemy's own weapon with empty gem sockets, in its metal.
+  const w = weapons[e.weapon];
+  if (w && !w.champion && !w.base) {
+    lines.push({ key: `${e.weapon}@${t}!.`, chance: SOCKET_ODDS[0] }, { key: `${e.weapon}@${t}!...`, chance: SOCKET_ODDS[1] });
+  }
   for (const type of e.champion ?? []) lines.push({ key: `${type}@8`, chance: 1 / 400 });
   return lines;
 }

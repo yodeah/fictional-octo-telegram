@@ -1,7 +1,7 @@
 // Local sutlers sell gear, buy at 40%, and offer the Draught of Lethe.
 
 import { pointsAt } from './curve.ts';
-import { armors, sellPrice, shields, value, weapons } from './gear.ts';
+import { armors, sellPrice, socketed, shields, value, weapons } from './gear.ts';
 import { zones, type LocationId } from './enemies.ts';
 import { locationOf } from './locations.ts';
 import { addItem, fits, removeItem, stowUnqualified, type Shade, type ShopState } from './shade.ts';
@@ -71,6 +71,7 @@ export function buy(shade: Shade, key: string, now: number): string | null {
 }
 
 export function sell(shade: Shade, key: string, qty = 1): number {
+  if (socketed(key)) return 0;
   const n = Math.min(qty, shade.pack[key] ?? 0);
   if (n <= 0 || !removeItem(shade.pack, key, n)) return 0;
   const gold = n * sellPrice(key);

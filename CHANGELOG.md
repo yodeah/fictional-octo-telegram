@@ -2,6 +2,8 @@
 
 ## 2026-12-02
 
+- Rare weapons drop from hunts with a gem socket, and very rarely three. Buy Ruby, Sapphire and Onyx gems at the new Grand Exchange on the Sutler tab (from level 10) and set them at the Workshop's Smithing station. A socketed weapon can never be sold. See which hunts drop them in the row's drops.
+- The Gloam shows a small render of your gladiator with the gear rivals can read: primary weapon, shield and armor.
 - Gloam targets show their primary weapon, shield and armor with stats, so you can weigh a fight before you pay Energy.
 - Choose one food and your gladiator eats a single piece when a hunt starts; it eases every kill of that hunt instead of draining your stack.
 - No hunt is locked for being too dangerous any more. Hard ones are marked Risky, or Deadly when a fall is likely, and you decide.

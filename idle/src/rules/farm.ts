@@ -5,7 +5,7 @@ import { bestArm, dps, SWAP_SECONDS, type Combatant } from './combat.ts';
 import { MAX_LEVEL, maxHP, xpToNext } from './curve.ts';
 import { dropTable, enemies, enemyById, enemyCombatant, goldPerKill, xpPerKill, type Enemy, type LocationId } from './enemies.ts';
 import { gather } from './gathering.ts';
-import { HOOD_BONUS, itemName, sellPrice, slotOf, stacks } from './gear.ts';
+import { HOOD_BONUS, itemName, sellPrice, slotOf, socketed, stacks } from './gear.ts';
 import { forgeChapter, locationGate, locationInfo, locationOf, locationOpen } from './locations.ts';
 import { Rng } from './rng.ts';
 import { salvageable, scrapOf } from './salvage.ts';
@@ -213,12 +213,13 @@ export function stow(shade: Shade, key: string, report: Report, at: number) {
     stow(shade, scrapOf(key), report, at);
     return;
   }
-  if (fits(shade.pack, key)) {
+  // A socketed weapon is never sold: with no room it is kept anyway and the Pack runs over.
+  if (fits(shade.pack, key) || socketed(key)) {
     addItem(shade.pack, key);
     if (shade.run) shade.run.drops[key] = (shade.run.drops[key] ?? 0) + 1;
     report.drops[key] = (report.drops[key] ?? 0) + 1;
     if (!stacks(key)) {
-      note(shade, at, key.startsWith('charm.') || key.endsWith('@8') ? 'rare' : 'drop', `Found ${itemName(key)}.`, key);
+      note(shade, at, key.startsWith('charm.') || key.endsWith('@8') || socketed(key) ? 'rare' : 'drop', `Found ${itemName(key)}.`, key);
     }
   } else {
     const price = sellPrice(key);

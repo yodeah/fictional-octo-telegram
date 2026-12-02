@@ -123,18 +123,29 @@ export const enchants = {
 };
 export type EnchantId = keyof typeof enchants;
 
+/** Gems set into a weapon's sockets (rules/gems.ts). Each is a letter in the weapon's key. */
+export const gems = {
+  r: { name: 'Ruby', power: .06, accuracy: 0, summary: '+6% weapon power' },
+  s: { name: 'Sapphire', power: 0, accuracy: .08, summary: '+8% accuracy' },
+  o: { name: 'Onyx', power: .03, accuracy: .04, summary: '+3% power and +4% accuracy' }
+};
+export type GemId = keyof typeof gems;
+export const gemIds = Object.keys(gems) as GemId[];
+/** A weapon has no sockets, one (rare) or three (very rare). */
+export const SOCKETS = [1, 3];
+
 export const HOOD = 'charm.hood';
 export const HOOD_BONUS = .12;
 export const ESSENCE = 'essence';
 export const fishNames = ['', 'Ash minnow', 'Reed perch', 'Grave eel', 'Obsidian bass', 'Ember carp', 'Styx pike', 'Night angler', 'Lantern koi'];
 
 export type Item =
-  | { kind: 'weapon'; key: string; type: string; tier: number; plus: number; enchant: EnchantId | null; def: WeaponDef }
+  | { kind: 'weapon'; key: string; type: string; tier: number; plus: number; enchant: EnchantId | null; sockets: number; gems: GemId[]; def: WeaponDef }
   | { kind: 'shield'; key: string; type: string; tier: number; def: ShieldDef }
   | { kind: 'armor'; key: string; type: string; tier: number; def: ArmorDef }
   | { kind: 'charm'; key: string; stat: StatKey; amount: number }
   | { kind: 'scrap'; key: string; tier: number }
-  | { kind: 'supply'; key: string; supply: 'fish' | 'food' | 'essence'; tier: number };
+  | { kind: 'supply'; key: string; supply: 'fish' | 'food' | 'essence' | 'gem'; tier: number; gem?: GemId };
 
 /** Highest reinforcement a weapon can reach in the Workshop (rules/trades.ts). */
 export const MAX_PLUS = 9;
@@ -145,8 +156,11 @@ export const PLUS_POWER = .03;
  * Parses an item key: type@tier for gear (weapons may add +N for reinforcement, then ~id for an
  * enchantment), charm.<stat><n>, scrap.<tier>, fish.<tier>, food.<tier> and essence.
  */
-export function item(key: string): Item | null {
+export function item(fullKey: string): Item | null {
+  const bang = fullKey.indexOf('!');
+  const key = bang < 0 ? fullKey : fullKey.slice(0, bang), socketText = bang < 0 ? null : fullKey.slice(bang + 1);
   const at = key.indexOf('@');
+  if (socketText !== null && (at < 0 || !/^(?:[.rso]|[.rso]{3})$/.test(socketText))) return null;
   if (at > 0) {
     const [body, enchantText, more] = key.slice(at + 1).split('~');
     const enchant = (enchantText ?? null) as EnchantId | null;
@@ -155,8 +169,11 @@ export function item(key: string): Item | null {
     const tier = Number(tierText), plus = plusText === undefined ? 0 : Number(plusText);
     if (!(tier >= 1 && tier <= MAX_TIER && Number.isInteger(tier)) || extra !== undefined) return null;
     if (!(plus >= 0 && plus <= MAX_PLUS && Number.isInteger(plus)) || plusText === '0' || plusText === '') return null;
-    if (Object.hasOwn(weapons, type)) return { kind: 'weapon', key, type, tier, plus, enchant, def: weapons[type] };
-    if (plus || enchant) return null;
+    if (Object.hasOwn(weapons, type)) {
+      const filled = (socketText ?? '').split('').filter(c => c !== '.') as GemId[];
+      return { kind: 'weapon', key: fullKey, type, tier, plus, enchant, sockets: socketText?.length ?? 0, gems: filled, def: weapons[type] };
+    }
+    if (plus || enchant || socketText !== null) return null;
     if (Object.hasOwn(shields, type)) return { kind: 'shield', key, type, tier, def: shields[type] };
     if (Object.hasOwn(armors, type)) return { kind: 'armor', key, type, tier, def: armors[type] };
     return null;
@@ -164,6 +181,8 @@ export function item(key: string): Item | null {
   if (key === FERRY_CHARM) return { kind: 'charm', key, stat: 'd', amount: 2 };
   if (key === HOOD) return { kind: 'charm', key, stat: 'a', amount: 0 };
   if (key === ESSENCE) return { kind: 'supply', key, supply: 'essence', tier: 0 };
+  const gem = /^gem\.([rso])$/.exec(key);
+  if (gem) return { kind: 'supply', key, supply: 'gem', tier: 0, gem: gem[1] as GemId };
   const fish = /^(fish|food)\.([1-8])$/.exec(key);
   if (fish) return { kind: 'supply', key, supply: fish[1] as 'fish' | 'food', tier: Number(fish[2]) };
   const charm = /^charm\.([asdrm])(\d)$/.exec(key);
@@ -178,21 +197,43 @@ export function itemName(key: string): string {
   if (!it) return key;
   if (key === FERRY_CHARM) return 'Ferry Bell (+2 Defence)';
   if (key === HOOD) return 'Gaoler’s hood';
+  if (it.kind === 'supply' && it.supply === 'gem') return `${gems[it.gem!].name} gem`;
   if (it.kind === 'supply') return it.supply === 'essence' ? 'Soul essence' : it.supply === 'fish' ? `Raw ${fishNames[it.tier].toLowerCase()}` : `Cooked ${fishNames[it.tier].toLowerCase()}`;
   if (it.kind === 'charm') return `${charmNames[it.stat]} (+${it.amount} ${statNames[it.stat]})`;
   if (it.kind === 'scrap') return scrapNames[it.tier];
   // Quest weapons are proper names, so they keep their capitals.
   const name = it.kind === 'weapon' && it.def.base ? it.def.name : it.def.name.toLowerCase();
-  return `${tiers[it.tier]!.name} ${name}${it.kind === 'weapon' && it.plus ? ` +${it.plus}` : ''}${it.kind === 'weapon' && it.enchant ? ` (${enchants[it.enchant].name})` : ''}`;
+  return `${tiers[it.tier]!.name} ${name}${it.kind === 'weapon' && it.plus ? ` +${it.plus}` : ''}${it.kind === 'weapon' && it.enchant ? ` (${enchants[it.enchant].name})` : ''}${it.kind === 'weapon' && it.sockets ? ` [${[...it.gems.map(g => gems[g].name), ...(it.sockets > it.gems.length ? [`${it.sockets - it.gems.length} open`] : [])].join(', ')}]` : ''}`;
 }
 
 /** The key of the same weapon at another reinforcement level. */
-export function withPlus(key: string, plus: number) {
+export function withPlus(fullKey: string, plus: number) {
+  const [key, sockets] = fullKey.split('!');
   const [body, enchant] = key.split('~');
-  return body.split('+')[0] + (plus ? `+${plus}` : '') + (enchant ? `~${enchant}` : '');
+  return body.split('+')[0] + (plus ? `+${plus}` : '') + (enchant ? `~${enchant}` : '') + (sockets !== undefined ? `!${sockets}` : '');
 }
 
-export const withEnchant = (key: string, id: EnchantId) => `${key.split('~')[0]}~${id}`;
+export function withEnchant(fullKey: string, id: EnchantId) {
+  const [key, sockets] = fullKey.split('!');
+  return `${key.split('~')[0]}~${id}${sockets !== undefined ? `!${sockets}` : ''}`;
+}
+
+/** Whether a weapon has sockets. Such a weapon is kept for good: it can't be sold or salvaged. */
+export const socketed = (key: string) => key.includes('!');
+
+/** Power and accuracy the gems in a weapon add. */
+export function gemBonus(w: { gems: GemId[] } | null | undefined) {
+  let power = 0, accuracy = 0;
+  for (const g of w?.gems ?? []) { power += gems[g].power; accuracy += gems[g].accuracy; }
+  return { power, accuracy };
+}
+
+/** The key with a gem in its first open socket, or null when none is open. */
+export function withGem(key: string, gem: GemId): string | null {
+  const [main, sockets] = key.split('!');
+  if (sockets === undefined || !sockets.includes('.')) return null;
+  return `${main}!${sockets.replace('.', gem)}`;
+}
 
 const round10 = (x: number) => Math.round(x / 10) * 10;
 
@@ -202,15 +243,16 @@ export function value(key: string): number {
   if (!it) return 0;
   if (key === HOOD) return 600;
   if (it.kind === 'charm') return 300 * it.amount * it.amount;
+  if (it.kind === 'supply' && it.supply === 'gem') return 2500;
   if (it.kind === 'supply') return it.supply === 'essence' ? 40 : Math.round(4 * 1.9 ** (it.tier - 1)) * (it.supply === 'food' ? 2 : 1);
   if (it.kind === 'scrap') return Math.round(6 * 1.9 ** (it.tier - 1));
   return Math.max(10, round10(120 * 2.2 ** (it.tier - 1) * it.def.factor * (it.kind === 'weapon' ? (1 + .25 * it.plus) * (it.enchant ? 1.4 : 1) : 1)));
 }
 
-export const sellPrice = (key: string) => Math.floor(.4 * value(key));
+export const sellPrice = (key: string) => socketed(key) ? 0 : Math.floor(.4 * value(key));
 
 /** Gear and charms take a pack slot each; materials and food stack to 999. */
-export const stacks = (key: string) => /^(scrap\.|fish\.|food\.|essence$)/.test(key);
+export const stacks = (key: string) => /^(scrap\.|fish\.|food\.|gem\.|essence$)/.test(key);
 
 export function slotOf(key: string): Slot | null {
   const it = item(key);
@@ -247,7 +289,8 @@ export function describe(key: string): string {
     const attack = it.def.magicAttack ? ` · +${it.def.magicAttack} Magic attack` : '';
     const spell = it.def.magicDamage ? ` · +${it.def.magicDamage}% spell damage` : '';
     const dmg = it.def.style === 'magic' ? 'spells' : `${it.def.damage} dmg`;
-    const bound = it.enchant ? ` · enchanted: ${enchants[it.enchant].summary}` : '';
+    const bound = (it.enchant ? ` · enchanted: ${enchants[it.enchant].summary}` : '')
+      + (it.sockets ? ` · ${it.gems.length} of ${it.sockets} socket${it.sockets > 1 ? 's' : ''} set${it.gems.length ? `: ${it.gems.map(g => gems[g].summary).join(', ')}` : ''} · cannot be sold` : '');
     return `${it.def.style} · ${dmg} · ${cycle.toFixed(2)} s · +${Math.round((powerBonus(it.tier) + PLUS_POWER * it.plus) * 100)}% power · +${Math.round(accBonus(it.tier) * 100)}% accuracy${attack}${spell}${hands}${bound}`;
   }
   if (it.kind === 'shield' && it.def.magicDamage) return `+${offhandSpell(it.def, it.tier)}% spell damage · 0 armor · cannot block or bash`;
@@ -263,6 +306,7 @@ export function describe(key: string): string {
   if (key === HOOD) return `+${Math.round(HOOD_BONUS * 100)}% damage against your Slayer task on hunts`;
   if (it.kind === 'charm') return `+${it.amount} ${statNames[it.stat]}`;
   if (it.kind === 'supply') {
+    if (it.supply === 'gem') return `${gems[it.gem!].summary} when set in a weapon's socket at the Workshop. Bought at the Grand Exchange`;
     if (it.supply === 'essence') return 'from Slayer tasks and their quarry, for quests and enchanting';
     return it.supply === 'fish' ? 'cook it at the Workshop before eating' : 'eaten on hunts when chosen as your rations';
   }

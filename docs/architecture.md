@@ -140,6 +140,8 @@ The same build is resolved two different ways.
   the same object. An error string from `fn` discards the clone. The copy is `Object.assign`, so
   **deleting a top-level field inside `act` doesn't stick**; set it to `null`.
 - Rules functions mutate the shade they are given and return an error string or `null`.
+- Weapon keys are `type@tier[+plus][~enchant][!sockets]`; `sockets` is 1 or 3 characters, `.` for an open socket and `r`, `s` or `o` for a set gem (`rules/gear.ts`). `withPlus`, `withEnchant` and `withGem` keep the suffixes. Gems are stackable `gem.<r|s|o>` items sold only by `rules/exchange.ts`. A socketed weapon is never sold or salvaged.
+- `ui/FighterPortrait.tsx` paints a still of a fighter from the arena's own sprites, used on the Gloam.
 - PK energy regenerates one point every 3 h (no midnight reset). The three sutlers reset at 00:00, 08:00 and 16:00 UTC.
 - `shade.seen` remembers what you have looked at, for the "!" marks in the game menu (`rules/seen.ts`, shown by `ui/NavDrawer.tsx`). `load()`
   sets a baseline for older saves before offline catch-up, so gains while away can still be marked.

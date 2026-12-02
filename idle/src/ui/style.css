@@ -797,3 +797,14 @@ button.danger:hover:enabled { background: #571d23; }
 .targets .gear-chip .item-art { width: 24px; height: 24px; flex: none; }
 .targets .gear-chip .item-art img { width: 24px; height: 24px; }
 .targets .gear-chip small { display: block; color: var(--muted); font-size: 11px; }
+
+/* What rivals see of you in the Gloam: a small fighter render beside the visible gear. */
+.seen-by { display: flex; gap: 12px; align-items: center; }
+.seen-by > div { flex: 1; min-width: 0; }
+.fighter-portrait { flex: none; width: 112px; height: 112px; background: linear-gradient(#46333a, #181418); border-radius: 6px; overflow: hidden; }
+.fighter-portrait canvas { display: block; width: 100%; height: 100%; }
+.seen-by .gear-line { display: grid; gap: 4px; margin: 0 0 6px; }
+.seen-by .gear-chip { display: inline-flex; align-items: center; gap: 4px; }
+.seen-by .gear-chip .item-art { width: 24px; height: 24px; flex: none; }
+.seen-by .gear-chip small { display: block; color: var(--muted); font-size: 11px; }
+@media(max-width:430px){ .fighter-portrait { width: 84px; height: 84px; } }

@@ -7,7 +7,7 @@ import { activeBook, grimoires, manaCapacity } from './magic.ts';
 import { attackRating, effectiveStats, powerMul, type Loadout, type Stats } from './combat.ts';
 import { maxHP, pointsAt } from './curve.ts';
 import { enemyHP, enemyTier, type Enemy } from './enemies.ts';
-import { armorMul, enchants, item, offhandSpell, styleStat, tierForLevel, weapons, type Style } from './gear.ts';
+import { armorMul, enchants, gemBonus, item, offhandSpell, styleStat, tierForLevel, weapons, type Style } from './gear.ts';
 import { newShade, paths, spendByPreset, type Path, type Shade } from './shade.ts';
 
 /** The stats block engine/sim.js reads (see createFighter there). */
@@ -101,7 +101,7 @@ function weaponOf(key: string | null): WeaponItem | null {
   const w = key ? item(key) : null;
   return w && w.kind === 'weapon' ? w : null;
 }
-const accuracyOf = (w: WeaponItem | null) => 1 + (w?.enchant ? enchants[w.enchant].accuracy : 0);
+const accuracyOf = (w: WeaponItem | null) => 1 + (w?.enchant ? enchants[w.enchant].accuracy : 0) + gemBonus(w).accuracy;
 const simWeapon = (w: WeaponItem | null) => !w ? FIST_WEAPON : w.def.style === 'magic' ? 'staff' : w.def.base ?? w.type;
 
 /** Damage multiplier by style for a fighter holding this weapon (or bare hands). */
@@ -115,6 +115,7 @@ function powers(stats: Stats, weapon: WeaponItem | null, offhandMagic = 0): Reco
   // A quest weapon swings as its base in the arena, so its extra damage is carried as power.
   if (weapon?.def.base) power[style] *= weapon.def.damage / weapons[weapon.def.base].damage;
   if (weapon?.enchant) power[style] *= 1 + enchants[weapon.enchant].power;
+  if (weapon) power[style] *= 1 + gemBonus(weapon).power;
   return power;
 }
 

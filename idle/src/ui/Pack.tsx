@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { item, itemName, requirement, sellPrice, slotOf, value } from '../rules/gear.ts';
+import { gems, item, itemName, requirement, sellPrice, slotOf, socketed, value } from '../rules/gear.ts';
 import { shadeFighter } from '../rules/build.ts';
 import { locationInfo, locationOf } from '../rules/locations.ts';
 import { newItems } from '../rules/seen.ts';
@@ -7,6 +7,7 @@ import { ChampionPreview } from './ChampionPreview.tsx';
 import { equip, fits, PACK_SLOTS, slotsUsed, swapWeapons, unequip, type EquipSlot } from '../rules/shade.ts';
 import { salvageSpares, spares } from '../rules/salvage.ts';
 import { autoEquip } from '../rules/farm.ts';
+import { buyGem, EXCHANGE_LEVEL, exchangeOpen, listings, untilExchange } from '../rules/exchange.ts';
 import { buy, lethePrice, sell, stockFor, sutlers, untilReset } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
@@ -139,7 +140,7 @@ export function Pack({ game, say }: Props) {
                   {slot && <button data-tutor={slot === 'weapon' ? 'equip' : undefined} disabled={!qualified}
                     onClick={() => say(game.act(s => equip(s, key)))}>Equip</button>}
                   {slot === 'weapon' && <button disabled={!qualified} onClick={() => say(game.act(s => equip(s, key, 'reserve')))}>As secondary</button>}
-                  <button onClick={() => game.act(s => { sell(s, key); })}>Sell · {fmt(sellPrice(key))}</button>
+                  {!socketed(key) && <button onClick={() => game.act(s => { sell(s, key); })}>Sell · {fmt(sellPrice(key))}</button>}
                 </div>
               </li>;
             })}
@@ -200,6 +201,20 @@ export function Sutler({ game, say }: Props) {
             </li>;
           })}
         </ul> : <p className="muted">No stock matches your search.</p>}
+      </div>
+      <div className="card item-panel exchange">
+        <h2>The Grand Exchange</h2>
+        <p className="muted">Gems are not sold by any sutler. Set them in a socketed weapon at the Workshop. Offers change at 00:00 UTC, in {duration(untilExchange(game.now) / 1000)}.</p>
+        {!exchangeOpen(shade) ? <p className="muted">The Exchange opens at level {EXCHANGE_LEVEL}.</p> : <ul className="item-grid shop-grid">
+          {listings(shade, game.now).map(({ gem, price, left }) => <li key={gem}>
+            <ItemLink source="sutler" itemKey={`gem.${gem}`} detail={gems[gem].summary} href="#grind/sutler" />
+            <div className="item-actions">
+              <small>{left ? `${left} left` : 'Sold out'}</small>
+              <button disabled={!left || shade.purse < price || !fits(shade.pack, `gem.${gem}`)}
+                onClick={() => say(game.act((s, now) => buyGem(s, gem, now)) ?? `Bought a ${gems[gem].name} gem.`)}>Buy · {fmt(price)}</button>
+            </div>
+          </li>)}
+        </ul>}
       </div>
       <div className="card item-panel">
         <ItemLink source="sutler" itemKey={LETHE} detail={`Refunds spent stat points · ${fmt(lethePrice(shade.level))} obols`} />

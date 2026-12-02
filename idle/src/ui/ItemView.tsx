@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MouseEventHandler, type PointerEventHandler } from 'react';
-import { describe, item, itemName, requirement, sellPrice, slotOf, value } from '../rules/gear.ts';
+import { describe, item, itemName, requirement, sellPrice, slotOf, socketed, value } from '../rules/gear.ts';
 import { enemies, enemyById, enemyCombatant } from '../rules/enemies.ts';
 import { QUICK_KILLS, shadeHunt } from '../rules/farm.ts';
 import { locationOf } from '../rules/locations.ts';
@@ -33,8 +33,20 @@ const art = import.meta.glob<string>('./art/items/*.jpg', { eager: true, import:
 const itemImage = (key: string) => art[`./art/items/${key}.jpg`];
 const glyph: Record<string, IconName> = { weapon: 'hunt', shield: 'arena', armor: 'shade', charm: 'bell', scrap: 'forge', supply: 'fish', essence: 'lantern', lethe: 'lantern' };
 
+const gemColor: Record<string, [string, string]> = { r: ['#e0483c', '#7a1410'], s: ['#4d8fe8', '#143a7a'], o: ['#8a8496', '#1c1822'] };
+
 export function ItemArt({ itemKey, large = false }: { itemKey: string; large?: boolean }) {
   const it = item(itemKey);
+  if (it?.kind === 'supply' && it.gem) {
+    const [light, dark] = gemColor[it.gem];
+    return <span className={`item-art${large ? ' item-art-large' : ''}`} aria-hidden="true">
+      <svg viewBox="0 0 48 48" width={large ? 120 : 30} height={large ? 120 : 30}>
+        <polygon points="24,5 41,17 24,43 7,17" fill={dark} stroke={light} strokeWidth="2" />
+        <polygon points="24,5 33,17 24,43 15,17" fill={light} opacity=".85" />
+        <polygon points="7,17 41,17 24,5" fill="#fff" opacity=".25" />
+      </svg>
+    </span>;
+  }
   let src = itemImage(itemKey);
   if (it?.kind === 'weapon' || it?.kind === 'shield' || it?.kind === 'armor') {
     src = itemImage(`${it.type}@${it.tier}`)
@@ -133,12 +145,12 @@ export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${sour
         {count > 0 && <p className="muted">{count} in Pack</p>}
         {soldHere && <p className="muted">{stock} in stock at {merchant.name} · {fmt(price)} obols</p>}
         {source === 'sutler' && it && !soldHere && <p className="muted">{merchant.name} does not carry this item.</p>}
-        {it && <p className="muted">Sell value {fmt(sellPrice(itemKey))} obols</p>}
+        {it && (socketed(itemKey) ? <p className="muted">Cannot be sold. Rare and kept for good.</p> : <p className="muted">Sell value {fmt(sellPrice(itemKey))} obols</p>)}
         {lethe && <p className="muted">Price rises with your level · {fmt(price)} obols</p>}
         <div className="item-actions">
           {source === 'pack' && count > 0 && slot && <button className="primary" disabled={!!preview?.reason} onClick={() => say(game.act(s => equip(s, itemKey)))}>Equip</button>}
           {source === 'pack' && count > 0 && asReserve && <button disabled={!!asReserve.reason} onClick={() => say(game.act(s => equip(s, itemKey, 'reserve')))}>As secondary</button>}
-          {source === 'pack' && count > 0 && <button onClick={() => game.act(s => { sell(s, itemKey); })}>Sell one · {fmt(sellPrice(itemKey))}</button>}
+          {source === 'pack' && count > 0 && !socketed(itemKey) && <button onClick={() => game.act(s => { sell(s, itemKey); })}>Sell one · {fmt(sellPrice(itemKey))}</button>}
           {source === 'sutler' && soldHere && <button className="primary" disabled={!canBuy} onClick={() =>
             say(game.act((s, now) => buy(s, itemKey, now)) ?? `Bought ${itemLabel(itemKey)}. Equip it from your Pack.`)}>Buy · {fmt(price)}</button>}
           {source === 'sutler' && lethe && <button className="primary" disabled={shade.purse < price} onClick={() => {

@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { gatheringBlocked, stopGathering } from '../rules/gathering.ts';
 import { ores } from '../rules/ores.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
-import { armors, enchants, fishNames, shields, weapons, item, itemName, PLUS_POWER, requirement, tiers, type EnchantId } from '../rules/gear.ts';
+import { armors, enchants, gems, gemIds, type GemId, fishNames, shields, weapons, item, itemName, PLUS_POWER, requirement, tiers, type EnchantId } from '../rules/gear.ts';
+import { socketGem } from '../rules/exchange.ts';
 import { breakChance, MINING_INTERVAL, recipes, reinforce, reinforcePlan, skillLevel, smith, startMining } from '../rules/trades.ts';
 import { enchant, ENCHANT_MAGIC, ENCHANT_MIN_TIER, enchantingOpen, enchantPlan } from '../rules/enchant.ts';
 import type { Shade } from '../rules/shade.ts';
@@ -192,7 +193,36 @@ function Smithing({ game, say, chosen, setChosen }: Props & WeaponSelection) {
         <button className={plan.risky ? 'danger' : 'primary'} disabled={have < plan.cost} onClick={temper}>{plan.risky ? 'Risk reinforcement' : 'Reinforce weapon'}</button>
       </>}
     </>}
+    <Sockets {...{ game, say, chosen, setChosen }} />
   </div>;
+}
+
+// Gems go into the sockets of the rare weapons that drop on hunts. Setting one is permanent.
+function Sockets({ game, say, chosen, setChosen }: Props & WeaponSelection) {
+  const { shade } = game;
+  const { owned } = weaponsFor(shade, null);
+  const socketedOnes = owned.filter(k => { const it = item(k); return it?.kind === 'weapon' && it.sockets > 0; });
+  const target = chosen && socketedOnes.includes(chosen) ? chosen : socketedOnes[0] ?? null;
+  const it = target ? item(target) : null;
+  const open = it?.kind === 'weapon' ? it.sockets - it.gems.length : 0;
+  return <>
+    <h3>Set gems</h3>
+    <p className="muted">Rare weapons drop from hunts with one socket, and very rarely three. A gem set in one is permanent, and a socketed weapon can never be sold. Gems come only from the Grand Exchange.</p>
+    {!target ? <p>No socketed weapon yet. Keep hunting.</p> : <>
+      <label>Socketed weapon <select value={target} onChange={e => setChosen(e.target.value)}>{socketedOnes.map(k =>
+        <option key={k} value={k}>{itemName(k)}{k === shade.equip.weapon ? ' (in hand)' : k === shade.equip.reserve ? ' (secondary)' : ''}</option>)}</select></label>
+      <ul className="trade-list">{gemIds.map((g: GemId) => <li key={g}>
+        <div><strong>{gems[g].name} · {gems[g].summary}</strong><small>{shade.pack[`gem.${g}`] ?? 0} in Pack</small></div>
+        <button disabled={!open || !(shade.pack[`gem.${g}`] > 0)} onClick={() => {
+          let next = '';
+          const error = game.act((s, t) => { const r = socketGem(s, target, g, t); if (typeof r === 'string') return r; next = r.result; return null; });
+          if (!error) setChosen(next);
+          say(error ?? `Set a ${gems[g].name} in ${itemName(next)}.`);
+        }}>Set</button>
+      </li>)}</ul>
+      {!open && <p className="muted">Every socket is set.</p>}
+    </>}
+  </>;
 }
 
 function Enchanting({ game, say, chosen, setChosen }: Props & WeaponSelection) {
