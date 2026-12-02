@@ -153,3 +153,20 @@ export function botInfamy(bot: Bot, now: number): number {
   // Four grudges a day, a little over half of them won, about 10 Infamy a win.
   return Math.round(days * 4 * aggressionOf(bot) * .55 * 10);
 }
+
+/**
+ * A bot's Cinder Pit record by `now`: net winnings and its biggest single win, drawn from its name
+ * like botInfamy. About a third of the bots never bet. Stakes grow with level; the house cut makes
+ * the typical punter lose a little, and the spread gives a few of them a lucky run.
+ */
+export function botPit(bot: Bot, now: number, level: number): { net: number; best: number } {
+  const roll = (key: string) => (hash(`${bot.name}:pit:${key}`) >>> 0) / 4294967296;
+  if (roll('habit') < .33 || level < 30) return { net: 0, best: 0 };
+  const days = Math.max(0, (now - bot.joined) / DAY);
+  const bets = Math.floor(days * 1.5 * roll('rate'));
+  if (bets === 0) return { net: 0, best: 0 };
+  const stake = Math.round(level * (4 + 12 * roll('stake')));
+  const luck = (roll('luck') - .5) * 2.4;
+  const net = Math.round(stake * (-.06 * bets + luck * Math.sqrt(bets)));
+  return { net, best: Math.round(stake * (.8 + 2.2 * roll('big'))) };
+}
