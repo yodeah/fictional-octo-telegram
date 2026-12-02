@@ -73,6 +73,12 @@ function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
   );
 }
 
+/** The Encyclopedia lesson that explains each screen, for the ? button beside the name. */
+const helpTopic: Record<Tab, string> = {
+  hunt: 'Choose a hunt', quests: 'Follow the ferry keeper', slayer: 'Take a Slayer task', shade: 'Train your gladiator',
+  pack: 'Arm your gladiator', workshop: 'Smithing', sutler: 'Trade at the Sutler', pit: 'Read the odds', gloam: 'Enter the Gloam', board: 'Find your rivals'
+};
+
 export type Tab = 'hunt' | 'quests' | 'slayer' | 'shade' | 'pack' | 'workshop' | 'sutler' | 'pit' | 'gloam' | 'board';
 const tabs: NavTab[] = [
   { id: 'hunt', label: 'Hunt', icon: 'hunt', hint: 'Quests and the idle hunt' },
@@ -141,7 +147,7 @@ function Playing({ shade, start, itemKey, station, onDelete }: { shade: Shade; s
         onTour={lesson === null ? () => visitLesson(0) : undefined} flash={lesson !== null ? lessons[lesson].tab : undefined} />
       <header className="top">
         <div className="who">
-          <h1>{shade.name}</h1>
+          <h1>{shade.name} <a className="help" href={`#encyclopedia/${encodeURIComponent(helpTopic[tab as Tab] ?? '')}`} title="Open the Encyclopedia entry for this screen" aria-label="Help for this screen">?</a></h1>
           <p>Level <b>{shade.level}</b> · CL {combatLevel(shade.stats)} · <span className="gold">{fmt(shade.purse)} obols</span>{shade.vault ? <span className="muted"> · {fmt(shade.vault)} banked</span> : null}</p>
         </div>
         <div className="xp" title={`${fmt(shade.xp)} / ${fmt(need)} XP`}>

@@ -808,3 +808,7 @@ button.danger:hover:enabled { background: #571d23; }
 .seen-by .gear-chip .item-art { width: 24px; height: 24px; flex: none; }
 .seen-by .gear-chip small { display: block; color: var(--muted); font-size: 11px; }
 @media(max-width:430px){ .fighter-portrait { width: 84px; height: 84px; } }
+
+.help { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; margin-left: .4rem; border: 1px solid currentColor; border-radius: 50%;
+  font-size: .85rem; font-weight: 600; text-decoration: none; vertical-align: middle; opacity: .75; }
+.help:hover, .help:focus-visible { opacity: 1; }

@@ -49,7 +49,6 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Measure ENGAGE in the sim: watched kills take 1.3–1.9× the idle formula's time-to-kill, so the 0.5 swing share is high | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Blood magic as a fourth spellbook: the engine already has Drain, Surge and Pact, but nothing in the game uses them | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Watched bouts fill the screen in landscape on a phone (rotate hint, hide the card chrome) | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
-| Open the relevant Encyclopedia entry directly from a help button beside a screen or action | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Pacing simulator (`tools/pacing.js`): a scripted player runs 30 idle days and prints level, gold and tier per day | 3 | 7k | 4.3 | `claude-sonnet-5-5` |
 | Cook while away: a hearth that cooks the creel on a timer, so long hunts need less tapping | 3 | 7k | 4.3 | `claude-sonnet-5-5` |
 | Cinder Pit pairs are one-sided about 40% of the time (the sim decides build matchups clearly); draw pairs whose trial odds land near even | 2 | 5k | 4.0 | `claude-sonnet-5-5` |

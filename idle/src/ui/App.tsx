@@ -30,7 +30,7 @@ export function App() {
   }
   return (
     <>
-      {route.startsWith('#grind') ? <Grind start={tab} itemKey={itemKey} station={station} /> : route === '#encyclopedia' ? <Encyclopedia /> : <Menu />}
+      {route.startsWith('#grind') ? <Grind start={tab} itemKey={itemKey} station={station} /> : route.split('/')[0] === '#encyclopedia' ? <Encyclopedia /> : <Menu />}
       {update && (
         <div className="update" role="status">
           <span>A new version is ready.</span>

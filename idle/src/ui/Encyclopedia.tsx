@@ -40,7 +40,7 @@ export const lessons: { tab: Tab; station?: WorkshopStation; art: string; title:
 ];
 
 export function Encyclopedia() {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => { try { return decodeURIComponent(location.hash.split('/')[1] ?? ''); } catch { return ''; } });
   const [shade] = useState(load);
   const spellbooks = { art: illustration('magic'), title: 'Spellbooks and mana', text: Object.values(grimoires).map(b => `${b.name} opens at Magic ${b.magic}. ${b.summary}`).join(' ') };
   const extra = [
