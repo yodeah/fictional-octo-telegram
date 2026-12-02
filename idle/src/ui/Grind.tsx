@@ -217,7 +217,10 @@ function Away({ report, game }: { report: AwayReport; game: Game }) {
             {scrap.filter(([key]) => key !== highlight).map(([key, n]) => <li key={key} className="muted">{n} × {itemName(key)}</li>)}
             {sold > 0 && <li className="muted">Pack full: sold {sold} item{sold > 1 ? 's' : ''} to the Sutler for {fmt(report.soldFor)} obols</li>}
           </ul>
-        ) : !Object.keys(report.gathered).length && !report.raids.length && <p>Your shade was resting.</p>}
+        ) : !Object.keys(report.gathered).length && !Object.keys(report.forged ?? {}).length && !report.raids.length && <p>Your shade was resting.</p>}
+        {Object.keys(report.forged ?? {}).length > 0 && <ul className="summary" aria-label="Forged gear">
+          {Object.entries(report.forged ?? {}).map(([key, qty]) => <li key={key}>Forged {fmt(qty)} × {itemName(key)}</li>)}
+        </ul>}
         {Object.keys(report.gathered).length > 0 && <ul className="summary" aria-label="Gathered supplies">
           {Object.entries(report.gathered).map(([key, qty]) => <li key={key}>Gathered {fmt(qty)} × {itemName(key)}</li>)}
         </ul>}

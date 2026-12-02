@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { forgeNow as smith } from './fill.ts';
 import assert from 'node:assert/strict';
 import { shadeFighter } from '../src/rules/build.ts';
 import { combatant } from '../src/rules/combat.ts';
@@ -15,7 +16,7 @@ import { cook, FISHING_INTERVAL, FED_SHARE, FOOD_HEAL, setRations, startFishing 
 import { claimCrossing } from '../src/rules/quests.ts';
 import { news } from '../src/rules/seen.ts';
 import { claimApprenticeship, skillOpen } from '../src/rules/skillUnlocks.ts';
-import { MINING_INTERVAL, recipes, reinforce, smith, startMining } from '../src/rules/trades.ts';
+import { MINING_INTERVAL, recipes, reinforce, startMining } from '../src/rules/trades.ts';
 
 const T0 = Date.UTC(2026, 10, 30, 12);
 

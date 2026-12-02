@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fill } from './fill.ts';
+import { fill, forgeNow as smith } from './fill.ts';
 import { catchUp, OFFLINE_CAP } from '../src/rules/farm.ts';
 import { gatheringBlocked, stopGathering } from '../src/rules/gathering.ts';
 import { startFishing } from '../src/rules/supplies.ts';
 import { newShade, equip, stowUnqualified, PACK_SLOTS } from '../src/rules/shade.ts';
 import { drinkLethe } from '../src/rules/shop.ts';
-import { MINING_INTERVAL, startMining, smith, skillLevel } from '../src/rules/trades.ts';
+import { forgeWork, MINING_INTERVAL, queueForge, startMining, skillLevel } from '../src/rules/trades.ts';
 
 test('mining and fishing pay directly offline, cap at 24 hours, and can be stopped', () => {
   const s = newShade('Gatherer', 'blade', 0, 1);
@@ -29,17 +29,25 @@ test('mining and fishing pay directly offline, cap at 24 hours, and can be stopp
   assert.equal(loaded.pack['scrap.1'], 14400);
 });
 
-test('smithing checks materials, skill and space before consuming any scrap', () => {
+test('smithing checks materials and skill before taking any scrap, and a full pack holds the finished piece', () => {
   const s = newShade('Smith', 'staff', 0, 1);
   s.quests = ['learn-smithing'];
-  assert.ok(smith(s, 1, 'sword'));
+  assert.ok(smith(s, 1, 'sword'), 'no scrap');
   s.pack = { 'scrap.2': 4, 'scrap.1': 8, ...fill(PACK_SLOTS - 2) };
-  assert.ok(smith(s, 2, 'sword'));
-  assert.ok(smith(s, 1, 'sword'));
+  assert.ok(smith(s, 2, 'sword'), 'metal beyond the rank');
   assert.equal(s.pack['scrap.1'], 8);
   assert.equal(s.smithingXp, undefined);
+  assert.equal(queueForge(s, 1, 'sword', 1, 0), null);
+  assert.equal(s.pack['scrap.1'], 4, 'scrap is paid when the order is placed');
+  s.pack['spear@1'] = 1;
+  const made: Record<string, number> = {};
+  forgeWork(s, 0, 600_000, made);
+  assert.equal(s.pack['sword@1'], undefined, 'no room, so the piece waits');
+  assert.equal(s.forge?.length, 1);
   delete s.pack['spear@1'];
-  assert.equal(smith(s, 1, 'sword'), null);
+  forgeWork(s, 600_000, 600_250, made);
+  assert.equal(s.pack['sword@1'], 1);
+  assert.equal(s.forge, undefined);
   assert.equal(smith(s, 1, 'buckler'), null);
   assert.equal(skillLevel(s.smithingXp), 2);
   assert.equal(smith(s, 2, 'mace'), null);

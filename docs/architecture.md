@@ -176,6 +176,7 @@ The same build is resolved two different ways.
 - Fishing, Cooking and rations are `rules/supplies.ts`; Slayer is `rules/slayer.ts`; side quests are
   `rules/errands.ts` (the story quest stays in `rules/quests.ts`); enchanting is `rules/enchant.ts`. Mining and
   Smithing are in `rules/trades.ts`. All their save fields are optional.
+- The forge queue is `shade.forge`, an array of `ForgeOrder`s (`type`, `tier`, `qty`, `made`, `cost` and `ms` per piece, `nextAt` for the piece in hand). `forgeWork()` runs from `advance()` beside `gather()`, so it works online and through `catchUp`. Scrap is paid at the order, so it never competes with mining for Pack space. `forgeSlots()` is 1, or 2 once the `second-anvil` side quest (`afterDays` in `errands.ts`, read from `lastSeen - created`) is done. The pacing tool places orders the same way and models whichever slot count the shade has.
 - New shades set the optional `apprenticeship` flag. `rules/skillUnlocks.ts` reads Mining access from
   the first Crossing chapter and the other trade unlocks from apprenticeship IDs in `shade.quests`.
   Older saves without the flag keep open trades. Magic remains a combat stat, and Enchanting still

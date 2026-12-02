@@ -14,6 +14,17 @@ export type Preset = 'blade' | 'tank' | 'bow' | 'staff';
 export type EquipSlot = Slot | 'reserve';
 export type LogKind = 'level' | 'drop' | 'rare' | 'info' | 'sold' | 'fall';
 
+/** A batch on the anvil: `qty` pieces of `type@tier`, `made` so far. Scrap for all of them was paid at the order. */
+export interface ForgeOrder {
+  type: string; tier: number; qty: number; made: number;
+  /** Scrap per piece, and milliseconds per piece, fixed when the order was placed. */
+  cost: number; ms: number;
+  /** When the order was placed. */
+  started: number;
+  /** When the piece in hand is done. Set once the order reaches the anvil. */
+  nextAt?: number;
+}
+
 export type GatheringJob =
   | { tier: number; started: number; nextAt: number; pending?: number }
   | { tier: number; started: number; struck?: number; nextAt?: undefined };
@@ -87,6 +98,8 @@ export interface Shade {
   /** Side quests and apprenticeships completed. */
   quests?: string[];
   mine?: GatheringJob | null;
+  /** The forge queue, first order on the anvil (rules/trades.ts). */
+  forge?: ForgeOrder[];
   /** The Cinder Pit: which pair is on the sand and the wagering record (rules/pit.ts). */
   pit?: { n: number; bouts: number; won: number; staked: number; returned: number; best: number };
   /** What the Grand Exchange sold you today (rules/exchange.ts). */

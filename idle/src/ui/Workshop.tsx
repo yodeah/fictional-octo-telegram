@@ -4,12 +4,13 @@ import { ores } from '../rules/ores.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import { armors, enchants, gems, gemIds, type GemId, fishNames, shields, weapons, item, itemName, PLUS_POWER, requirement, tiers, type EnchantId } from '../rules/gear.ts';
 import { socketGem } from '../rules/exchange.ts';
-import { breakChance, MINING_INTERVAL, recipes, reinforce, reinforcePlan, skillLevel, smith, startMining } from '../rules/trades.ts';
+import { breakChance, forgeBlocked, MINING_INTERVAL, reinforce, reinforcePlan, skillLevel, startMining } from '../rules/trades.ts';
 import { enchant, ENCHANT_MAGIC, ENCHANT_MIN_TIER, enchantingOpen, enchantPlan } from '../rules/enchant.ts';
 import type { Shade } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { ItemLink } from './ItemView.tsx';
 import { illustration } from './GuideArt.ts';
+import { Forge } from './Forge.tsx';
 import { Cooking, Fishing, rankProgress } from './Hearth.tsx';
 import { stationLabel, workshopHref, workshopItemHref, workshopStations, type WorkshopStation } from './workshopRoutes.ts';
 import panorama from './art/guide/workshop-hall.jpg';
@@ -41,6 +42,11 @@ function stationStatus(shade: Shade, station: WorkshopStation) {
     ? 'Paused · Pack full' : `Mining ${ores[shade.mine.tier - 1]?.name ?? 'ore'}`;
   if (station === 'fishing' && shade.creel) return gatheringBlocked(shade, 'creel')
     ? 'Paused · Pack full' : `Fishing for ${fishNames[shade.creel.tier]}`;
+  if (station === 'smithing' && shade.forge?.length) {
+    const o = shade.forge[0];
+    return forgeBlocked(shade) ? 'Paused · Pack full'
+      : `Forging ${o.made}/${o.qty} ${itemName(`${o.type}@${o.tier}`)}${shade.forge.length > 1 ? ' · 1 queued' : ''}`;
+  }
   return `Rank ${skillLevel(shade[`${station}Xp`])}`;
 }
 
@@ -138,13 +144,7 @@ function WeaponPicker({ shade, owned, target, setChosen }: {
 
 function Smithing({ game, say, chosen, setChosen }: Props & WeaponSelection) {
   const { shade } = game;
-  const [metal, setMetal] = useState(1);
-  const [pattern, setPattern] = useState('sword');
   const smithing = skillLevel(shade.smithingXp);
-  const known = recipes(shade, metal);
-  const recipe = known.find(r => r.type === pattern) ?? known[0];
-  const gear = `${recipe.type}@${metal}`, material = `scrap.${metal}`;
-  const materialCount = shade.pack[material] ?? 0;
   const { owned, target } = weaponsFor(shade, chosen);
   const plan = target ? reinforcePlan(shade, target) : null;
   const have = plan && typeof plan !== 'string' ? shade.pack[plan.material] ?? 0 : 0;
@@ -165,23 +165,7 @@ function Smithing({ game, say, chosen, setChosen }: Props & WeaponSelection) {
   };
 
   return <div className="card station-controls">
-    <h3>Forge gear</h3>
-    <p className="muted">{rankProgress(shade.smithingXp)} · Each rank opens the next metal.</p>
-    <div className="row-tools workshop-tools">
-      <label>Metal <select value={metal} onChange={e => setMetal(Number(e.target.value))}>{tiers.slice(1, smithing + 1).map((tier, i) =>
-        <option key={i} value={i + 1}>{tier!.name}</option>)}</select></label>
-      <label>Pattern <select value={recipe.type} onChange={e => setPattern(e.target.value)}>{known.map(({ type }) =>
-        <option key={type} value={type}>{(weapons[type] ?? shields[type] ?? armors[type]).name}</option>)}</select></label>
-    </div>
-    <div className="workshop-recipe" aria-label="Selected recipe">
-      <ItemLink source="pack" itemKey={material} href={workshopItemHref('smithing', material)} detail={<span className={materialCount < recipe.cost ? 'warn' : undefined}>
-        {materialCount} / {recipe.cost} in Pack
-      </span>} />
-      <span className="workshop-arrow" aria-hidden="true">→</span>
-      <ItemLink source="pack" itemKey={gear} href={workshopItemHref('smithing', gear)} detail={`Requires ${requirement(gear)?.label} to equip`} />
-    </div>
-    <button className="primary" data-tutor="forge" disabled={materialCount < recipe.cost}
-      onClick={() => say(game.act(s => smith(s, metal, recipe.type)) ?? `Forged ${itemName(gear)}.`)}>Forge</button>
+    <Forge game={game} say={say} />
     {(shade.smithingXp ?? 0) >= 20 && !skillOpen(shade, 'fishing') && <p className="skill-next"><a href="#grind/quests">Claim A Line in the Black to learn Fishing →</a></p>}
     <h3>Reinforce</h3>
     <p className="muted">Fold the weapon's own metal into it for +{Math.round(PLUS_POWER * 100)}% power per level, up to +9. You can safely reach +{smithing}, your Smithing rank. One level past it is a gamble: the blade may shatter and be lost.</p>

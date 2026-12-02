@@ -2,6 +2,8 @@
 
 ## 2026-12-02
 
+- Forging now takes time. Pick a metal, a pattern and how many (up to 10), then Start forging: the scrap is paid at once and each piece lands in your Pack when its time is up (18 seconds for a bronze sword), even while you hunt or are away. A progress bar, the time to the next piece and the time for the whole order show at the anvil, and Cancel gives back the scrap for what is not yet made. A full Pack pauses the anvil and marks the Workshop with a !.
+- After your second day the smith offers The Second Anvil in Quests. Finish it and the anvil holds two orders, the second starting as soon as the first is done, so you can queue ten swords, then ten bucklers, and go hunt.
 - Copy a save code on the Shade tab and paste it into Import on another device to move your gladiator between a phone and a laptop.
 - Raw scrap now sells for 5% of its price instead of 40%, so mining for obols pays about what hunting does. Forged gear still sells at 40%.
 - The Sutler lists the gear that suits your build first: weapons of your main style and gear within reach of your stats. Tick Show all to see everything. Each row shows its damage or armor and, when it would speed up your hunt, the +N% kills/hr.

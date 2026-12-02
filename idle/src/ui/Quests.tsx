@@ -40,7 +40,7 @@ export function Quests({ game, say }: { game: Game; say: (m: string | null) => v
     {open.map(errand => {
       const ready = errandReady(shade, errand);
       return <article className="card errand" key={errand.id}>
-        <QuestHeading art={errand.id} title={errand.title} />
+        <QuestHeading art={errand.art ?? errand.id} title={errand.title} />
         <p>{errand.text}</p>
         <ul className="needs" aria-label="Requirements">
           {(Object.keys(errand.needs) as SkillId[]).map(skill => {
@@ -62,7 +62,7 @@ export function Quests({ game, say }: { game: Game; say: (m: string | null) => v
       <summary>Completed quests ({done.length + finished.length})</summary>
       <ul className="quest-history">
         {finished.map(q => <li key={q.skill}><QuestHeading art={`learn-${q.skill}`} title={q.title} /><p>{skillNames[q.skill]} unlocked.</p></li>)}
-        {done.map(e => <li key={e.id}><QuestHeading art={e.id} title={e.title} /><p>{e.done}</p></li>)}
+        {done.map(e => <li key={e.id}><QuestHeading art={e.art ?? e.id} title={e.title} /><p>{e.done}</p></li>)}
       </ul>
     </details>}
   </section>;

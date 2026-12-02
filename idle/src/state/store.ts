@@ -63,7 +63,7 @@ export function mergeAway(a: AwayReport, b: AwayReport): AwayReport {
   return {
     seconds: a.seconds + b.seconds, kills: a.kills + b.kills, xp: a.xp + b.xp, gold: a.gold + b.gold,
     fromLevel: a.fromLevel, toLevel: Math.max(a.toLevel, b.toLevel), points: a.points + b.points,
-    drops: add(a.drops, b.drops), gathered: add(a.gathered, b.gathered), sold: add(a.sold, b.sold),
+    drops: add(a.drops, b.drops), gathered: add(a.gathered, b.gathered), forged: add(a.forged ?? {}, b.forged ?? {}), sold: add(a.sold, b.sold),
     soldFor: a.soldFor + b.soldFor, eaten: a.eaten + b.eaten, tasks: a.tasks + b.tasks,
     stopped: b.stopped ?? a.stopped, salvaged: (a.salvaged ?? 0) + (b.salvaged ?? 0) || undefined,
     movedTo: b.movedTo ?? a.movedTo, fell: b.fell ?? a.fell,

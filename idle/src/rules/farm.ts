@@ -5,6 +5,7 @@ import { bestArm, dps, SWAP_SECONDS, type Combatant } from './combat.ts';
 import { MAX_LEVEL, maxHP, xpToNext } from './curve.ts';
 import { dropTable, enemies, enemyById, enemyCombatant, goldPerKill, xpPerKill, type Enemy, type LocationId } from './enemies.ts';
 import { gather } from './gathering.ts';
+import { forgeWork } from './trades.ts';
 import { HOOD_BONUS, itemName, sellPrice, slotOf, socketed, stacks } from './gear.ts';
 import { forgeChapter, locationGate, locationInfo, locationOf, locationOpen } from './locations.ts';
 import { Rng } from './rng.ts';
@@ -170,6 +171,8 @@ export interface Report {
   points: number;
   drops: Record<string, number>;
   gathered: Record<string, number>;
+  /** Pieces the anvil finished. */
+  forged?: Record<string, number>;
   sold: Record<string, number>;
   soldFor: number;
   /** Cooked food eaten, and Slayer tasks finished. */
@@ -242,6 +245,7 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
   let gatheringFrom = now - seconds * 1000;
   const gatherThrough = (at: number) => {
     if (shade.mine || shade.creel) gather(shade, gatheringFrom, at, report.gathered);
+    if (shade.forge?.length) forgeWork(shade, gatheringFrom, at, report.forged ??= {});
     gatheringFrom = at;
   };
   let enemy = shade.hunt ? enemyById(shade.hunt) : undefined;

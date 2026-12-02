@@ -27,7 +27,7 @@ import { buy, buyLantern, sell, sutlers } from '../src/rules/shop.ts';
 import { apprenticeships, claimApprenticeship, skillOpen } from '../src/rules/skillUnlocks.ts';
 import { slayerAllows } from '../src/rules/slayer.ts';
 import { cook, setRations, startFishing } from '../src/rules/supplies.ts';
-import { skillLevel, smith, startMining } from '../src/rules/trades.ts';
+import { FORGE_BATCH, forgeSlots, queueForge, recipes, skillLevel, startMining } from '../src/rules/trades.ts';
 import { stopGathering } from '../src/rules/gathering.ts';
 
 const HOUR = 3600000, DAY = 24 * HOUR;
@@ -169,15 +169,19 @@ function play(p) {
     }
     if (wants('smithing') && skillOpen(shade, 'smithing')) {
       const pattern = weaponPattern[style];
-      for (let n = 0; n < CRAFTS; n++) {
-        let made = false;
-        for (let t = smithLevel; t >= 1 && !made; t--) {
-          if (!trades.has('smith') && n > 0) break; // an unlocking trade only needs one piece
+      // Orders of up to FORGE_BATCH pieces, one per free slot; the anvil works them between visits.
+      let left = trades.has('smith') ? CRAFTS : 1; // an unlocking trade only needs one piece
+      while (left > 0 && (shade.forge?.length ?? 0) < forgeSlots(shade)) {
+        let placed = 0;
+        for (let t = smithLevel; t >= 1 && !placed; t--) {
           const worn = shade.equip.weapon ? tierOf(shade.equip.weapon) : 0;
           const choice = trades.has('smith') && p.buy === false && t > worn && meets(`${pattern}@${t}`)(shade) ? pattern : 'buckler';
-          made = !smith(shade, t, choice);
+          const cost = recipes(shade, t).find(r => r.type === choice)?.cost ?? 4;
+          const qty = Math.min(FORGE_BATCH, left, Math.floor((shade.pack[`scrap.${t}`] ?? 0) / cost));
+          if (qty > 0 && !queueForge(shade, t, choice, qty, now)) placed = qty;
         }
-        if (!made) break;
+        if (!placed) break;
+        left -= placed;
       }
       autoEquip(shade, now);
     }

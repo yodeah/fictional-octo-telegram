@@ -23,7 +23,16 @@ export interface Errand {
   /** The weapon given on completion, which the Workshop can forge from then on. */
   weapon?: string;
   unlocks?: string;
+  /** Days since the shade was made before the quest is offered. */
+  afterDays?: number;
+  /** Chronicle picture to show when it is not the quest's id. */
+  art?: string;
 }
+
+export const FORGE_QUEUE_QUEST = 'second-anvil';
+
+/** Whole days this shade has been in Lanternfall, by the clock it last ran. */
+export const daysPlayed = (shade: Shade) => Math.max(0, (shade.lastSeen - shade.created) / 86400000);
 
 export const errands: Errand[] = [
   { id: 'supper', title: 'The Gaoler’s Supper',
@@ -46,6 +55,10 @@ export const errands: Errand[] = [
     text: 'Something knocks back when the miners strike below the obsidian. Take food, take ore, and break through.',
     done: 'Behind the rock is a hammer, still warm, and no one holding it.',
     needs: { mining: 4, smithing: 4 }, deliver: { 'scrap.4': 10, 'food.3': 4 }, obols: 500, weapon: 'seamhammer@4' },
+  { id: FORGE_QUEUE_QUEST, title: 'The Second Anvil',
+    text: 'The smith watches you stand idle while one order cools. “Give me proper iron and I will set a second order on the board, and you can walk away from both.”',
+    done: 'The smith chalks a second slot on the board. The anvil now holds two orders.',
+    needs: { mining: 2, smithing: 2 }, deliver: { 'scrap.2': 8 }, obols: 200, unlocks: 'a second forge order', afterDays: 2, art: 'smithing' },
   { id: ENCHANT_QUEST, title: 'The Lantern Rite',
     text: 'The lamp-wright can bind fire to steel, and will teach one who has the Magic to hold it and the patience to feed the lamp.',
     done: 'The flame takes. Enchanting is open in the Workshop.',
@@ -62,7 +75,7 @@ export const errandDone = (shade: Shade, id: string) => !!shade.quests?.includes
 const meetsRanks = (shade: Shade, errand: Errand) =>
   (Object.keys(errand.needs) as SkillId[]).every(skill => skillOf(shade, skill) >= errand.needs[skill]!);
 
-export const errandOffered = (shade: Shade, errand: Errand) =>
+export const errandOffered = (shade: Shade, errand: Errand) => daysPlayed(shade) >= (errand.afterDays ?? 0) &&
   (Object.keys(errand.needs) as SkillId[]).every(skill => skillOpen(shade, skill));
 
 export const errandReady = (shade: Shade, errand: Errand) => !errandDone(shade, errand.id) && errandOffered(shade, errand) && meetsRanks(shade, errand)

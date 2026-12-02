@@ -133,6 +133,7 @@ Garden. Travel ends the hunt and banks what it won.
 | Quest | Ranks | Hand over | Reward |
 | --- | --- | --- | --- |
 | The Gaoler's Supper | Fishing 2, Cooking 2 | 5 cooked tier-1, 3 tier-2 fish | 150 obols, cleaver |
+| The Second Anvil | Mining 2, Smithing 2; offered after 2 days since the shade was made | 8 iron scrap | 200, second forge order slot |
 | The Drowned Smith's Blade | Mining 3, Smithing 3 | 12 grave-steel scrap | 250, Widow's edge |
 | The River Contest | Fishing 3, Smithing 3 | 10 tier-3 fish, 4 grave-steel scrap | 300, gaff |
 | The Restless Warden | Slayer 5 | 3 essence | 300, Warden's pike |
@@ -153,7 +154,14 @@ Mining, Smithing, Fishing and Cooking rank 1–8; rank is `1 + √(XP / 40)`.
 - **Mining:** one scrap every 6 s from the chosen seam, 5 × tier XP.
 - **Fishing:** one fish every 8 s, 5 × tier XP.
 - Both run while away and pause while the Pack has no room (`gathering.ts`).
-- **Smithing** (`trades.ts`): 4 scrap makes a piece of that metal, 20 × tier XP.
+- **Smithing** (`trades.ts`): 4 scrap makes a piece of that metal (8 for a quest weapon), 20 × tier XP per piece.
+  Forging takes time: `12 + 6 × tier` seconds a piece (double for a quest weapon), so a bronze sword is 18 s and a
+  10-sword order is 3 minutes. An order is 1 to 10 pieces of one recipe; its scrap is paid when it is placed, and
+  cancelling returns the scrap for the pieces not yet made (the piece in hand loses its time only). Pieces land
+  in the Pack one at a time, while hunting and while away (`catchUp`, same 24 h or 48 h cap). With no room the
+  piece waits, the wait is not worked off later, and the Workshop shows a !. **Queue:** one order at a time at
+  first; The Second Anvil (below) opens a second, which starts the moment the first finishes. Reinforcing and
+  setting gems are instant.
 - **Gems and sockets** (`gear.ts`, `exchange.ts`): a socketed weapon keeps its sockets through reinforcing
   and enchanting. A gem in a socket is permanent. Ruby +6% power, Sapphire +8% accuracy, Onyx +3% power
   and +4% accuracy; three rubies add 18%, under a +9 reinforcement's 27%. Socketed weapons can't be sold

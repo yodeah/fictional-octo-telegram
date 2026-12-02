@@ -31,7 +31,8 @@ const guides: Guide[] = [
       ? { hint: 'Claim Sound the landing to open the mines.', target: 'crossing', tab: 'hunt' }
       : { hint: s.hunt ? `Clear the landing: ${s.kills} / 3 kills.` : 'Start a hunt to clear the landing.', target: s.hunt ? 'crossing-card' : 'hunt', tab: 'hunt' };
     if (!skillOpen(s, 'smithing') && (s.miningXp ?? 0) >= 20) return { hint: 'Claim The Anvil’s Due to learn Smithing.', target: 'learn-smithing', tab: 'quests' };
-    if (skillOpen(s, 'smithing') && (s.pack['scrap.1'] ?? 0) >= METAL_COST) return { hint: 'Pick a pattern, then tap Forge.', target: 'forge', tab: 'workshop', station: 'smithing' };
+    if (skillOpen(s, 'smithing') && (s.pack['scrap.1'] ?? 0) >= METAL_COST) return { hint: 'Pick a pattern, then tap Start forging.', target: 'forge', tab: 'workshop', station: 'smithing' };
+    if (s.forge?.length) return { hint: 'The anvil is working. The piece lands in your Pack when its time is up.', tab: 'workshop', station: 'smithing' };
     if (s.mine) return { hint: 'Mining is running. Bronze goes into your Pack automatically.', tab: 'workshop', station: 'mining' };
     return { hint: 'Tap Mine Verdigris vein to start mining.', target: 'mine', tab: 'workshop', station: 'mining' };
   },

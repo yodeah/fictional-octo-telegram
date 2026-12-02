@@ -4,6 +4,7 @@ import { apprenticeships, skillOpen, skillQuestId } from './skillUnlocks.ts';
 import { combatLevel } from './combat.ts';
 import { errandReady, errands } from './errands.ts';
 import { gatheringBlocked } from './gathering.ts';
+import { forgeBlocked } from './trades.ts';
 import { item } from './gear.ts';
 import { forgeChapterReady } from './locations.ts';
 import { PROTECT_CL } from './pk.ts';
@@ -20,6 +21,8 @@ export interface Seen {
   cart?: number;
   /** The start time of the Pack-blocked fishing job you have seen. */
   creel?: number;
+  /** The start time of the Pack-blocked forge order you have seen. */
+  forge?: number;
   /** Side quests whose ready state you have seen. */
   errands?: string[];
   /** Set once you have visited the Gloam after it opened. */
@@ -44,6 +47,7 @@ const readyErrands = (shade: Shade) => [
   ...errands.filter(e => errandReady(shade, e)).map(e => e.id)
 ];
 const blockedMine = (shade: Shade) => gatheringBlocked(shade, 'mine') ? shade.mine : null;
+const blockedForge = (shade: Shade) => forgeBlocked(shade) ? shade.forge![0] : null;
 const blockedCreel = (shade: Shade) => gatheringBlocked(shade, 'creel') ? shade.creel : null;
 
 /** Carry forward everything already present at the last tick of an older save. */
@@ -52,6 +56,8 @@ export function seenNow(shade: Shade): Seen {
   if (questDone(shade)) seen.quest = shade.crossingChapter ?? 0;
   if (shade.mine && blockedMine(shade)) seen.cart = shade.mine.started;
   if (shade.creel && blockedCreel(shade)) seen.creel = shade.creel.started;
+  const anvil = blockedForge(shade);
+  if (anvil) seen.forge = anvil.started;
   const ready = readyErrands(shade);
   if (ready.length) seen.errands = ready;
   return seen;
@@ -65,9 +71,9 @@ export function newItems(shade: Shade): string[] {
 /** Which tabs have something you have not seen. */
 export function news(shade: Shade) {
   const seen = shade.seen;
-  const cart = blockedMine(shade), creel = blockedCreel(shade);
+  const cart = blockedMine(shade), creel = blockedCreel(shade), anvil = blockedForge(shade);
   return {
-    workshop: !!seen && ((!!cart && seen.cart !== cart.started) || (!!creel && seen.creel !== creel.started)),
+    workshop: !!seen && ((!!cart && seen.cart !== cart.started) || (!!creel && seen.creel !== creel.started) || (!!anvil && seen.forge !== anvil.started)),
     quests: !!seen && readyErrands(shade).some(id => !seen.errands?.includes(id)),
     hunt: !!seen && ((questDone(shade) && seen.quest !== (shade.crossingChapter ?? 0)) || (forgeChapterReady(shade) && !seen.forgeChapter)),
     pack: newItems(shade).length > 0,
@@ -91,6 +97,9 @@ export function look(shade: Shade, tab: string): Seen | null {
   const creel = blockedCreel(shade);
   if (!creel) delete next.creel;
   else if (tab === 'workshop') next.creel = creel.started;
+  const anvil = blockedForge(shade);
+  if (!anvil) delete next.forge;
+  else if (tab === 'workshop') next.forge = anvil.started;
   const ready = readyErrands(shade);
   // Like items: away from Quests, only forget what is no longer ready.
   const marked = tab === 'quests' ? ready : (shade.seen.errands ?? []).filter(id => ready.includes(id));

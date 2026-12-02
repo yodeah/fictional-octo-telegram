@@ -1,6 +1,6 @@
 import { skillOpen } from './skillUnlocks.ts';
 import { item, itemName, MAX_PLUS, MAX_TIER, withPlus } from './gear.ts';
-import { learnedPatterns } from './errands.ts';
+import { errandDone, FORGE_QUEUE_QUEST, learnedPatterns } from './errands.ts';
 import { Rng } from './rng.ts';
 import { addItem, fits, note, removeItem, type Shade } from './shade.ts';
 
@@ -27,18 +27,84 @@ export function startMining(shade: Shade, tier: number, now: number) {
   return null;
 }
 
-export function smith(shade: Shade, tier: number, pattern: string) {
+/** Most pieces one order can ask for. */
+export const FORGE_BATCH = 10;
+
+/** Seconds one piece takes on the anvil: longer for better metal, and double for a quest weapon. */
+export const forgeSeconds = (tier: number, cost = METAL_COST) => Math.round((12 + 6 * tier) * cost / METAL_COST);
+
+/** Orders the anvil can hold at once: one, and two once the smith's Second Anvil quest is done. */
+export const forgeSlots = (shade: Shade) => errandDone(shade, FORGE_QUEUE_QUEST) ? 2 : 1;
+
+/** Seconds the whole queue still needs, counting the piece in hand from `now`. */
+export function forgeLeft(shade: Shade, now: number) {
+  let total = 0;
+  (shade.forge ?? []).forEach((o, i) => {
+    const rest = o.qty - o.made;
+    const first = i === 0 ? Math.max(0, ((o.nextAt ?? now + o.ms) - now) / 1000) : o.ms / 1000;
+    total += first + (rest - 1) * o.ms / 1000;
+  });
+  return Math.ceil(total);
+}
+
+/** The first order waits when its finished piece has nowhere to go. */
+export function forgeBlocked(shade: Shade) {
+  const o = shade.forge?.[0];
+  return !!o && !fits(shade.pack, `${o.type}@${o.tier}`);
+}
+
+/** Puts `qty` pieces on the anvil. The scrap is paid now and comes back if the order is cancelled. */
+export function queueForge(shade: Shade, tier: number, pattern: string, qty: number, now: number) {
   if (!skillOpen(shade, 'smithing')) return 'Complete The Anvil’s Due to unlock Smithing.';
   const recipe = recipes(shade, tier).find(r => r.type === pattern);
   if (!recipe || !Number.isInteger(tier) || tier < 1 || tier > skillLevel(shade.smithingXp)) return 'That recipe is beyond your Smithing skill.';
-  const material = `scrap.${tier}`, gear = `${pattern}@${tier}`;
-  const pack = { ...shade.pack };
-  if (!removeItem(pack, material, recipe.cost)) return `Needs ${recipe.cost} × ${itemName(material)}.`;
-  if (!fits(pack, gear)) return 'Make room in your pack before smithing.';
-  addItem(pack, gear);
+  if (!Number.isInteger(qty) || qty < 1 || qty > FORGE_BATCH) return `An order is 1 to ${FORGE_BATCH} pieces.`;
+  const queue = shade.forge ?? [];
+  if (queue.length >= forgeSlots(shade)) return forgeSlots(shade) > 1 ? 'Both orders are busy.' : 'The anvil is busy. Finish or cancel the order first.';
+  const material = `scrap.${tier}`, pack = { ...shade.pack };
+  if (!removeItem(pack, material, recipe.cost * qty)) return `Needs ${recipe.cost * qty} × ${itemName(material)}.`;
+  const ms = forgeSeconds(tier, recipe.cost) * 1000;
   shade.pack = pack;
-  shade.smithingXp = (shade.smithingXp ?? 0) + 20 * tier;
+  shade.forge = [...queue, { type: pattern, tier, qty, made: 0, started: now, cost: recipe.cost, ms, ...(queue.length ? {} : { nextAt: now + ms }) }];
   return null;
+}
+
+/** Takes an order off the anvil and returns the scrap for the pieces not yet made. The piece in hand is lost time only. */
+export function cancelForge(shade: Shade, index: number, now: number) {
+  const order = shade.forge?.[index];
+  if (!order) return 'There is no such order.';
+  const material = `scrap.${order.tier}`, refund = (order.qty - order.made) * order.cost;
+  if (!fits(shade.pack, material, refund)) return 'Make room in your Pack to take the scrap back.';
+  addItem(shade.pack, material, refund);
+  shade.forge = shade.forge!.filter((_, i) => i !== index);
+  if (index === 0 && shade.forge.length) shade.forge[0].nextAt = now + shade.forge[0].ms;
+  if (!shade.forge.length) delete shade.forge;
+  return null;
+}
+
+/**
+ * Works the anvil from `from` to `to` (ms): each piece lands in the Pack when its time is up and the next
+ * starts at once, first order first. A piece with no room waits, and the wait is not worked off later.
+ */
+export function forgeWork(shade: Shade, from: number, to: number, made: Record<string, number>) {
+  const queue = shade.forge;
+  while (queue?.length) {
+    const o = queue[0], key = `${o.type}@${o.tier}`;
+    o.nextAt ??= Math.max(from, o.started) + o.ms;
+    if (o.nextAt > to) break;
+    if (!fits(shade.pack, key)) { o.nextAt = to; break; }
+    const at = o.nextAt;
+    addItem(shade.pack, key);
+    shade.smithingXp = (shade.smithingXp ?? 0) + 20 * o.tier;
+    made[key] = (made[key] ?? 0) + 1;
+    o.made++;
+    if (o.made >= o.qty) {
+      queue.shift();
+      note(shade, at, 'info', `Finished ${o.qty} × ${itemName(key)} at the anvil.`, key);
+      if (queue.length) queue[0].nextAt = at + queue[0].ms;
+    } else o.nextAt = at + o.ms;
+  }
+  if (queue && !queue.length) delete shade.forge;
 }
 
 /** Scrap of the weapon's own metal needed to reach a reinforcement level. */
