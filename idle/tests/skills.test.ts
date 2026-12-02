@@ -6,12 +6,12 @@ import { pointsAt } from '../src/rules/curve.ts';
 import { enchant, enchantPlan } from '../src/rules/enchant.ts';
 import { enemies, enemyById } from '../src/rules/enemies.ts';
 import { completeErrand, errandReady, errands } from '../src/rules/errands.ts';
-import { advance, catchUp, huntInfo, QUICK_KILLS, shadeHunt, startHunt, takeTask, travel } from '../src/rules/farm.ts';
+import { advance, catchUp, huntInfo, QUICK_KILLS, shadeHunt, startHunt, stopHunt, takeTask, travel } from '../src/rules/farm.ts';
 import { item, itemName, slotOf, stacks, weapons, withEnchant, withPlus } from '../src/rules/gear.ts';
 import { combatOf, newShade, spendByPreset, type Shade } from '../src/rules/shade.ts';
 import { sutlers } from '../src/rules/shop.ts';
 import { buyWare, skipTask, slayerLevel } from '../src/rules/slayer.ts';
-import { cook, FISHING_INTERVAL, FOOD_HEAL, setRations, startFishing } from '../src/rules/supplies.ts';
+import { cook, FISHING_INTERVAL, FED_SHARE, FOOD_HEAL, setRations, startFishing } from '../src/rules/supplies.ts';
 import { claimCrossing } from '../src/rules/quests.ts';
 import { news } from '../src/rules/seen.ts';
 import { claimApprenticeship, skillOpen } from '../src/rules/skillUnlocks.ts';
@@ -84,31 +84,32 @@ test('fish arrive offline and cooking turns the catch into food', () => {
   assert.ok(stacks('food.1') && !slotOf('food.1'));
 });
 
-test('food cuts resting on easy hunts and opens harder ones, one meal a kill at most', () => {
-  const me = combatOf(shadeAt(20));
-  const easy = enemyById('shade')!;
-  const plain = huntInfo(me, easy), fed = huntInfo(me, easy, undefined, { heal: FOOD_HEAL[8] });
-  assert.ok(fed.rest < plain.rest && fed.meals > 0 && fed.meals <= 1);
-  assert.ok(fed.killsPerHour > plain.killsPerHour);
-  const hard = enemies.find(e => !e.slayer && huntInfo(me, e).dangerous && !huntInfo(me, e, undefined, { heal: FOOD_HEAL[8] }).dangerous)!;
-  assert.ok(hard, 'food opens an enemy');
-  assert.equal(huntInfo(me, hard, undefined, { heal: FOOD_HEAL[8] }).meals, 1);
-});
-
-test('a hunt eats its rations and stops when they run out on a hunt too strong without them', () => {
+test('a hunt eats one meal when it starts, and that meal closes part of every kill\'s wounds', () => {
   const s = shadeAt(20);
-  const me = combatOf(s);
-  const hard = enemies.find(e => !e.slayer && huntInfo(me, e).dangerous && !huntInfo(me, e).risky && !huntInfo(me, e, undefined, { heal: FOOD_HEAL[8] }).dangerous)!;
-  s.crossingChapter = 3;
-  assert.equal(travel(s, hard.zone, T0), null);
-  assert.ok(startHunt(s, hard, T0));
+  const easy = enemyById('shade')!;
+  const plain = huntInfo(combatOf(s), easy), fed = huntInfo(combatOf(s), easy, undefined, { heal: FOOD_HEAL[8] * FED_SHARE });
+  assert.ok(fed.rest < plain.rest && fed.killsPerHour > plain.killsPerHour);
   s.pack['food.8'] = 3;
   assert.equal(setRations(s, 8), null);
-  assert.equal(startHunt(s, hard, T0), null);
-  const report = advance(s, 3600, T0 + 3600_000);
-  assert.equal(report.eaten, 3);
-  assert.equal(s.hunt, null);
-  assert.match(report.stopped!, /food ran out/);
+  assert.equal(startHunt(s, easy, T0), null);
+  assert.equal(s.pack['food.8'], 2, 'one meal for the hunt');
+  assert.equal(s.fed, 8);
+  advance(s, 3600, T0 + 3600_000);
+  assert.equal(s.pack['food.8'], 2, 'no more food eaten while it runs');
+  assert.equal(startHunt(s, enemyById('shade')!, T0 + 3600_000), null);
+  assert.equal(s.pack['food.8'], 2, 'switching targets keeps the meal');
+  stopHunt(s);
+  assert.equal(s.fed, null);
+  assert.equal(startHunt(s, easy, T0 + 7200_000), null);
+  assert.equal(s.pack['food.8'], 1, 'a new hunt eats again');
+});
+
+test('with no food left a hunt still starts, unfed', () => {
+  const s = shadeAt(20);
+  s.pack['food.2'] = 1; setRations(s, 2); s.pack['food.2'] = 0;
+  delete s.pack['food.2'];
+  assert.equal(startHunt(s, enemyById('shade')!, T0), null);
+  assert.equal(s.fed ?? null, null);
 });
 
 test('slayer tasks count kills, pay points and essence, and gate enemies', () => {

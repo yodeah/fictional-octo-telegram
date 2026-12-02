@@ -1,7 +1,7 @@
 // Fishing and Cooking stations, plus the ration picker shared with Hunt.
 import { gatheringBlocked, stopGathering } from '../rules/gathering.ts';
 import { fishNames, tiers } from '../rules/gear.ts';
-import { burnChance, cook, FISHING_INTERVAL, FOOD_HEAL, setRations, startFishing } from '../rules/supplies.ts';
+import { burnChance, cook, FED_SHARE, FISHING_INTERVAL, FOOD_HEAL, setRations, startFishing } from '../rules/supplies.ts';
 import { nextSkillXp, skillLevel } from '../rules/trades.ts';
 import type { Game } from '../state/store.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
@@ -17,10 +17,10 @@ export function RationPicker({ game, say }: { game: Game; say: (m: string | null
   const { shade } = game;
   const held = FOOD_HEAL.map((_, tier) => tier).filter(tier => tier && (shade.pack[`food.${tier}`] > 0 || shade.rations === tier));
   return <label className="auto">
-    Rations on hunts
+    Food for a hunt (eaten once when it starts)
     <select data-tutor="rations" value={shade.rations ?? ''} onChange={e => say(game.act(s => setRations(s, Number(e.target.value) || null)))}>
       <option value="">eat nothing</option>
-      {held.map(tier => <option key={tier} value={tier}>{fishNames[tier]} · +{FOOD_HEAL[tier]} life · {shade.pack[`food.${tier}`] ?? 0} left</option>)}
+      {held.map(tier => <option key={tier} value={tier}>{fishNames[tier]} · +{Math.round(FOOD_HEAL[tier] * FED_SHARE)} life a kill · {shade.pack[`food.${tier}`] ?? 0} left</option>)}
     </select>
   </label>;
 }

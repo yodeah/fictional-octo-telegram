@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pointsAt } from '../src/rules/curve.ts';
 import { enemies } from '../src/rules/enemies.ts';
-import { advance, DANGER, fallChance, huntInfo, RISK_CAP, SHORE_SECONDS, startHunt, stopHunt } from '../src/rules/farm.ts';
+import { advance, DANGER, fallChance, FALL_FULL, FALL_MAX, huntInfo, SHORE_SECONDS, startHunt, stopHunt } from '../src/rules/farm.ts';
 import { combatOf, newShade, spendByPreset, type Shade } from '../src/rules/shade.ts';
 
 const T0 = Date.UTC(2026, 10, 30, 12);
@@ -15,16 +15,19 @@ function level5(): Shade {
 }
 const riskyFor = (s: Shade) => enemies.find(e => huntInfo(combatOf(s), e).risky)!;
 
-test('enemies past the danger line but within your life are risky hunts, and the rest stay locked', () => {
+test('every enemy past the danger line is a risky hunt, never a locked one', () => {
   const s = level5();
   for (const e of enemies) {
     const info = huntInfo(combatOf(s), e);
-    assert.equal(info.risky, info.hurtShare > DANGER && info.hurtShare <= RISK_CAP, e.id);
+    assert.equal(info.risky, info.hurtShare > DANGER, e.id);
+    assert.equal(info.dangerous, info.risky, e.id);
     assert.equal(info.fall > 0, info.risky, e.id);
   }
   assert.ok(riskyFor(s), 'a level-5 blade has a risky target');
   assert.equal(fallChance(DANGER), .02);
-  assert.equal(fallChance(RISK_CAP), .25);
+  assert.equal(fallChance(FALL_FULL), .25);
+  assert.ok(fallChance(1.5) > .25 && fallChance(1.5) < fallChance(2));
+  assert.equal(fallChance(50), FALL_MAX);
 });
 
 test('a fall loses the run\'s obols and items, keeps XP and sends the shade to the shore', () => {

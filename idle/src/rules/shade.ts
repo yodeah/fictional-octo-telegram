@@ -70,8 +70,10 @@ export interface Shade {
   fishingXp?: number;
   cookingXp?: number;
   creel?: GatheringJob | null;
-  /** Food tier eaten on hunts, and the share of the current meal already used. */
+  /** Food tier eaten when a hunt starts, and the tier the current hunt ate (rules/supplies.ts). */
   rations?: number | null;
+  fed?: number | null;
+  /** Left over from when meals were eaten a kill at a time. */
   eaten?: number;
   /** Slayer (rules/slayer.ts). */
   slayerXp?: number;

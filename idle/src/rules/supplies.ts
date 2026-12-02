@@ -44,13 +44,21 @@ export function cook(shade: Shade, tier: number, now: number): string | null {
   return null;
 }
 
-/** Chooses which food the shade eats on hunts, or none. */
+/** Chooses which food the shade eats when a hunt starts, or none. */
 export function setRations(shade: Shade, tier: number | null): string | null {
   if (tier !== null && !(shade.pack[`food.${tier}`] > 0)) return 'You have none of that cooked.';
   shade.rations = tier;
-  shade.eaten = 0;
   return null;
 }
 
-/** Life per meal on the current hunt: 0 with no rations chosen or the pack run out. */
-export const rationHeal = (shade: Shade) => shade.rations && shade.pack[`food.${shade.rations}`] > 0 ? FOOD_HEAL[shade.rations] : 0;
+/** Share of a meal's life that a hunt's single meal restores after every kill. */
+export const FED_SHARE = .5;
+
+/** The chosen ration, when the pack still holds one. */
+export const pendingFood = (shade: Shade) => shade.rations && shade.pack[`food.${shade.rations}`] > 0 ? shade.rations : null;
+
+/** The food a hunt is fed on: the one eaten when it started, or the one the next hunt would eat. */
+export const fedTier = (shade: Shade) => shade.fed ?? (shade.hunt ? null : pendingFood(shade));
+
+/** Life restored after each kill by the hunt's single meal; 0 when it has none. */
+export const rationHeal = (shade: Shade) => { const t = fedTier(shade); return t ? FOOD_HEAL[t] * FED_SHARE : 0; };

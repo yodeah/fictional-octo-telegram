@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { combatant, combatLevel, hitChance } from '../src/rules/combat.ts';
 import { pointsAt, totalXpAt, xpToNext } from '../src/rules/curve.ts';
 import { enemies, enemyById } from '../src/rules/enemies.ts';
-import { advance, catchUp, huntInfo, OFFLINE_CAP } from '../src/rules/farm.ts';
+import { advance, catchUp, huntInfo, OFFLINE_CAP, shadeHunt, startHunt } from '../src/rules/farm.ts';
 import { armors, item, sellPrice, shields, value, weapons } from '../src/rules/gear.ts';
 import { combatOf, equip, newShade, paths, PACK_SLOTS, slotsUsed, spendByPreset, type Shade } from '../src/rules/shade.ts';
 import { buy, drinkLethe, restock, sell, utcDay } from '../src/rules/shop.ts';
@@ -146,13 +146,14 @@ test('a full pack sells new loot to the Sutler', () => {
   assert.ok(r.soldFor > 0);
 });
 
-test('an enemy too dangerous for the build stops the hunt', () => {
+test('an enemy far too strong for the build is a deadly hunt: it starts, and a fall ends it', () => {
   const s = fresh();
-  s.hunt = 'warden';
+  const e = enemies.filter(x => x.zone === 'temple' && !x.slayer).sort((a, b) => b.level - a.level)[0];
+  assert.ok(shadeHunt(s, e).risky && shadeHunt(s, e).fall >= .5, 'indicated as risky, not locked');
+  assert.equal(startHunt(s, e, T0), null);
   const r = advance(s, 600, T0 + 600e3);
   assert.equal(s.hunt, null);
-  assert.ok(r.stopped);
-  assert.equal(r.kills, 0);
+  assert.ok(r.fell, 'it falls');
 });
 
 test('equip rules: stat gates, two hands and bucklers', () => {

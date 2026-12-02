@@ -33,16 +33,20 @@ points (`shade.ts`).
 
 ## Hunting (`farm.ts`, `enemies.ts`)
 
-- A kill cycle is fight + 3 s looting + rest (3% of life a second) + eating (1 s a meal).
+- A kill cycle is fight + 3 s looting + rest (3% of life a second).
 - The first 10 lifetime kills, against the Restless Shade only, take at most 4 s fighting and 1 s
   resting. What counts as dangerous is unchanged.
 - A new shade's first kill always drops a bronze sword.
 - XP a kill: `10 + 4L + 0.04L²` (L is the enemy's level). Slayer enemies pay 15% more.
 - Obols a kill: `1 + L / 2`, rolled between half and one and a half times.
 - Hunts run while the app is closed, up to 24 h.
-- **Risky hunts:** a kill costing 75–100% of your life pays 25% more XP and obols, with a 2–25% chance
-  per kill to fall. A fall keeps the XP, loses the run's obols and items, ends the hunt and bars
-  hunting for 5 minutes. A kill costing more than all your life can't be hunted.
+- **Risky hunts:** a kill costing more than 75% of your life is risky, never locked, and pays 25% more
+  XP and obols. The chance per kill to fall is 2% at 75%, 25% at 100% and then rises by 5 points for
+  every 10 points more, to at most 90% (shown as Deadly from 50%). A fall keeps the XP, loses the
+  run's obols and items, ends the hunt and bars hunting for 5 minutes. Only Slayer rank still locks a hunt.
+- **Food:** starting a hunt eats one chosen food. For that hunt it heals half its value after every
+  kill (see Food below). Switching targets keeps the meal; stopping or falling ends it.
+- Hunt rows show some drops: the scrap or essence, up to two pieces of gear and the charm, with odds.
 - **Follow the best hunt** (optional): after each level, moves to the safe enemy in the same location
   paying at least 5% more XP. It never travels, leaves a risky hunt or drops a Slayer task.
 - **What next** (`next.ts`): a better hunt or the next enemy too strong, the next weapon metal, and
@@ -152,8 +156,8 @@ Mining, Smithing, Fishing and Cooking rank 1–8; rank is `1 + √(XP / 40)`.
   Safe up to your Smithing rank. One step past it breaks the weapon with chance `10% + 2% × target`.
 - **Cooking** (`supplies.ts`): burns 33% at the fish's own rank, 11 points less per rank above. 6 × tier
   XP per fish cooked.
-- **Food** heals 25, 40, 60, 85, 115, 150, 190, 230 by tier. As rations it is eaten on hunts, at most one
-  a kill. Not used in duels, the Pit or PK.
+- **Food** heals 25, 40, 60, 85, 115, 150, 190, 230 by tier. A hunt eats one and restores half of that
+  after each kill. Not used in duels, the Pit or PK.
 - **Enchanting** (`enchant.ts`): Magic 30, weapon of Grave-steel or better (not Champion). Ember: +8%
   power. Seer: +12% accuracy. Costs `tier + 2` essence, 3 scrap and `100 × tier²` obols.
 

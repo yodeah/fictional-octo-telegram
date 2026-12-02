@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
 import { enemyFighter, lineup, shadeFighter } from '../rules/build.ts';
-import { enemies, enemyById, enemyCombatant, type Enemy } from '../rules/enemies.ts';
+import { dropTable, enemies, enemyTier, enemyById, enemyCombatant, type Enemy } from '../rules/enemies.ts';
 import { followHunt, phase, QUICK_KILLS, quickKill, RISK_BONUS, shadeHunt, startHunt, stopHunt } from '../rules/farm.ts';
-import { itemName, weapons } from '../rules/gear.ts';
+import { fishNames, itemName, weapons } from '../rules/gear.ts';
 import { locationInfo, locationOf } from '../rules/locations.ts';
 import { combatOf, type Shade } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
@@ -16,7 +16,8 @@ import { Crossing } from './Crossing.tsx';
 import { Descent, LastEmber } from './Descent.tsx';
 import { RationPicker } from './Hearth.tsx';
 import { onTask, slayerAllows } from '../rules/slayer.ts';
-import { ItemLink, mostValuableDrop } from './ItemView.tsx';
+import { ItemArt, ItemLink, mostValuableDrop } from './ItemView.tsx';
+import { FED_SHARE, FOOD_HEAL } from '../rules/supplies.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import type { WorkshopStation } from './workshopRoutes.ts';
 
@@ -36,7 +37,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
   const hunt = (e: Enemy) => {
     const error = game.act((s, now) => startHunt(s, e, now));
     const info = shadeHunt(shade, e);
-    say(error ?? (info.risky ? `A risky hunt: ${pct(info.fall)} to fall each kill. Stop in time to keep what you win.` : null));
+    say(error ?? (info.risky ? `${deadly(info.fall) ? 'A deadly' : 'A risky'} hunt: ${pct(info.fall)} to fall each kill. Stop in time to keep what you win.` : null));
   };
 
   return (
@@ -61,7 +62,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
             const untrained = !slayerAllows(shade, e);
             const on = shade.hunt === e.id;
             const far = e.level > shade.level + 25;
-            const locked = untrained || info.dangerous && !info.risky;
+            const locked = untrained;
             return (
               <li key={e.id} className={on ? 'on' : locked ? 'danger' : info.risky ? 'risky' : ''}>
                 <div className="enemy-label"><EnemyPortrait enemy={e} /><div>
@@ -71,13 +72,15 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
                   {e.slayer && <small className={untrained ? 'warn' : undefined}>Needs Slayer {e.slayer}</small>}
                   {onTask(shade, e) && <small className="gold">Your task: {shade.task!.left} to go</small>}
                   {info.swapped && !far && <small>Draws your {itemName(shade.equip.reserve!)}</small>}
-                  {info.risky && !far && !untrained && <small className="risk">Risky: {pct(info.fall)} to fall each kill</small>}
+                  {info.risky && !untrained && <small className="risk">{deadly(info.fall) ? 'Deadly' : 'Risky'}: {pct(info.fall)} to fall each kill</small>}
+                  {far && !untrained && <small>Far beyond you</small>}
+                  <Drops enemy={e} />
                 </div></div>
-                {locked ? <span className="tag">{untrained ? `Slayer ${e.slayer}` : far ? 'Far beyond you' : 'Too dangerous'}</span> : (
+                {locked ? <span className="tag">Slayer {e.slayer}</span> : (
                   <div className="rates"><span>{fmt(info.xpPerHour)} XP/h</span><span className="gold">{fmt(info.goldPerHour)} ob/h</span></div>
                 )}
                 <button data-tutor={info.risky ? undefined : 'hunt'} className={info.risky && !locked && !on ? 'risk-btn' : undefined} disabled={locked || on || ashore} onClick={() => hunt(e)}>
-                  {on ? 'Hunting' : info.risky && !locked ? 'Risk it' : 'Hunt'}
+                  {on ? 'Hunting' : info.risky && !locked ? (deadly(info.fall) ? 'Dare it' : 'Risk it') : 'Hunt'}
                 </button>
               </li>
             );
@@ -147,7 +150,7 @@ function Current({ game }: { game: Game }) {
         <div><dt>XP / hour</dt><dd>{fmt(info.xpPerHour)}</dd></div>
         <div><dt>Obols / hour</dt><dd className="gold">{fmt(info.goldPerHour)}</dd></div>
         <div><dt>Kills</dt><dd>{fmt(shade.kills)}</dd></div>
-        {info.meals > 0 && <div><dt>Food / hour</dt><dd>{fmt(info.meals * info.killsPerHour)} <small>({shade.pack[`food.${shade.rations}`]} left)</small></dd></div>}
+        {shade.fed && <div><dt>Fed on</dt><dd>{fishNames[shade.fed]} <small>(+{Math.round(FOOD_HEAL[shade.fed] * FED_SHARE)} life a kill)</small></dd></div>}
         {onTask(shade, enemy) && <div><dt>Slayer task</dt><dd>{shade.task!.left} to go</dd></div>}
         {shade.equip.reserve && <div><dt>Fights with</dt><dd>{itemName((info.swapped ? shade.equip.reserve : shade.equip.weapon) ?? '') || 'Fists'}</dd></div>}
       </dl>
@@ -174,6 +177,26 @@ function WatchHunt({ shade, enemy, onClose }: { shade: Shade; enemy: Enemy; onCl
         : end.winner === 1 ? `${enemy.name} wins this one. Your hunt still goes by the odds.` : 'Neither falls. A draw.'}
       note="Just for watching: your hunt's XP, obols and drops follow the odds, not this bout." />
   );
+}
+
+const deadly = (fall: number) => fall >= .5;
+const chance = (p: number) => `1 in ${Math.max(1, Math.round(1 / p)).toLocaleString('en-US')}`;
+
+// A few of what an enemy can drop so a hunt can be chosen for its loot: the scrap or essence, its
+// gear as one chip with the odds of any piece, and the charm.
+function Drops({ enemy }: { enemy: Enemy }) {
+  const lines = dropTable(enemy), t = enemyTier(enemy);
+  const gear = lines.filter(l => l.key.endsWith(`@${t}`));
+  const shown = [
+    ...lines.filter(l => l.key.startsWith('scrap.') || l.key === 'essence'),
+    ...(gear.length ? [{ key: gear[0].key, chance: gear.reduce((n, l) => n + l.chance, 0) }] : []),
+    ...lines.filter(l => l.key.startsWith('charm.'))
+  ];
+  return <span className="drops" aria-label="Some drops">
+    {shown.map(l => <span key={l.key} className="drop" title={`${itemName(l.key)}${l.key === gear[0]?.key ? ' or other gear' : ''}: ${chance(l.chance)} per kill`}>
+      <ItemArt itemKey={l.key} /><small>1/{Math.round(1 / l.chance).toLocaleString('en-US')}</small>
+    </span>)}
+  </span>;
 }
 
 const pct = (p: number) => `${Math.max(1, Math.round(p * 100))}%`;
