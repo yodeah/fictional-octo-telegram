@@ -13,7 +13,7 @@ numbers (HP is now `150 + 3 × level`).
 Everything runs in the browser. There is no server. Paths are under `idle/`.
 
 ```
-index.html → src/main.tsx → ui/App.tsx          hash routes: menu, #grind[/tab], #grind/{pack|sutler}/item/<key>, #encyclopedia
+index.html → src/main.tsx → ui/App.tsx          hash routes: menu, #grind[/tab], item details, #encyclopedia
                               │
                  ui/*  ──act()──▶  state/store.ts ──▶ localStorage (one save)
                    │                    │
@@ -34,6 +34,9 @@ public/fight.html ── <script> tags ─────────────�
   scripts once. One arena canvas is shared; the view mounted last has it (`claimArena`).
 - **`public/sprite-preview.html`** uses the same engine scripts to inspect champion poses over
   the Drowned Temple at phone size. It sets a pose for the renderer without stepping combat.
+- **Workshop** lives at `#grind/workshop[/station]`. The older `#grind/hearth` route opens Fishing.
+  Pack, Sutler and Workshop stations share the item view. The optional `/item/<key>` suffix keeps a
+  preview within the station, so players return to the same recipe or catch list.
 
 ## Sprite and arena art workflow
 

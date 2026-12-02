@@ -264,7 +264,7 @@ export function describe(key: string): string {
   if (it.kind === 'charm') return `+${it.amount} ${statNames[it.stat]}`;
   if (it.kind === 'supply') {
     if (it.supply === 'essence') return 'from Slayer tasks and their quarry, for quests and enchanting';
-    return it.supply === 'fish' ? 'cook it in the Hearth before eating' : 'eaten on hunts when chosen as your rations';
+    return it.supply === 'fish' ? 'cook it at the Workshop before eating' : 'eaten on hunts when chosen as your rations';
   }
   return 'material for smithing';
 }

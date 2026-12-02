@@ -1,36 +1,150 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { gatheringBlocked, stopGathering } from '../rules/gathering.ts';
 import { ores } from '../rules/ores.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
-import { illustration } from './GuideArt.ts';
-import { SkillHeading } from './SkillCard.tsx';
-import { useState } from 'react';
-import { armors, enchants, shields, weapons, item, itemName, MAX_TIER, PLUS_POWER, requirement, tiers, type EnchantId } from '../rules/gear.ts';
-import { breakChance, MINING_INTERVAL, nextSkillXp, recipes, reinforce, reinforcePlan, skillLevel, smith, startMining } from '../rules/trades.ts';
+import { armors, enchants, fishNames, shields, weapons, item, itemName, PLUS_POWER, requirement, tiers, type EnchantId } from '../rules/gear.ts';
+import { breakChance, MINING_INTERVAL, recipes, reinforce, reinforcePlan, skillLevel, smith, startMining } from '../rules/trades.ts';
 import { enchant, ENCHANT_MAGIC, ENCHANT_MIN_TIER, enchantingOpen, enchantPlan } from '../rules/enchant.ts';
+import type { Shade } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { ItemLink } from './ItemView.tsx';
+import { illustration } from './GuideArt.ts';
+import { Cooking, Fishing, rankProgress } from './Hearth.tsx';
+import { stationLabel, workshopHref, workshopItemHref, workshopStations, type WorkshopStation } from './workshopRoutes.ts';
+import panorama from './art/guide/workshop-hall.jpg';
+import smithingArt from './art/guide/workshop-smithing.jpg';
+import cookingArt from './art/guide/workshop-cooking.jpg';
 
-function progress(xp = 0) {
-  const level = skillLevel(xp);
-  return level === MAX_TIER ? 'Master' : `${xp} / ${nextSkillXp(level)} XP`;
+type Props = { game: Game; say: (m: string | null) => void };
+
+const stationArt: Record<WorkshopStation, string> = {
+  smithing: smithingArt,
+  mining: illustration('mining'),
+  fishing: illustration('fishing'),
+  cooking: cookingArt,
+  enchanting: illustration('enchanting')
+};
+
+const unlocks = {
+  mining: 'Sound the landing',
+  smithing: 'The Anvil’s Due',
+  fishing: 'A Line in the Black',
+  cooking: 'The Ashen Hearth',
+  enchanting: 'The Lantern Rite'
+};
+
+function stationStatus(shade: Shade, station: WorkshopStation) {
+  if (station === 'enchanting') return enchantingOpen(shade) && skillOpen(shade, 'smithing') ? 'Unlocked' : null;
+  if (!skillOpen(shade, station)) return null;
+  if (station === 'mining' && shade.mine) return gatheringBlocked(shade, 'mine')
+    ? 'Paused · Pack full' : `Mining ${ores[shade.mine.tier - 1]?.name ?? 'ore'}`;
+  if (station === 'fishing' && shade.creel) return gatheringBlocked(shade, 'creel')
+    ? 'Paused · Pack full' : `Fishing for ${fishNames[shade.creel.tier]}`;
+  return `Rank ${skillLevel(shade[`${station}Xp`])}`;
 }
 
-export function Workshop({ game, say }: { game: Game; say: (m: string | null) => void }) {
+export function Workshop({ game, say, station }: Props & { station?: WorkshopStation }) {
+  const { shade } = game;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+    heading.current?.focus({ preventScroll: true });
+  }, [station]);
+
+  if (!station) return <section className="stack workshop">
+    <header className="workshop-hero">
+      <img src={panorama} alt="" width="1440" height="720" />
+      <div><h2 ref={heading} tabIndex={-1}>Workshop</h2><p>Forge gear, gather supplies, and prepare rations.</p></div>
+    </header>
+    <nav className="station-grid" aria-label="Workshop stations">
+      {workshopStations.map(id => {
+        const status = stationStatus(shade, id);
+        return <a className="station-tile" key={id} href={workshopHref(id)} data-station={id} data-tutor={`station-${id}`}>
+          <img src={stationArt[id]} alt="" />
+          <span className="station-copy">
+            <strong>{stationLabel(id)}</strong>
+            <small className={status?.startsWith('Paused') ? 'warn' : undefined}>{status ?? `Unlock with ${unlocks[id]}`}</small>
+          </span>
+          <span className="station-arrow" aria-hidden="true">→</span>
+        </a>;
+      })}
+    </nav>
+  </section>;
+
+  const status = stationStatus(shade, station);
+  return <section className="stack workshop">
+    <a className="station-back" href={workshopHref()}>← Workshop</a>
+    <header className="workshop-hero station-hero" data-station={station}>
+      <img src={stationArt[station]} alt="" />
+      <div><h2 ref={heading} tabIndex={-1}>{stationLabel(station)}</h2><p>{status ?? 'Locked'}</p></div>
+    </header>
+    {!status ? <div className="card station-controls">
+      <p>Complete <a href={station === 'mining' ? '#grind/hunt' : '#grind/quests'}>{unlocks[station]}</a> to unlock {stationLabel(station)}.</p>
+    </div> : <>
+      {station === 'mining' && <Mining game={game} say={say} />}
+      {station === 'smithing' && <Smithing {...{ game, say, chosen, setChosen }} />}
+      {station === 'fishing' && <Fishing game={game} say={say} />}
+      {station === 'cooking' && <Cooking game={game} say={say} />}
+      {station === 'enchanting' && <Enchanting {...{ game, say, chosen, setChosen }} />}
+    </>}
+  </section>;
+}
+
+function Mining({ game, say }: Props) {
+  const { shade } = game;
+  const mining = skillLevel(shade.miningXp);
+  const miningBlocked = gatheringBlocked(shade, 'mine');
+  const smithingOpen = skillOpen(shade, 'smithing');
+  const seam = shade.mine && ores[shade.mine.tier - 1];
+
+  return <div className="card station-controls">
+    <p className="muted">{rankProgress(shade.miningXp)} · One piece goes to your Pack every {MINING_INTERVAL / 1000} seconds, even while away.</p>
+    {shade.mine && seam ? <>
+      <div className="active-seam"><img src={illustration(`ore-${seam.tier}`)} alt="" width="58" height="58" /><div>
+        <strong>Mining {seam.name}</strong>
+        <small>{shade.pack[`scrap.${seam.tier}`] ?? 0} × {itemName(`scrap.${seam.tier}`)} in Pack</small>
+      </div></div>
+      {miningBlocked && <p className="warn">Mining paused. Make room in your Pack to resume.</p>}
+      <button onClick={() => say(game.act(s => stopGathering(s, 'mine')))}>Stop mining</button>
+    </> : <div className="seam-grid">{ores.slice(0, mining).map(ore =>
+      <button className="seam-choice" key={ore.tier} data-tutor={ore.tier === 1 ? 'mine' : undefined}
+        onClick={() => say(game.act((s, t) => startMining(s, ore.tier, t)))}>
+        <img src={illustration(`ore-${ore.tier}`)} alt="" width="58" height="58" />
+        <span><strong>Mine {ore.name}</strong><small>{itemName(`scrap.${ore.tier}`)}</small></span>
+      </button>)}</div>}
+    <p className="skill-next">{smithingOpen ? <a href={workshopHref('smithing')}>Take your ore to Smithing →</a>
+      : (shade.miningXp ?? 0) >= 20 ? <a href="#grind/quests">Claim The Anvil’s Due to learn Smithing →</a>
+        : 'Mine four pieces of bronze to finish The Anvil’s Due and learn Smithing.'}</p>
+  </div>;
+}
+
+type WeaponSelection = { chosen: string | null; setChosen: (key: string) => void };
+
+function weaponsFor(shade: Shade, chosen: string | null) {
+  const owned = [...new Set([shade.equip.weapon, shade.equip.reserve, ...Object.keys(shade.pack).filter(k => shade.pack[k] > 0)])]
+    .filter((k): k is string => !!k && item(k)?.kind === 'weapon');
+  const target = chosen && owned.includes(chosen) ? chosen : owned[0] ?? null;
+  return { owned, target };
+}
+
+function WeaponPicker({ shade, owned, target, setChosen }: {
+  shade: Shade; owned: string[]; target: string; setChosen: WeaponSelection['setChosen'];
+}) {
+  return <label>Weapon <select value={target} onChange={e => setChosen(e.target.value)}>{owned.map(k =>
+    <option key={k} value={k}>{itemName(k)}{k === shade.equip.weapon ? ' (in hand)' : k === shade.equip.reserve ? ' (secondary)' : ''}</option>)}</select></label>;
+}
+
+function Smithing({ game, say, chosen, setChosen }: Props & WeaponSelection) {
   const { shade } = game;
   const [metal, setMetal] = useState(1);
   const [pattern, setPattern] = useState('sword');
-  const [chosen, setChosen] = useState<string | null>(null);
-  const mining = skillLevel(shade.miningXp), smithing = skillLevel(shade.smithingXp);
-  const miningBlocked = gatheringBlocked(shade, 'mine');
+  const smithing = skillLevel(shade.smithingXp);
   const known = recipes(shade, metal);
   const recipe = known.find(r => r.type === pattern) ?? known[0];
   const gear = `${recipe.type}@${metal}`, material = `scrap.${metal}`;
   const materialCount = shade.pack[material] ?? 0;
-
-  // Weapons you own: the ones in hand first, then the Pack.
-  const owned = [...new Set([shade.equip.weapon, shade.equip.reserve, ...Object.keys(shade.pack).filter(k => shade.pack[k] > 0)])]
-    .filter((k): k is string => !!k && item(k)?.kind === 'weapon');
-  const target = chosen && owned.includes(chosen) ? chosen : owned[0] ?? null;
+  const { owned, target } = weaponsFor(shade, chosen);
   const plan = target ? reinforcePlan(shade, target) : null;
   const have = plan && typeof plan !== 'string' ? shade.pack[plan.material] ?? 0 : 0;
 
@@ -49,84 +163,60 @@ export function Workshop({ game, say }: { game: Game; say: (m: string | null) =>
     say(kept ? `Reinforced ${itemName(plan.result)}.` : `${itemName(target)} shattered on the anvil.`);
   };
 
-  if (!skillOpen(shade, 'mining')) return <div className="card section-intro">
-    <h2>Workshop</h2>
-    <p>Complete <a href="#grind/hunt">Sound the landing</a> on Hunt to open the mines.</p>
+  return <div className="card station-controls">
+    <h3>Forge gear</h3>
+    <p className="muted">{rankProgress(shade.smithingXp)} · Each rank opens the next metal.</p>
+    <div className="row-tools workshop-tools">
+      <label>Metal <select value={metal} onChange={e => setMetal(Number(e.target.value))}>{tiers.slice(1, smithing + 1).map((tier, i) =>
+        <option key={i} value={i + 1}>{tier!.name}</option>)}</select></label>
+      <label>Pattern <select value={recipe.type} onChange={e => setPattern(e.target.value)}>{known.map(({ type }) =>
+        <option key={type} value={type}>{(weapons[type] ?? shields[type] ?? armors[type]).name}</option>)}</select></label>
+    </div>
+    <div className="workshop-recipe" aria-label="Selected recipe">
+      <ItemLink source="pack" itemKey={material} href={workshopItemHref('smithing', material)} detail={<span className={materialCount < recipe.cost ? 'warn' : undefined}>
+        {materialCount} / {recipe.cost} in Pack
+      </span>} />
+      <span className="workshop-arrow" aria-hidden="true">→</span>
+      <ItemLink source="pack" itemKey={gear} href={workshopItemHref('smithing', gear)} detail={`Requires ${requirement(gear)?.label} to equip`} />
+    </div>
+    <button className="primary" data-tutor="forge" disabled={materialCount < recipe.cost}
+      onClick={() => say(game.act(s => smith(s, metal, recipe.type)) ?? `Forged ${itemName(gear)}.`)}>Forge</button>
+    {(shade.smithingXp ?? 0) >= 20 && !skillOpen(shade, 'fishing') && <p className="skill-next"><a href="#grind/quests">Claim A Line in the Black to learn Fishing →</a></p>}
+    <h3>Reinforce</h3>
+    <p className="muted">Fold the weapon's own metal into it for +{Math.round(PLUS_POWER * 100)}% power per level, up to +9. You can safely reach +{smithing}, your Smithing rank. One level past it is a gamble: the blade may shatter and be lost.</p>
+    {!target ? <p>Forge or find a weapon first.</p> : <>
+      <WeaponPicker {...{ shade, owned, target, setChosen }} />
+      {typeof plan === 'string' ? <p>{plan}</p> : plan && <>
+        <div className="workshop-item"><ItemLink source="pack" itemKey={plan.result} href={workshopItemHref('smithing', plan.result)} detail={`${have} / ${plan.cost} ${itemName(plan.material)}`} /></div>
+        {plan.risky && <p className="risk">Past your rank · {Math.round(breakChance(plan.target) * 100)}% chance to shatter.</p>}
+        <button className={plan.risky ? 'danger' : 'primary'} disabled={have < plan.cost} onClick={temper}>{plan.risky ? 'Risk reinforcement' : 'Reinforce weapon'}</button>
+      </>}
+    </>}
   </div>;
-  const smithingOpen = skillOpen(shade, 'smithing');
-  const seam = shade.mine && ores[shade.mine.tier - 1];
+}
 
-  return (
-    <section className="stack workshop">
-      <div className="card">
-        <SkillHeading skill="mining"> · {mining}</SkillHeading>
-        <p className="muted">{progress(shade.miningXp)} · One piece goes to your Pack every {MINING_INTERVAL / 1000} seconds, even while away.</p>
-        {shade.mine && seam ? <>
-          <div className="active-seam"><img src={illustration(`ore-${seam.tier}`)} alt="" width="58" height="58" /><div>
-            <strong>Mining {seam.name}</strong>
-            <small>{shade.pack[`scrap.${seam.tier}`] ?? 0} × {itemName(`scrap.${seam.tier}`)} in Pack</small>
-          </div></div>
-          {miningBlocked && <p className="warn">Mining paused. Make room in your Pack to resume.</p>}
-          <button onClick={() => say(game.act(s => stopGathering(s, 'mine')))}>Stop mining</button>
-        </> : <div className="seam-grid">{ores.slice(0, mining).map(ore =>
-          <button className="seam-choice" key={ore.tier} data-tutor={ore.tier === 1 ? 'mine' : undefined}
-            onClick={() => say(game.act((s, t) => startMining(s, ore.tier, t)))}>
-            <img src={illustration(`ore-${ore.tier}`)} alt="" width="58" height="58" />
-            <span><strong>Mine {ore.name}</strong><small>{itemName(`scrap.${ore.tier}`)}</small></span>
-          </button>)}</div>}
-        {!smithingOpen && <p className="skill-next">{(shade.miningXp ?? 0) >= 20
-          ? <a href="#grind/quests">Claim The Anvil’s Due to learn Smithing →</a>
-          : 'Mine four pieces of bronze to finish The Anvil’s Due and learn Smithing.'}</p>}
-      </div>
-      {smithingOpen && <div className="card">
-        <SkillHeading skill="smithing"> · {smithing}</SkillHeading>
-        <p className="muted">{progress(shade.smithingXp)} · Each rank opens the next metal.</p>
-        <div className="row-tools workshop-tools">
-          <label>Metal <select value={metal} onChange={e => setMetal(Number(e.target.value))}>{tiers.slice(1, smithing + 1).map((tier, i) =>
-            <option key={i} value={i + 1}>{tier!.name}</option>)}</select></label>
-          <label>Pattern <select value={recipe.type} onChange={e => setPattern(e.target.value)}>{known.map(({ type }) =>
-            <option key={type} value={type}>{(weapons[type] ?? shields[type] ?? armors[type]).name}</option>)}</select></label>
-        </div>
-        <div className="workshop-recipe" aria-label="Selected recipe">
-          <ItemLink source="pack" itemKey={material} detail={<span className={materialCount < recipe.cost ? 'warn' : undefined}>
-            {materialCount} / {recipe.cost} in Pack
-          </span>} />
-          <span className="workshop-arrow" aria-hidden="true">→</span>
-          <ItemLink source="pack" itemKey={gear} detail={`Requires ${requirement(gear)?.label} to equip`} />
-        </div>
-        <button className="primary" data-tutor="forge" disabled={materialCount < recipe.cost}
-          onClick={() => say(game.act(s => smith(s, metal, recipe.type)) ?? `Forged ${itemName(gear)}.`)}>Forge</button>
-        {(shade.smithingXp ?? 0) >= 20 && !skillOpen(shade, 'fishing') && <p className="skill-next"><a href="#grind/quests">Claim A Line in the Black to learn Fishing →</a></p>}
-        <h3>Reinforce</h3>
-        <p className="muted">Fold the weapon's own metal into it for +{Math.round(PLUS_POWER * 100)}% power per level, up to +9. You can safely reach +{smithing}, your Smithing rank. One level past it is a gamble: the blade may shatter and be lost.</p>
-        {!target ? <p>Forge or find a weapon first.</p> : <>
-          <label>Weapon <select value={target} onChange={e => setChosen(e.target.value)}>{owned.map(k =>
-            <option key={k} value={k}>{itemName(k)}{k === shade.equip.weapon ? ' (in hand)' : k === shade.equip.reserve ? ' (secondary)' : ''}</option>)}</select></label>
-          {typeof plan === 'string' ? <p>{plan}</p> : plan && <>
-            <div className="workshop-item"><ItemLink source="pack" itemKey={plan.result} detail={`${have} / ${plan.cost} ${itemName(plan.material)}`} /></div>
-            {plan.risky && <p className="risk">Past your rank · {Math.round(breakChance(plan.target) * 100)}% chance to shatter.</p>}
-            <button className={plan.risky ? 'danger' : 'primary'} disabled={have < plan.cost} onClick={temper}>{plan.risky ? 'Risk reinforcement' : 'Reinforce weapon'}</button>
-          </>}
-        </>}
-      </div>}
-      {smithingOpen && enchantingOpen(shade) && <div className="card">
-        <SkillHeading skill="enchanting" />
-        <p className="muted">Bind one enchantment into a weapon of Grave-steel (tier {ENCHANT_MIN_TIER}) or better, chosen in the Weapon list above. A new one replaces the old. Needs Magic {ENCHANT_MAGIC}.</p>
-        {target && <ul className="trade-list">{(Object.keys(enchants) as EnchantId[]).map(id => {
-          const cost = enchantPlan(shade, target, id);
-          const short = typeof cost !== 'string' && ((shade.pack.essence ?? 0) < cost.essence || (shade.pack[cost.material] ?? 0) < cost.scrap || shade.purse < cost.obols);
-          return <li key={id}>
-            <div><strong>{enchants[id].name} · {enchants[id].summary}</strong>
-              <small>{typeof cost === 'string' ? cost : `${cost.essence} soul essence (you ${shade.pack.essence ?? 0}) · ${cost.scrap} × ${itemName(cost.material)} · ${cost.obols} obols`}</small></div>
-            <button disabled={typeof cost === 'string' || short} onClick={() => {
-              if (typeof cost === 'string') return;
-              const error = game.act((s, t) => enchant(s, target, id, t));
-              if (!error) setChosen(cost.result);
-              say(error ?? `${itemName(cost.result)}!`);
-            }}>Enchant</button>
-          </li>;
-        })}</ul>}
-      </div>}
-    </section>
-  );
+function Enchanting({ game, say, chosen, setChosen }: Props & WeaponSelection) {
+  const { shade } = game;
+  const { owned, target } = weaponsFor(shade, chosen);
+
+  return <div className="card station-controls">
+    <p className="muted">Bind one enchantment into a weapon of Grave-steel (tier {ENCHANT_MIN_TIER}) or better. A new one replaces the old. Needs Magic {ENCHANT_MAGIC}.</p>
+    {!target ? <p>Forge or find a weapon first.</p> : <>
+      <WeaponPicker {...{ shade, owned, target, setChosen }} />
+      <ul className="trade-list">{(Object.keys(enchants) as EnchantId[]).map(id => {
+        const cost = enchantPlan(shade, target, id);
+        const short = typeof cost !== 'string' && ((shade.pack.essence ?? 0) < cost.essence || (shade.pack[cost.material] ?? 0) < cost.scrap || shade.purse < cost.obols);
+        return <li key={id}>
+          <div><strong>{enchants[id].name} · {enchants[id].summary}</strong>
+            <small>{typeof cost === 'string' ? cost : `${cost.essence} soul essence (you ${shade.pack.essence ?? 0}) · ${cost.scrap} × ${itemName(cost.material)} · ${cost.obols} obols`}</small></div>
+          <button disabled={typeof cost === 'string' || short} onClick={() => {
+            if (typeof cost === 'string') return;
+            const error = game.act((s, t) => enchant(s, target, id, t));
+            if (!error) setChosen(cost.result);
+            say(error ?? `Enchanted ${itemName(cost.result)}.`);
+          }}>Enchant</button>
+        </li>;
+      })}</ul>
+    </>}
+  </div>;
 }

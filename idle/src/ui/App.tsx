@@ -7,6 +7,7 @@ import { guideArt } from './GuideArt.ts';
 import temple from './art/stages/temple.jpg';
 import { Icon, type IconName } from './icons.tsx';
 import { useInstall, useUpdateReady } from './pwa.ts';
+import { workshopStationFor } from './workshopRoutes.ts';
 
 // Two screens share the app: the menu, and the offline grind at #grind (or #grind/<tab>). The Fight
 // Sim is its own page (public/fight.html): free 1v1 and 2v2 bouts on the same arena engine.
@@ -18,14 +19,18 @@ export function App() {
     return () => removeEventListener('hashchange', onHash);
   }, []);
   const update = useUpdateReady();
-  const [, start, page, encodedKey] = route.split('/');
+  const [, start, page, section, workshopItem] = route.split('/');
+  const station = start === 'hearth' ? 'fishing' : start === 'workshop' ? workshopStationFor(page) : undefined;
+  const tab = start === 'hearth' ? 'workshop' : start as Tab | 'tutorial' | undefined;
+  const encodedKey = start === 'workshop' && station && section === 'item' ? workshopItem
+    : (start === 'pack' || start === 'sutler') && page === 'item' ? section : undefined;
   let itemKey: string | undefined;
-  if ((start === 'pack' || start === 'sutler') && page === 'item' && encodedKey) {
+  if (encodedKey) {
     try { itemKey = decodeURIComponent(encodedKey); } catch { itemKey = encodedKey; }
   }
   return (
     <>
-      {route.startsWith('#grind') ? <Grind start={start as Tab | 'tutorial' | undefined} itemKey={itemKey} /> : route === '#encyclopedia' ? <Encyclopedia /> : <Menu />}
+      {route.startsWith('#grind') ? <Grind start={tab} itemKey={itemKey} station={station} /> : route === '#encyclopedia' ? <Encyclopedia /> : <Menu />}
       {update && (
         <div className="update" role="status">
           <span>A new version is ready.</span>
@@ -75,13 +80,14 @@ const shortcuts: ({ tab: Tab; label: string } & ({ art: string } | { icon: IconN
   { tab: 'hunt', art: temple, label: 'Hunt' },
   { tab: 'shade', art: guideArt.shade, label: 'Shade' },
   { tab: 'pack', icon: 'pack', label: 'Pack' },
+  { tab: 'workshop', art: guideArt.workshop, label: 'Workshop' },
   { tab: 'sutler', icon: 'sutler', label: 'Sutler' },
   { tab: 'board', art: guideArt.ledger, label: 'Ranks' }
 ];
 
 // What the "!" marks in the game menu would show, so the start screen says why to come back.
 const waitingText: Partial<Record<Tab, string>> = {
-  hunt: 'a story chapter to claim', quests: 'a quest to turn in', pack: 'news in your Pack', hearth: 'a full creel', gloam: 'the Gloam is open'
+  hunt: 'a story chapter to claim', quests: 'a quest to turn in', pack: 'news in your Pack', workshop: 'a gathering job paused', gloam: 'the Gloam is open'
 };
 
 function Menu() {

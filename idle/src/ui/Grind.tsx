@@ -17,7 +17,6 @@ import { TutorialBar } from './Tutorial.tsx';
 import { Board } from './Board.tsx';
 import { duration, fmt } from './format.ts';
 import { Hunt } from './Hunt.tsx';
-import { Hearth } from './Hearth.tsx';
 import { Quests } from './Quests.tsx';
 import { Slayer } from './Slayer.tsx';
 import { NavDrawer, type NavTab } from './NavDrawer.tsx';
@@ -27,13 +26,15 @@ import { Pit } from './Pit.tsx';
 import { Gloam } from './Gloam.tsx';
 import { ShadeSheet } from './ShadeSheet.tsx';
 import { Watch } from './Watch.tsx';
+import { Workshop } from './Workshop.tsx';
+import { stationLabel, workshopHref, type WorkshopStation } from './workshopRoutes.ts';
 
-export function Grind({ start, itemKey }: { start?: Tab | 'tutorial'; itemKey?: string }) {
+export function Grind({ start, itemKey, station }: { start?: Tab | 'tutorial'; itemKey?: string; station?: WorkshopStation }) {
   const [shade, setShade] = useState<Shade | null>(() => load());
   // A newly woken shade starts on the guided tour; it can be left at any step.
   const [fresh, setFresh] = useState(false);
   if (!shade) return <NewShade onCreate={s => { save(s); setFresh(true); setShade(s); }} />;
-  return <Playing key={shade.created} shade={shade} start={fresh && !start ? 'tutorial' : start} itemKey={itemKey} onDelete={() => { wipe(); setShade(null); }} />;
+  return <Playing key={shade.created} shade={shade} start={fresh && !start ? 'tutorial' : start} itemKey={itemKey} station={station} onDelete={() => { wipe(); setShade(null); }} />;
 }
 
 function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
@@ -72,28 +73,30 @@ function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
   );
 }
 
-export type Tab = 'hunt' | 'quests' | 'slayer' | 'hearth' | 'shade' | 'pack' | 'sutler' | 'pit' | 'gloam' | 'board';
+export type Tab = 'hunt' | 'quests' | 'slayer' | 'shade' | 'pack' | 'workshop' | 'sutler' | 'pit' | 'gloam' | 'board';
 const tabs: NavTab[] = [
   { id: 'hunt', label: 'Hunt', icon: 'hunt', hint: 'Quests and the idle hunt' },
   { id: 'quests', label: 'Quests', icon: 'scroll', hint: 'Skill quests and new weapons' },
   { id: 'slayer', label: 'Slayer', icon: 'skull', hint: 'Tasks from the Gaoler' },
-  { id: 'hearth', label: 'Hearth', icon: 'fish', hint: 'Fishing, cooking and rations' },
   { id: 'shade', label: 'Shade', icon: 'shade', hint: 'Stats, skills and spells' },
-  { id: 'pack', label: 'Pack', icon: 'pack', hint: 'Gear and the Workshop' },
+  { id: 'pack', label: 'Pack', icon: 'pack', hint: 'Gear and supplies' },
+  { id: 'workshop', label: 'Workshop', icon: 'forge', hint: 'Crafting and gathering stations' },
   { id: 'sutler', label: 'Sutler', icon: 'sutler', hint: 'Trade with the local sutler' },
   { id: 'pit', label: 'Cinder Pit', icon: 'pit', hint: 'Wager on duels' },
   { id: 'gloam', label: 'Gloam', icon: 'eye', hint: 'PK raids and the Vault' },
   { id: 'board', label: 'Highscores', icon: 'board', hint: 'Rivals and ranks' }
 ];
 
-function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Tab | 'tutorial'; itemKey?: string; onDelete: () => void }) {
+function Playing({ shade, start, itemKey, station, onDelete }: { shade: Shade; start?: Tab | 'tutorial'; itemKey?: string; station?: WorkshopStation; onDelete: () => void }) {
   const game = useGame(shade);
   const [tab, setTab] = useState<Tab>(() => start && start !== 'tutorial' && tabs.some(t => t.id === start) ? start : 'hunt');
-  const source = start === 'pack' || start === 'sutler' ? start : null;
-  const detail = source && itemKey ? { source, itemKey } : null;
-  function selectTab(next: Tab) {
+  const source = start === 'workshop' && station ? 'pack' : start === 'pack' || start === 'sutler' ? start : null;
+  const detail = source && itemKey ? {
+    source, itemKey, backHref: station ? workshopHref(station) : undefined, backLabel: station ? stationLabel(station) : undefined
+  } : null;
+  function selectTab(next: Tab, nextStation?: WorkshopStation) {
     setTab(next);
-    const hash = `#grind/${next}`;
+    const hash = next === 'workshop' ? workshopHref(nextStation) : `#grind/${next}`;
     if (location.hash !== hash) {
       history.replaceState(null, '', hash);
       dispatchEvent(new HashChangeEvent('hashchange'));
@@ -103,7 +106,7 @@ function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Ta
   const [watchedFreePit, setWatchedFreePit] = useState(false);
   function visitLesson(index: number | null) {
     setLesson(index);
-    if (index !== null) selectTab(lessons[index].tab);
+    if (index !== null) selectTab(lessons[index].tab, lessons[index].station);
     if (location.hash === '#grind/tutorial') history.replaceState(null, '', '#grind');
     window.scrollTo(0, 0);
   }
@@ -124,8 +127,7 @@ function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Ta
   useEffect(() => {
     if (seen && document.visibilityState === 'visible') game.act(s => { s.seen = seen; });
   });
-  const shownTabs = tabs.filter(t => t.id === tab || (t.id !== 'hearth' && t.id !== 'slayer')
-    || skillOpen(shade, t.id === 'hearth' ? 'fishing' : 'slayer'));
+  const shownTabs = tabs.filter(t => t.id !== 'slayer' || t.id === tab || skillOpen(shade, 'slayer'));
   const waiting: Partial<Record<Tab, boolean>> = news(game.shade);
   const need = xpToNext(shade.level);
   const marks: Partial<Record<Tab, string>> = {};
@@ -147,11 +149,11 @@ function Playing({ shade, start, itemKey, onDelete }: { shade: Shade; start?: Ta
           <span>{shade.level >= MAX_LEVEL ? 'Max level' : `${fmt(shade.xp)} / ${fmt(need)} XP`}</span>
         </div>
       </header>
-      {lesson !== null && <TutorialBar index={lesson} shade={game.shade} now={game.now} tab={tab} watchedFreePit={watchedFreePit} onTab={selectTab} go={visitLesson} />}
+      {lesson !== null && <TutorialBar index={lesson} shade={game.shade} now={game.now} tab={tab} station={station} watchedFreePit={watchedFreePit} onTab={selectTab} go={visitLesson} />}
       {tab === 'hunt' && <Hunt game={game} say={say} go={selectTab} />}
       {tab === 'quests' && <Quests game={game} say={say} />}
       {tab === 'slayer' && <Slayer game={game} say={say} />}
-      {tab === 'hearth' && <Hearth game={game} say={say} />}
+      {tab === 'workshop' && <div hidden={!!detail}><Workshop game={game} say={say} station={station} /></div>}
       {tab === 'shade' && <ShadeSheet game={game} say={say} onDelete={onDelete} />}
       {tab === 'pack' && <div hidden={!!detail}><Pack game={game} say={say} /></div>}
       {tab === 'sutler' && <div hidden={!!detail}><Sutler game={game} say={say} /></div>}

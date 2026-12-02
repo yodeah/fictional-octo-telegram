@@ -17,8 +17,10 @@ import { Descent, LastEmber } from './Descent.tsx';
 import { RationPicker } from './Hearth.tsx';
 import { onTask, slayerAllows } from '../rules/slayer.ts';
 import { ItemLink, mostValuableDrop } from './ItemView.tsx';
+import { skillOpen } from '../rules/skillUnlocks.ts';
+import type { WorkshopStation } from './workshopRoutes.ts';
 
-type Go = (tab: 'shade' | 'board' | 'pack' | 'quests' | 'sutler') => void;
+type Go = (tab: 'shade' | 'board' | 'pack' | 'quests' | 'sutler' | 'workshop', station?: WorkshopStation) => void;
 
 export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) => void; go: Go }) {
   const { shade } = game;
@@ -82,7 +84,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
           })}
         </ul>
       </div>
-      {here === 'temple' && <Crossing game={game} say={say} workshop={() => go('pack')} />}
+      {here === 'temple' && <Crossing game={game} say={say} workshop={() => go('workshop', skillOpen(shade, 'smithing') ? 'smithing' : 'mining')} />}
       {(shade.rations || Object.keys(shade.pack).some(k => k.startsWith('food.'))) && <div className="card"><RationPicker game={game} say={say} /></div>}
       {shade.unspent > 0 && (
         <button className="notice" onClick={() => go('shade')}>

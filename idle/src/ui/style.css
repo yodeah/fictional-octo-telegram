@@ -66,7 +66,7 @@ button.danger { border-color: #8a2d2d; color: #ffb3a8; margin-top: 10px; }
 .mode-go { grid-area: go; align-self: center; color: #ffdf9e; font-size: 21px; }
 .mode:hover, .mode:focus-visible, .shortcuts a:is(:hover, :focus-visible), .guide-links a:is(:hover, :focus-visible) { border-color: #ffe9aa; }
 .shortcuts, .guide-links { display: grid; gap: 5px; }
-.shortcuts { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.shortcuts { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .guide-links { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 5px; }
 .shortcuts a, .guide-links a {
   display: flex; align-items: end; justify-content: center; position: relative; isolation: isolate;
@@ -87,6 +87,7 @@ button.danger { border-color: #8a2d2d; color: #ffb3a8; margin-top: 10px; }
 }
 .menu-icon .icon { color: var(--gold-hi); }
 .menu footer { text-align: center; color: var(--muted); margin-top: 18px; font-size: 12px; }
+@media(max-width:540px) { .shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media(min-width:700px) {
   .menu { padding-top: 26px; }
   .menu header { padding: 34px; }
@@ -336,6 +337,63 @@ dialog.shade-profile::backdrop { background: #041014d9; }
 
 .workshop-tools { flex-wrap: wrap; }
 .mana-readout { color: #c5e7ff; text-shadow: 0 1px 2px #000; }
+
+/* Workshop and its illustrated stations */
+.workshop { --workshop-edge: #8e6147; --workshop-gold: #ffdfa7; }
+.workshop-hero, .station-tile {
+  display: grid; position: relative; isolation: isolate; overflow: hidden;
+  border: 1px solid var(--station-edge, var(--workshop-edge)); border-radius: 3px;
+  background: #231916; box-shadow: 0 4px 12px #08050699;
+}
+.workshop-hero {
+  min-height: clamp(210px, 30vw, 310px); align-items: end;
+  padding: clamp(17px, 3.6vw, 36px); border-bottom: 2px solid #d3925d;
+}
+.workshop-hero img, .station-tile img, .workshop-hero::before, .station-tile::before {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.workshop-hero img, .station-tile img { z-index: -2; object-fit: cover; }
+.workshop-hero img { object-position: 70% 53%; }
+.workshop-hero::before, .station-tile::before { content: ''; z-index: -1; }
+.workshop-hero::before { background: linear-gradient(0deg,#130d0bf5,transparent 58%),linear-gradient(90deg,#140d0bd9,transparent 70%); }
+.workshop-hero h2 { font: bold clamp(35px, 7vw, 72px)/1 var(--serif); color: var(--workshop-gold); letter-spacing: -.025em; }
+.workshop-hero h2:focus { outline: none; }
+.workshop-hero p { color: #fff0dd; margin: 6px 0 0; text-shadow: 0 1px 4px #160b09; }
+.station-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.station-tile {
+  grid-template-columns: minmax(0, 1fr); align-items: end;
+  min-height: clamp(145px, 17vw, 184px); padding: 13px;
+  color: #fff0db; text-decoration: none;
+}
+.station-tile[data-station='smithing'] { grid-column: span 2; }
+.workshop [data-station='mining'] { --station-edge: #97664e; }
+.workshop [data-station='fishing'] { --station-edge: #668f83; }
+.workshop [data-station='enchanting'] { --station-edge: #9c79b6; }
+.station-tile img { object-position: center 45%; }
+.station-tile[data-station='smithing'] img { object-position: center 57%; }
+.station-tile[data-station='cooking'] img { object-position: 72% center; }
+.station-tile::before { background: linear-gradient(0deg,#160e11 2%,#160e11e0 22%,#160e1126 67%); }
+.station-tile:is(:hover, :focus-visible) { border-color: #ffcf95; }
+.station-copy { display: grid; gap: 1px; min-width: 0; }
+.station-copy strong { font: bold clamp(19px, 2.8vw, 27px)/1.1 var(--serif); color: var(--workshop-gold); }
+.station-copy small { line-height: 1.25; color: #f0d7c6; padding-right: 20px; }
+.station-copy small.warn { color: #ffb36b; }
+.station-arrow { position: absolute; right: 13px; bottom: 13px; font-size: 21px; line-height: 1; color: var(--workshop-gold); }
+.station-back { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; color: var(--gold-hi); }
+.station-hero { min-height: clamp(145px, 24vw, 210px); }
+.station-hero img { width: min(78%, 560px); left: auto; object-position: center 47%; }
+.station-hero::before { background: linear-gradient(90deg,#1c130f 19%,#1c130fb3 40%,transparent 74%),linear-gradient(0deg,#160e11bd,transparent 68%); }
+.station-hero h2 { font-size: clamp(32px, 5vw, 54px); }
+.station-controls { border-color: #765345; }
+.station-controls h3 { margin-top: 18px; font-size: 16px; color: var(--gold-hi); text-transform: none; }
+.station-controls h3:first-child { margin-top: 0; }
+.station-controls select { max-width: 100%; }
+.station-controls button { min-height: 44px; }
+@media (max-width: 600px) {
+  .station-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .station-tile { padding: 10px; }
+  .station-arrow { right: 10px; bottom: 10px; font-size: 16px; }
+}
 
 .quest-card { padding: 0; overflow: hidden; border: 1px solid #886743; }
 .quest-art { position: relative; min-width: 0; background: #201922; }
@@ -599,7 +657,7 @@ html.drawer-open { overflow: hidden; }
 .shore { border-left-color: #6fa7b4; }
 .log .fall { color: #ff9a85; font-weight: 700; }
 
-/* Quest, Slayer, Hearth and enchanting lists */
+/* Quest, Slayer and trade lists */
 .trade-list, .needs { list-style: none; margin: 8px 0; padding: 0; }
 .trade-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; }
 .trade-list li > :first-child { flex: 1 1 200px; min-width: 0; }
@@ -632,8 +690,7 @@ html.drawer-open { overflow: hidden; }
 .seam-grid, .ore-guide { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 238px), 1fr)); margin: 10px 0 0; }
 .seam-choice { background: #242d23; border-color: #637752; display: flex; align-items: center; gap: 10px; padding: 7px; text-align: left; white-space: normal; }
 .seam-choice:hover:enabled { background: #324332; }
-.workshop button, .errand button { min-height: 42px; }
-.workshop select { max-width: 100%; }
+.errand button { min-height: 42px; }
 
 /* Encyclopedia */
 .guide-hero {

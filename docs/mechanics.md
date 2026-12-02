@@ -138,6 +138,10 @@ A quest weapon's pattern can then be forged, in its metal or better, for 8 scrap
 
 ## Trades
 
+Open Workshop from the title screen or the game menu. Mining, Smithing, Fishing, Cooking and
+Enchanting have separate stations. The Workshop shows which gathering jobs are active or paused.
+Set rations at the Cooking station or on Hunt.
+
 Mining, Smithing, Fishing and Cooking rank 1–8; rank is `1 + √(XP / 40)`.
 
 - **Mining:** one scrap every 6 s from the chosen seam, 5 × tier XP.

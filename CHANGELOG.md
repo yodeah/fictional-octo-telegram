@@ -1,5 +1,9 @@
 # Ash & Obol update log
 
+## 2026-12-02
+
+- Open the Workshop from the title screen or game menu to find illustrated stations for Smithing, Mining, Fishing, Cooking and Enchanting. See what unlocks each trade, whether mining or fishing is paused, and how much of your catch cooked or burned.
+
 ## 2026-12-01
 
 - Turn on Put on upgrades for my hunt in the Pack and your gladiator wears better loot as it drops, even while you’re away. The away report lists what it put on.

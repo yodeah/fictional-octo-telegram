@@ -67,10 +67,10 @@ export function news(shade: Shade) {
   const seen = shade.seen;
   const cart = blockedMine(shade), creel = blockedCreel(shade);
   return {
-    hearth: !!seen && !!creel && seen.creel !== creel.started,
+    workshop: !!seen && ((!!cart && seen.cart !== cart.started) || (!!creel && seen.creel !== creel.started)),
     quests: !!seen && readyErrands(shade).some(id => !seen.errands?.includes(id)),
     hunt: !!seen && ((questDone(shade) && seen.quest !== (shade.crossingChapter ?? 0)) || (forgeChapterReady(shade) && !seen.forgeChapter)),
-    pack: newItems(shade).length > 0 || (!!seen && !!cart && seen.cart !== cart.started),
+    pack: newItems(shade).length > 0,
     gloam: !!seen && gloamOpen(shade) && !seen.gloam
   };
 }
@@ -85,12 +85,12 @@ export function look(shade: Shade, tab: string): Seen | null {
     .filter(([key]) => have[key]).map(([key, n]) => [key, Math.min(n, have[key])]));
   const cart = blockedMine(shade);
   if (!cart) delete next.cart;
-  else if (tab === 'pack') next.cart = cart.started;
+  else if (tab === 'workshop') next.cart = cart.started;
   if (tab === 'hunt' && questDone(shade)) next.quest = shade.crossingChapter ?? 0;
   if (tab === 'hunt' && forgeChapterReady(shade)) next.forgeChapter = true;
   const creel = blockedCreel(shade);
   if (!creel) delete next.creel;
-  else if (tab === 'hearth') next.creel = creel.started;
+  else if (tab === 'workshop') next.creel = creel.started;
   const ready = readyErrands(shade);
   // Like items: away from Quests, only forget what is no longer ready.
   const marked = tab === 'quests' ? ready : (shade.seen.errands ?? []).filter(id => ready.includes(id));

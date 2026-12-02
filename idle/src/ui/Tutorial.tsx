@@ -10,9 +10,10 @@ import type { Shade } from '../rules/shade.ts';
 import { METAL_COST } from '../rules/trades.ts';
 import { lessons } from './Encyclopedia.tsx';
 import type { Tab } from './Grind.tsx';
+import type { WorkshopStation } from './workshopRoutes.ts';
 
 /** The current action of a lesson: what to do, which data-tutor element to flash, and whether it's done. */
-interface Step { hint: string; target?: string; done?: boolean; tab?: Tab }
+interface Step { hint: string; target?: string; done?: boolean; tab?: Tab; station?: WorkshopStation }
 type Guide = (s: Shade, start: Shade, now: number, watchedFreePit: boolean) => Step;
 
 const owns = (s: Shade, kind: string) => Object.keys(s.pack).some(k => s.pack[k] > 0 && item(k)?.kind === kind);
@@ -30,9 +31,9 @@ const guides: Guide[] = [
       ? { hint: 'Claim Sound the landing to open the mines.', target: 'crossing', tab: 'hunt' }
       : { hint: s.hunt ? `Clear the landing: ${s.kills} / 3 kills.` : 'Start a hunt to clear the landing.', target: s.hunt ? 'crossing-card' : 'hunt', tab: 'hunt' };
     if (!skillOpen(s, 'smithing') && (s.miningXp ?? 0) >= 20) return { hint: 'Claim The Anvil’s Due to learn Smithing.', target: 'learn-smithing', tab: 'quests' };
-    if (skillOpen(s, 'smithing') && (s.pack['scrap.1'] ?? 0) >= METAL_COST) return { hint: 'Pick a pattern, then tap Forge.', target: 'forge' };
-    if (s.mine) return { hint: 'Mining is running. Bronze goes into your Pack automatically.' };
-    return { hint: 'Tap Mine Verdigris vein to start mining.', target: 'mine' };
+    if (skillOpen(s, 'smithing') && (s.pack['scrap.1'] ?? 0) >= METAL_COST) return { hint: 'Pick a pattern, then tap Forge.', target: 'forge', tab: 'workshop', station: 'smithing' };
+    if (s.mine) return { hint: 'Mining is running. Bronze goes into your Pack automatically.', tab: 'workshop', station: 'mining' };
+    return { hint: 'Tap Mine Verdigris vein to start mining.', target: 'mine', tab: 'workshop', station: 'mining' };
   },
   (s, start) => s.purse < start.purse ? { hint: 'Bought. Equip it from your Pack.', done: true }
     : { hint: 'Open a stock item to compare it with your gear. Buy one you can wear and afford, or tap Skip.', target: 'buy' },
@@ -50,11 +51,11 @@ const guides: Guide[] = [
   (s, start) => {
     if (!skillOpen(s, 'fishing')) return (s.smithingXp ?? 0) >= 20
       ? { hint: 'Claim A Line in the Black to learn Fishing.', target: 'learn-fishing', tab: 'quests' }
-      : { hint: 'Forge a bronze item first. You can return to this lesson later.', tab: 'pack' };
+      : { hint: 'Forge a bronze item first. You can return to this lesson later.', tab: 'workshop', station: 'smithing' };
     if (!skillOpen(s, 'cooking') && (s.fishingXp ?? 0) >= 5) return { hint: 'Claim The Ashen Hearth to learn Cooking.', target: 'learn-cooking', tab: 'quests' };
     if (s.rations) return { hint: 'Rations chosen. Your shade eats them on hunts.', done: true };
-    if (Object.keys(s.pack).some(k => k.startsWith('food.'))) return { hint: 'Choose your cooked fish under Rations.', target: 'rations' };
-    if (s.pack['fish.1'] > 0) return { hint: 'Tap Cook all.', target: 'cook' };
+    if (Object.keys(s.pack).some(k => k.startsWith('food.'))) return { hint: 'Choose your cooked fish under Rations.', target: 'rations', station: 'cooking' };
+    if (s.pack['fish.1'] > 0) return { hint: 'Tap Cook all.', target: 'cook', station: 'cooking' };
     if (s.creel) return { hint: 'Fishing is running. Your catch goes into your Pack automatically.' };
     return (s.cookingXp ?? 0) > (start.cookingXp ?? 0) ? { hint: 'It all burned. Fish again, or tap Skip.', target: 'fish' } : { hint: 'Tap Fish Ash minnow.', target: 'fish' };
   },
@@ -83,7 +84,7 @@ function useFlash(target: string | undefined) {
     if (!target) return;
     let el: Element | null = null;
     const find = () => {
-      const next = document.querySelector(`[data-tutor="${target}"]:not(:disabled)`);
+      const next = [...document.querySelectorAll(`[data-tutor="${target}"]:not(:disabled)`)].find(node => node.getClientRects().length) ?? null;
       if (next !== el) { el?.classList.remove('tutor-flash'); el = next; }
       el?.classList.add('tutor-flash');
       if (el && scrolled.current !== target) { scrolled.current = target; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
@@ -94,8 +95,9 @@ function useFlash(target: string | undefined) {
   }, [target]);
 }
 
-export function TutorialBar({ index, shade, now, tab, watchedFreePit, onTab, go }: {
-  index: number; shade: Shade; now: number; tab: Tab; watchedFreePit: boolean; onTab: (t: Tab) => void; go: (i: number | null) => void;
+export function TutorialBar({ index, shade, now, tab, station, watchedFreePit, onTab, go }: {
+  index: number; shade: Shade; now: number; tab: Tab; station?: WorkshopStation; watchedFreePit: boolean;
+  onTab: (t: Tab, station?: WorkshopStation) => void; go: (i: number | null) => void;
 }) {
   const lesson = lessons[index];
   const [start, setStart] = useState(() => structuredClone(shade));
@@ -103,8 +105,10 @@ export function TutorialBar({ index, shade, now, tab, watchedFreePit, onTab, go 
   useEffect(() => { setStart(structuredClone(shade)); setOpen(false); }, [index]);
   const step = guides[index](shade, start, now, watchedFreePit);
   const destination = step.tab ?? lesson.tab;
-  const away = tab !== destination;
-  useFlash(away ? `tab-${destination}` : step.done ? 'tutor-next' : step.target);
+  const nextStation = destination === 'workshop' ? step.station ?? lesson.station : undefined;
+  const away = tab !== destination || !!nextStation && station !== nextStation;
+  useFlash(step.done ? 'tutor-next' : tab !== destination ? `tab-${destination}`
+    : away ? `station-${nextStation}` : step.target);
   const last = index + 1 === lessons.length;
   return <aside className={`tutor-bar${step.done ? ' done' : ''}`} aria-label="Optional tutorial" aria-live="polite">
     <div className="tutor-head">
@@ -113,7 +117,7 @@ export function TutorialBar({ index, shade, now, tab, watchedFreePit, onTab, go 
       <button className="tutor-close" onClick={() => go(null)} aria-label="Leave tutorial">✕</button>
     </div>
     {open && <p className="tutor-more">{lesson.text}</p>}
-    <p className="tutor-hint">{away ? <button className="linkish" onClick={() => onTab(destination)}>Take me there →</button> : step.hint}</p>
+    <p className="tutor-hint">{away && !step.done ? <button className="linkish" onClick={() => onTab(destination, nextStation)}>Take me there →</button> : step.hint}</p>
     <div className="tutor-nav">
       <button disabled={index === 0} onClick={() => go(index - 1)}>Back</button>
       <button className="primary" data-tutor="tutor-next" onClick={() => go(last ? null : index + 1)}>{last ? 'Finish' : step.done ? 'Next →' : 'Skip'}{step.done && !last && <em className="badge" aria-hidden="true">!</em>}</button>

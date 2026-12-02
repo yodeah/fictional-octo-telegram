@@ -31,7 +31,7 @@ export const apprenticeships: Apprenticeship[] = [
   {
     skill: 'cooking', title: 'The Ashen Hearth',
     story: 'The cook points at a cold skillet. “Bring a catch of your own and I’ll show you what the fire is for.”',
-    objective: 'Haul in your first catch at the Hearth.',
+    objective: 'Haul in your first catch at the Workshop’s Fishing station.',
     offered: s => skillOpen(s, 'fishing'), ready: s => (s.fishingXp ?? 0) >= 5
   },
   {

@@ -1,5 +1,5 @@
 // The in-game menu: a hamburger in a sticky bar that slides a drawer in from the left. The drawer
-// holds the seven Lanternfall screens with their "!" marks, then the tour, Encyclopedia, Fight Sim
+// holds the Lanternfall screens with their "!" marks, then the tour, Encyclopedia, Fight Sim
 // and the way back to the title menu.
 import { useEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from './icons.tsx';

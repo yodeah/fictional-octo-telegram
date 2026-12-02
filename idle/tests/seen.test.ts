@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { look, news, newItems, seenNow } from '../src/rules/seen.ts';
 import { addItem, equip, newShade, removeItem, unequip, PACK_SLOTS, type Shade } from '../src/rules/shade.ts';
 import { startMining } from '../src/rules/trades.ts';
+import { startFishing } from '../src/rules/supplies.ts';
 
 const T0 = Date.UTC(2026, 10, 28, 12);
 const fresh = () => newShade('Test', 'blade', T0, 42);
@@ -44,16 +45,19 @@ test('another copy of an owned item marks the Pack again', () => {
   assert.deepEqual(newItems(s), ['round@1']);
 });
 
-test('a ready quest and blocked mining are marked once', () => {
+test('a ready quest and blocked gathering mark their own screens once', () => {
   const s = fresh();
   delete s.apprenticeship;
   s.kills = 3;
   startMining(s, 1, T0);
+  startFishing(s, 1, T0);
   Object.assign(s.pack, fill(PACK_SLOTS));
-  assert.deepEqual(news(s), { hearth: false, quests: false, hunt: true, pack: true, gloam: false });
+  assert.deepEqual(news(s), { workshop: true, quests: false, hunt: true, pack: true, gloam: false });
   visit(s, 'hunt');
   visit(s, 'pack');
-  assert.deepEqual(news(s), { hearth: false, quests: false, hunt: false, pack: false, gloam: false });
+  assert.deepEqual(news(s), { workshop: true, quests: false, hunt: false, pack: false, gloam: false });
+  visit(s, 'workshop');
+  assert.equal(news(s).workshop, false);
 });
 
 test('the Gloam is marked when it opens; an older save starts with nothing new', () => {
@@ -68,7 +72,7 @@ test('the Gloam is marked when it opens; an older save starts with nothing new',
   startMining(s, 1, T0);
   delete s.seen;
   s.seen = seenNow(s);
-  assert.deepEqual(news(s), { hearth: false, quests: false, hunt: false, pack: false, gloam: false });
+  assert.deepEqual(news(s), { workshop: false, quests: false, hunt: false, pack: false, gloam: false });
 });
 
 test('a paused gathering job can be marked again after it resumes', () => {
@@ -76,9 +80,9 @@ test('a paused gathering job can be marked again after it resumes', () => {
   delete s.apprenticeship;
   startMining(s, 1, T0);
   Object.assign(s.pack, fill(PACK_SLOTS));
-  visit(s, 'pack');
+  visit(s, 'workshop');
   removeItem(s.pack, 'spear@1');
   visit(s, 'hunt');
   addItem(s.pack, 'spear@1');
-  assert.equal(news(s).pack, true);
+  assert.equal(news(s).workshop, true);
 });

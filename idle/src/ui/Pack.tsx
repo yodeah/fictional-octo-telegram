@@ -12,8 +12,8 @@ import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
 import { ItemLink, LETHE, suggestions, type ItemSource } from './ItemView.tsx';
 import { usePackDrag } from './PackDrag.ts';
-import { Workshop } from './Workshop.tsx';
 import { sutlerArt } from './LocationArt.ts';
+import { workshopHref } from './workshopRoutes.ts';
 
 const slots = { weapon: 'Weapon', reserve: 'Secondary', shield: 'Offhand', armor: 'Armor', charm: 'Charm' } satisfies Record<EquipSlot, string>;
 const order = { weapon: 0, shield: 1, armor: 2, charm: 3, scrap: 4, supply: 5 };
@@ -97,6 +97,7 @@ export function Pack({ game, say }: Props) {
           <h2>Pack</h2>
           <span className={used >= PACK_SLOTS ? 'warn' : 'muted'}>{used} / {PACK_SLOTS} slots</span>
         </div>
+        <a className="back" href={workshopHref()}>Open Workshop →</a>
         {drag.active?.move.from === 'equipped' && <p className="muted">Drop here to put it back in your Pack.</p>}
         {used >= PACK_SLOTS && <p className="warn">Your pack is full. New loot goes straight to the Sutler at 40%.</p>}
         <label className="follow">
@@ -148,7 +149,6 @@ export function Pack({ game, say }: Props) {
           Sell all scrap · {fmt(scrapValue)} obols
         </button>}
       </div>
-      <Workshop game={game} say={say} />
       {drag.active && <div className="item-drag-label" aria-hidden="true" style={{ left: drag.active.x, top: drag.active.y }}>{itemName(drag.active.move.key)}</div>}
     </section>
   );

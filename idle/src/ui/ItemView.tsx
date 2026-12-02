@@ -52,11 +52,11 @@ export function ItemArt({ itemKey, large = false }: { itemKey: string; large?: b
   </span>;
 }
 
-export function ItemLink({ source, itemKey, detail, onClick, onPointerDown }: {
+export function ItemLink({ source, itemKey, detail, href = itemHref(source, itemKey), onClick, onPointerDown }: {
   source: ItemSource; itemKey: string; detail?: React.ReactNode; onClick?: MouseEventHandler<HTMLAnchorElement>;
-  onPointerDown?: PointerEventHandler<HTMLAnchorElement>;
+  onPointerDown?: PointerEventHandler<HTMLAnchorElement>; href?: string;
 }) {
-  return <a className={`item-link${onPointerDown ? ' item-draggable' : ''}`} href={itemHref(source, itemKey)}
+  return <a className={`item-link${onPointerDown ? ' item-draggable' : ''}`} href={href}
     draggable={false} onClick={onClick} onPointerDown={onPointerDown}>
     <ItemArt itemKey={itemKey} />
     <span className="item-copy"><strong>{itemLabel(itemKey)}</strong>{detail && <small>{detail}</small>}</span>
@@ -94,8 +94,8 @@ export function suggestions(shade: Shade, keys: string[], source: ItemSource) {
     offers.findIndex(other => slotOf(other.key) === slotOf(key)) === i).slice(0, 3), unsafe: comparison.current.dangerous };
 }
 
-export function ItemPage({ itemKey, source, game, say }: {
-  itemKey: string; source: ItemSource; game: Game; say: (m: string | null) => void;
+export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${source}`, backLabel = source === 'pack' ? 'Pack' : 'Sutler' }: {
+  itemKey: string; source: ItemSource; game: Game; say: (m: string | null) => void; backHref?: string; backLabel?: string;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -103,7 +103,7 @@ export function ItemPage({ itemKey, source, game, say }: {
     heading.current?.focus({ preventScroll: true });
   }, [itemKey]);
   const { shade } = game;
-  const back = <a href={`#grind/${source}`} className="back">← {source === 'pack' ? 'Pack' : 'Sutler'}</a>;
+  const back = <a href={backHref} className="back">← {backLabel}</a>;
   const it = item(itemKey), lethe = itemKey === LETHE;
   if (!it && !lethe) return <section className="card">{back}<h2 ref={heading} tabIndex={-1}>Item unavailable</h2></section>;
   const slot = slotOf(itemKey);

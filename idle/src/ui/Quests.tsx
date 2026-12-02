@@ -5,6 +5,9 @@ import { illustration } from './GuideArt.ts';
 import type { Game } from '../state/store.ts';
 import { Icon } from './icons.tsx';
 import { ItemLink } from './ItemView.tsx';
+import { workshopHref, type WorkshopStation } from './workshopRoutes.ts';
+
+const trainingStation: Partial<Record<SkillId, WorkshopStation>> = { smithing: 'mining', fishing: 'smithing', cooking: 'fishing' };
 
 export function Quests({ game, say }: { game: Game; say: (m: string | null) => void }) {
   const { shade } = game;
@@ -32,7 +35,7 @@ export function Quests({ game, say }: { game: Game; say: (m: string | null) => v
         <button data-tutor={`learn-${q.skill}`} className="primary" onClick={() =>
           say(game.act((s, t) => claimApprenticeship(s, q.skill, t)) ?? `${skillNames[q.skill]} unlocked.`)
         }>Learn {skillNames[q.skill]}</button> :
-        <a className="action-link" href={`#grind/${q.skill === 'slayer' ? 'hunt' : q.skill === 'cooking' ? 'hearth' : 'pack'}`}>Continue task →</a>}
+        <a className="action-link" href={q.skill === 'slayer' ? '#grind/hunt' : workshopHref(trainingStation[q.skill])}>Continue task →</a>}
     </article>)}
     {open.map(errand => {
       const ready = errandReady(shade, errand);
