@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { gems, item, itemName, requirement, sellPrice, slotOf, socketed, value } from '../rules/gear.ts';
+import { armorMul, gems, item, offhandSpell, statNames, styleStat, itemName, requirement, sellPrice, slotOf, socketed, value } from '../rules/gear.ts';
 import { shadeFighter } from '../rules/build.ts';
 import { locationInfo, locationOf } from '../rules/locations.ts';
 import { newItems } from '../rules/seen.ts';
@@ -11,7 +11,7 @@ import { buyGem, EXCHANGE_LEVEL, exchangeOpen, listings, untilExchange } from '.
 import { buy, buyLantern, LANTERN_LEVEL, LANTERN_PRICE, lethePrice, sell, stockFor, sutlers, untilReset } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
-import { ItemLink, LETHE, suggestions, type ItemSource } from './ItemView.tsx';
+import { ItemLink, killsGain, LETHE, suggestions, type ItemSource } from './ItemView.tsx';
 import { usePackDrag } from './PackDrag.ts';
 import { sutlerArt } from './LocationArt.ts';
 import { workshopHref } from './workshopRoutes.ts';
@@ -155,6 +155,16 @@ export function Pack({ game, say }: Props) {
   );
 }
 
+/** The one number worth comparing on a shop row: damage for a weapon, armor for a shield or armor. */
+function keyNumber(key: string): string {
+  const it = item(key);
+  if (!it) return '';
+  if (it.kind === 'weapon') return it.def.style === 'magic' ? 'spells' : `${it.def.damage} dmg`;
+  if (it.kind === 'shield' && it.def.magicDamage) return `+${offhandSpell(it.def, it.tier)}% spells`;
+  if (it.kind === 'shield' || it.kind === 'armor') return `${Math.round(it.def.defense * armorMul(it.tier))} armor`;
+  return '';
+}
+
 export function Sutler({ game, say }: Props) {
   const { shade } = game;
   const here = locationOf(shade);
@@ -162,8 +172,19 @@ export function Sutler({ game, say }: Props) {
   const stock = stockFor(shade, here);
   const [category, setCategory] = useState<'all' | 'weapon' | 'shield' | 'armor' | 'charm'>('all');
   const [search, setSearch] = useState('');
-  const visible = merchant.items.filter(k => (category === 'all' || item(k)?.kind === category)
+  const [showAll, setShowAll] = useState(false);
+  // Weapons of the style you fight in, and gear you are within reach of; "Show all" lifts both limits.
+  const styleKey = (['s', 'r', 'm'] as const).reduce((best, k) => shade.stats[k] > shade.stats[best] ? k : best, 's' as 's' | 'r' | 'm');
+  const relevant = (k: string) => {
+    const it = item(k), need = requirement(k);
+    if (!it || !need) return true;
+    if (it.kind === 'weapon' && styleStat[it.def.style] !== styleKey) return false;
+    return shade.stats[need.stat] + 10 >= need.minimum;
+  };
+  const inCategory = merchant.items.filter(k => (category === 'all' || item(k)?.kind === category)
     && itemName(k).toLowerCase().includes(search.trim().toLowerCase()));
+  const visible = showAll ? inCategory : inCategory.filter(relevant);
+  const gains = killsGain(shade, visible);
   return (
     <section className="stack">
       <div className="card sutler-intro">
@@ -182,6 +203,7 @@ export function Sutler({ game, say }: Props) {
           <input type="search" aria-label="Search stock" placeholder="Search stock" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <Categories options={here === 'garden' ? ['weapon', 'shield', 'armor', 'charm'] : ['weapon', 'shield', 'armor']} selected={category} select={setCategory} />
+        <label className="check"><input type="checkbox" checked={showAll} onChange={e => setShowAll(e.target.checked)} /> Show all {inCategory.length} items{showAll ? '' : ` (now showing ${visible.length} that suit your ${statNames[styleKey]} build)`}</label>
         {visible.length ? <ul className="item-grid shop-grid">
           {visible.map(key => {
             const remaining = stock[key] ?? 0;
@@ -192,6 +214,8 @@ export function Sutler({ game, say }: Props) {
               <ItemLink source="sutler" itemKey={key} detail={<>
                 <span className={shade.stats[need.stat] < need.minimum ? 'warn' : ''}>Requires {need.label}</span>
                 {worn && ' · Equipped'}
+                {keyNumber(key) && ` · ${keyNumber(key)}`}
+                {gains[key] != null && gains[key]! > 0 && <span className="item-gain"> · +{gains[key]}% kills/hr</span>}
               </>} />
               <div className="item-actions">
                 <small>{remaining ? `${remaining} left` : 'Sold out'}</small>

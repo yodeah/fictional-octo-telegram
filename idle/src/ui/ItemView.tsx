@@ -89,6 +89,19 @@ function huntComparison(shade: Shade) {
   } };
 }
 
+/** Percent change in kills per hour on the current hunt if this item were put on, or null when it has no slot, is worn already or is unsafe. */
+export function killsGain(shade: Shade, keys: string[]): Record<string, number | null> {
+  const comparison = huntComparison(shade);
+  const out: Record<string, number | null> = {};
+  for (const key of keys) {
+    const slot = slotOf(key);
+    if (!slot || shade.equip[slot] === key) { out[key] = null; continue; }
+    const { next } = comparison.compare(key, false);
+    out[key] = !next || next.dangerous ? null : comparison.current.dangerous ? 100 : Math.round((next.killsPerHour / comparison.current.killsPerHour - 1) * 100);
+  }
+  return out;
+}
+
 export function suggestions(shade: Shade, keys: string[], source: ItemSource) {
   const comparison = huntComparison(shade);
   const stock = stockFor(shade);

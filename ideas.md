@@ -56,7 +56,6 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Shareable bout codes: a seed plus both builds, so anyone can watch a fight | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
 | Elite spawns: about 1 kill in 25 is a Hardened, Burning or Swift variant with more XP and sure scrap | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
 | Reinforce shields and armor too (+1 to +9 defense, same break rule as weapons) | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
-| A smaller Sutler list. **(playtest 2026-11-30)** The bronze tab lists 30+ items that look alike, most of which a Blade shade can't use well. Default the list to the shade's style with a "show all" toggle, and give each row its key number (damage, defense) and the "+N% kills/hr" the suggestion card already computes | 2 | 6k | 3.3 | `claude-sonnet-5-5` |
 | Highscores for Mining, Smithing, Fishing, Cooking and Slayer against the bot world | 3 | 9k | 3.3 | `claude-sonnet-5-5` |
 | Slayer superiors: a rare stronger version of a task enemy with bonus XP and essence, like RuneScape's | 3 | 9k | 3.3 | `claude-sonnet-5-5` |
 | Small fixes from the playtest. **(playtest 2026-11-30)** `fight.html` logs two "unknown error … fetching the script" messages (probably the service worker on 127.0.0.1; confirm), and every Gloam target may still read "Bloodmarked" in some saves; check | 1 | 2k | 5.0 | `claude-sonnet-5-5` |
