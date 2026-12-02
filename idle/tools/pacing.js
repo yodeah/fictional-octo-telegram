@@ -59,7 +59,7 @@ function visit() {
 
 const pad = (v, n) => String(v).padStart(n);
 console.log(`Pacing: ${days} days, ${visits} visits a day, ${path} path, seed ${seed}\n`);
-console.log("day  level  CL       obols  kills  weapon        armor         hunt');
+console.log('day  level  CL       obols   kills  weapon        armor         hunt');
 for (let day = 1; day <= days; day++) {
   for (let v = 0; v < visits; v++) { visit(); now += gap; }
   if (day % every === 0 || day === days) {
