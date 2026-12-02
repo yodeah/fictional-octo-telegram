@@ -138,3 +138,17 @@ test('the Vault takes 1% (at least 1) and gives back for free', () => {
   assert.equal(withdraw(s, 2000), null);
   assert.equal(s.purse, 1039); assert.equal(s.vault, 0);
 });
+
+test('attacking with bonus Energy above the cap spends one point and keeps the rest', () => {
+  const s = shadeAt(40);
+  const bots = makeBots(s.seed, s.created);
+  const now = T0;
+  const target = bots.map(b => botAt(b, now)).find(v => v && !botProtected(v, now) && inRange(combatLevel(s.stats), v.cl))!;
+  pkState(s, now);
+  s.pk!.energy = ENERGY_MAX + DAILY_ENERGY;
+  const r = resolveAttack(s, target.bot, 0, now);
+  assert.ok(typeof r !== 'string', String(r));
+  assert.equal(s.pk!.energy, ENERGY_MAX + DAILY_ENERGY - 1);
+  assert.equal(pkState(s, now + HOUR).energy, ENERGY_MAX + DAILY_ENERGY - 1, 'still above the cap, nothing trimmed');
+  assert.equal(energyIn(s, now + HOUR), 0, 'no timer runs while at or above the cap');
+});

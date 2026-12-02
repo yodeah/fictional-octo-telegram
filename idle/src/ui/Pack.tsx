@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { armorMul, gems, item, offhandSpell, statNames, styleStat, itemName, requirement, sellPrice, slotOf, socketed, value } from '../rules/gear.ts';
 import { shadeFighter } from '../rules/build.ts';
 import { locationInfo, locationOf } from '../rules/locations.ts';
@@ -184,7 +184,9 @@ export function Sutler({ game, say }: Props) {
   const inCategory = merchant.items.filter(k => (category === 'all' || item(k)?.kind === category)
     && itemName(k).toLowerCase().includes(search.trim().toLowerCase()));
   const visible = showAll ? inCategory : inCategory.filter(relevant);
-  const gains = killsGain(shade, visible);
+  // The game ticks four times a second; the gains only change with gear, stats, hunt or kit.
+  const gainKey = JSON.stringify([shade.equip, shade.stats, shade.hunt, shade.level, shade.kills >= 10, shade.rations, visible]);
+  const gains = useMemo(() => killsGain(shade, visible), [gainKey]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="stack">
       <div className="card sutler-intro">
