@@ -223,7 +223,7 @@ unrated sim on purpose, run `node tools/hades-balance.js` and update the hash.
 
 ## Pacing tool
 
-`idle/tools/pacing.js` runs a scripted player through N idle days on the real rules (no sim bouts) and prints level, combat level, obols, kills, gear and hunt per day: `node tools/pacing.js --days 30 --visits 3 --path blade` in `idle/`. Run it before and after a change to XP, hunt or shop numbers to see what it does to progress. It buys gear and moves to the best safe hunt but skips quests, travel, gathering and the Gloam.
+`idle/tools/pacing.js` runs 26 scripted players (a casual or hyperactive blade, archer, mage, tank, one-stat and two-stat builds, miner-and-smith only, fisher only, a player who returns every 30 days, a weekend-only player, bare-handed AFK, reckless) through 90 idle days on the real rules, with no sim bouts. `node tools/pacing.js` in `idle/` prints each one's level at day 7, 30 and 90, obols, kills, trade ranks, falls and when it reached levels 25, 50 and 100. `--profile <text>` shows one profile week by week, `--days` shortens the run and `--crafts` sets how many pieces a smith forges per visit (12). Run it before and after a change to XP, hunt, shop or trade numbers. It skips the Gloam, the Pit, Slayer and the quests past the Forge's Last Ember, and assumes the Tollkeeper duel is won at CL 15. `tests/pacing.test.ts` keeps it working.
 
 ## Build, offline and deploy
 

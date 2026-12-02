@@ -46,6 +46,8 @@ explanations say what was seen, so the impact can be judged without replaying.
 
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
+| Sell value of scrap and smithed gear is the economy. **(pacing tool, 90 days)** A shade that only mines and smiths and sells its scrap makes about 270M obols in 90 days, nine times the best hunter (about 30M). Mining ranks reach 8 in under a day. Price scrap and smithed gear so trades don't out-earn hunting, and stretch the skill curve | 4 | 8k | 5.0 | `claude-sonnet-5-5` |
+| Levelling is too fast. **(pacing tool, 90 days)** Every attentive build reaches level 100 by day 70 (level 25 on day 3, level 50 on day 11), and even a daily check-in reaches it by day 73. Slow the late curve so the 90-day player is still climbing | 4 | 8k | 5.0 | `claude-sonnet-5-5` |
 | Measure ENGAGE in the sim: watched kills take 1.3–1.9× the idle formula's time-to-kill, so the 0.5 swing share is high | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Blood magic as a fourth spellbook: the engine already has Drain, Surge and Pact, but nothing in the game uses them | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Cook while away: a hearth that cooks the creel on a timer, so long hunts need less tapping | 3 | 7k | 4.3 | `claude-sonnet-5-5` |
