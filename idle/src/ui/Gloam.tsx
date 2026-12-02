@@ -7,6 +7,8 @@ import { loadHades } from '../fight/FightView.tsx';
 import { botAt, makeBots, type Bot } from '../rules/bots.ts';
 import { lineup, lineup2v2, shadeFighter, type LineupSlot } from '../rules/build.ts';
 import { combatLevel } from '../rules/combat.ts';
+import { describe, itemName } from '../rules/gear.ts';
+import { ItemArt } from './ItemView.tsx';
 import { zones } from '../rules/enemies.ts';
 import {
   claimLadderRank, ladderBots, ladderRank, ladderRankOf, recruitSworn, swornCandidates, swornFighter, swornFor,
@@ -14,7 +16,7 @@ import {
 } from '../rules/ladder.ts';
 import { runBout, type SimApi } from '../rules/pit.ts';
 import {
-  attackSeed, botFighter, botMarked, botProtected, botPurse, bracket, cantAttack, deposit, factor, goldTaken, inRange,
+  attackSeed, botFighter, botLoadout, botMarked, botProtected, botPurse, bracket, cantAttack, deposit, factor, goldTaken, inRange,
   marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, withdraw, energyIn, ENERGY_COST, ENERGY_HOURS, ENERGY_MAX, type AttackResult
 } from '../rules/pk.ts';
 import type { RaidRecord } from '../rules/raid.ts';
@@ -23,6 +25,19 @@ import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
 import { Icon } from './icons.tsx';
 import { Watch } from './Watch.tsx';
+
+// What you can read of a rival before you fight: the primary weapon, shield and armor with their
+// stats. A secondary weapon or a charm would show on their model but never its stats or bonuses.
+function Gear({ loadout }: { loadout: ReturnType<typeof botLoadout> }) {
+  const rows = [loadout.weapon, loadout.shield, loadout.armor].filter((k): k is string => !!k).map(key => {
+    const parts = describe(key).split(' · ');
+    const stats = key.startsWith('buckler') || parts[0].endsWith('armor') ? parts[0] : [parts[1], parts[3]].filter(Boolean).join(' · ');
+    return { key, stats };
+  });
+  return <span className="gear-line" aria-label="Their gear">
+    {rows.map(r => <span key={r.key} className="gear-chip" title={describe(r.key)}><ItemArt itemKey={r.key} /><span>{itemName(r.key)}<small>{r.stats}</small></span></span>)}
+  </span>;
+}
 
 interface Show { title: string; slots: LineupSlot[]; map: string; seed: number; result: AttackResult; foe: string }
 
@@ -113,6 +128,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
                     <strong>{v.bot.name}</strong>{mk && <span className="warn"> Bloodmarked</span>}
                     <span className="muted">CL {v.cl} {v.bot.arch.name} · {zones.find(z => z.id === v.hunting.zone)?.name}</span>
                     <span className="muted">Purse ~{fmt(purse)} · win {fmt(goldTaken(purse, v.cl, false))} obols, {fmt(pkXp(myCL, v.cl))} XP, {pkInfamy(myCL, v.cl)} Infamy{f === 0 ? ' (too weak to count)' : ''}</span>
+                    <Gear loadout={botLoadout(v)} />
                     <span className="odds">{odds[v.bot.id] === undefined ? 'Sizing them up…' : `You won ${odds[v.bot.id]} of ${TRIAL_BOUTS} trial bouts`}</span>
                   </div>
                   <button data-tutor="attack" className="primary" disabled={busy || pk.energy < ENERGY_COST} onClick={() => attack(v.bot)}>Attack</button>
@@ -121,7 +137,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
             })}
           </ul>
         )}
-        <p className="fine">A loss costs you 5% of your purse, at most 100 × your CL. You only fight shades at your level or above. Energy returns one point every {ENERGY_HOURS} h up to {ENERGY_MAX}, and stops filling when full, so come back and spend it. Bloodmarked shades show first. Trial bouts are practice with other dice: the real attack can go differently.</p>
+        <p className="fine">A loss costs you 5% of your purse, at most 100 × your CL. You only fight shades at your level or above. Energy returns one point every {ENERGY_HOURS} h up to {ENERGY_MAX}, and stops filling when full, so come back and spend it. Bloodmarked shades show first. You can read a rival's primary weapon, shield and armor; a secondary weapon or charm would show on their model but never its stats, so a buffed blade can hide there. Trial bouts are practice with other dice: the real attack can go differently.</p>
       </div>
       <div className="card">
         <h2>Your Sworn</h2>

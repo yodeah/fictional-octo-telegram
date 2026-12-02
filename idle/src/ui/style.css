@@ -790,3 +790,10 @@ button.danger:hover:enabled { background: #571d23; }
 .enemies .drop .item-art { width: 22px; height: 22px; flex: none; }
 .enemies .drop .item-art img { width: 22px; height: 22px; }
 .enemies .drop small { display: inline; font-size: .72rem; color: var(--muted); }
+
+/* A rival's visible gear in the Gloam target list. */
+.targets .gear-line { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px; }
+.targets .gear-chip { display: inline-flex; align-items: center; gap: 4px; }
+.targets .gear-chip .item-art { width: 24px; height: 24px; flex: none; }
+.targets .gear-chip .item-art img { width: 24px; height: 24px; }
+.targets .gear-chip small { display: block; color: var(--muted); font-size: 11px; }

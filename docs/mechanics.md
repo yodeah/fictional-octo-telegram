@@ -218,6 +218,8 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
   25% (cap `250 × CL`).
 - Rivals shown as Bloodmarked sort first. Attacking one gives the normal reward and still marks you.
   The original design says otherwise (plan §5.4–5.5).
+- Each target lists its primary weapon, shield and armor with stats. A secondary weapon or charm is
+  never shown with stats (it would be on the model only). Bots carry neither yet.
 - Each target shows your record over 8 practice bouts (`odds.ts`), on other seeds than the attack.
 - **Vault:** gold there can't be taken. Deposits cost 1%, withdrawals are free.
 - **Raids** (`raid.ts`): bots attack you as time passes, including while away. Beating one off pays

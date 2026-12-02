@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- Gloam targets show their primary weapon, shield and armor with stats, so you can weigh a fight before you pay Energy.
 - Choose one food and your gladiator eats a single piece when a hunt starts; it eases every kill of that hunt instead of draining your stack.
 - No hunt is locked for being too dangerous any more. Hard ones are marked Risky, or Deadly when a fall is likely, and you decide.
 - Each hunt row shows some of what its enemy drops, with the odds.
