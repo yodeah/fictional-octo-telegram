@@ -1,4 +1,4 @@
-// PK in the Gloam (plan §5): grudges, the daily reset, the Bloodmark, protections, level brackets,
+// PK in the Gloam (plan §5): energy, the Bloodmark, protections, level brackets,
 // rewards and gold taken, plus the Vault that keeps gold out of reach. Pure rules: the bout itself
 // is run by the caller in the sim on attackSeed(), so a reload never rerolls a fight.
 
@@ -13,19 +13,37 @@ import { hash } from './rng.ts';
 import { note, type PkState, type Shade } from './shade.ts';
 
 const HOUR = 3600000, DAY = 24 * HOUR;
-export const GRUDGES = 4;
+/** Energy: every attack spends 1, a point returns every ENERGY_HOURS, and it stops at ENERGY_MAX, so
+ * a shade that stays away wastes the points it could have spent. */
+export const ENERGY_MAX = 6;
+export const ENERGY_HOURS = 3;
+export const ENERGY_COST = 1;
+/** Share of the XP to the next level that an equal-level win pays, before the factor. */
+export const PK_XP_SHARE = .3;
 export const MARK_HOURS = 12;
 export const PROTECT_HOURS = 72;
 export const PROTECT_CL = 10;
 export const VAULT_FEE = .01;
 
-/** The UTC day number: grudges refill at 00:00 UTC. */
-export const utcDay = (now: number) => Math.floor(now / DAY);
 
 export function pkState(shade: Shade, now: number): PkState {
-  const pk = shade.pk ??= { day: utcDay(now), grudges: GRUDGES, markedUntil: 0, attacked: false, n: 0, won: 0, lost: 0, taken: 0, robbed: {} };
-  if (pk.day < utcDay(now)) { pk.day = utcDay(now); pk.grudges = GRUDGES; }
+  const pk = shade.pk ??= { energy: ENERGY_MAX, energyAt: now, markedUntil: 0, attacked: false, n: 0, won: 0, lost: 0, taken: 0, robbed: {} };
+  // Saves from the daily grudges carry what was left of them over as energy.
+  pk.energy ??= Math.min(ENERGY_MAX, pk.grudges ?? ENERGY_MAX);
+  pk.energyAt ??= now;
+  const step = ENERGY_HOURS * HOUR;
+  if (pk.energy >= ENERGY_MAX) { pk.energy = ENERGY_MAX; pk.energyAt = now; }
+  else if (now > pk.energyAt) {
+    const gained = Math.floor((now - pk.energyAt) / step);
+    pk.energy = Math.min(ENERGY_MAX, pk.energy + gained);
+    pk.energyAt = pk.energy >= ENERGY_MAX ? now : pk.energyAt + gained * step;
+  }
   return pk;
+}
+/** Milliseconds until the next energy point, or 0 when full. */
+export function energyIn(shade: Shade, now: number): number {
+  const pk = pkState(shade, now);
+  return pk.energy >= ENERGY_MAX ? 0 : Math.max(0, pk.energyAt + ENERGY_HOURS * HOUR - now);
 }
 
 export const marked = (shade: Shade, now: number) => (shade.pk?.markedUntil ?? 0) > now;
@@ -41,10 +59,14 @@ export const botProtected = (v: BotView, now: number) => v.cl < PROTECT_CL || no
 export const bracket = (cl: number) => Math.max(4, Math.round(cl / 10));
 export function factor(yourCL: number, targetCL: number): number {
   const b = bracket(yourCL);
-  return Math.max(0, Math.min(1.5, 1 + (targetCL - yourCL) / (2 * b)));
+  return Math.max(1, Math.min(1.5, 1 + (targetCL - yourCL) / (2 * b)));
 }
-export const inRange = (yourCL: number, targetCL: number) => targetCL - yourCL >= -2 * bracket(yourCL);
-export const pkXp = (yourCL: number, targetCL: number) => Math.round(.1 * xpToNext(targetCL) * factor(yourCL, targetCL));
+/** You can only attack shades at your level or above, and bots only raid you the same way. */
+export const inRange = (yourCL: number, targetCL: number) => targetCL >= yourCL;
+/** XP for a win: a share of your own next level, scaled up to 1.5× for a higher target. The target's
+ * level counts only up to two brackets above yours, so a far stronger shade can't skip you ahead. */
+export const pkXp = (yourCL: number, targetCL: number) =>
+  Math.round(PK_XP_SHARE * xpToNext(Math.min(targetCL, yourCL + 2 * bracket(yourCL))) * factor(yourCL, targetCL));
 export const pkInfamy = (yourCL: number, targetCL: number) => Math.round(10 * factor(yourCL, targetCL));
 export const DEFENCE_INFAMY = 3;
 
@@ -93,9 +115,9 @@ export const botMarked = (bot: Bot, now: number) => botMarkedUntil(bot, now) > n
 export function cantAttack(shade: Shade, v: BotView, now: number): string | null {
   const pk = pkState(shade, now);
   if (combatLevel(shade.stats) < PROTECT_CL) return `You can hunt shades from CL ${PROTECT_CL}.`;
-  if (pk.grudges <= 0) return 'No grudges left. They refill at 00:00 UTC.';
+  if (pk.energy < ENERGY_COST) return `Out of energy. The next point returns in ${Math.ceil(energyIn(shade, now) / 60000)} min.`;
   if (botProtected(v, now)) return `${v.bot.name} is still protected.`;
-  if (!inRange(combatLevel(shade.stats), v.cl)) return `${v.bot.name} is too far below you.`;
+  if (!inRange(combatLevel(shade.stats), v.cl)) return `${v.bot.name} is below your level. You can only attack equals and better.`;
   return null;
 }
 
@@ -104,7 +126,7 @@ export const attackSeed = (shade: Shade) => hash(`${shade.seed}:pk:${shade.pk?.n
 
 export interface AttackResult { won: boolean; draw: boolean; gold: number; xp: number; infamy: number; seed: number; n: number }
 
-/** Spends a grudge, marks you (unless the target is marked) and applies the bout's result. */
+/** Spends energy, marks you (unless the target is marked) and applies the bout's result. */
 export function resolveAttack(shade: Shade, bot: Bot, winner: number | null, now: number): AttackResult | string {
   const v = botAt(bot, now);
   if (!v) return 'That shade is not in the world yet.';
@@ -113,7 +135,8 @@ export function resolveAttack(shade: Shade, bot: Bot, winner: number | null, now
   const pk = pkState(shade, now);
   const seed = attackSeed(shade), n = pk.n;
   const myCL = combatLevel(shade.stats);
-  pk.grudges--;
+  if (pk.energy >= ENERGY_MAX) pk.energyAt = now;
+  pk.energy -= ENERGY_COST;
   pk.n++;
   pk.attacked = true;
   pk.markedUntil = now + MARK_HOURS * HOUR;

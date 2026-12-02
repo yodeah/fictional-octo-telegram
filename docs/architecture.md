@@ -140,7 +140,7 @@ The same build is resolved two different ways.
   the same object. An error string from `fn` discards the clone. The copy is `Object.assign`, so
   **deleting a top-level field inside `act` doesn't stick**; set it to `null`.
 - Rules functions mutate the shade they are given and return an error string or `null`.
-- Grudges reset at midnight UTC. The three sutlers reset at 00:00, 08:00 and 16:00 UTC.
+- PK energy regenerates one point every 3 h (no midnight reset). The three sutlers reset at 00:00, 08:00 and 16:00 UTC.
 - `shade.seen` remembers what you have looked at, for the "!" marks in the game menu (`rules/seen.ts`, shown by `ui/NavDrawer.tsx`). `load()`
   sets a baseline for older saves before offline catch-up, so gains while away can still be marked.
 - Risky hunts (`rules/farm.ts`): an enemy taking more than `DANGER` but at most `RISK_CAP` of your life per kill

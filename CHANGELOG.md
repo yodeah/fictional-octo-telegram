@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- The Gloam runs on Energy: each attack costs 1, a point returns every 3 hours and it stops at 6, so log in to spend it. You can only attack shades at your level or higher, and a win pays about 30% of a level, up to 45% against stronger shades. Bots raid you by the same rule.
 - Open the Workshop from the title screen or game menu to find illustrated stations for Smithing, Mining, Fishing, Cooking and Enchanting. See what unlocks each trade, whether mining or fishing is paused, and how much of your catch cooked or burned.
 
 ## 2026-12-01

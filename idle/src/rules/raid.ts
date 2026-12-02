@@ -54,7 +54,7 @@ export function raidCandidates(bots: Bot[], from: number, to: number): Candidate
   return out.sort((a, b) => a.at - b.at);
 }
 
-/** Neither side is protected and the bot's bracket reaches down to you (plan §5.3, §5.6). */
+/** Neither side is protected and you are at or above the bot's level (plan §5.3, §5.6). */
 function inReach(shade: Shade, view: BotView, at: number): boolean {
   if (botProtected(view, at) || shadeProtected(shade, at)) return false;
   return inRange(view.cl, combatLevel(shade.stats));

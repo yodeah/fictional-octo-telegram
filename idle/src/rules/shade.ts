@@ -90,7 +90,7 @@ export interface Shade {
   infamy?: number;
   /** The Vault: gold safe from PK (rules/pk.ts). */
   vault?: number;
-  /** PK state: grudges, the Bloodmark and the record (rules/pk.ts). */
+  /** PK state: energy, the Bloodmark and the record (rules/pk.ts). */
   pk?: PkState;
   /** The last RAID_HISTORY bot raids while you were away, newest first (rules/raid.ts). */
   raids?: import('./raid.ts').RaidRecord[];
@@ -104,7 +104,8 @@ export interface Shade {
 }
 
 export interface PkState {
-  day: number; grudges: number; markedUntil: number; attacked: boolean; n: number;
+  /** Energy to attack with and when it last ticked; `grudges` is the older daily count it replaced. */
+  energy: number; energyAt: number; grudges?: number; day?: number; markedUntil: number; attacked: boolean; n: number;
   won: number; lost: number; taken: number;
   /** When each bot was last robbed, so its purse starts again from zero. */
   robbed: Record<number, number>;

@@ -48,12 +48,12 @@ explanations say what was seen, so the impact can be judged without replaying.
 | --- | --- | --- | --- | --- |
 | Measure ENGAGE in the sim: watched kills take 1.3–1.9× the idle formula's time-to-kill, so the 0.5 swing share is high | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Blood magic as a fourth spellbook: the engine already has Drain, Surge and Pact, but nothing in the game uses them | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
-| Check PK XP against hunting. **(playtest 2026-11-30)** A level-10 shade earning 5,494 XP/h on hunts was offered 4,029 XP for one CL 17 win and up to ~107k XP for a CL 56 Bloodmarked target. Run trial bouts to see how often an under-levelled shade wins those, then cap PK XP (for example to an hour of the shade's best hunt) if it beats farming | 3 | 6k | 5.0 | `claude-opus-5-5` |
 | Watched bouts fill the screen in landscape on a phone (rotate hint, hide the card chrome) | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
 | Cinder Pit board: net winnings and biggest single win on the highscores | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
 | Open the relevant Encyclopedia entry directly from a help button beside a screen or action | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | A reachable Ladder. **(playtest 2026-11-30)** A CL 13 shade is offered Challenge on the CL 101 top ten in both 1v1 and 2v2. Show the rank just above you and the next few within reach, with the top ten as a read-only list | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
 | Pacing simulator (`tools/pacing.js`): a scripted player runs 30 idle days and prints level, gold and tier per day | 3 | 7k | 4.3 | `claude-sonnet-5-5` |
+| Daily login bonus of energy: the first visit each UTC day adds 2 points, which may push you above the 6 cap until spent | 3 | 4k | 7.5 | `claude-sonnet-5-5` |
 | Cook while away: a hearth that cooks the creel on a timer, so long hunts need less tapping | 3 | 7k | 4.3 | `claude-sonnet-5-5` |
 | Ferryman's Lantern: an upgrade that raises the offline cap from 24 h to 48 h | 2 | 5k | 4.0 | `claude-sonnet-5-5` |
 | Cinder Pit pairs are one-sided about 40% of the time (the sim decides build matchups clearly); draw pairs whose trial odds land near even | 2 | 5k | 4.0 | `claude-sonnet-5-5` |

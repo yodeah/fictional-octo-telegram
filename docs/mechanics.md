@@ -200,10 +200,14 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
 ## The Gloam (PK, `pk.ts`)
 
 - Opens at CL 10. New shades can't be raided for 72 h unless they attack first.
-- 4 grudges a day, refilled at 00:00 UTC. Targets can be at most `2 × bracket` CL below you
+- **Energy:** each attack costs 1. You hold 6 at most and a point returns every 3 h, so it stops
+  filling while you're away at the cap. Saves from the old daily grudges keep what was left.
+- You can only attack shades at your level or higher, and bots only raid you the same way
   (bracket is CL / 10, at least 4).
-- Reward factor `1 + (their CL − yours) / (2 × bracket)`, between 0 and 1.5. It scales XP (10% of
-  their level's XP) and Infamy (10).
+- Reward factor `1 + (their CL − yours) / (2 × bracket)`, between 1 and 1.5. A win pays 30% of
+  the XP one level costs at your combat level, times the factor (their level counts up to
+  `2 × bracket` above yours),
+  and 10 Infamy times the factor.
 - Winning takes 10% of their purse, at most `100 × their CL`. Losing costs 5% of yours, at most
   `100 × your CL`.
 - Every attack Bloodmarks you for 12 h. While marked you can't bank, and a raid that beats you takes

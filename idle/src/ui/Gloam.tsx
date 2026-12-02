@@ -15,7 +15,7 @@ import {
 import { runBout, type SimApi } from '../rules/pit.ts';
 import {
   attackSeed, botFighter, botMarked, botProtected, botPurse, bracket, cantAttack, deposit, factor, goldTaken, inRange,
-  marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, withdraw, GRUDGES, type AttackResult
+  marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, withdraw, energyIn, ENERGY_COST, ENERGY_HOURS, ENERGY_MAX, type AttackResult
 } from '../rules/pk.ts';
 import type { RaidRecord } from '../rules/raid.ts';
 import { TRIAL_BOUTS } from '../rules/odds.ts';
@@ -82,14 +82,14 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
     <section className="stack gloam">
       <div className="card">
         <h2><Icon name="skull" /> The Gloam</h2>
-        <p>Hunt other shades for the obols they carry. Each attack costs a grudge, and the Bloodmark makes you a target for {12} h.</p>
+        <p>Hunt other shades for the obols they carry. Each attack costs {ENERGY_COST} energy, and the Bloodmark makes you a target for {12} h.</p>
         <dl className="facts">
-          <div><dt>Grudges</dt><dd>{pk.grudges} / {GRUDGES}</dd></div>
-          <div><dt>Refill</dt><dd>{duration((pk.day + 1) * 86400 - now / 1000)}</dd></div>
+          <div><dt>Energy</dt><dd>{pk.energy} / {ENERGY_MAX}</dd></div>
+          <div><dt>Next point</dt><dd>{pk.energy >= ENERGY_MAX ? 'Full' : duration(energyIn(shade, now) / 1000)}</dd></div>
           <div><dt>Bloodmark</dt><dd className={isMarked ? 'warn' : ''}>{isMarked ? duration((pk.markedUntil - now) / 1000) : 'None'}</dd></div>
           <div><dt>Infamy</dt><dd>{fmt(shade.infamy ?? 0)}</dd></div>
           <div><dt>Record</dt><dd>{pk.won} won · {pk.lost} lost</dd></div>
-          <div><dt>Bracket</dt><dd>CL {myCL} ± {bracket(myCL)}</dd></div>
+          <div><dt>Targets</dt><dd>CL {myCL} and up</dd></div>
         </dl>
         {youSafe && <p className="fine">{myCL < 10 ? 'Below CL 10 you are protected and cannot hunt shades.' : 'You are protected for your first 72 h. Attacking ends it early.'}</p>}
       </div>
@@ -115,13 +115,13 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
                     <span className="muted">Purse ~{fmt(purse)} · win {fmt(goldTaken(purse, v.cl, false))} obols, {fmt(pkXp(myCL, v.cl))} XP, {pkInfamy(myCL, v.cl)} Infamy{f === 0 ? ' (too weak to count)' : ''}</span>
                     <span className="odds">{odds[v.bot.id] === undefined ? 'Sizing them up…' : `You won ${odds[v.bot.id]} of ${TRIAL_BOUTS} trial bouts`}</span>
                   </div>
-                  <button data-tutor="attack" className="primary" disabled={busy || pk.grudges <= 0} onClick={() => attack(v.bot)}>Attack</button>
+                  <button data-tutor="attack" className="primary" disabled={busy || pk.energy < ENERGY_COST} onClick={() => attack(v.bot)}>Attack</button>
                 </li>
               );
             })}
           </ul>
         )}
-        <p className="fine">A loss costs you 5% of your purse, at most 100 × your CL. Grudges refill to {GRUDGES} at 00:00 UTC. Bloodmarked shades show first. Trial bouts are practice with other dice: the real attack can go differently.</p>
+        <p className="fine">A loss costs you 5% of your purse, at most 100 × your CL. You only fight shades at your level or above. Energy returns one point every {ENERGY_HOURS} h up to {ENERGY_MAX}, and stops filling when full, so come back and spend it. Bloodmarked shades show first. Trial bouts are practice with other dice: the real attack can go differently.</p>
       </div>
       <div className="card">
         <h2>Your Sworn</h2>

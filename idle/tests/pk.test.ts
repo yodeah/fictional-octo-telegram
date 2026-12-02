@@ -1,14 +1,16 @@
-// PK in the Gloam (rules/pk.ts): grudges, reset, Bloodmark, protection, brackets, gold and the Vault.
+// PK in the Gloam (rules/pk.ts): energy, Bloodmark, protection, brackets, gold and the Vault.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { aggressionOf, botAt, botInfamy, makeBots, raidsFrom } from '../src/rules/bots.ts';
 import { lineup, sampleShade, shadeFighter } from '../src/rules/build.ts';
 import { combatLevel } from '../src/rules/combat.ts';
+import { xpToNext } from '../src/rules/curve.ts';
+import type { PkState } from '../src/rules/shade.ts';
 import { runBout, type SimApi } from '../src/rules/pit.ts';
 import {
   attackSeed, botFighter, botMarked, botMarkedUntil, botProtected, botPurse, bracket, deposit, factor, failedAttack,
-  goldTaken, inRange, marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, utcDay, withdraw, MARK_HOURS
+  goldTaken, inRange, marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, withdraw, MARK_HOURS, ENERGY_MAX, energyIn
 } from '../src/rules/pk.ts';
 
 const HOUR = 3600000, T0 = Date.UTC(2026, 10, 28, 12);
@@ -17,10 +19,16 @@ const shadeAt = (level: number) => { const s = sampleShade('Hunter', level, 'bla
 
 test('brackets, factors and rewards follow the plan table at CL 50', () => {
   assert.equal(bracket(30), 4); assert.equal(bracket(50), 5); assert.equal(bracket(100), 10);
-  assert.equal(factor(50, 60), 1.5); assert.equal(factor(50, 50), 1); assert.equal(factor(50, 48), .8);
-  assert.equal(factor(50, 45), .5); assert.equal(factor(50, 40), 0);
-  assert.ok(inRange(50, 40)); assert.ok(!inRange(50, 39)); assert.ok(inRange(50, 100));
-  assert.equal(pkInfamy(50, 60), 15); assert.equal(pkInfamy(50, 48), 8); assert.equal(pkXp(50, 40), 0);
+  assert.equal(factor(50, 60), 1.5); assert.equal(factor(50, 50), 1); assert.equal(factor(50, 52), 1.2);
+  assert.ok(inRange(50, 50) && inRange(50, 100)); assert.ok(!inRange(50, 49), 'nobody below your level');
+  assert.equal(pkInfamy(50, 60), 15); assert.equal(pkInfamy(50, 50), 10);
+});
+
+test('a win pays a share of your own level, and a far stronger target counts only two brackets up', () => {
+  assert.equal(pkXp(10, 10), Math.round(.3 * xpToNext(10)));
+  assert.equal(pkXp(10, 14), Math.round(.3 * xpToNext(14) * factor(10, 14)));
+  assert.equal(pkXp(10, 56), Math.round(.3 * xpToNext(18) * 1.5));
+  assert.ok(pkXp(10, 56) < 2 * xpToNext(10), 'no skipping ahead on a far stronger target');
 });
 
 test('gold taken is capped and 2.5× when marked', () => {
@@ -31,13 +39,21 @@ test('gold taken is capped and 2.5× when marked', () => {
   assert.equal(failedAttack(100000, 30), 3000);
 });
 
-test('grudges refill to 4 at 00:00 UTC and do not carry over', () => {
+test('energy returns one point every 3 h, stops at 6 and wastes nothing it can not hold', () => {
   const s = shadeAt(40);
-  const pk = pkState(s, T0);
-  pk.grudges = 1;
-  assert.equal(pkState(s, Date.UTC(2026, 10, 28, 23, 59)).grudges, 1);
-  assert.equal(pkState(s, Date.UTC(2026, 10, 29, 0, 0)).grudges, 4);
-  assert.equal(utcDay(Date.UTC(2026, 10, 29)) - utcDay(T0), 1);
+  assert.equal(pkState(s, T0).energy, ENERGY_MAX);
+  s.pk!.energy = 1; s.pk!.energyAt = T0;
+  assert.equal(pkState(s, T0 + 2.9 * HOUR).energy, 1);
+  assert.equal(pkState(s, T0 + 3 * HOUR).energy, 2);
+  assert.equal(energyIn(s, T0 + 4 * HOUR), 2 * HOUR, 'the timer keeps its place');
+  assert.equal(pkState(s, T0 + 100 * HOUR).energy, ENERGY_MAX);
+  assert.equal(energyIn(s, T0 + 100 * HOUR), 0);
+});
+
+test('a save from the daily grudges keeps what was left as energy', () => {
+  const s = shadeAt(40);
+  s.pk = { grudges: 2, day: 1, markedUntil: 0, attacked: false, n: 0, won: 0, lost: 0, taken: 0, robbed: {} } as unknown as PkState;
+  assert.equal(pkState(s, T0).energy, 2);
 });
 
 test('protection: 72 h unless you attack, and always below CL 10', () => {
@@ -56,7 +72,7 @@ test('protection: 72 h unless you attack, and always below CL 10', () => {
   }
 });
 
-test('an attack spends a grudge, marks you 12 h and applies the bout; Vault refuses the marked', () => {
+test('an attack spends energy, marks you 12 h and applies the bout; Vault refuses the marked', () => {
   const s = shadeAt(40);
   const bots = makeBots(s.seed, s.created);
   const now = T0;
@@ -69,7 +85,7 @@ test('an attack spends a grudge, marks you 12 h and applies the bout; Vault refu
   assert.ok(typeof r !== 'string', String(r));
   if (typeof r === 'string') return;
   assert.equal(r.seed, seed);
-  assert.equal(s.pk!.grudges, 3);
+  assert.equal(s.pk!.energy, ENERGY_MAX - 1);
   assert.ok(marked(s, now + 11.9 * HOUR) && !marked(s, now + 12.1 * HOUR));
   assert.notEqual(attackSeed(s), seed, 'the next attack draws a new seed');
   if (winner === 0) {
@@ -77,9 +93,9 @@ test('an attack spends a grudge, marks you 12 h and applies the bout; Vault refu
     assert.ok(botPurse(target, now, s.pk!.robbed[target.bot.id]) === 0, 'a robbed bot starts again from zero');
   } else if (winner === 1) assert.equal(s.purse, before.purse - failedAttack(before.purse, combatLevel(s.stats)));
   assert.equal(deposit(s, 1000, now), 'The Vault refuses a Bloodmarked shade.');
-  for (let i = 0; i < 3; i++) resolveAttack(s, target.bot, 1, now);
-  assert.equal(s.pk!.grudges, 0);
-  assert.ok(typeof resolveAttack(s, target.bot, 0, now) === 'string', 'no grudges left');
+  for (let i = 0; i < ENERGY_MAX - 1; i++) resolveAttack(s, target.bot, 1, now);
+  assert.equal(s.pk!.energy, 0);
+  assert.ok(typeof resolveAttack(s, target.bot, 0, now) === 'string', 'no energy left');
 });
 
 test('a bot Bloodmarks itself from the same aggression that paces its Infamy and raids', () => {
