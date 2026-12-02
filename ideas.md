@@ -62,7 +62,6 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Loadout presets: switch between a farming build and a PK build in one tap | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | Bout recap: damage by weapon, glances, blocks and stance breaks after each fight | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | 2v2 PK in the Gloam's regular target list, not just the Ladder (same recruited Sworn, so you can grind Infamy 2v2 too) | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
-| Save export and import codes, so a shade can move between phone and laptop (plan §12) | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | Memory fragments: rare zone drops that are Encyclopedia pages of the shade's life; a full set gives a charm | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | A bestiary. **(playtest 2026-11-30)** Nothing rewards a 30–40 year old completionist after the story ends. Give each enemy an Encyclopedia page with your kill count, first kill date and a line of lore, and small permanent bonuses at 100 and 1,000 kills (+1% XP against it, a title). The kill counts already exist | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | Combos between second attacks: a shield hook, leg wrap or hamstring sets up a follow-up the AI chains (a free chop, a lunge), with a combo callout | 4 | 14k | 2.9 | `claude-sonnet-5-5` |

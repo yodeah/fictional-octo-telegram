@@ -1,9 +1,11 @@
+import { useState } from 'react';
+import { exportCode, importCode } from '../rules/saveCode.ts';
 import { combatLevel, throughArmor } from '../rules/combat.ts';
 import { activeBook, grimoires, manaCapacity, type Book } from '../rules/magic.ts';
 import { MAX_STAT, pointsAt } from '../rules/curve.ts';
 import { describe, item, itemName, statNames, type StatKey } from '../rules/gear.ts';
 import { allocate, choosePreset, combatOf, presets, unequip, type EquipSlot, type Preset } from '../rules/shade.ts';
-import type { Game } from '../state/store.ts';
+import { replaceSave, type Game } from '../state/store.ts';
 import { fmt } from './format.ts';
 import { SkillHeading } from './SkillCard.tsx';
 import { spellbookArt } from './GuideArt.ts';
@@ -124,8 +126,33 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
           <div><dt>Total XP</dt><dd>{fmt(shade.totalXp)}</dd></div>
           <div><dt>Arrived</dt><dd>{new Date(shade.created).toLocaleDateString()}</dd></div>
         </dl>
+        <SaveCode game={game} say={say} />
         <button className="danger" onClick={() => { if (confirm(`Delete ${shade.name} for good? This cannot be undone.`)) onDelete(); }}>Delete this shade</button>
       </div>
     </section>
   );
+}
+
+/** Copy this gladiator as a code, or paste one to replace it, to move between devices. */
+function SaveCode({ game, say }: { game: Game; say: (m: string | null) => void }) {
+  const [pasted, setPasted] = useState('');
+  const copy = async () => {
+    const code = exportCode(game.shade);
+    try { await navigator.clipboard.writeText(code); say('Save code copied. Paste it into Import on your other device.'); }
+    catch { setPasted(code); say('Could not copy automatically. The code is in the box: select it and copy.'); }
+  };
+  const restore = () => {
+    const shade = importCode(pasted);
+    if (typeof shade === 'string') { say(shade); return; }
+    if (!confirm(`Replace ${game.shade.name} with ${shade.name} (level ${shade.level}) from this code? This cannot be undone.`)) return;
+    if (!replaceSave(shade)) { say('Could not save the imported gladiator. Check your browser storage.'); return; }
+    location.reload();
+  };
+  return <div className="save-code">
+    <h3>Move to another device</h3>
+    <p className="fine">Copy a code here and paste it into Import on your other device. Importing replaces the gladiator on that device.</p>
+    <div className="row-tools"><button onClick={copy}>Copy save code</button></div>
+    <label>Import a save code <textarea rows={3} value={pasted} onChange={e => setPasted(e.target.value)} placeholder="AO1.…" spellCheck={false} /></label>
+    <button disabled={!pasted.trim()} onClick={restore}>Import and replace</button>
+  </div>;
 }

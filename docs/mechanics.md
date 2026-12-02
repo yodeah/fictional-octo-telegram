@@ -251,4 +251,4 @@ formula (about 26% of cards were still one-sided in sim trials; 62% with a singl
 - Away report on return; "!" marks in the game menu and on the start screen show what is new (`seen.ts`).
 - Fight Sim (`fight.html`): free 1v1 and 2v2 bouts. `?dev` shows the art-comparison links.
 - Encyclopedia and an optional tutorial.
-- One save on the device, no server.
+- One save on the device, no server. A save code (`AO1.` plus the save as base64) moves it between devices; importing replaces the save and stops autosave until the page reloads (`saveCode.ts`).

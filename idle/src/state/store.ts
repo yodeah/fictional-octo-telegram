@@ -31,8 +31,19 @@ export function load(): Shade | null {
   }
 }
 
+/** Set while a save code is being restored, so the running game's autosave can't overwrite it. */
+let replacing = false;
+
 export function save(shade: Shade) {
+  if (replacing) return true;
   try { localStorage.setItem(KEY, JSON.stringify(shade)); return true; } catch { return false; }
+}
+
+/** Writes an imported shade over the save and stops every later autosave until the page reloads. */
+export function replaceSave(shade: Shade) {
+  try { localStorage.setItem(KEY, JSON.stringify(shade)); } catch { return false; }
+  replacing = true;
+  return true;
 }
 
 export function wipe() {
