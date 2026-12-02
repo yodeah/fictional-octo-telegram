@@ -49,11 +49,9 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Measure ENGAGE in the sim: watched kills take 1.3–1.9× the idle formula's time-to-kill, so the 0.5 swing share is high | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Blood magic as a fourth spellbook: the engine already has Drain, Surge and Pact, but nothing in the game uses them | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Watched bouts fill the screen in landscape on a phone (rotate hint, hide the card chrome) | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
-| Cinder Pit board: net winnings and biggest single win on the highscores | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
 | Open the relevant Encyclopedia entry directly from a help button beside a screen or action | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | A reachable Ladder. **(playtest 2026-11-30)** A CL 13 shade is offered Challenge on the CL 101 top ten in both 1v1 and 2v2. Show the rank just above you and the next few within reach, with the top ten as a read-only list | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
 | Pacing simulator (`tools/pacing.js`): a scripted player runs 30 idle days and prints level, gold and tier per day | 3 | 7k | 4.3 | `claude-sonnet-5-5` |
-| Daily login bonus of energy: the first visit each UTC day adds 2 points, which may push you above the 6 cap until spent | 3 | 4k | 7.5 | `claude-sonnet-5-5` |
 | Cook while away: a hearth that cooks the creel on a timer, so long hunts need less tapping | 3 | 7k | 4.3 | `claude-sonnet-5-5` |
 | Ferryman's Lantern: an upgrade that raises the offline cap from 24 h to 48 h | 2 | 5k | 4.0 | `claude-sonnet-5-5` |
 | Cinder Pit pairs are one-sided about 40% of the time (the sim decides build matchups clearly); draw pairs whose trial odds land near even | 2 | 5k | 4.0 | `claude-sonnet-5-5` |
@@ -66,7 +64,7 @@ explanations say what was seen, so the impact can be judged without replaying.
 | A smaller Sutler list. **(playtest 2026-11-30)** The bronze tab lists 30+ items that look alike, most of which a Blade shade can't use well. Default the list to the shade's style with a "show all" toggle, and give each row its key number (damage, defense) and the "+N% kills/hr" the suggestion card already computes | 2 | 6k | 3.3 | `claude-sonnet-5-5` |
 | Highscores for Mining, Smithing, Fishing, Cooking and Slayer against the bot world | 3 | 9k | 3.3 | `claude-sonnet-5-5` |
 | Slayer superiors: a rare stronger version of a task enemy with bonus XP and essence, like RuneScape's | 3 | 9k | 3.3 | `claude-sonnet-5-5` |
-| Small fixes from the playtest. **(playtest 2026-11-30)** The news feed pluralizes "Drowned Legionarys"; every Gloam target showed "Bloodmarked", so the label tells nothing; `fight.html` logged two "unknown error … fetching the script" messages (probably the service worker on 127.0.0.1; confirm) | 1 | 3k | 3.3 | `claude-sonnet-5-5` |
+| Small fixes from the playtest. **(playtest 2026-11-30)** `fight.html` logs two "unknown error … fetching the script" messages (probably the service worker on 127.0.0.1; confirm), and every Gloam target may still read "Bloodmarked" in some saves; check | 1 | 2k | 5.0 | `claude-sonnet-5-5` |
 | Loadout presets: switch between a farming build and a PK build in one tap | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | Bout recap: damage by weapon, glances, blocks and stance breaks after each fight | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | 2v2 PK in the Gloam's regular target list, not just the Ladder (same recruited Sworn, so you can grind Infamy 2v2 too) | 3 | 10k | 3.0 | `claude-sonnet-5-5` |

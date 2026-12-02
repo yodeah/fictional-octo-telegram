@@ -215,6 +215,8 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
 - Opens at CL 10. New shades can't be raided for 72 h unless they attack first.
 - **Energy:** each attack costs 1. You hold 6 at most and a point returns every 3 h, so it stops
   filling while you're away at the cap. Saves from the old daily grudges keep what was left.
+- **Daily bonus:** the first Gloam visit each UTC day adds 2 Energy, which can lift you above 6 until
+  it is spent (a shade's first day only starts the clock).
 - You can only attack shades at your level or higher, and bots only raid you the same way
   (bracket is CL / 10, at least 4).
 - Reward factor `1 + (their CL − yours) / (2 × bracket)`, between 1 and 1.5. A win pays 30% of

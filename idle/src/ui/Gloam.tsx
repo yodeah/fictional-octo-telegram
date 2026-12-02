@@ -1,7 +1,7 @@
 // The Gloam tab: hunt bot shades 1v1 or 2v2 for their purse, XP and Infamy, bank gold in the Vault,
 // climb the PK ladder, and look back at the bots who raided you while you were away.
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useOdds } from './useOdds.ts';
 import { loadHades } from '../fight/FightView.tsx';
 import { botAt, makeBots, type Bot } from '../rules/bots.ts';
@@ -18,7 +18,7 @@ import {
 import { runBout, type SimApi } from '../rules/pit.ts';
 import {
   attackSeed, botFighter, botLoadout, botMarked, botProtected, botPurse, bracket, cantAttack, deposit, factor, goldTaken, inRange,
-  marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, withdraw, energyIn, ENERGY_COST, ENERGY_HOURS, ENERGY_MAX, type AttackResult
+  marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, withdraw, energyIn, ENERGY_COST, ENERGY_HOURS, ENERGY_MAX, claimDailyEnergy, type AttackResult
 } from '../rules/pk.ts';
 import type { RaidRecord } from '../rules/raid.ts';
 import { TRIAL_BOUTS } from '../rules/odds.ts';
@@ -45,6 +45,11 @@ interface Show { title: string; slots: LineupSlot[]; map: string; seed: number; 
 export function Gloam({ game, say }: { game: Game; say: (m: string | null) => void }) {
   const { shade, now } = game;
   const bots = useMemo(() => makeBots(shade.seed, shade.created), [shade.seed, shade.created]);
+  useEffect(() => {
+    let got = 0;
+    game.act((s, at) => { got = claimDailyEnergy(s, at); });
+    if (got) say(`Daily Energy: +${got} for coming back to the Gloam.`);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const pk = pkState(shade, now);
   const myCL = combatLevel(shade.stats);
   const isMarked = marked(shade, now);

@@ -18,6 +18,8 @@ const HOUR = 3600000, DAY = 24 * HOUR;
 export const ENERGY_MAX = 6;
 export const ENERGY_HOURS = 3;
 export const ENERGY_COST = 1;
+/** The first visit to the Gloam each UTC day adds this much, even above ENERGY_MAX until it is spent. */
+export const DAILY_ENERGY = 2;
 /** Share of the XP to the next level that an equal-level win pays, before the factor. */
 export const PK_XP_SHARE = .3;
 export const MARK_HOURS = 12;
@@ -32,13 +34,25 @@ export function pkState(shade: Shade, now: number): PkState {
   pk.energy ??= Math.min(ENERGY_MAX, pk.grudges ?? ENERGY_MAX);
   pk.energyAt ??= now;
   const step = ENERGY_HOURS * HOUR;
-  if (pk.energy >= ENERGY_MAX) { pk.energy = ENERGY_MAX; pk.energyAt = now; }
+  if (pk.energy >= ENERGY_MAX) pk.energyAt = now; // a daily bonus above the cap stays until spent
   else if (now > pk.energyAt) {
     const gained = Math.floor((now - pk.energyAt) / step);
     pk.energy = Math.min(ENERGY_MAX, pk.energy + gained);
     pk.energyAt = pk.energy >= ENERGY_MAX ? now : pk.energyAt + gained * step;
   }
   return pk;
+}
+/** The daily login bonus: returns the Energy added, or 0 if today's was already claimed. A shade's
+ * first day only starts the clock, so the first bonus arrives on the next UTC day. */
+export function claimDailyEnergy(shade: Shade, now: number): number {
+  const pk = pkState(shade, now);
+  const today = Math.floor(now / DAY);
+  const last = pk.bonusDay;
+  pk.bonusDay = today;
+  if (last === undefined || today <= last) return 0;
+  pk.energy += DAILY_ENERGY;
+  pk.energyAt = now;
+  return DAILY_ENERGY;
 }
 /** Milliseconds until the next energy point, or 0 when full. */
 export function energyIn(shade: Shade, now: number): number {

@@ -2,6 +2,9 @@
 
 ## 2026-12-02
 
+- Your first visit to the Gloam each day adds 2 Energy, even above the cap of 6 until you spend it.
+- Highscores has a Pit tab ranking net Cinder Pit winnings, with each shade's biggest single win beneath.
+- The Lanternfall news now says "Drowned Legionaries" instead of "Drowned Legionarys".
 - Rare weapons drop from hunts with a gem socket, and very rarely three. Buy Ruby, Sapphire and Onyx gems at the new Grand Exchange on the Sutler tab (from level 10) and set them at the Workshop's Smithing station. A socketed weapon can never be sold. See which hunts drop them in the row's drops.
 - The Gloam shows a small render of your gladiator with the gear rivals can read: primary weapon, shield and armor.
 - Gloam targets show their primary weapon, shield and armor with stats, so you can weigh a fight before you pay Energy.

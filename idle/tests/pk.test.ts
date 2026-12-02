@@ -10,7 +10,7 @@ import type { PkState } from '../src/rules/shade.ts';
 import { runBout, type SimApi } from '../src/rules/pit.ts';
 import {
   attackSeed, botFighter, botMarked, botMarkedUntil, botProtected, botPurse, bracket, deposit, factor, failedAttack,
-  goldTaken, inRange, marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, withdraw, MARK_HOURS, ENERGY_MAX, energyIn
+  goldTaken, inRange, marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, withdraw, MARK_HOURS, ENERGY_MAX, energyIn, claimDailyEnergy, DAILY_ENERGY
 } from '../src/rules/pk.ts';
 
 const HOUR = 3600000, T0 = Date.UTC(2026, 10, 28, 12);
@@ -37,6 +37,19 @@ test('gold taken is capped and 2.5× when marked', () => {
   assert.equal(goldTaken(72600, 50, false), 5000);
   assert.equal(failedAttack(10000, 30), 500);
   assert.equal(failedAttack(100000, 30), 3000);
+});
+
+test('the first visit each UTC day adds 2 Energy, above the cap, and spending it brings you back down', () => {
+  const s = shadeAt(40);
+  const day = 24 * HOUR, d0 = Math.floor(T0 / day) * day;
+  assert.equal(claimDailyEnergy(s, d0), 0, 'the first day only starts the clock');
+  assert.equal(claimDailyEnergy(s, d0 + day), DAILY_ENERGY);
+  assert.equal(pkState(s, d0 + day).energy, ENERGY_MAX + DAILY_ENERGY);
+  assert.equal(claimDailyEnergy(s, d0 + day + HOUR), 0, 'once a day');
+  assert.equal(pkState(s, d0 + day + 50 * HOUR).energy, ENERGY_MAX + DAILY_ENERGY, 'the bonus is not trimmed');
+  s.pk!.energy = 2; s.pk!.energyAt = d0 + 2 * day;
+  assert.equal(claimDailyEnergy(s, d0 + 2 * day), DAILY_ENERGY);
+  assert.equal(s.pk!.energy, 4);
 });
 
 test('energy returns one point every 3 h, stops at 6 and wastes nothing it can not hold', () => {

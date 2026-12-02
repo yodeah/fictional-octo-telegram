@@ -109,7 +109,7 @@ export interface Shade {
 
 export interface PkState {
   /** Energy to attack with and when it last ticked; `grudges` is the older daily count it replaced. */
-  energy: number; energyAt: number; grudges?: number; day?: number; markedUntil: number; attacked: boolean; n: number;
+  energy: number; energyAt: number; grudges?: number; day?: number; bonusDay?: number; markedUntil: number; attacked: boolean; n: number;
   won: number; lost: number; taken: number;
   /** When each bot was last robbed, so its purse starts again from zero. */
   robbed: Record<number, number>;
