@@ -55,6 +55,7 @@ export function Watch({ title, slots, map, verdict, note, onClose, again = true,
             <button onClick={onClose}>Close</button>
           </div>
         </div>
+        <p className="rotate-hint fine">Turn your phone sideways for a wider view.</p>
         <FightView key={bout.n} slots={slots} seed={bout.seed} map={map} speed={speeds[speed]} onEnd={finished} skip={skip} />
         <div className="watch-foot">
           {end ? (

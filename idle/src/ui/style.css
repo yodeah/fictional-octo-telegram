@@ -812,3 +812,17 @@ button.danger:hover:enabled { background: #571d23; }
 .help { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; margin-left: .4rem; border: 1px solid currentColor; border-radius: 50%;
   font-size: .85rem; font-weight: 600; text-decoration: none; vertical-align: middle; opacity: .75; }
 .help:hover, .help:focus-visible { opacity: 1; }
+
+/* A phone on its side: the bout takes the whole screen, with only the tools above it. */
+.rotate-hint { display: none; margin: 0 0 4px; }
+@media (max-width: 760px) and (orientation: portrait) { .rotate-hint { display: block; } }
+@media (max-height: 500px) and (orientation: landscape) {
+  .modal.watch { padding: 2px; }
+  .modal.watch .card { max-width: none; max-height: 100dvh; padding: 4px 8px; }
+  .modal.watch .row h2 { font-size: 14px; margin: 0; }
+  .watch .arena-host canvas { aspect-ratio: auto; height: calc(100dvh - 135px); max-height: none; }
+  .watch-foot { margin-top: 2px; }
+  .watch-foot .verdict { font-size: 15px; margin: 0; }
+  .watch-foot .muted, .watch-foot .fine { display: none; }
+  .watch-foot .primary { margin-top: 2px; }
+}

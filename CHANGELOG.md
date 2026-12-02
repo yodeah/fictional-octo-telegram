@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- Watched bouts fill a phone held sideways, with only the title and tools above the arena; held upright they suggest turning the phone.
 - A ? button beside your name on every screen opens the Encyclopedia entry that explains it.
 - Buy the Ferryman's Lantern on the Sutler tab (25,000 obols, from level 15) and your hunts keep going for 48 hours while you are away instead of 24.
 - The Gloam's Ladder says where you stand by combat level and how far the lowest rung is above you, and flags rungs that are far above your level.
