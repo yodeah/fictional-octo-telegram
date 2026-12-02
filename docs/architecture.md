@@ -221,6 +221,10 @@ bit-identical: `sim-identity.test.ts` hashes 100 of them. Gate RPG behavior on `
 and rated damage need both sides to have it. The hash does not cover rated bouts. If you change the
 unrated sim on purpose, run `node tools/hades-balance.js` and update the hash.
 
+## Pacing tool
+
+`idle/tools/pacing.js` runs a scripted player through N idle days on the real rules (no sim bouts) and prints level, combat level, obols, kills, gear and hunt per day: `node tools/pacing.js --days 30 --visits 3 --path blade` in `idle/`. Run it before and after a change to XP, hunt or shop numbers to see what it does to progress. It buys gear and moves to the best safe hunt but skips quests, travel, gathering and the Gloam.
+
 ## Build, offline and deploy
 
 - `npm run build` writes `dist/`. A plugin in `vite.config.ts` generates `sw.js`, which precaches

@@ -48,7 +48,6 @@ explanations say what was seen, so the impact can be judged without replaying.
 | --- | --- | --- | --- | --- |
 | Measure ENGAGE in the sim: watched kills take 1.3–1.9× the idle formula's time-to-kill, so the 0.5 swing share is high | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Blood magic as a fourth spellbook: the engine already has Drain, Surge and Pact, but nothing in the game uses them | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
-| Pacing simulator (`tools/pacing.js`): a scripted player runs 30 idle days and prints level, gold and tier per day | 3 | 7k | 4.3 | `claude-sonnet-5-5` |
 | Cook while away: a hearth that cooks the creel on a timer, so long hunts need less tapping | 3 | 7k | 4.3 | `claude-sonnet-5-5` |
 | Boss presentation. **(playtest 2026-11-30)** The Tollkeeper is a regular fighter who fell in about 15 s, with no name card or intro. Give story bosses a versus card with a line of dialogue, a tint or scale that sets them apart, enough life for a ~40 s bout, and a weapon-specific finisher when they fall | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
 | Bow mirror bouts drag to ~100 s in the sim (both champion archers juke every arrow); tune before PK | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
