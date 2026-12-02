@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { loadHades } from '../fight/FightView.tsx';
 import {
-  gearLine, HOUSE_CUT, maxStake, nextCard, oddsFrom, PIT_MAP, pitCard, pitRecord, placeWager, runBout, settle,
+  candidatesFor, gearLine, HOUSE_CUT, maxStake, nextCard, oddsFrom, PIT_MAP, pitCard, pitRecord, placeWager, runBout, settle,
   trialSeed, TRIALS, type PitCard, type PitFighter, type Settlement, type SimApi
 } from '../rules/pit.ts';
 import type { Game } from '../state/store.ts';
@@ -38,7 +38,7 @@ export function Pit({ game, say, onFreeBoutEnd }: {
 }) {
   const { shade } = game;
   const rec = pitRecord(shade);
-  const card = useMemo(() => pitCard(shade, rec.n), [shade.seed, rec.n, shade.level]);
+  const card = useMemo(() => pitCard(shade, rec.n, shade.level, candidatesFor(shade.wager)), [shade.seed, rec.n, shade.level, shade.wager]);
   const [odds, setOdds] = useState<[number, number] | null>(() => oddsCache.get(card.seed) ?? null);
   const [side, setSide] = useState<0 | 1>(0);
   const cap = Math.min(shade.purse, maxStake(shade));
@@ -64,7 +64,7 @@ export function Pit({ game, say, onFreeBoutEnd }: {
     simApi().then(sim => {
       let done: Settlement | null = null;
       game.act((s, now) => { done = settle(s, sim, now); });
-      if (done) say(verdictOf(done, pitCard(shade, (done as Settlement).wager.n, (done as Settlement).wager.around)));
+      if (done) say(verdictOf(done, pitCard(shade, (done as Settlement).wager.n, (done as Settlement).wager.around, candidatesFor((done as Settlement).wager))));
     });
   }, [shade.wager, show]); // eslint-disable-line react-hooks/exhaustive-deps
 

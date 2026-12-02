@@ -91,7 +91,7 @@ export interface Shade {
   pit?: { n: number; bouts: number; won: number; staked: number; returned: number; best: number };
   /** What the Grand Exchange sold you today (rules/exchange.ts). */
   exchange?: { day: number; bought: Partial<Record<import('./gear.ts').GemId, number>> };
-  wager?: { n: number; around: number; side: 0 | 1; stake: number; payout: number } | null;
+  wager?: { n: number; around: number; side: 0 | 1; stake: number; payout: number; cands?: number } | null;
   /** PK points, earned in the Gloam once PK arrives; the Infamy board ranks them. */
   infamy?: number;
   /** The Vault: gold safe from PK (rules/pk.ts). */

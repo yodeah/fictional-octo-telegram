@@ -3,7 +3,7 @@
 // bout itself runs on a seed drawn from the save, so reloading never rerolls a fight. The sim is
 // passed in (engine/sim.js), so these rules stay free of the DOM.
 
-import { combatLevel } from './combat.ts';
+import { combatant, combatLevel, dps, type Combatant } from './combat.ts';
 import { archetypes, statsFor } from './bots.ts';
 import { fighterFrom, lineup, type LineupSlot, type SimFighter } from './build.ts';
 import { itemName, tierForLevel } from './gear.ts';
@@ -19,10 +19,16 @@ const STEP = 1 / 60;
 export interface PitFighter {
   name: string; level: number; cl: number; build: string;
   weapon: string; shield: string | null; armor: string; sim: SimFighter;
+  /** The idle formula's view of the fighter, used to pick evenly matched pairs. */
+  rating: Combatant;
 }
 export interface PitCard { n: number; seed: number; fighters: [PitFighter, PitFighter]; slots: LineupSlot[] }
 /** A stake on one side of card n, drawn around level `around`; payout is what a win returns, stake included. */
-export interface Wager { n: number; around: number; side: 0 | 1; stake: number; payout: number }
+export interface Wager {
+  n: number; around: number; side: 0 | 1; stake: number; payout: number;
+  /** How many pairs were tried when the card was drawn; wagers saved before evened-out pairs omit it and replay the first draw. */
+  cands?: number;
+}
 export interface PitRecord { n: number; bouts: number; won: number; staked: number; returned: number; best: number }
 
 export interface SimApi {
@@ -53,17 +59,34 @@ function damned(rng: Rng, level: number, rival?: PitFighter): PitFighter {
   sim.entry.stats.mana = 70 + stats.m / 2;
   return {
     name, level, cl: combatLevel(stats), build: arch.name, weapon, shield, armor,
-    sim
+    sim, rating: combatant(level, stats, { weapon, shield, armor, charm: null })
   };
 }
 
+/** How lopsided a pair looks by the idle formula: 0 for an even fight, larger for a rout. */
+const mismatch = (a: PitFighter, b: PitFighter) => {
+  const toKillB = b.rating.hp / Math.max(1e-6, dps(a.rating, b.rating));
+  const toKillA = a.rating.hp / Math.max(1e-6, dps(b.rating, a.rating));
+  return Math.abs(Math.log(toKillB / toKillA));
+};
+/** Pairs tried per card; the most evenly matched is the one on the sand. */
+export const CANDIDATES = 32;
+/** The candidate count that draws a wager's card the way it was drawn when it was placed. */
+export const candidatesFor = (wager?: Wager | null) => wager ? wager.cands ?? 1 : CANDIDATES;
+
 /** The pair on the sand: the same for the same save, card number and level. */
-export function pitCard(shade: Shade, n = pitRecord(shade).n, around = shade.level): PitCard {
-  const rng = new Rng(hash(`${shade.seed}:pit:${n}`));
+export function pitCard(shade: Shade, n = pitRecord(shade).n, around = shade.level, candidates = CANDIDATES): PitCard {
   // The first within five levels of you, the second within one of the first: close enough to bet on.
   const clampLevel = (x: number) => Math.max(1, Math.min(100, x));
-  const a = damned(rng, clampLevel(around + rng.int(11) - 5));
-  const b = damned(rng, clampLevel(a.level + rng.int(3) - 1), a);
+  let best: [PitFighter, PitFighter] | null = null, bestScore = Infinity;
+  for (let k = 0; k < candidates; k++) {
+    const rng = new Rng(hash(k === 0 ? `${shade.seed}:pit:${n}` : `${shade.seed}:pit:${n}:${k}`));
+    const a = damned(rng, clampLevel(around + rng.int(11) - 5));
+    const b = damned(rng, clampLevel(a.level + rng.int(3) - 1), a);
+    const score = mismatch(a, b);
+    if (score < bestScore) { best = [a, b]; bestScore = score; }
+  }
+  const [a, b] = best!;
   return { n, seed: hash(`${shade.seed}:pit:${n}:bout`) >>> 0, fighters: [a, b], slots: lineup(a.sim, b.sim) };
 }
 
@@ -119,7 +142,7 @@ export function placeWager(shade: Shade, side: 0 | 1, stake: number, odds: [numb
   if (amount > maxStake(shade)) return `The Pit takes at most ${maxStake(shade)} obols from a shade of your level.`;
   if (!odds[side]) return 'The bookmaker takes no bets on so sure a thing.';
   shade.purse -= amount;
-  shade.wager = { n: pitRecord(shade).n, around: shade.level, side, stake: amount, payout: Math.floor(amount * odds[side]) };
+  shade.wager = { n: pitRecord(shade).n, around: shade.level, side, stake: amount, payout: Math.floor(amount * odds[side]), cands: CANDIDATES };
   return null;
 }
 
@@ -136,7 +159,7 @@ export interface Settlement { winner: number | null; returned: number; wager: Wa
 export function settle(shade: Shade, sim: SimApi, now: number): Settlement | null {
   const wager = shade.wager;
   if (!wager) return null;
-  const card = pitCard(shade, wager.n, wager.around);
+  const card = pitCard(shade, wager.n, wager.around, candidatesFor(wager));
   const winner = runBout(sim, card.slots, card.seed);
   const returned = winner === null ? wager.stake : winner === wager.side ? wager.payout : 0;
   const rec = pitRecord(shade);

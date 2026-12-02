@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { sampleShade } from '../src/rules/build.ts';
-import { HOUSE_CUT, maxStake, nextCard, oddsFrom, pitCard, pitRecord, placeWager, runBout, settle, trialOdds, type SimApi } from '../src/rules/pit.ts';
+import { candidatesFor, CANDIDATES, HOUSE_CUT, maxStake, nextCard, oddsFrom, pitCard, pitRecord, placeWager, runBout, settle, trialOdds, type SimApi } from '../src/rules/pit.ts';
 
 const sim = createRequire(import.meta.url)('../public/engine/sim.js') as SimApi;
 const shadeAt = (level: number) => { const s = sampleShade('Bettor', level, 'blade', 7); s.purse = 5000; return s; };
@@ -51,7 +51,7 @@ test('stakes come out of the purse and are capped by level', () => {
   assert.match(placeWager(shade, 0, 40, odds)!, /do not have/);
   assert.equal(placeWager(shade, 1, 30, odds), null);
   assert.equal(shade.purse, 0);
-  assert.deepEqual(shade.wager, { n: 0, around: 10, side: 1, stake: 30, payout: 54 });
+  assert.deepEqual(shade.wager, { n: 0, around: 10, side: 1, stake: 30, payout: 54, cands: CANDIDATES });
   assert.match(placeWager(shade, 0, 1, odds)!, /still being fought/);
   nextCard(shade);
   assert.equal(pitRecord(shade).n, 0, 'no skipping while a wager is open');
@@ -87,4 +87,11 @@ test('a saved Pit wager from before the Magic update keeps its winner', () => {
   const result = settle(shade, sim, 0);
   assert.equal(result?.winner, 0);
   assert.equal(result?.returned, 42);
+});
+
+test('a wager saved before evened-out pairs replays the first draw', () => {
+  const shade = shadeAt(40);
+  const first = pitCard(shade, 3, 40, 1);
+  assert.equal(pitCard(shade, 3, 40, candidatesFor({ n: 3, around: 40, side: 0, stake: 1, payout: 2 })).fighters[0].name, first.fighters[0].name);
+  assert.equal(candidatesFor(null), CANDIDATES);
 });
