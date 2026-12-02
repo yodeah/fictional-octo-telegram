@@ -181,6 +181,14 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
       <div className="card">
         <h2>The Ladder</h2>
         <p className="muted">Beat whoever holds a rank to take it. 2v2 fights you and your Sworn against the target and their own companion.</p>
+        {(() => {
+          const last = botAt(ladder[LADDER_SIZE - 1], bucket);
+          const gap = last ? last.cl - myCL : 0;
+          const ahead = bots.filter(b => { const x = botAt(b, bucket); return x && x.cl > myCL; }).length;
+          return <p className="fine">You are CL {myCL}, #{ahead + 1} in the world by combat level.{last && gap > 0
+            ? ` The lowest rung, #${LADDER_SIZE}, is CL ${last.cl}: ${gap} levels above you. Rungs that far up are a long climb; the Targets list above is the way to level toward them.`
+            : ' You are level with the ladder: every rung is a fair fight.'}</p>;
+        })()}
         {(['1v1', '2v2'] as LadderKind[]).map(kind => {
           const myRank = ladderRank(shade, kind);
           return (
@@ -199,6 +207,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
                       <div>
                         <strong>#{rank} {bot.name}</strong>
                         <span className="muted">CL {v.cl} {bot.arch.name}</span>
+                        {v.cl - myCL > 3 * bracket(myCL) && <span className="warn">Far above you: {v.cl - myCL} levels up.</span>}
                       </div>
                       <button className="primary" disabled={busy || !!why} title={why ?? undefined} onClick={() => attack(bot, kind)}>Challenge</button>
                     </li>

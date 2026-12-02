@@ -50,7 +50,6 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Blood magic as a fourth spellbook: the engine already has Drain, Surge and Pact, but nothing in the game uses them | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Watched bouts fill the screen in landscape on a phone (rotate hint, hide the card chrome) | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
 | Open the relevant Encyclopedia entry directly from a help button beside a screen or action | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
-| A reachable Ladder. **(playtest 2026-11-30)** A CL 13 shade is offered Challenge on the CL 101 top ten in both 1v1 and 2v2. Show the rank just above you and the next few within reach, with the top ten as a read-only list | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
 | Pacing simulator (`tools/pacing.js`): a scripted player runs 30 idle days and prints level, gold and tier per day | 3 | 7k | 4.3 | `claude-sonnet-5-5` |
 | Cook while away: a hearth that cooks the creel on a timer, so long hunts need less tapping | 3 | 7k | 4.3 | `claude-sonnet-5-5` |
 | Ferryman's Lantern: an upgrade that raises the offline cap from 24 h to 48 h | 2 | 5k | 4.0 | `claude-sonnet-5-5` |
