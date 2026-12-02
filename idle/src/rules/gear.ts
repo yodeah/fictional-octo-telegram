@@ -249,7 +249,9 @@ export function value(key: string): number {
   return Math.max(10, round10(120 * 2.2 ** (it.tier - 1) * it.def.factor * (it.kind === 'weapon' ? (1 + .25 * it.plus) * (it.enchant ? 1.4 : 1) : 1)));
 }
 
-export const sellPrice = (key: string) => socketed(key) ? 0 : Math.floor(.4 * value(key));
+/** Gear sells at 40% of its price; raw scrap at 5%, so a day of mining pays about what a day of hunting does. */
+export const SCRAP_SELL = .05;
+export const sellPrice = (key: string) => socketed(key) ? 0 : Math.floor((item(key)?.kind === 'scrap' ? SCRAP_SELL : .4) * value(key));
 
 /** Gear and charms take a pack slot each; materials and food stack to 999. */
 export const stacks = (key: string) => /^(scrap\.|fish\.|food\.|gem\.|essence$)/.test(key);

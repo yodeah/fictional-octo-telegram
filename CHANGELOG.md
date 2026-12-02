@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- Raw scrap now sells for 5% of its price instead of 40%, so mining for obols pays about what hunting does. Forged gear still sells at 40%.
 - The Sutler lists the gear that suits your build first: weapons of your main style and gear within reach of your stats. Tick Show all to see everything. Each row shows its damage or armor and, when it would speed up your hunt, the +N% kills/hr.
 - Cinder Pit pairs are drawn to be closer matches: about a quarter of cards are now lopsided, down from about six in ten, so the odds are worth reading.
 - Watched bouts fill a phone held sideways, with only the title and tools above the arena; held upright they suggest turning the phone.

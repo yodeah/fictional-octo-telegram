@@ -94,7 +94,7 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
   The Ferry Bell is +2 Defence. The Gaoler's hood is +12% damage on your Slayer task, hunts only.
 - Eight quest and Slayer weapons move like a common one and hit harder. Champion weapons (gladius,
   sica, pilum, composite bow) only drop from Champions.
-- Sell price is 40% of value.
+- Sell price is 40% of value for gear; raw scrap sells at 5% of its value, so a day of mining pays about what a day of hunting does (checked with `tools/pacing.js`).
 
 ## Pack (`shade.ts`, `salvage.ts`)
 
