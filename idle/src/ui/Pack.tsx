@@ -8,7 +8,7 @@ import { equip, fits, PACK_SLOTS, slotsUsed, swapWeapons, unequip, type EquipSlo
 import { salvageSpares, spares } from '../rules/salvage.ts';
 import { autoEquip } from '../rules/farm.ts';
 import { buyGem, EXCHANGE_LEVEL, exchangeOpen, listings, untilExchange } from '../rules/exchange.ts';
-import { buy, lethePrice, sell, stockFor, sutlers, untilReset } from '../rules/shop.ts';
+import { buy, buyLantern, LANTERN_LEVEL, LANTERN_PRICE, lethePrice, sell, stockFor, sutlers, untilReset } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
 import { ItemLink, LETHE, suggestions, type ItemSource } from './ItemView.tsx';
@@ -215,6 +215,13 @@ export function Sutler({ game, say }: Props) {
             </div>
           </li>)}
         </ul>}
+      </div>
+      <div className="card item-panel">
+        <h2>Ferryman's Lantern</h2>
+        <p className="muted">His lamp lights the way back, so your hunts keep going for 48 hours while you are away instead of 24. A one-time purchase from level {LANTERN_LEVEL}.</p>
+        {shade.lantern ? <p className="muted">You carry the Lantern.</p>
+          : <button className="primary" disabled={shade.level < LANTERN_LEVEL || shade.purse < LANTERN_PRICE}
+            onClick={() => say(game.act(buyLantern) ?? 'The Ferryman hands over his Lantern. Your hunts now run 48 hours while you are away.')}>Buy · {fmt(LANTERN_PRICE)}</button>}
       </div>
       <div className="card item-panel">
         <ItemLink source="sutler" itemKey={LETHE} detail={`Refunds spent stat points · ${fmt(lethePrice(shade.level))} obols`} />

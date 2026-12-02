@@ -48,7 +48,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
       {here === 'forge' && <LastEmber game={game} say={say} />}
       <div className="card zone">
         <h2>Hunt in the {zone.name}</h2>
-        {!current && !ashore && <p className="muted">Pick an enemy. Your hunt keeps going for up to 24 hours while you’re away.</p>}
+        {!current && !ashore && <p className="muted">Pick an enemy. Your hunt keeps going for up to {shade.lantern ? 48 : 24} hours while you’re away.</p>}
         <label className="follow">
           <input type="checkbox" checked={!!shade.follow} onChange={e => {
             const on = e.target.checked;

@@ -42,6 +42,8 @@ export interface Shade {
   follow?: boolean;
   /** Put on Pack gear that is a clear upgrade for the current hunt (rules/farm.ts). */
   autoEquip?: boolean;
+  /** Bought the Ferryman's Lantern: the offline cap becomes 48 h. */
+  lantern?: true;
   purse: number;
   equip: Loadout;
   pack: Record<string, number>;

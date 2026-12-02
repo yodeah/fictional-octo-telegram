@@ -79,6 +79,18 @@ export function sell(shade: Shade, key: string, qty = 1): number {
   return gold;
 }
 
+export const LANTERN_PRICE = 25000;
+export const LANTERN_LEVEL = 15;
+/** The Ferryman's Lantern: a one-time purchase that lets hunts run 48 h while you are away. */
+export function buyLantern(shade: Shade): string | null {
+  if (shade.lantern) return 'You already carry the Lantern.';
+  if (shade.level < LANTERN_LEVEL) return `The Ferryman sells the Lantern from level ${LANTERN_LEVEL}.`;
+  if (shade.purse < LANTERN_PRICE) return `You need ${LANTERN_PRICE} obols.`;
+  shade.purse -= LANTERN_PRICE;
+  shade.lantern = true;
+  return null;
+}
+
 export const lethePrice = (level: number) => 10 * level * level;
 
 export function drinkLethe(shade: Shade): string | null {

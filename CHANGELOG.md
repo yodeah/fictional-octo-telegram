@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- Buy the Ferryman's Lantern on the Sutler tab (25,000 obols, from level 15) and your hunts keep going for 48 hours while you are away instead of 24.
 - The Gloam's Ladder says where you stand by combat level and how far the lowest rung is above you, and flags rungs that are far above your level.
 - Your first visit to the Gloam each day adds 2 Energy, even above the cap of 6 until you spend it.
 - Highscores has a Pit tab ranking net Cinder Pit winnings, with each shade's biggest single win beneath.

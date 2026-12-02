@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { combatLevel } from '../rules/combat.ts';
 import { xpToNext, MAX_LEVEL } from '../rules/curve.ts';
 import { locationOf } from '../rules/locations.ts';
-import { OFFLINE_CAP } from '../rules/farm.ts';
+import { offlineCap } from '../rules/farm.ts';
 import { itemName, stacks } from '../rules/gear.ts';
 import { closestRaid, type RaidRecord } from '../rules/raid.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
@@ -179,7 +179,7 @@ function closenessLine(r: RaidRecord): string {
 }
 
 function Away({ report, game }: { report: AwayReport; game: Game }) {
-  const capped = report.seconds > OFFLINE_CAP;
+  const capped = report.seconds > offlineCap(game.shade);
   const drops = Object.entries(report.drops).filter(([key]) => !stacks(key));
   const scrap = Object.entries(report.drops).filter(([key]) => stacks(key));
   const highlight = mostValuableDrop((drops.length ? drops : scrap).map(([key]) => key));
@@ -190,7 +190,7 @@ function Away({ report, game }: { report: AwayReport; game: Game }) {
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="away-title">
       <div className="card">
         <h2 id="away-title">While you were away</h2>
-        <p className="muted">{duration(report.seconds)}{capped ? ' (your shade stops after 24 h)' : ''}</p>
+        <p className="muted">{duration(report.seconds)}{capped ? ` (your shade stopped after ${offlineCap(game.shade) / 3600} h)` : ''}</p>
         {report.kills > 0 ? (
           <ul className="summary">
             <li><b>{fmt(report.kills)}</b> kills</li>

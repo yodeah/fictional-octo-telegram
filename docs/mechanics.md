@@ -39,7 +39,7 @@ points (`shade.ts`).
 - A new shade's first kill always drops a bronze sword.
 - XP a kill: `10 + 4L + 0.04L²` (L is the enemy's level). Slayer enemies pay 15% more.
 - Obols a kill: `1 + L / 2`, rolled between half and one and a half times.
-- Hunts run while the app is closed, up to 24 h.
+- Hunts run while the app is closed, up to 24 h; the Ferryman's Lantern (25,000 obols, from level 15, Sutler tab) raises that to 48 h.
 - **Risky hunts:** a kill costing more than 75% of your life is risky, never locked, and pays 25% more
   XP and obols. The chance per kill to fall is 2% at 75%, 25% at 100% and then rises by 5 points for
   every 10 points more, to at most 90% (shown as Deadly from 50%). A fall keeps the XP, loses the

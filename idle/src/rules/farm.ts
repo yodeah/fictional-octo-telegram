@@ -21,6 +21,9 @@ export const FALL_MAX = .9;
 export const SHORE_SECONDS = 5 * 60;   // time washed up on the shore after a fall
 export const RISK_BONUS = 1.25;        // risky kills pay this much more XP and obols
 export const OFFLINE_CAP = 24 * 3600;  // seconds
+export const LANTERN_CAP = 48 * 3600;
+/** How long the shade keeps hunting while away: 24 h, or 48 h with the Ferryman's Lantern. */
+export const offlineCap = (shade: { lantern?: true }) => shade.lantern ? LANTERN_CAP : OFFLINE_CAP;
 export const SLAYER_XP_BONUS = 1.15;   // Slayer-only enemies pay this much more XP
 export const WORTH_MOVING = 1.05;      // another hunt must pay this much more XP to be worth a switch
 // A new shade's first kills are quick, so the first level-up comes within a minute.
@@ -382,11 +385,11 @@ export function travel(shade: Shade, id: LocationId, now: number): string | null
   return null;
 }
 
-/** Catches up on time away, capped at 24 hours. A clock moved back gives nothing. */
+/** Catches up on time away, capped at 24 hours (48 with the Lantern). A clock moved back gives nothing. */
 export function catchUp(shade: Shade, now: number): Report {
   const away = (now - shade.lastSeen) / 1000;
   const report = emptyReport(shade.level);
-  if (away > 0) advance(shade, Math.min(away, OFFLINE_CAP), now, report);
+  if (away > 0) advance(shade, Math.min(away, offlineCap(shade)), now, report);
   report.seconds = Math.max(0, away);
   shade.lastSeen = now;
   return report;
