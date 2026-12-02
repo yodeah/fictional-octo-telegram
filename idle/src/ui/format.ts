@@ -16,3 +16,6 @@ export function ago(ms: number): string {
 }
 
 export const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+/** Plural of an enemy name: Legionary → Legionaries, Shade → Shades. */
+export const plural = (name: string) => /[^aeiou]y$/i.test(name) ? `${name.slice(0, -1)}ies` : /(s|x|ch|sh)$/i.test(name) ? `${name}es` : `${name}s`;

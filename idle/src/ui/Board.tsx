@@ -8,7 +8,7 @@ import { ChampionPreview, EquippedGear } from './ChampionPreview.tsx';
 import { statNames, type StatKey } from '../rules/gear.ts';
 import type { Shade } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
-import { ago, fmt } from './format.ts';
+import { ago, fmt, plural } from './format.ts';
 import { Icon } from './icons.tsx';
 
 export interface Entry { botId?: BotView['bot']['id']; name: string; level: number; totalXp: number; stats: Stats; cl: number; you: boolean; style: string; hunting: string; infamy: number }
@@ -93,7 +93,7 @@ export function Board({ game }: { game: Game }) {
         <h2>Lanternfall news</h2>
         <ul className="log">
           {feed.map(v => (
-            <li key={v.bot.id} className="level"><time>{ago(now - v.leveledAt)}</time> {v.bot.name} reached level {v.level}, hunting {v.hunting.name}s.</li>
+            <li key={v.bot.id} className="level"><time>{ago(now - v.leveledAt)}</time> {v.bot.name} reached level {v.level}, hunting {plural(v.hunting.name)}.</li>
           ))}
         </ul>
       </div>
