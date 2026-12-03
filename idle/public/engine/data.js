@@ -8,7 +8,7 @@
     rapier: { name: 'Rapier', style: 'melee', range: 'long', shape: 'thrust', lunge: .25, reach: 2.45, spread: .42, damage: 9, energy: 10, windup: .23, recover: .29, stance: 17, block: .20 },
     longbow: { name: 'Longbow', style: 'ranged', shape: 'bolt', reach: 10.4, speed: 20, damage: 30, energy: 12, windup: .52, recover: .42, stance: 19, block: .30, twoHanded: true },
     heavycrossbow: { name: 'Heavy crossbow', style: 'ranged', shape: 'bolt', reach: 9.8, speed: 21, damage: 45, energy: 15, windup: .69, recover: .74, stance: 38, push: 1.4, block: .24, twoHanded: true },
-    katar: { name: 'Katar', style: 'melee', range: 'short', shape: 'thrust', reach: 1.65, spread: .55, damage: 8, energy: 10, windup: .20, recover: .27, stance: 16, block: .20 },
+    katar: { name: 'Katar', style: 'melee', range: 'short', shape: 'thrust', reach: 1.65, spread: .55, damage: 8, trainedDamage: 10, energy: 10, windup: .20, recover: .27, stance: 16, block: .20 },
     glaive: { name: 'Crescent glaive', style: 'melee', range: 'long', shape: 'arc', reach: 2.65, spread: 1.35, damage: 39, energy: 22, windup: .49, recover: .49, stance: 38, block: .28, heavy: true, twoHanded: true },
     sword: { name: 'Sword', style: 'melee', shape: 'arc', reach: 2.0, spread: 1.15, damage: 13, energy: 14, windup: .30, recover: .34, stance: 29, block: .25 },
     spear: { name: 'Spear', style: 'melee', range: 'long', shape: 'thrust', lunge: .25, reach: 2.8, spread: .42, damage: 15, energy: 14, windup: .31, recover: .38, stance: 27, block: .30 },

@@ -3,7 +3,7 @@
 export const MAX_LEVEL = 100;
 export const MAX_STAT = 99;
 export const START_POINTS = 8;
-export const POINTS_PER_LEVEL = 3;
+export const POINTS_PER_LEVEL = 1;
 
 const round10 = (x: number) => Math.round(x / 10) * 10;
 
@@ -20,7 +20,7 @@ export function totalXpAt(level: number): number {
   return totals[Math.max(1, Math.min(MAX_LEVEL, level))];
 }
 
-/** Stat points a shade has at a level: 8, then 3 more every level. */
+/** Stat points a shade has at a level: 8, then one more every level. */
 export function pointsAt(level: number): number {
   return START_POINTS + POINTS_PER_LEVEL * (level - 1);
 }

@@ -44,6 +44,9 @@ export interface Shade {
   totalXp: number;
   stats: Stats;
   unspent: number;
+  /** Older saves without this marker used three points per level. */
+  pointBudget?: 1;
+  freeRebuild?: true | null;
   auto: Preset | null;
   /** The player has chosen how new points are spent, so a preset no longer sets it. */
   autoSet?: true;
@@ -150,11 +153,12 @@ export const presets: Record<Preset, { name: string; split: Partial<Record<StatK
 };
 
 const ones = (): Stats => ({ a: 1, s: 1, d: 1, r: 1, m: 1 });
+const statKeys = Object.keys(ones()) as StatKey[];
 
 export function newShade(name: string, path: Path, now: number, seed: number, appearance: Appearance = defaultAppearance): Shade {
   return {
     v: 1, name, path, created: now, seed, rng: seed, level: 1, xp: 0, totalXp: 0,
-    stats: ones(), unspent: pointsAt(1), auto: null, purse: 25,
+    stats: ones(), unspent: pointsAt(1), pointBudget: 1, auto: null, purse: 25,
     appearance: { ...appearance }, equip: { weapon: null, armor: null, head: null, shield: null, charm: null }, pack: {}, hunt: null, carry: 0, lastSeen: now,
     location: 'temple', shop: { day: -1, stock: {} }, log: [{ at: now, kind: 'info', text: `${name} wakes on the black sand of Lanternfall.` }],
     kills: 0, earned: 0, apprenticeship: true, seen: { items: {} }
@@ -245,6 +249,41 @@ export function stowUnqualified(shade: Shade) {
       shade.equip[slot] = null;
     }
   }
+}
+
+/** Reprice legacy training proportionally. Ties follow the Shade sheet stat order. */
+export function restoreTraining(shade: Shade): boolean {
+  if (shade.pointBudget === 1) return false;
+  const budget = pointsAt(shade.level);
+  const spent = statKeys.reduce((sum, key) => sum + shade.stats[key] - 1, 0);
+  const previous = spent + shade.unspent;
+  const changed = previous > budget && spent > 0;
+  if (changed) {
+    const shares = statKeys.map(key => {
+      const exact = (shade.stats[key] - 1) * budget / previous;
+      const whole = Math.floor(exact);
+      shade.stats[key] = 1 + whole;
+      return { key, remainder: exact - whole };
+    }).sort((a, b) => b.remainder - a.remainder);
+    const assigned = statKeys.reduce((sum, key) => sum + shade.stats[key] - 1, 0);
+    const target = Math.round(spent * budget / previous);
+    for (const { key } of shares.slice(0, target - assigned)) shade.stats[key]++;
+  }
+  shade.unspent = budget - statKeys.reduce((sum, key) => sum + shade.stats[key] - 1, 0);
+  shade.pointBudget = 1;
+  shade.freeRebuild = true;
+  if (shade.wager) {
+    shade.purse += shade.wager.stake;
+    shade.wager = null;
+    note(shade, shade.lastSeen, 'info', 'The Cinder Pit returned your open stake when its fighters were retrained.');
+  }
+  return changed;
+}
+
+export function refundTraining(shade: Shade) {
+  shade.stats = ones();
+  shade.unspent = pointsAt(shade.level);
+  stowUnqualified(shade);
 }
 
 function twoHanded(key: string | null): boolean {

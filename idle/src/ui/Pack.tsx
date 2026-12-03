@@ -75,7 +75,7 @@ export function Pack({ game, say }: Props) {
       <div className="card">
         <div className="row"><h2>Equipped gear</h2><small>Drag an item to its matching slot.</small></div>
         <div className="loadout-layout">
-          <ChampionPreview name={shade.name} entry={shadeFighter(shade).entry} />
+          <ChampionPreview name={shade.name} entry={shadeFighter(shade).entry} inspect />
           <ul className="pack-loadout" aria-label="Equipped gear">
             {(Object.keys(slots) as EquipSlot[]).map(slot => {
               const key = shade.equip[slot] ?? null;

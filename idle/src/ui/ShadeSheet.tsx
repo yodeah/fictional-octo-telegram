@@ -3,19 +3,23 @@ import { exportCode, importCode } from '../rules/saveCode.ts';
 import { combatLevel, throughArmor } from '../rules/combat.ts';
 import { activeBook, grimoires, manaCapacity, type Book } from '../rules/magic.ts';
 import { MAX_STAT, pointsAt } from '../rules/curve.ts';
+import { stopHunt } from '../rules/farm.ts';
 import { describe, item, itemName, statNames, type StatKey } from '../rules/gear.ts';
-import { allocate, choosePreset, combatOf, presets, unequip, type EquipSlot, type Preset } from '../rules/shade.ts';
+import { branches, dashCharges, DASH_STAT, dashStats, milestone, missingRanks } from '../rules/milestones.ts';
+import { allocate, choosePreset, combatOf, presets, refundTraining, unequip, type EquipSlot, type Preset } from '../rules/shade.ts';
 import { replaceSave, type Game } from '../state/store.ts';
 import { fmt } from './format.ts';
 import { SkillHeading } from './SkillCard.tsx';
 import { spellbookArt } from './GuideArt.ts';
+import { Icon } from './icons.tsx';
+import { techniquesHref } from './Techniques.tsx';
 
 const statHelp: Record<StatKey, string> = {
   a: 'Accuracy with every weapon and spell.',
   s: 'Damage with blades, axes and hammers.',
   d: 'Evasion, armor and staying power.',
-  r: 'Damage with bows, slings and crossbows. 20 points earn a second dash charge.',
-  m: 'Spell damage, mana capacity and spellbook access. 20 points earn an extra dash charge.'
+  r: 'Damage with bows, slings and crossbows.',
+  m: 'Spell damage, mana capacity and spellbook access.'
 };
 const slots: { id: EquipSlot; label: string }[] = [
   { id: 'weapon', label: 'Weapon' }, { id: 'reserve', label: 'Secondary' }, { id: 'shield', label: 'Offhand' }, { id: 'head', label: 'Head' }, { id: 'armor', label: 'Armor' }, { id: 'charm', label: 'Charm' }
@@ -28,22 +32,39 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
   const bonus = (k: StatKey) => charm && charm.kind === 'charm' && charm.stat === k ? charm.amount : 0;
   const book = activeBook(shade.book, shade.stats.m);
   const mana = manaCapacity(shade.stats.m + bonus('m'));
+  const dashLocked = dashCharges(shade.stats) === 0;
+  const nextTechnique = (key: StatKey) => {
+    if (dashLocked && dashStats.some(stat => stat === key)) return `Dash at ${DASH_STAT}`;
+    const next = branches[key].ids.map(milestone).find(node => missingRanks(shade.stats, node.rank).length);
+    return next ? `${next.name} at ${next.rank[key]}` : null;
+  };
+  function rebuild() {
+    say(game.act(s => {
+      if (!s.freeRebuild) return 'Your free rebuild has already been used.';
+      refundTraining(s);
+      stopHunt(s);
+      s.freeRebuild = null;
+    }) ?? 'Training refunded. Your points are ready to spend.');
+  }
   return (
     <section className="stack">
       <div className="card">
         <div className="row">
           <h2>Stats</h2>
+          <a className="tech-link" href={techniquesHref()}><Icon name="dash" size={20} />Techniques</a>
           <span className={shade.unspent ? 'points on' : 'points'}>{shade.unspent} point{shade.unspent === 1 ? '' : 's'} to spend</span>
         </div>
         <ul className="stats">
-          {(Object.keys(statNames) as StatKey[]).map(k => (
-            <li key={k}>
-              <div><strong>{statNames[k]}</strong><small>{statHelp[k]}</small></div>
+          {(Object.keys(statNames) as StatKey[]).map(k => {
+            const next = nextTechnique(k);
+            return <li key={k}>
+              <div><strong>{statNames[k]}</strong><small>{statHelp[k]}</small>
+                {next && <small><a href={techniquesHref(k)}>{next}</a></small>}</div>
               <b className="value">{shade.stats[k]}{bonus(k) ? <em> +{bonus(k)}</em> : null}</b>
               <button data-tutor="stat" disabled={!shade.unspent || shade.stats[k] >= MAX_STAT} onClick={() => game.act(s => { allocate(s, k, 1); })}>+1</button>
               <button disabled={shade.unspent < 2 || shade.stats[k] >= MAX_STAT} onClick={() => game.act(s => { allocate(s, k, 5); })}>+5</button>
-            </li>
-          ))}
+            </li>;
+          })}
         </ul>
         {shade.unspent > 0 && (
           <div className="presets">
@@ -64,7 +85,11 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
             {(Object.keys(presets) as Preset[]).map(p => <option key={p} value={p}>auto-spend as {presets[p].name}</option>)}
           </select>
         </label>
-        <p className="fine">{pointsAt(shade.level)} points at level {shade.level}: 8 to start and 3 a level. Stats cap at 99, so no shade can max all five. The Sutler sells a Draught of Lethe that refunds them.</p>
+        <p className="fine">{pointsAt(shade.level)} points at level {shade.level}. Start with 8 and gain 1 per level. Stats cap at 99. The Sutler sells a Draught of Lethe that refunds them.</p>
+        {shade.freeRebuild && <div className="row tech-rebuild">
+          <p>Training now grants one point per level. Refund your spent points once for free. Rebuilding ends your current hunt safely.</p>
+          <button onClick={rebuild}>Use free rebuild</button>
+        </div>}
       </div>
 
       <div className="card">

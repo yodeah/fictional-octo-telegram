@@ -1,7 +1,7 @@
 // PvE zones and the enemies in them (plan §1, §4). Each enemy reuses a sim kit, so a later milestone
 // can show the hunt in the arena renderer.
 
-import { combatant, type Combatant } from './combat.ts';
+import { combatant, type Combatant, type Stats } from './combat.ts';
 import { schoolForKit } from './magic.ts';
 import { maxHP } from './curve.ts';
 import { tierForLevel, weapons, type StatKey } from './gear.ts';
@@ -54,12 +54,16 @@ export const enemyTier = (e: Enemy) => Math.max(1, tierForLevel(e.level) - 1);
 // The number is fixed, not derived from maxHP: if you change that formula or level scaling, update it here.
 export const enemyHP = (e: Enemy) => e.id === 'shade' ? 51 : Math.round(.6 * maxHP(e.level));
 
-/** An enemy has 60% of a shade's life and every stat at its level. */
+/** Keep the opening enemies familiar, then pace stat growth against the one-point budget. */
+export function enemyStats(e: Enemy): Stats {
+  const stat = Math.min(e.level, 10 + Math.round((e.level - 10) * .42));
+  return { a: stat, s: stat, d: stat, r: stat, m: stat };
+}
+
+/** An enemy has 60% of a shade's life, with the opening Restless Shade as the exception. */
 export function enemyCombatant(e: Enemy): Combatant {
   const t = enemyTier(e);
-  const stat = Math.min(99, e.level);
-  const stats = { a: stat, s: stat, d: stat, r: stat, m: stat };
-  return combatant(e.level, stats, {
+  return combatant(e.level, enemyStats(e), {
     weapon: `${e.weapon}@${t}`, shield: e.shield ? `${e.shield}@${t}` : null, armor: `${e.armor}@${t}`, charm: null
   }, enemyHP(e), schoolForKit[e.kit]);
 }

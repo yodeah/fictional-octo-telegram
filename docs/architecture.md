@@ -37,6 +37,8 @@ public/fight.html ── <script> tags ─────────────�
 - **Workshop** lives at `#grind/workshop[/station]`. The older `#grind/hearth` route opens Fishing.
   Pack, Sutler and Workshop stations share the item view. The optional `/item/<key>` suffix keeps a
   preview within the station, so players return to the same recipe or catch list.
+- **Techniques** lives at `#grind/shade/techniques[/branch]`. The Shade sheet links to each stat branch,
+  and the page reads trained ranks and offhand gear. It derives unlocks from the current save.
 
 ## Sprite and arena art workflow
 
@@ -118,6 +120,11 @@ The same build is resolved two different ways.
   shade wins and paces it so the enemy falls when the formulas say. Watching a hunt fight is for show
   too; neither changes the save.
 - A balance change usually has to be made, or at least checked, in both models.
+- `rules/milestones.ts` defines the thresholds and descriptions. `fighterFrom()` passes trained
+  technique IDs and display names in the rated fighter's optional `stats.milestones` block.
+  `engine/sim.js` resolves the effects, stores cooldowns on the fighter, and emits technique callouts
+  through the same event as alternate weapon moves. A missing block keeps NPC behavior, including
+  for legacy replays and Fight Sim. Idle hunt formulas use the new stat budget and enemy stats.
 - The secondary weapon (`Loadout.reserve`) is the sim's backup. In the formulas `combatant()` builds the same
   fighter holding it as `alt`, and `huntInfo()` fights with whichever deals more damage (`bestArm()`), adding
   `SWAP_SECONDS` to the kill when that is the secondary. In the sim the `stats.reserve` block carries its own
@@ -133,8 +140,10 @@ The same build is resolved two different ways.
 ## Save and time
 
 - One JSON save at `localStorage['ash-and-obol.shade.v1']`, typed as `Shade` in `rules/shade.ts`.
-  There is no migration step: `load()` rejects anything but `v: 1`, so **new fields must be
-  optional** and read with a default.
+  `load()` accepts `v: 1` and runs `restoreTraining()` before catch-up. The optional
+  `pointBudget` marker distinguishes old training from the one-point curve. Older saves
+  get a proportional conversion, a one-time rebuild, and a refund for any open Pit wager.
+  Import uses the same path on reload. Optional fields need defaults for old saves.
 - `useGame()` ticks every 250 ms and saves every 5 s and on hide. Live and offline progress run the
   same `advance()`. Offline time is capped at 24 h.
 - Catching up moves `lastSeen`, and raids need the sim, so `useGame()` waits for the engine before its
@@ -209,8 +218,8 @@ The same build is resolved two different ways.
 - Bots are not stored. All 240 are derived from the save's `seed` and `created`, and their level at
   any time is computed. Only what happened between you and them is saved.
 - A replay is `lineup + seed + map` run again. Stored raids keep the result too, but **an engine
-  change can make an old raid replay disagree with its recorded result**, and it re-resolves an open
-  Pit wager.
+  change can make an old raid replay disagree with its recorded result**. Open Pit wagers regenerate
+  their fights. The one-point migration refunds stakes because it changes how the fighters are drawn.
 - `Math.random` is fine in `render.js` and `main.js`, never in `sim.js` or `rules/`.
 - Cross-browser floating-point differences are not handled (plan §14.3). It matters only once results
   are shared between devices.
@@ -230,7 +239,7 @@ bit-identical: `sim-identity.test.ts` hashes 100 of them. Gate RPG behavior on `
 and rated damage need both sides to have it. The hash does not cover rated bouts. If you change the
 unrated sim on purpose, run `node tools/hades-balance.js` and update the hash.
 
-`tools/fight-lab.js` is the balance lab for the sim: `range` prints damage by distance for each weapon, `duel a b` and `matrix` give seeded win rates between weapons, and `charges` compares 1, 2 and 3 dash charges per style. `tests/fight-lab.test.ts` pins the range bands and the dash rules. A long thrust is drawn in one of three looks by where it lands (`thrustReach` in `render.js` picks `thrust`, `thrust-mid` or `thrust-jab` once per action; `posture` in `sprites.js` shortens the arm and body and sets `choke`, the weapon's slide back through the hand), so the sprite cache holds three thrusts, not one per distance. Weapons carry `range: 'long' | 'short'` and, for long thrusts, `lunge` (the step forward, `lungeStep` in `sim.js`) in `data.js`; the bands themselves are in `rangeBand` in `sim.js`. `idle/tools/arena-balance.ts` asks the same weapon question the way the game plays it: rated level-30 sample shades built by `build.ts` on the path that fits the weapon (Blade, Bow or Staff), differing only in the weapon; a staff is named with its spellbook (`staff:frost`). `node tools/arena-balance.ts [bouts] [level] [melee|ranged|all|weapon ...]` in `idle/` prints each one's average win rate, worst and best matchup and bout length (about 3 s for melee, 10 s for all). `tests/arena-balance.test.ts` keeps every weapon and spellbook between 30% and 70%, the spread under 9 points and bouts under 30 s. The sim's melee and ranged `damage` in `data.js` is tuned against it and so differs from `gear.ts`, which the idle hunt and shop use. Rated fighters read only `READ_SHOT` (40%) of incoming shots in `juke` in `sim.js`, and the Fight Sim's unrated champions `READ_UNRATED` (70%), checked by `node tools/fight-lab.js shooters` (each ranged weapon against every blade, and the archer mirror's length). A lineup entry's `charges` sets a fighter's dashes (`build.ts` `dashCharges` and `enemyCharges`); an entry without it keeps its move's 2.
+`tools/fight-lab.js` is the balance lab for the sim: `range` prints damage by distance for each weapon, `duel a b` and `matrix` give seeded win rates between weapons, and `charges` compares 1, 2 and 3 dash charges per style. `tests/fight-lab.test.ts` pins the range bands and the dash rules. A long thrust is drawn in one of three looks by where it lands (`thrustReach` in `render.js` picks `thrust`, `thrust-mid` or `thrust-jab` once per action; `posture` in `sprites.js` shortens the arm and body and sets `choke`, the weapon's slide back through the hand), so the sprite cache holds three thrusts, not one per distance. Weapons carry `range: 'long' | 'short'` and, for long thrusts, `lunge` (the step forward, `lungeStep` in `sim.js`) in `data.js`; the bands themselves are in `rangeBand` in `sim.js`. `idle/tools/arena-balance.ts` asks the same weapon question the way the game plays it: rated level-30 sample shades built by `build.ts` on the path that fits the weapon (Blade, Bow or Staff), differing only in the weapon; a staff is named with its spellbook (`staff:frost`). `node tools/arena-balance.ts [bouts] [level] [melee|ranged|all|weapon ...]` in `idle/` prints each one's average win rate, worst and best matchup and bout length. `tests/arena-balance.test.ts` keeps every weapon and spellbook between 30% and 70%, the spread under 9 points and bouts under 30 s. The sim's melee and ranged `damage` in `data.js` is tuned against it and so differs from `gear.ts`, which the idle hunt and shop use. Rated fighters read only `READ_SHOT` (40%) of incoming shots in `juke` in `sim.js`, and the Fight Sim's unrated champions `READ_UNRATED` (70%), checked by `node tools/fight-lab.js shooters` (each ranged weapon against every blade, and the archer mirror's length). A lineup entry's `charges` sets a fighter's dashes (`milestones.ts` `dashCharges` and `build.ts` `enemyCharges`); an entry without it keeps its move's 2.
 
 ## Pacing tool
 

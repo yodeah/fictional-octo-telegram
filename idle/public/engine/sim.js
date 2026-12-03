@@ -24,6 +24,7 @@
   }
 
   const styleOf = f => weapons[f.weapon].style;
+  const styleMove = { melee: 'dash', ranged: 'roll', magic: 'blink' };
   // A rated fighter's damage and accuracy for the weapon in hand: the secondary has its own.
   // f.holding says which slot is in hand, so a secondary of the same model as the main weapon (a
   // better staff, a higher-tier gladius) still counts as drawn.
@@ -44,8 +45,9 @@
   function createFighter(index, entry, name, team = index, slot = 0, size = 1) {
     const { kit: kitKey, stats = null, ...gear } = typeof entry === 'string' ? { kit: entry } : entry;
     const kit = { ...kits[kitKey] };
-    for (const [slot, key] of Object.entries(gear)) if (key) kit[slot] = key;
+    for (const [slot, key] of Object.entries(gear)) if (key || slot === 'charges') kit[slot] = key;
     if (!kit.spells && [kit.weapon, kit.reserve].some(key => weapons[key].style === 'magic')) kit.spells = kits.emberpriest.spells;
+    if (stats?.milestones) kit.move = styleMove[weapons[kit.weapon].style];
     const move = moves[kit.move];
     // Teams start on opposite sides; teammates stand a little apart.
     const x = team ? 6 : -6, y = size > 1 ? (slot - (size - 1) / 2) * 3.2 : 0;
@@ -57,10 +59,14 @@
       shieldHits: shields[kit.shield].durability, move: kit.move, charges: kit.charges ?? move.charges, maxCharges: kit.charges ?? move.charges, rechargeAt: 0,
       zones: { tip: 0, shaft: 0, close: 0, far: 0, body: 0 }, dashes: 0,
       action: null, dash: null, readyAt: .5 + index * .12, stunnedUntil: 0, frozenUntil: 0, chilledUntil: 0,
-      hastedUntil: 0, safeUntil: 0, detour: 0, fleetUntil: 0, hinderedUntil: 0, counterUntil: 0, riposte: false, lastStanceHit: -9, lastHurt: -9,
+      hastedUntil: 0, safeUntil: 0, detour: 0, fleetUntil: 0, hinderedUntil: 0, pinnedUntil: 0, counterUntil: 0, riposte: false, lastStanceHit: -9, lastHurt: -9,
       cooldowns: {}, novaReady: 0, strafe: index ? 1 : -1, strafeUntil: 0, threatSeen: null, stride: 0, gait: 0,
-      dead: false, dealt: 0, escapes: 0, nextClose: 0, kickReady: 2, bashReady: 2, altReady: 1.5, guardDownUntil: 0,
-      stats, glances: 0
+      dead: false, dealt: 0, escapes: 0, nextClose: 0, kickReady: 2, bashReady: stats?.milestones ? 0 : 2, altReady: 1.5, guardDownUntil: 0,
+      stats, glances: 0,
+      training: stats?.milestones ? {
+        ready: {}, gap: new Map(), dashUntil: 0, blinkUntil: 0, evasive: false, blockFoe: null,
+        counterBash: false, shieldbreakerUntil: 0, wardUntil: 0, fastStaggerUntil: 0
+      } : null
     };
   }
 
@@ -81,6 +87,14 @@
   }
 
   const emit = (duel, type, data) => duel.events.push({ type, time: duel.time, ...data });
+
+  function useMilestone(duel, f, id, cooldown = Infinity) {
+    const name = f.stats?.milestones?.[id];
+    if (!name || (f.training.ready[id] ?? 0) > duel.time) return false;
+    if (cooldown) f.training.ready[id] = duel.time + cooldown;
+    emit(duel, 'technique', { who: f.index, name });
+    return true;
+  }
   const enemiesOf = (duel, f) => duel.fighters.filter(o => o.team !== f.team);
   const alliesOf = (duel, f) => duel.fighters.filter(o => o.team === f.team && o !== f && !o.dead);
   // The rival this fighter is dealing with: chosen by pickTarget, kept between choices.
@@ -143,7 +157,7 @@
   };
   const mobility = (duel, f) => armors[f.kit.armor].mobility * (shieldUp(f) ? shields[f.kit.shield].mobility : 1)
     * (f.hastedUntil > duel.time ? 1.18 : 1) * (f.fleetUntil > duel.time ? 1.25 : 1)
-    * (f.hinderedUntil > duel.time ? .62 : 1) * (f.chilledUntil > duel.time ? .66 : 1);
+    * (Math.max(f.hinderedUntil, f.pinnedUntil) > duel.time ? .62 : 1) * (f.chilledUntil > duel.time ? .66 : 1);
   const helpless = (duel, f) => f.dead || f.stunnedUntil > duel.time || f.frozenUntil > duel.time;
   // Long bouts turn into sudden death so two cautious fighters cannot circle forever.
   const frenzy = duel => 1 + Math.max(0, duel.time - 45) * .025;
@@ -247,6 +261,11 @@
     const from = { x: f.x, y: f.y };
     const dx = Math.cos(angle), dy = Math.sin(angle);
     f.safeUntil = duel.time + move.safe;
+    if (f.training) {
+      f.training.dashUntil = duel.time + 2;
+      if (f.move === 'blink') f.training.blinkUntil = duel.time + 2;
+      if (purpose === 'evade') f.training.evasive = true;
+    }
     // Getting away leaves a short burst of speed to open the gap.
     if (purpose === 'escape') f.fleetUntil = duel.time + 1.1;
     if (f.move === 'blink') {
@@ -273,11 +292,15 @@
     return 0;
   }
 
+  function spellCost(duel, f, spell) {
+    return f.stats?.milestones?.ashStep && f.training.blinkUntil > duel.time ? spell.cost * .75 : spell.cost;
+  }
+
   function pickSpell(duel, f, rival) {
     let best = 'spark', bestScore = spells.spark.damage;
     for (const key of f.kit.spells || []) {
       const spell = spells[key];
-      if (f.mana < spell.cost || duel.time < (f.cooldowns[key] || 0)) continue;
+      if (f.mana < spellCost(duel, f, spell) || duel.time < (f.cooldowns[key] || 0)) continue;
       const support = supportScore(duel, f, spell);
       if (!support && !spell.damage) continue;
       const control = (spell.freeze && rival.frozenUntil <= duel.time ? 14 : 0) + (spell.chill && dist(f, rival) < 5 ? 5 : 0)
@@ -342,6 +365,7 @@
     if (next === f.holding) return false;
     f.holding = next;
     f.weapon = f.kit[next];
+    if (f.training) f.move = styleMove[styleOf(f)];
     f.energy -= switchCost;
     f.shots = 0;
     f.swapReady = duel.time + 1.8;
@@ -362,8 +386,22 @@
     const cost = bash ? 14 : nova ? 8 : move.energy;
     const fatigue = clamp(f.energy / cost, 0, 1);
     const pace = (f.chilledUntil > duel.time ? 1.3 : 1) * (1.2 - .2 * fatigue);
-    const windup = (bash ? .2 : nova ? .34 : spell ? .46 + (spell.cost > 30 ? .22 : 0) : move.windup) * pace;
+    let windup = (bash ? .2 : nova ? .34 : spell ? .46 + (spell.cost > 30 ? .22 : 0) : move.windup) * pace;
     const recover = (bash ? .3 : nova ? .35 : move.recover) * pace;
+    const trained = f.training;
+    if (trained && !bash && !nova) {
+      if (trained.evasive && useMilestone(duel, f, 'mastersTiming', 8)) windup *= .8;
+      trained.evasive = false;
+      if (weapon.style === 'ranged' && move.shape === 'bolt' && trained.dashUntil > duel.time && useMilestone(duel, f, 'snapDraw', 0)) {
+        windup *= .8;
+        trained.dashUntil = 0;
+      }
+      if (weapon.style === 'melee' && trained.counterBash) {
+        windup *= .85;
+        trained.counterBash = false;
+        useMilestone(duel, f, 'counterBash', 0);
+      }
+    }
     if (!spell) f.energy = Math.max(0, f.energy - cost);
     if (alt) f.altReady = duel.time + alt.cooldown;
     f.facing = Math.atan2(rival.y - f.y, rival.x - f.x);
@@ -375,11 +413,20 @@
       riposte: bash && f.riposte && f.counterUntil > duel.time,
       name: bash ? 'Shield bash' : nova ? 'Arcane burst' : spell ? spell.name : move.name
     };
+    if (spell && trained) f.action.manaCost = spellCost(duel, f, spell);
     if (f.weapon === 'rapier' && kind === 'attack') {
       f.action.clip = f.lowPoint ? 'disengage' : 'thrust';
       f.lowPoint = !f.lowPoint;
     }
-    if (bash) { f.riposte = false; f.counterUntil = 0; }
+    if (bash) {
+      f.riposte = false;
+      f.counterUntil = 0;
+      if (trained) {
+        f.action.bashTarget = trained.blockFoe;
+        f.bashReady = duel.time + 6;
+        emit(duel, 'bash', { who: f.index });
+      }
+    }
     if (spell) emit(duel, 'cast', { who: f.index, spell: spellKey });
     if (alt) emit(duel, 'technique', { who: f.index, name: alt.name, weapon: f.weapon });
   }
@@ -441,7 +488,13 @@
     const weapon = weapons[action.weapon];
     const spell = spells[action.spellKey];
     if (spell) {
-      f.mana -= spell.cost;
+      const cost = action.manaCost ?? spell.cost;
+      f.mana -= cost;
+      if (cost < spell.cost) {
+        f.training.blinkUntil = 0;
+        useMilestone(duel, f, 'ashStep', 0);
+      }
+      if (useMilestone(duel, f, 'ward', 12)) f.training.wardUntil = duel.time + 4;
       if (spell.cooldown) f.cooldowns[action.spellKey] = duel.time + spell.cooldown;
     }
     if (action.shape === 'self') return applySupport(duel, f, spell);
@@ -486,6 +539,7 @@
     } else if (spell.manaRestore) {
       f.mana = Math.min(f.maxMana, f.mana + spell.manaRestore);
       f.hp = Math.max(1, f.hp - spell.hpCost);
+      secondWind(duel, f);
       text = '+MANA';
     } else {
       f.energy = Math.min(100, f.energy + spell.energyRestore);
@@ -500,17 +554,40 @@
   function breakStance(duel, f, duration) {
     f.stance = 0;
     f.action = null;
-    f.stunnedUntil = duel.time + duration;
+    const shortened = f.training?.fastStaggerUntil > duel.time || useMilestone(duel, f, 'holdFast');
+    f.stunnedUntil = duel.time + duration * (shortened ? .6 : 1);
+    if (shortened) f.training.fastStaggerUntil = f.stunnedUntil;
     f.readyAt = f.stunnedUntil + .08;
     emit(duel, 'stagger', { who: f.index });
   }
 
   function addStance(duel, f, amount) {
-    if (f.stunnedUntil > duel.time || f.dead) return;
+    if (f.stunnedUntil > duel.time || f.dead) return false;
     f.stance += amount;
     f.lastStanceHit = duel.time;
-    if (f.stance >= stanceLimit(f)) breakStance(duel, f, 1.05);
+    if (f.stance < stanceLimit(f)) return false;
+    breakStance(duel, f, 1.05);
+    return true;
   }
+
+  function hitMilestones(duel, attacker, defender, hit, glance) {
+    if (glance) return useMilestone(duel, attacker, 'sureCut', 8) ? .4 : .25;
+    let power = 1;
+    if (defender.stunnedUntil > duel.time && attacker.training.gap.get(defender.index) !== defender.stunnedUntil
+      && useMilestone(duel, attacker, 'findTheGap', 0)) {
+      attacker.training.gap.set(defender.index, defender.stunnedUntil);
+      power *= 1.1;
+    }
+    const action = defender.action;
+    if (hit.projectile && hit.style === 'ranged' && action && !action.hit && ['attack', 'alt'].includes(action.kind)
+      && weapons[action.weapon].style === 'melee' && action.t >= action.windup + action.active
+      && useMilestone(duel, attacker, 'deadeye', 12)) power *= 1.2;
+    return power;
+  }
+
+  const secondWind = (duel, f) => {
+    if (f.hp > 0 && f.hp < f.maxHP * .35 && useMilestone(duel, f, 'secondWind')) f.stance *= .75;
+  };
 
   // Resolves one blow. dir is the direction it travels, used for blocking, knockback and blood.
   function strike(duel, attacker, defender, hit) {
@@ -521,6 +598,7 @@
     const rated = !!(attacker.stats && defender.stats);
     const glance = rated && duel.random() >= hitChance((hit.rating || rating(attacker)).ar, defender.stats.dr);
     if (rated) hit = { ...hit, stance: hit.stance * attacker.stats.stance[hit.style] * (glance ? .5 : 1) };
+    if (hit.heavy && attacker.stats?.milestones?.heavyHand) hit.stance *= 1.15;
     const facingBlow = Math.abs(angleDiff(defender.facing, Math.atan2(-hit.dirY, -hit.dirX))) < 1.25;
     const guard = shields[defender.kit.shield];
     const busy = defender.action && (defender.action.t < defender.action.windup + defender.action.active || !['attack', 'alt'].includes(defender.action.kind));
@@ -532,16 +610,21 @@
     const absorption = rated || hit.style === 'magic' || hit.pierce ? 1 : 1 - Math.max(0, defense(defender) - 45) / 275;
     const rear = Math.abs(angleDiff(defender.facing, Math.atan2(hit.dirY, hit.dirX))) < .9;
     const critical = !glance && (rear || duel.random() < .09);
+    const power = rated && attacker.training ? hitMilestones(duel, attacker, defender, hit, glance) : glance ? .25 : 1;
     let damage = rated
       ? Math.max(1, Math.round((hit.damage + duel.random() * 4) * (hit.rating || rating(attacker)).power[hit.style] * through(defender, hit)
         * armor.taken[hit.style] * (armors[attacker.kit.armor].style === hit.style ? armors[attacker.kit.armor].power : 1)
-        * (critical ? 1.28 : 1) * (defender.stunnedUntil > duel.time ? 1.15 : 1) * frenzy(duel) * (glance ? .25 : 1)))
+        * (critical ? 1.28 : 1) * (defender.stunnedUntil > duel.time ? 1.15 : 1) * frenzy(duel) * power))
       : Math.max(1, Math.round((hit.damage + duel.random() * 4) * (hit.style === 'magic' ? 1 + (shields[attacker.kit.shield].magicDamage || 0) / 100 : 1) * armor.taken[hit.style] * absorption
         * (armors[attacker.kit.armor].style === hit.style ? armors[attacker.kit.armor].power : 1)
         * (critical ? 1.28 : 1) * (defender.stunnedUntil > duel.time ? 1.15 : 1) * frenzy(duel)));
     if (glance) attacker.glances++;
-    const warded = Math.min(defender.ward, damage);
+    let warded = Math.min(defender.ward, damage);
     defender.ward -= warded;
+    if (defender.training?.wardUntil > duel.time && damage > warded) {
+      warded += Math.min(10, damage - warded);
+      defender.training.wardUntil = 0;
+    }
     damage = Math.min(damage - warded, defender.hp);
     defender.hp -= damage;
     defender.lastHurt = duel.time;
@@ -564,7 +647,16 @@
         if (healed > 0 && !attacker.dead) { attacker.hp += healed; emit(duel, 'heal', { who: attacker.index, amount: healed }); }
       }
       if (spell.energyDrain) defender.energy = Math.max(0, defender.energy - spell.energyDrain);
+      if (useMilestone(duel, attacker, 'echo')) {
+        const echo = Math.min(defender.hp, Math.round(damage * .3));
+        if (echo) {
+          defender.hp -= echo;
+          attacker.dealt += echo;
+          emit(duel, 'hit', { who: defender.index, by: attacker.index, damage: echo, style: 'magic', color: spell.color, x: defender.x, y: defender.y });
+        }
+      }
     }
+    secondWind(duel, defender);
     if (hit.winded) defender.energy = Math.max(0, defender.energy - hit.winded);
     if (hit.guardBreak) lowerGuard(duel, defender, hit.guardBreak);
     // Bashes and kicks knock a windup out of the rival's hands.
@@ -580,8 +672,24 @@
     // A heavy weapon moves the body in the direction of the blow.
     const push = hit.push || (hit.heavy ? 1.5 : hit.style === 'melee' ? .45 : .18);
     if (hit.hinder && damage) defender.hinderedUntil = duel.time + hit.hinder;
+    if (!glance && hit.projectile && hit.style === 'ranged' && useMilestone(duel, attacker, 'pinningShot', 10)) {
+      defender.pinnedUntil = duel.time + 1;
+    }
     defender.vx += hit.dirX * push * 7;
     defender.vy += hit.dirY * push * 7;
+    if (!glance && attacker.training) {
+      if (hit.bash) {
+        attacker.training.counterBash = !!attacker.stats.milestones.counterBash;
+        if (attacker.stats.milestones.shieldbreaker) attacker.training.shieldbreakerUntil = duel.time + 2;
+      } else if (hit.style === 'melee' && !hit.kick && attacker.training.shieldbreakerUntil > duel.time) {
+        hit.stance *= 1.15;
+        attacker.training.shieldbreakerUntil = 0;
+        useMilestone(duel, attacker, 'shieldbreaker', 0);
+      }
+      if (hit.heavy && attacker.action && useMilestone(duel, attacker, 'followThrough', 8)) {
+        attacker.action.recover = Math.max(0, attacker.action.recover - .15);
+      }
+    }
     if (defender.hp <= 0) {
       defender.dead = true;
       defender.action = null;
@@ -590,9 +698,16 @@
       emit(duel, 'death', { who: defender.index, by: attacker.index, dirX: hit.dirX, dirY: hit.dirY, heavy: hit.heavy, style: hit.style });
       return 'kill';
     }
-    addStance(duel, defender, hit.stance * (critical ? 1.2 : 1) * (damage ? 1 : .35));
+    const staggered = addStance(duel, defender, hit.stance * (critical ? 1.2 : 1) * (damage ? 1 : .35));
+    if (staggered) earthshaker(duel, attacker, defender, hit);
     if (push > 1) defender.slamming = duel.time + .35;
     return 'hit';
+  }
+
+  function earthshaker(duel, attacker, defender, hit) {
+    if (!hit.heavy || !useMilestone(duel, attacker, 'earthshaker', 0)) return;
+    defender.vx += hit.dirX * 3.5;
+    defender.vy += hit.dirY * 3.5;
   }
 
   // A hooked or pinned shield hangs low for a while: no blocks, no bash.
@@ -610,13 +725,21 @@
     const perfect = !hit.projectile && duel.random() < .34;
     defender.counterUntil = duel.time + (perfect ? .9 : .55);
     defender.riposte = perfect;
+    if (defender.training) {
+      defender.training.blockFoe = dist(attacker, defender) < 1.8 ? attacker.index : null;
+      if (defender.bashReady > duel.time && defender.hp < defender.maxHP * .3 && useMilestone(duel, defender, 'lastStand')) {
+        defender.bashReady = duel.time;
+      }
+      if (useMilestone(duel, defender, 'steadyGuard', 6)) defender.energy = Math.min(100, defender.energy + 5);
+    }
     if (!defender.action) defender.readyAt = Math.min(defender.readyAt, duel.time + .08);
     emit(duel, 'block', { who: defender.index, perfect, x: defender.x - hit.dirX * .6, y: defender.y - hit.dirY * .6, dirX: hit.dirX, dirY: hit.dirY });
     defender.vx += hit.dirX * (hit.heavy ? 4 : 2);
     defender.vy += hit.dirY * (hit.heavy ? 4 : 2);
-    if (hit.breaks && --defender.shieldHits === 0) emit(duel, 'shieldbreak', { who: defender.index });
+    if (hit.breaks && !useMilestone(duel, defender, 'brace') && --defender.shieldHits === 0) emit(duel, 'shieldbreak', { who: defender.index });
     if (hit.guardBreak) lowerGuard(duel, defender, hit.guardBreak);
-    addStance(duel, defender, hit.stance * (perfect ? .2 : .5));
+    const sunder = hit.heavy && attacker.stats?.milestones?.sunder ? 1.2 : 1;
+    if (addStance(duel, defender, hit.stance * (perfect ? .2 : .5) * sunder)) earthshaker(duel, attacker, defender, hit);
     if (perfect && attacker.action) attacker.action.recover += .35;
     return 'block';
   }
@@ -624,6 +747,7 @@
   // A blow lands on every enemy it covers, once each.
   function meleeContact(duel, f, action) {
     for (const rival of enemiesOf(duel, f)) {
+      if (action.bashTarget != null && action.bashTarget !== rival.index) continue;
       action.struck ||= new Set();
       if (action.struck.has(rival.index) || rival.dead || rival.safeUntil > duel.time || !covers(f, action, rival)) continue;
       if (!lineOfSight(f, rival, 0)) continue;
@@ -672,12 +796,13 @@
         hinder: band.zone === 'shaft' ? 0 : alt.hinder, winded: alt.winded, interrupt: alt.interrupt, guardBreak: alt.guardBreak, dirX, dirY
       });
     }
+    const weaponDamage = f.training ? weapon.trainedDamage ?? weapon.damage : weapon.damage;
     strike(duel, f, rival, {
       interrupt: bash, bash, crowded: band.zone === 'shaft',
-      damage: bash ? 7 * (action.riposte ? 1.5 : 1) : nova ? 6 : weapon.damage * band.damage * (.7 + .3 * action.fatigue) * (action.power || 1),
+      damage: bash ? 7 * (action.riposte ? 1.5 : 1) : nova ? 6 : weaponDamage * band.damage * (.7 + .3 * action.fatigue) * (action.power || 1),
       style: nova ? 'magic' : 'melee', stance: bash ? 44 : nova ? 18 : weapon.stance * band.stance,
       block: bash ? .05 : weapon.block, heavy: !bash && !nova && weapon.heavy, breaks: !bash && !nova && weapon.breaks,
-      push: nova ? 1.9 : action.riposte ? 1.7 : bash ? 1.1 : 0, unblockable: nova, dirX, dirY,
+      push: (nova ? 1.9 : action.riposte ? 1.7 : bash ? 1.1 : 0) * (bash && f.stats?.milestones?.drivingBash ? 1.3 : 1), unblockable: nova, dirX, dirY,
       hinder: bash || nova || band.zone === 'shaft' ? 0 : weapon.hinder, winded: bash || nova ? 0 : weapon.winded
     });
   }
@@ -754,6 +879,7 @@
   }
 
   function tryEvade(duel, f, rival) {
+    if (f.training && f.maxCharges === 0) return false;
     const threat = threatTo(duel, f);
     if (!threat || f.threatSeen === threat.id) return false;
     f.threatSeen = threat.id;
@@ -923,13 +1049,15 @@
     if (tryEvade(duel, f, rival)) return;
     if (f.dash) return;
     const free = !f.action && f.readyAt <= duel.time;
+    // Trained Bash takes priority while the block's counter window is open.
+    if (f.stats?.milestones?.bash && f.bashReady <= duel.time && f.training.blockFoe === rival.index && canBash(duel, f, d)) {
+      return startAttack(duel, f, rival, 'bash');
+    }
     if (free && tryAlt(duel, f, rival, d)) return;
     if (free && swapWeapon(duel, f, rival)) return;
     const weapon = weapons[f.weapon];
     // A block opens a quick bash, even while recovering.
-    const canBash = shieldUp(f) && !(f.guardDownUntil > duel.time) && f.energy >= 14 && f.counterUntil > duel.time && d < 1.8
-      && (!f.action || f.action.t > f.action.windup + f.action.active);
-    if (canBash && (f.riposte || duel.random() < .08)) return startAttack(duel, f, rival, 'bash');
+    if (!f.training && canBash(duel, f, d) && (f.riposte || duel.random() < .08)) return startAttack(duel, f, rival, 'bash');
     if (free && d < 1.75 && !rival.dead && pathClear(f, rival, 0) && closeMove(duel, f, rival, d)) return;
 
     if (weapon.style !== 'melee') {
@@ -943,7 +1071,7 @@
         return startAttack(duel, f, rival, 'nova');
       }
       if (!free) return;
-      const support = f.kit.spells?.some(key => !spells[key].damage && f.mana >= spells[key].cost
+      const support = f.kit.spells?.some(key => !spells[key].damage && f.mana >= spellCost(duel, f, spells[key])
         && duel.time >= (f.cooldowns[key] || 0) && supportScore(duel, f, spells[key]) > 0);
       if (support && d > 3 || d <= weapon.reach && lineOfSight(f, rival) && !blockingAlly(duel, f, rival) && !(d < 2.4 && duel.random() < .6)) {
         startAttack(duel, f, rival);
@@ -972,6 +1100,11 @@
     const inReach = weapon.shape === 'slam'
       ? Math.abs(d - weapon.reach) < weapon.radius * .8 : d <= weapon.reach + (weapon.lunge || 0) + radius * .3;
     if (free && inReach && f.energy >= weapon.energy * .45) startAttack(duel, f, rival);
+  }
+
+  function canBash(duel, f, distance) {
+    return shieldUp(f) && !(f.guardDownUntil > duel.time) && f.energy >= 14 && f.counterUntil > duel.time && distance < 1.8
+      && (!f.action || f.action.t > f.action.windup + f.action.active);
   }
 
   // ---- Second attacks ----
@@ -1023,7 +1156,7 @@
     const smart = f.kit.champion;
     const ra = rival.action;
     const winding = ra && ra.t < ra.windup && ra.windup - ra.t > .14;
-    if (shieldUp(f) && !(f.guardDownUntil > duel.time) && duel.time >= f.bashReady && f.energy >= 14 && d < 1.6) {
+    if (!f.training && shieldUp(f) && !(f.guardDownUntil > duel.time) && duel.time >= f.bashReady && f.energy >= 14 && d < 1.6) {
       const want = winding ? (smart ? .85 : .3) : smart && rival.stance > stanceLimit(rival) * .55 ? .3 : smart ? .08 : .01;
       if (duel.random() < want) {
         f.bashReady = duel.time + 2.6;

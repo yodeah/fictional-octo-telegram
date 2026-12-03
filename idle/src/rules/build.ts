@@ -6,8 +6,9 @@ import { defaultAppearance, skinTones, hairColors, type Appearance } from './app
 import { activeBook, grimoires, manaCapacity } from './magic.ts';
 import { attackRating, effectiveStats, headOf, powerMul, type Loadout, type Stats } from './combat.ts';
 import { maxHP, pointsAt } from './curve.ts';
-import { enemyHP, enemyTier, type Enemy } from './enemies.ts';
-import { armorMul, enchants, gemBonus, item, offhandSpell, styleStat, tierForLevel, weapons, type Style } from './gear.ts';
+import { enemyHP, enemyStats, enemyTier, type Enemy } from './enemies.ts';
+import { armorMul, enchants, gemBonus, item, offhandSpell, requirement, styleStat, tierForLevel, weapons, type Style } from './gear.ts';
+import { dashCharges, milestone, unlockedMilestones, type MilestoneId } from './milestones.ts';
 import { newShade, paths, spendByPreset, type Path, type Shade } from './shade.ts';
 
 /** The stats block engine/sim.js reads (see createFighter there). */
@@ -21,6 +22,8 @@ export interface SimStats {
   shield: number;
   power: Record<Style, number>;
   stance: Record<Style, number>;
+  /** Trained RPG techniques. An absent list keeps scripted NPC and Fight Sim behavior. */
+  milestones?: Partial<Record<MilestoneId, string>>;
   /** Damage and accuracy while the secondary weapon is drawn, when it differs from the main one. */
   reserve?: { power: Record<Style, number>; ar: number };
 }
@@ -63,12 +66,7 @@ export const spellbooks: Record<string, string[]> = {
 // idle rules' 6-damage punch.
 const FIST_WEAPON = 'sica', FIST_POWER = .5;
 
-/** Stat points in Ranged or Magic that each earn one extra dash charge. */
-export const DASH_STAT = 20;
-/** Every fighter has one dash, roll or blink; 20 points in Ranged earns a second, 20 in Magic a third.
- *  A melee build that puts points in neither is left with one and is the stronger for the points. */
-export const dashCharges = (stats: Pick<Stats, 'r' | 'm'>) => 1 + (stats.r >= DASH_STAT ? 1 : 0) + (stats.m >= DASH_STAT ? 1 : 0);
-/** Enemies have every stat at their level, so they take their charges from their weapon's style:
+/** Enemies take their charges from their weapon's style:
  *  an archer or a caster has two from level 30, a melee enemy one. The Pit champions are fixed. */
 export function enemyCharges(e: Enemy): number {
   if (e.champion) return e.kit === 'sagittarius' ? 3 : 2;
@@ -76,7 +74,7 @@ export function enemyCharges(e: Enemy): number {
 }
 
 /** A sim fighter for any level, stats and gear. hp defaults to a shade's life at that level. */
-export function fighterFrom(name: string, level: number, baseStats: Stats, loadout: Loadout, hp = maxHP(level), spells?: string[]): SimFighter {
+export function fighterFrom(name: string, level: number, baseStats: Stats, loadout: Loadout, hp = maxHP(level), spells?: string[], npc?: Enemy): SimFighter {
   const stats = effectiveStats(baseStats, loadout.charm);
   const weapon = weaponOf(loadout.weapon), spare = weaponOf(loadout.reserve ?? null);
   const a = loadout.armor ? item(loadout.armor) : null;
@@ -103,7 +101,7 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
       // No armor draws as the champion's own outfit (leather) but adds no armor rating.
       armor: armor ? armor.type : 'leather',
       ...(magic ? { spells: spells ?? spellbooks.emberpriest } : null),
-      charges: dashCharges(stats),
+      charges: npc ? enemyCharges(npc) : dashCharges(baseStats),
       stats: {
         hp,
         mana: manaCapacity(stats.m) - 30,
@@ -114,6 +112,7 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
         shield: shield ? shield.def.defense * armorMul(shield.tier) : 0,
         power: withHelm(powers(stats, weapon, spell), helm),
         stance: { melee: 1 + (stats.s - 1) / 150, ranged: 1 + (stats.r - 1) / 300, magic: 1 },
+        ...(npc ? null : { milestones: Object.fromEntries(unlockedMilestones(baseStats).map(id => [id, milestone(id).name])) }),
         ...(spare ? { reserve: { power: withHelm(powers(stats, spare, spell), helm), ar: attackRating(stats, spare.tier, spare.def.magicAttack) * accuracyOf(spare) } } : null)
       }
     }
@@ -159,14 +158,13 @@ export function shadeFighter(shade: Shade): SimFighter {
 
 export const quarryLooks: Partial<Record<string, EnemyLook>> = { lurker: 'lurker', husk: 'husk', banshee: 'banshee', gaoler: 'gaoler' };
 
-/** An enemy fights with every stat at its level, gear one tier down and 60% of a shade's life. */
+/** An enemy fights with the same stats and gear as in the idle formulas. */
 export function enemyFighter(e: Enemy): SimFighter {
-  const t = enemyTier(e), stat = Math.min(99, e.level);
-  const fighter = fighterFrom(e.name, e.level, { a: stat, s: stat, d: stat, r: stat, m: stat }, {
+  const t = enemyTier(e);
+  const fighter = fighterFrom(e.name, e.level, enemyStats(e), {
     weapon: `${e.weapon}@${t}`, shield: e.shield ? `${e.shield}@${t}` : null, armor: `${e.armor}@${t}`, charm: null
-  }, enemyHP(e), spellbooks[e.kit]);
+  }, enemyHP(e), spellbooks[e.kit], e);
   fighter.entry.enemyLook = quarryLooks[e.id];
-  fighter.entry.charges = enemyCharges(e);
   return fighter;
 }
 
@@ -187,10 +185,17 @@ export function sampleShade(name: string, level: number, path: Path, seed = 1): 
   shade.level = level;
   shade.unspent = pointsAt(level);
   spendByPreset(shade, paths[path].preset);
-  const t = tierForLevel(level);
   for (const slot of ['weapon', 'shield', 'armor', 'head'] as const) {
     const key = shade.equip[slot];
-    if (key) shade.equip[slot] = key.replace(/@\d$/, `@${t}`);
+    if (!key) continue;
+    for (let tier = tierForLevel(level); tier > 1; tier--) {
+      const upgrade = key.replace(/@\d$/, `@${tier}`);
+      const need = requirement(upgrade);
+      if (need && shade.stats[need.stat] >= need.minimum) {
+        shade.equip[slot] = upgrade;
+        break;
+      }
+    }
   }
   return shade;
 }

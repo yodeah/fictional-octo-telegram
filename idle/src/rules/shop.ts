@@ -1,10 +1,9 @@
 // Local sutlers sell gear, buy at 40%, and offer the Draught of Lethe.
 
-import { pointsAt } from './curve.ts';
 import { armors, helms, sellPrice, socketed, shields, value, weapons } from './gear.ts';
 import { zones, type LocationId } from './enemies.ts';
 import { locationOf } from './locations.ts';
-import { addItem, fits, removeItem, stowUnqualified, type Shade, type ShopState } from './shade.ts';
+import { addItem, fits, refundTraining, removeItem, type Shade, type ShopState } from './shade.ts';
 
 export const STOCK = 5;
 const DAY = 86400000;
@@ -98,9 +97,7 @@ export function drinkLethe(shade: Shade): string | null {
   const price = lethePrice(shade.level);
   if (shade.purse < price) return `You need ${price} obols.`;
   shade.purse -= price;
-  shade.stats = { a: 1, s: 1, d: 1, r: 1, m: 1 };
-  stowUnqualified(shade);
-  shade.unspent = pointsAt(shade.level);
+  refundTraining(shade);
   return null;
 }
 

@@ -2,7 +2,7 @@
 // app is open and once on return, so live and offline progress follow identical rules.
 
 import { bestArm, dps, SWAP_SECONDS, type Combatant } from './combat.ts';
-import { MAX_LEVEL, maxHP, xpToNext } from './curve.ts';
+import { MAX_LEVEL, maxHP, POINTS_PER_LEVEL, xpToNext } from './curve.ts';
 import { dropTable, enemies, enemyById, enemyCombatant, goldPerKill, xpPerKill, type Enemy, type LocationId } from './enemies.ts';
 import { gather } from './gathering.ts';
 import { forgeWork } from './trades.ts';
@@ -194,7 +194,7 @@ export const emptyReport = (level: number): Report => ({
   drops: {}, gathered: {}, sold: {}, soldFor: 0, eaten: 0, tasks: 0, stopped: null
 });
 
-/** Gives XP and handles level-ups: +3 points and +4 HP each. */
+/** Gives XP and handles level-ups at the same rate as the stat budget. */
 export function gainXp(shade: Shade, xp: number, report: Report, at: number) {
   shade.totalXp += xp;
   report.xp += xp;
@@ -203,10 +203,10 @@ export function gainXp(shade: Shade, xp: number, report: Report, at: number) {
   while (shade.level < MAX_LEVEL && shade.xp >= xpToNext(shade.level)) {
     shade.xp -= xpToNext(shade.level);
     shade.level++;
-    shade.unspent += 3;
-    report.points += 3;
+    shade.unspent += POINTS_PER_LEVEL;
+    report.points += POINTS_PER_LEVEL;
     report.toLevel = shade.level;
-    note(shade, at, 'level', `Reached level ${shade.level}. +3 stat points, ${maxHP(shade.level)} HP.`);
+    note(shade, at, 'level', `Reached level ${shade.level}. +1 stat point, ${maxHP(shade.level)} HP.`);
     if (shade.auto) spendByPreset(shade, shade.auto);
   }
   if (shade.level >= MAX_LEVEL) shade.xp = 0;

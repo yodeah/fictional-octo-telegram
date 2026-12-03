@@ -4,13 +4,13 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { loadHades } from '../fight/FightView.tsx';
 import { makeBots, type Bot } from '../rules/bots.ts';
-import { catchUp, type Report } from '../rules/farm.ts';
+import { catchUp, stopHunt, type Report } from '../rules/farm.ts';
 import { restoreLocation } from '../rules/locations.ts';
 import type { SimApi } from '../rules/pit.ts';
 import { catchUpWithRaids, type RaidRecord } from '../rules/raid.ts';
 import { seenNow } from '../rules/seen.ts';
 import { restock } from '../rules/shop.ts';
-import { note, stowUnqualified, type Shade } from '../rules/shade.ts';
+import { note, restoreTraining, stowUnqualified, type Shade } from '../rules/shade.ts';
 
 const KEY = 'ash-and-obol.shade.v1';
 // A gap longer than this between ticks counts as time away and gets a summary.
@@ -23,6 +23,10 @@ export function load(): Shade | null {
     const shade = JSON.parse(raw) as Shade;
     if (!shade || shade.v !== 1 || typeof shade.level !== 'number') return null;
     restoreLocation(shade);
+    if (restoreTraining(shade) && shade.hunt) {
+      stopHunt(shade);
+      note(shade, shade.lastSeen, 'info', 'Your hunt ended safely while your training was adjusted. Open Shade for a free rebuild.');
+    }
     stowUnqualified(shade);
     shade.seen ??= seenNow(shade);
     return shade;

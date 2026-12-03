@@ -123,21 +123,21 @@ export const helms: Record<string, HelmDef> = {
 
 export const tiers = [
   null,
-  { name: 'Bronze', threshold: 1 },
-  { name: 'Iron', threshold: 10 },
-  { name: 'Grave-steel', threshold: 20 },
-  { name: 'Obsidian', threshold: 30 },
-  { name: 'Ember-forged', threshold: 45 },
-  { name: 'Styx-tempered', threshold: 60 },
-  { name: 'Nightglass', threshold: 75 },
-  { name: 'Lantern-gold', threshold: 90 }
+  { name: 'Bronze', threshold: 1, level: 1 },
+  { name: 'Iron', threshold: 10, level: 10 },
+  { name: 'Grave-steel', threshold: 16, level: 20 },
+  { name: 'Obsidian', threshold: 23, level: 30 },
+  { name: 'Ember-forged', threshold: 30, level: 45 },
+  { name: 'Styx-tempered', threshold: 38, level: 60 },
+  { name: 'Nightglass', threshold: 46, level: 75 },
+  { name: 'Lantern-gold', threshold: 55, level: 90 }
 ] as const;
 export const MAX_TIER = 8;
 
 /** Tier used to generate NPC gear and loot at this level. */
 export function tierForLevel(level: number): number {
   let tier = 1;
-  for (let t = 1; t <= MAX_TIER; t++) if (tiers[t]!.threshold <= level) tier = t;
+  for (let t = 1; t <= MAX_TIER; t++) if (tiers[t]!.level <= level) tier = t;
   return tier;
 }
 
@@ -308,7 +308,7 @@ export function requirement(key: string) {
   const it = item(key);
   if (!it || it.kind === 'scrap' || it.kind === 'supply') return null;
   const stat: StatKey = it.kind === 'shield' && it.def.magicDamage ? 'm' : it.kind === 'weapon' ? styleStat[it.def.style] : it.kind === 'charm' ? it.stat : 'd';
-  const minimum = it.kind === 'charm' ? Math.max(1, (it.amount - 2) * 20) : Math.max(tiers[it.tier]!.threshold, it.kind === 'weapon' ? it.def.magicNeeded ?? 1 : 1);
+  const minimum = it.kind === 'charm' ? Math.max(1, (it.amount - 2) * 12) : Math.max(tiers[it.tier]!.threshold, it.kind === 'weapon' ? it.def.magicNeeded ?? 1 : 1);
   return { stat, minimum, label: `${statNames[stat]} ${minimum}` };
 }
 

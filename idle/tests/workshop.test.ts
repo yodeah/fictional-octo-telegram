@@ -58,7 +58,7 @@ test('smithing checks materials and skill before taking any scrap, and a full pa
 test('stat requirements survive legacy loads and a respec without losing owned gear', () => {
   const s = newShade('Shade', 'bow', 0, 1);
   s.level = 99;
-  for (const [key, message] of [['bow@2','Ranged 10'],['staff@2','Magic 10'],['plate@2','Defence 10'],['round@2','Defence 10'],['charm.a3','Attack 20']]) {
+  for (const [key, message] of [['bow@2','Ranged 10'],['staff@2','Magic 10'],['plate@2','Defence 10'],['round@2','Defence 10'],['charm.a3','Attack 12']]) {
     s.pack[key] = 1;
     assert.ok(equip(s, key)?.includes(message));
   }

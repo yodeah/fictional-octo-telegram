@@ -2,6 +2,9 @@
 
 ## 2026-12-03
 
+- Earn one stat point per level. Browse illustrated unlocks under Shade → Techniques, starting with Dash at 10 Attack, Ranged or Magic and Shield Bash at 10 Strength and 10 Defence. Specialize for late techniques like Earthshaker, Echo and Last Stand.
+- Existing shades keep their gear and quest progress and can rebuild their training for free once. Higher gear requirements and enemy stats were adjusted for the new point budget.
+- Turn your shade left or right in the Pack to inspect equipped gear from all sides, or choose Walk to see it in motion.
 - The start screen illustrates every shortcut, including Pack, Sutler, Ranks and the optional tutorial.
 - The ten new armors and all nineteen hats and helms have paintings based on what your shade wears. Browse the headwear in the Encyclopedia. The Tower shield and Scutum show their painted wings and lightning bolts, and the Robes and Wolf pelt show the garment on its own.
 

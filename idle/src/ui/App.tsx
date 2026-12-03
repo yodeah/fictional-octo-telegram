@@ -10,6 +10,7 @@ import ranks from './art/guide/menu-ranks.jpg';
 import tutorial from './art/guide/menu-tutorial.jpg';
 import { useInstall, useUpdateReady } from './pwa.ts';
 import { workshopStationFor } from './workshopRoutes.ts';
+import { techniqueBranch } from './Techniques.tsx';
 
 // Two screens share the app: the menu, and the offline grind at #grind (or #grind/<tab>). The Fight
 // Sim is its own page (public/fight.html): free 1v1 and 2v2 bouts on the same arena engine.
@@ -23,6 +24,7 @@ export function App() {
   const update = useUpdateReady();
   const [, start, page, section, workshopItem] = route.split('/');
   const station = start === 'hearth' ? 'fishing' : start === 'workshop' ? workshopStationFor(page) : undefined;
+  const branch = start === 'shade' && page === 'techniques' ? techniqueBranch(section) : undefined;
   const tab = start === 'hearth' ? 'workshop' : start as Tab | 'tutorial' | undefined;
   const encodedKey = start === 'workshop' && station && section === 'item' ? workshopItem
     : (start === 'pack' || start === 'sutler') && page === 'item' ? section : undefined;
@@ -32,7 +34,7 @@ export function App() {
   }
   return (
     <>
-      {route.startsWith('#grind') ? <Grind start={tab} itemKey={itemKey} station={station} /> : route.split('/')[0] === '#encyclopedia' ? <Encyclopedia key={route} /> : <Menu />}
+      {route.startsWith('#grind') ? <Grind start={tab} itemKey={itemKey} station={station} branch={branch} /> : route.split('/')[0] === '#encyclopedia' ? <Encyclopedia key={route} /> : <Menu />}
       {update && (
         <div className="update" role="status">
           <span>A new version is ready.</span>

@@ -15,12 +15,15 @@ points (`shade.ts`).
 ## Levels and stats
 
 - Max level 100, max stat 99. XP to the next level is `50 × L^2.1 × 1.02^L`, rounded to 10 (`curve.ts`).
-- 8 points to start and 3 a level, into Attack, Strength, Defence, Ranged and Magic.
+- 8 points to start and 1 a level, into Attack, Strength, Defence, Ranged and Magic. Level 100 has 107 total points to spend.
 - Life is `150 + 3 × level`.
 - Combat level (CL): `(Attack + Defence + best damage stat + half the other two) / 3`.
 - Spend all as Blade, Tank, Archer or Mage splits points by a preset. Points can also be spent
   automatically on level-up. A new shade's first preset button also sets the automatic choice.
 - Draught of Lethe (`10 × level²` obols) refunds every point; gear you no longer qualify for goes to the Pack.
+- Saves from the three-point curve adjust training proportionally and offer one free rebuild in Shade.
+  If training was reduced, the current hunt ends safely. Open Cinder Pit stakes are refunded because
+  the matchup is redrawn. Equipped gear above your new ranks goes to the Pack, even if it is full.
 
 ## Combat formulas (idle hunts, `combat.ts`)
 
@@ -37,6 +40,8 @@ points (`shade.ts`).
 - The first 10 lifetime kills, against the Restless Shade only, take at most 4 s fighting and 1 s
   resting. What counts as dangerous is unchanged.
 - A new shade's first kill always drops a bronze sword.
+- Each enemy stat matches its level through level 10, then grows by 0.42 per level, rounded to the
+  nearest rank. Arena and idle hunts use the same enemy stats.
 - XP a kill: `10 + 4L + 0.04L²` (L is the enemy's level). Slayer enemies pay 15% more.
 - Obols a kill: `1 + L / 2`, rolled between half and one and a half times.
 - Hunts run while the app is closed, up to 24 h; the Ferryman's Lantern (25,000 obols, from level 15, Sutler tab) raises that to 48 h.
@@ -82,9 +87,10 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
 
 | Bronze | Iron | Grave-steel | Obsidian | Ember-forged | Styx-tempered | Nightglass | Lantern-gold |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 10 | 20 | 30 | 45 | 60 | 75 | 90 |
+| 1 | 10 | 16 | 23 | 30 | 38 | 46 | 55 |
 
 - Each metal above bronze adds 5% weapon power, 4% accuracy and more armor.
+- NPC gear and loot tiers use enemy level thresholds 1, 10, 20, 30, 45, 60, 75 and 90.
 - Slots: weapon, secondary, offhand, head, armor, charm. The head slot holds a hat or helm, apart from
   the armor; armor never draws a helmet on the shade.
 - Two-handed weapons take no offhand. Bows, crossbows and slings allow only a buckler. Magic weapons
@@ -143,7 +149,7 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
 | Seer’s crescent hat | magic | +3% | 1 | +3% |
 | Ossuary skull mask | magic | +4% | 3 | +0% |
 
-- A charm adds to one stat, needs that stat at `(amount − 2) × 20`, and applies after the check.
+- A charm adds to one stat, needs that stat at `max(1, (amount − 2) × 12)`, and applies after the check.
   The Ferry Bell is +2 Defence. The Gaoler's hood is +12% damage on your Slayer task, hunts only.
 - Eight quest and Slayer weapons move like a common one and hit harder. Champion weapons (gladius,
   sica, pilum, composite bow) only drop from Champions.
@@ -152,6 +158,8 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
 ## Pack (`shade.ts`, `salvage.ts`)
 
 - 32 slots. Identical items share a slot, up to 999.
+- In the equipped gear preview, Turn left and Turn right step through eight angles. Walk shows
+  the shade moving and turning. Selecting an angle stops the walk.
 - **Salvage** (optional): a further looted copy of a weapon, shield, hat or armor you already hold becomes
   1 scrap, if it is no better in metal than what you wear in that slot. One of each is kept. Nothing
   reinforced, enchanted or from a Champion is salvaged. A button salvages spares already held.
@@ -265,9 +273,10 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
 
 - Fighters move, attack, use each weapon's second attack, kick, bash, block, cast and swap weapons.
 - Energy caps at 100. A weapon swap costs 7 and has a 1.8 s cooldown.
-- Dash, roll or blink: a shade has 1 charge, plus 1 for 20 or more points in Ranged and 1 for 20 or more in
-  Magic (3 at most). Enemies have 1; archers and casters from level 30 have 2. Pit champions: Varro 2, Cassian 3.
-  The Fight Sim's own fighters keep 2.
+- Dash unlocks one recharging charge at trained Attack, Ranged or Magic 10. The drawn weapon
+  determines whether the shade dashes, rolls or blinks. Enemies have one charge; archers and casters
+  from level 30 have two. Pit Champions Varro and Cassian get two and three respectively. Fight Sim kits
+  start with two.
 - Range bands on melee blows, by distance between bodies. Long weapons (rapier, spear, trident, glaive,
   greatsword, falx, the sword's Lunge): shaft (under 55% of reach) 85% damage, 80% stance, 0.1 s longer
   recovery and no trident slow; tip (80% or more) 120% damage, 115% stance. Short weapons (gladius, sica, katar,
@@ -277,10 +286,10 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
   Lunge 0.3), never into the rival's body, so the tip reaches 2.7 (rapier), 3.05 (spear), 3.1 (trident) and
   3.05 (Lunge) against the sword's 2.0. A lunging fighter attacks from up to reach + lunge and stands off by it.
 - Arena weapon damage differs from the Pack's number for melee weapons, tuned so every melee weapon wins
-  37–64% against the others at equal stats (`idle/tools/arena-balance.ts`): spear 15, axe 25, mace 16,
-  hammer 17, flail 18, maul 48, greatsword 39, falx 31, glaive 39, rapier 9, katar 8, gladius 11, sica 11
+  38–63% on average against equal-level builds in the level-30 test (`idle/tools/arena-balance.ts`): spear 15, axe 25, mace 16,
+  hammer 17, flail 18, maul 48, greatsword 39, falx 31, glaive 39, rapier 9, trained katar 10, gladius 11, sica 11
   (sword 13 and trident 14 as in the Pack). The idle hunt and the shop use the Pack's numbers.
-- Ranged weapons are tuned the same way against every weapon and spellbook (every one wins 34–62% at equal
+- Ranged weapons are tuned the same way against every weapon and spellbook (every one wins 43–67% at equal
   level): longbow 30 (Full draw 39), heavy crossbow 45 (Siege bolt 48), repeating bow 17 (Volley 13 an
   arrow), sling 14 (Lob 16), crossbow 30 (Braced shot 41), pilum 34 (throw 28), composite bow 20 (Snap shot 12).
 - A rated fighter reads 40% of incoming shots, decided once a shot: it sidesteps an arrow in flight or cuts
@@ -291,6 +300,40 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
 - Rear hits and 9% of others are criticals (×1.28). Rated misses glance for a quarter.
 - Damage rises 2.5% a second after 45 s. A bout with no winner at 150 s is a draw.
 - The live hunt and Watch a kill are for show; they never change the save.
+
+### Techniques
+
+Trained stats unlock techniques automatically. Charms improve combat ratings. The Shade screen links
+to the icon tree with requirements and missing ranks. Technique effects apply in arena bouts. The idle
+hunt still resolves from its formula, even when a bout is drawn for that hunt.
+
+| Branch | Trained rank | Technique |
+| --- | --- | --- |
+| Attack | 25 | Sure Cut raises a glance from 25% to 40% damage once every 8 s. |
+| Attack | 45 | Find the Gap adds 10% damage to your first clean hit in each opponent stagger. |
+| Attack | 70 | Master’s Timing gives the next weapon attack 20% shorter windup after an evasive Dash, with an 8 s cooldown. |
+| Strength | 10 | Heavy Hand adds 15% stance damage to heavy swings. |
+| Strength | 25 | Follow Through trims 0.15 s of recovery after a clean heavy hit, with an 8 s cooldown. |
+| Strength | 45 | Sunder adds 20% stance damage to blocked heavy hits. |
+| Strength | 70 | Earthshaker adds 3.5 units/s of knockback velocity in the direction of a heavy blow that breaks stance. |
+| Defence | 10 | Brace protects the shield from the first blocked hit that would damage it. |
+| Defence | 25 | Steady Guard restores 5 energy on a block every 6 s. |
+| Defence | 45 | Second Wind clears 25% of current stance when you first fall below 35% life. |
+| Defence | 70 | Hold Fast cuts the first stagger's duration by 40%. |
+| Ranged | 25 | Snap Draw gives the first shot within 2 s of a Dash 20% shorter windup. |
+| Ranged | 45 | Pinning Shot slows a cleanly hit enemy to 62% speed for 1 s every 10 s. |
+| Ranged | 70 | Deadeye adds 20% damage to a clean shot against a foe recovering from a missed melee attack, with a 12 s cooldown. |
+| Magic | 25 | Ash Step discounts the first paid cast within 2 s of blinking by 25% mana. |
+| Magic | 45 | Ward absorbs up to 10 damage from one hit within 4 s of casting, with a 12 s cooldown. |
+| Magic | 70 | Echo repeats the first spell that damages a target for 30% damage once per bout. |
+| Shield Bash | Strength 10 + Defence 10 | After blocking a nearby opponent, Bash costs 14 energy, can interrupt the opponent and has a 6 s cooldown. |
+| Shield Bash | Strength 20 + Defence 10 | Driving Bash pushes 30% farther. |
+| Shield Bash | Strength 10 + Defence 20 | Counter Bash gives the next melee attack 15% shorter windup after a clean Bash. |
+| Shield Bash | Strength 30 + Defence 30 | Shieldbreaker adds 15% stance damage to the next clean melee weapon hit within 2 s of a clean Bash. |
+| Shield Bash | Strength 45 + Defence 45 | Last Stand resets Bash's cooldown when you block below 30% life, once per bout when Bash is cooling down. |
+
+Shields can block before the Bash unlock. Shield Bash requires a working shield and a drawn weapon that
+allows it. The wizard's codex is a spellcasting offhand.
 
 ## The Gloam (PK, `pk.ts`)
 

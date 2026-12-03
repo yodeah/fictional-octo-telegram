@@ -22,7 +22,7 @@ test('XP curve and points follow the plan', () => {
   assert.equal(totalXpAt(1), 0);
   assert.equal(totalXpAt(2), 50);
   assert.equal(pointsAt(1), 8);
-  assert.equal(pointsAt(100), 305);
+  assert.equal(pointsAt(100), 107);
 });
 
 test('hit chance: equal ratings give 75%, and it stays within 5–97%', () => {
@@ -97,7 +97,7 @@ test('farming is deterministic, levels up and carries the remainder', () => {
   assert.deepEqual(a, b);
   assert.ok(a.kills > 80 && a.kills < 140, String(a.kills));
   assert.ok(s.level >= 4, String(s.level));
-  assert.equal(s.unspent, 3 * (s.level - 1));
+  assert.equal(s.unspent, s.level - 1);
   assert.equal(s.totalXp, a.xp);
   const cycle = huntInfo(combatOf(s), enemyById('shade')!).cycle;
   assert.ok(s.carry >= 0 && s.carry < cycle);
@@ -118,7 +118,7 @@ test('auto-spend keeps points working while away', () => {
   s.hunt = 'shade';
   advance(s, 4 * 3600, T0 + 4 * 3600e3);
   assert.equal(s.unspent, 0);
-  assert.ok(s.stats.a > 5 && s.stats.s > 5 && s.stats.d > 5);
+  assert.equal(Object.values(s.stats).reduce((sum, rank) => sum + rank - 1, 0), pointsAt(s.level));
 });
 
 test('catch-up is capped at 24 hours and ignores a clock moved back', () => {

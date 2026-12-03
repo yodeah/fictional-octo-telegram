@@ -3,6 +3,7 @@ import { loadHades } from '../fight/FightView.tsx';
 import type { Loadout } from '../rules/combat.ts';
 import type { SimEntry } from '../rules/build.ts';
 import { describe, itemName, type Slot } from '../rules/gear.ts';
+import { Icon } from './icons.tsx';
 
 const slots = [
   ['weapon', 'Weapon'], ['reserve', 'Secondary'], ['shield', 'Offhand'], ['head', 'Head'], ['armor', 'Armor'], ['charm', 'Charm']
@@ -24,9 +25,17 @@ export function EquippedGear({ loadout, remove }: { loadout: Loadout; remove?: (
   );
 }
 
-export function ChampionPreview({ name, entry, walking = false }: { name: string; entry: SimEntry; walking?: boolean }) {
+export function ChampionPreview({ name, entry, walking = false, inspect = false }: {
+  name: string; entry: SimEntry; walking?: boolean; inspect?: boolean;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
+  const [direction, setDirection] = useState(1);
+  const [walk, setWalk] = useState(false);
+  function turn(step: number) {
+    setWalk(false);
+    setDirection(current => (current + step + 8) % 8);
+  }
   const { kit, armor, weapon, reserve, shield, weaponTier, reserveTier, weaponLook, reserveLook, appearance } = entry;
   const appearanceKey = JSON.stringify(appearance);
 
@@ -40,15 +49,21 @@ export function ChampionPreview({ name, entry, walking = false }: { name: string
     setFailed(false);
     loadHades().then(({ Sprites }) => {
       if (cancelled) return;
+      const start = performance.now();
+      let drawn: CanvasImageSource | undefined;
       const draw = (now: number) => {
         const t = now / 1000;
-        const moving = walking && !motion.matches;
-        const angle = t * 1.65;
+        const moving = inspect ? walk : walking && !motion.matches;
+        const angle = inspect ? (now - start) * .0016 : t * 1.65;
         const x = moving ? Math.sin(angle) : 0;
-        const facing = moving ? (Math.cos(angle) >= 0 ? .48 : 2.66) : .86;
-        const sprite = Sprites.get(spec, facing, moving ? 'run' : 'idle', null, motion.matches ? 0 : t * (moving ? 1.3 : .65));
-        const feetX = surface.width / 2 + 115 * x, feetY = 340 + 18 * x;
-        const unit = 105;
+        const facing = inspect ? direction * Math.PI / 4 - angle * Number(moving)
+          : moving ? (Math.cos(angle) >= 0 ? .48 : 2.66) : .86;
+        const progress = motion.matches && !moving ? 0 : t * (moving ? 1.3 : .65);
+        const sprite = Sprites.get(spec, facing, moving ? 'run' : 'idle', null, progress);
+        if (!moving && drawn === sprite.image) return;
+        drawn = sprite.image;
+        const feetX = surface.width / 2 + (inspect ? 42 : 115) * x, feetY = 340 + 18 * x;
+        const unit = inspect ? 96 : 105;
         ctx.clearRect(0, 0, surface.width, surface.height);
         ctx.fillStyle = '#060a0caa';
         ctx.beginPath();
@@ -63,11 +78,16 @@ export function ChampionPreview({ name, entry, walking = false }: { name: string
       tick(performance.now());
     }).catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; cancelAnimationFrame(frame); };
-  }, [kit, armor, weapon, reserve, shield, weaponTier, reserveTier, weaponLook, reserveLook, walking, appearanceKey]);
+  }, [kit, armor, weapon, reserve, shield, weaponTier, reserveTier, weaponLook, reserveLook, walking, inspect, direction, walk, appearanceKey]);
 
   return (
     <div className="champion-preview">
       <canvas ref={canvas} width={560} height={400} role="img" aria-label={`${name} in their equipped gear`} />
+      {inspect && !failed && <div className="preview-controls" role="group" aria-label="Inspect equipped gear">
+        <button type="button" onClick={() => turn(-1)}><Icon name="counterBash" size={16} />Turn left</button>
+        <button type="button" aria-pressed={walk} onClick={() => setWalk(value => !value)}><Icon name="dash" size={16} />Walk</button>
+        <button type="button" onClick={() => turn(1)}><Icon className="turn-right" name="counterBash" size={16} />Turn right</button>
+      </div>}
       {failed && <p role="status">Champion preview unavailable.</p>}
     </div>
   );

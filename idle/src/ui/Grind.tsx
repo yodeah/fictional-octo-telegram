@@ -4,6 +4,7 @@ import { xpToNext, MAX_LEVEL } from '../rules/curve.ts';
 import { locationOf } from '../rules/locations.ts';
 import { offlineCap } from '../rules/farm.ts';
 import { itemName, stacks } from '../rules/gear.ts';
+import type { Branch } from '../rules/milestones.ts';
 import { closestRaid, type RaidRecord } from '../rules/raid.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import { look, news } from '../rules/seen.ts';
@@ -25,16 +26,17 @@ import { Pack, Sutler } from './Pack.tsx';
 import { Pit } from './Pit.tsx';
 import { Gloam } from './Gloam.tsx';
 import { ShadeSheet } from './ShadeSheet.tsx';
+import { Techniques } from './Techniques.tsx';
 import { Watch } from './Watch.tsx';
 import { Workshop } from './Workshop.tsx';
 import { stationLabel, workshopHref, type WorkshopStation } from './workshopRoutes.ts';
 
-export function Grind({ start, itemKey, station }: { start?: Tab | 'tutorial'; itemKey?: string; station?: WorkshopStation }) {
+export function Grind({ start, itemKey, station, branch }: { start?: Tab | 'tutorial'; itemKey?: string; station?: WorkshopStation; branch?: Branch }) {
   const [shade, setShade] = useState<Shade | null>(() => load());
   // A newly woken shade starts on the guided tour; it can be left at any step.
   const [fresh, setFresh] = useState(false);
   if (!shade) return <NewShade onCreate={s => { save(s); setFresh(true); setShade(s); }} />;
-  return <Playing key={shade.created} shade={shade} start={fresh && !start ? 'tutorial' : start} itemKey={itemKey} station={station} onDelete={() => { wipe(); setShade(null); }} />;
+  return <Playing key={shade.created} shade={shade} start={fresh && !start ? 'tutorial' : start} itemKey={itemKey} station={station} branch={branch} onDelete={() => { wipe(); setShade(null); }} />;
 }
 
 function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
@@ -93,7 +95,7 @@ const tabs: NavTab[] = [
   { id: 'board', label: 'Highscores', icon: 'board', hint: 'Rivals and ranks' }
 ];
 
-function Playing({ shade, start, itemKey, station, onDelete }: { shade: Shade; start?: Tab | 'tutorial'; itemKey?: string; station?: WorkshopStation; onDelete: () => void }) {
+function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: Shade; start?: Tab | 'tutorial'; itemKey?: string; station?: WorkshopStation; branch?: Branch; onDelete: () => void }) {
   const game = useGame(shade);
   const [tab, setTab] = useState<Tab>(() => start && start !== 'tutorial' && tabs.some(t => t.id === start) ? start : 'hunt');
   const source = start === 'workshop' && station ? 'pack' : start === 'pack' || start === 'sutler' ? start : null;
@@ -147,7 +149,7 @@ function Playing({ shade, start, itemKey, station, onDelete }: { shade: Shade; s
         onTour={lesson === null ? () => visitLesson(0) : undefined} flash={lesson !== null ? lessons[lesson].tab : undefined} />
       <header className="top">
         <div className="who">
-          <h1>{shade.name} <a className="help" href={`#encyclopedia/${encodeURIComponent(helpTopic[tab as Tab] ?? '')}`} title="Open the Encyclopedia entry for this screen" aria-label="Help for this screen">?</a></h1>
+          <h1>{shade.name} <a className="help" href={`#encyclopedia/${encodeURIComponent(branch ? 'Techniques' : helpTopic[tab as Tab] ?? '')}`} title="Open the Encyclopedia entry for this screen" aria-label="Help for this screen">?</a></h1>
           <p>Level <b>{shade.level}</b> · CL {combatLevel(shade.stats)} · <span className="gold">{fmt(shade.purse)} obols</span>{shade.vault ? <span className="muted"> · {fmt(shade.vault)} banked</span> : null}</p>
         </div>
         <div className="xp" title={`${fmt(shade.xp)} / ${fmt(need)} XP`}>
@@ -160,7 +162,7 @@ function Playing({ shade, start, itemKey, station, onDelete }: { shade: Shade; s
       {tab === 'quests' && <Quests game={game} say={say} />}
       {tab === 'slayer' && <Slayer game={game} say={say} />}
       {tab === 'workshop' && <div hidden={!!detail}><Workshop game={game} say={say} station={station} /></div>}
-      {tab === 'shade' && <ShadeSheet game={game} say={say} onDelete={onDelete} />}
+      {tab === 'shade' && (branch ? <Techniques shade={shade} branch={branch} /> : <ShadeSheet game={game} say={say} onDelete={onDelete} />)}
       {tab === 'pack' && <div hidden={!!detail}><Pack game={game} say={say} /></div>}
       {tab === 'sutler' && <div hidden={!!detail}><Sutler game={game} say={say} /></div>}
       {detail && <ItemPage {...detail} game={game} say={say} />}
