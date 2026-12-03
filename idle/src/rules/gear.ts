@@ -97,7 +97,28 @@ export interface HelmDef { name: string; style: Style; power: number; defense: n
 export const helms: Record<string, HelmDef> = {
   galea: { name: 'Crested galea', style: 'melee', power: 1.02, defense: 4, evasion: -.02, factor: .7 },
   cap: { name: 'Feathered leather cap', style: 'ranged', power: 1.02, defense: 2, evasion: .03, factor: .6 },
-  cowl: { name: 'Ashen cowl', style: 'magic', power: 1.03, defense: 1, evasion: .02, factor: .6 }
+  cowl: { name: 'Ashen cowl', style: 'magic', power: 1.03, defense: 1, evasion: .02, factor: .6 },
+  // Gladiators' helms.
+  murmillo: { name: 'Murmillo fish helm', style: 'melee', power: 1.03, defense: 6, evasion: -.03, factor: .9 },
+  thraex: { name: 'Thraex griffin helm', style: 'melee', power: 1.04, defense: 5, evasion: -.02, factor: .95 },
+  secutor: { name: 'Secutor helm', style: 'melee', power: 1.01, defense: 7, evasion: -.04, factor: .85 },
+  // Northern raiders' helms.
+  horned: { name: 'Horned spangenhelm', style: 'melee', power: 1.04, defense: 4, evasion: -.01, factor: .8 },
+  spectacle: { name: 'Raider’s spectacle helm', style: 'melee', power: 1.02, defense: 6, evasion: -.02, factor: .85 },
+  jarl: { name: 'Jarl’s fur-trimmed helm', style: 'melee', power: 1.05, defense: 3, evasion: -.01, factor: .95 },
+  winged: { name: 'Valkyrie winged helm', style: 'melee', power: 1.03, defense: 5, evasion: 0, factor: 1 },
+  // Knights' helms.
+  greathelm: { name: 'Crusader great helm', style: 'melee', power: 1, defense: 8, evasion: -.05, factor: .9 },
+  bascinet: { name: 'Hounskull bascinet', style: 'melee', power: 1.02, defense: 7, evasion: -.03, factor: .95 },
+  kettle: { name: 'Kettle hat', style: 'melee', power: 1.01, defense: 5, evasion: 0, factor: .7 },
+  // Shooters' hats.
+  outlaw: { name: 'Outlaw’s feathered hat', style: 'ranged', power: 1.03, defense: 1, evasion: .04, factor: .8 },
+  straw: { name: 'Ferry-hand’s straw hat', style: 'ranged', power: 1.01, defense: 1, evasion: .05, factor: .5 },
+  // Casters' hats and the skull mask.
+  wizard: { name: 'Starry wizard hat', style: 'magic', power: 1.04, defense: 0, evasion: .02, factor: .8 },
+  witch: { name: 'Ember witch’s hat', style: 'magic', power: 1.05, defense: 0, evasion: .01, factor: .9 },
+  crescent: { name: 'Seer’s crescent hat', style: 'magic', power: 1.03, defense: 1, evasion: .03, factor: .9 },
+  skull: { name: 'Ossuary skull mask', style: 'magic', power: 1.04, defense: 3, evasion: 0, factor: 1 }
 };
 
 export const tiers = [

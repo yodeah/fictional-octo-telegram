@@ -115,7 +115,7 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
 | Rime-woven robe | magic | +6% | 4 | +7% | -5% | -5% | +15% |
 | Ferryman’s habit | magic | +8% | 7 | +2% | +2% | +3% | +3% |
 
-- Hats and helms (`helms` in `gear.ts`) use Defence like armor and every sutler sells all three in
+- Hats and helms (`helms` in `gear.ts`) use Defence like armor and every sutler sells all 19 in
   its metal. Their armor (base × (0.6 + 0.1 × tier)) adds to the armor's, their evasion adds to the
   armor's, and their style power multiplies the armor's for weapons of that style. In the arena the
   sim gets the helm's armor and evasion in the fighter's stats and its power folded into the
@@ -126,6 +126,22 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
 | Crested galea | melee | +2% | 4 | -2% |
 | Feathered leather cap | ranged | +2% | 2 | +3% |
 | Ashen cowl | magic | +3% | 1 | +2% |
+| Murmillo fish helm | melee | +3% | 6 | -3% |
+| Thraex griffin helm | melee | +4% | 5 | -2% |
+| Secutor helm | melee | +1% | 7 | -4% |
+| Horned spangenhelm | melee | +4% | 4 | -1% |
+| Raider’s spectacle helm | melee | +2% | 6 | -2% |
+| Jarl’s fur-trimmed helm | melee | +5% | 3 | -1% |
+| Valkyrie winged helm | melee | +3% | 5 | +0% |
+| Crusader great helm | melee | +0% | 8 | -5% |
+| Hounskull bascinet | melee | +2% | 7 | -3% |
+| Kettle hat | melee | +1% | 5 | +0% |
+| Outlaw’s feathered hat | ranged | +3% | 1 | +4% |
+| Ferry-hand’s straw hat | ranged | +1% | 1 | +5% |
+| Starry wizard hat | magic | +4% | 0 | +2% |
+| Ember witch’s hat | magic | +5% | 0 | +1% |
+| Seer’s crescent hat | magic | +3% | 1 | +3% |
+| Ossuary skull mask | magic | +4% | 3 | +0% |
 
 - A charm adds to one stat, needs that stat at `(amount − 2) × 20`, and applies after the check.
   The Ferry Bell is +2 Defence. The Gaoler's hood is +12% damage on your Slayer task, hunts only.
