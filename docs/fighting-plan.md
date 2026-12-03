@@ -21,8 +21,9 @@ Read from `idle/public/engine/` and `idle/src/rules/`:
   in a save or a quest changes the count, so the second charge is free from level 1 for everyone,
   enemies included. A dash also cancels the fighter's own attack and gives invulnerability frames
   (`safe`), so a free second charge is a free second escape.
-- **Armor.** Eight types (scale, mantle, plate, leather, robes, segmentata, cuirass, pelt). The
-  renderer has a look for seven (`armorLooks` in `sprites.js`); leather is also the fallback for "no
+- **Armor.** Eighteen types: scale, mantle, plate, leather, robes, segmentata, cuirass, pelt, mail,
+  linothorax, bonemail, hide, cloak, gambeson, shroud, vestment, rimerobe and habit. The renderer
+  has a look for all but leather (`armorLooks` in `sprites.js`); leather is also the fallback for "no
   armor". There is one look per type, so Bronze and Obsidian plate draw the same. Armor changes
   numbers and a coat of color, and does not change how a fighter moves.
 - **Enemies.** 20 enemies on 13 kits. Five have their own look (Mire Lurker, Cinder Husk, Pale
@@ -86,7 +87,7 @@ Do them in order; F0 and F1 unblock everything and are cheap.
 
 ### F2 · Stab model: longer, with a penalty up close
 
-**Status 2026-12-03: shipped in a different shape.** Range bands now apply to every long weapon (rapier, spear, trident, glaive, greatsword, falx, the sword's Lunge: shaft 85% damage, tip 120%) and the reverse to short ones (gladius, sica, katar), with AI that gives ground or presses in; the rapier reaches 2.45. Numbers and tests: `tools/fight-lab.js`, `idle/tests/fight-lab.test.ts`, `docs/mechanics.md`. The forward lunge step shipped too (rapier, spear and trident .25, the sword's Lunge .3; tip reach 35–52% past the sword). The extension by distance shipped as three looks (render.js `thrustReach`, sprites.js `posture`): full in the tip zone, about half in the body zone, and in the shaft zone a choked spear or trident (the shaft slides back through the hands) or a short, angled rapier jab; the thrust streak stops at the target. Still open: weapon art is longer than its reach, so even a full-reach stab draws the blade out the target's back (see fighting-ideas.md).
+**Status 2026-12-03: shipped in a different shape.** Range bands now apply to every long weapon (rapier, spear, trident, glaive, greatsword, falx, the sword's Lunge: shaft 85% damage, tip 120%) and the reverse to short ones (gladius, sica, katar), with AI that gives ground or presses in; the rapier reaches 2.45. Numbers and tests: `tools/fight-lab.js`, `idle/tests/fight-lab.test.ts`, `docs/mechanics.md`. The forward lunge step shipped too (rapier, spear and trident .25, the sword's Lunge .3; tip reach 35–52% past the sword). The extension by distance shipped as three looks (render.js `thrustReach`, sprites.js `posture`): full in the tip zone, about half in the body zone, and in the shaft zone a choked spear or trident (the shaft slides back through the hands) or a short, angled rapier jab; the thrust streak stops at the target. Weapon art stays longer than its reach (the rapier's tip is 2.77 at rest against a 2.45 reach), so a full-reach stab ends out the target's back: kept on purpose as the arena's skewer look (decided 2026-12-03). Don't shorten weapon art or the guard to fix it.
 
 Design (numbers to tune with F0):
 

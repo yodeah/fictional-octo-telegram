@@ -13,7 +13,6 @@ Rows marked **(gap audit 2026-12-03)** come from reading `data.js`, `sim.js`, `s
 
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
-| Weapon art is longer than its reach. **(measured 2026-12-03)** At rest the drawn rapier tip is 2.77 from the body (reach 2.45) and the spear's 3.06 (reach 2.8); a full thrust adds 1.2–1.5, so every stab, even at full reach, ends 1–1.5 units out the target's back. Decide between shorter weapon art, a shorter guard, or keeping the skewer look | 3 | 8k | 3.8 | `claude-opus-5-5` |
 | Contact sheet and silhouette check: every weapon clip at 0.4, 0.7 and 1.0 of reach, every armor, every enemy, on one page at arena size. A review step for every art change in the plan | 4 | 8k | 5.0 | `claude-sonnet-5-5` |
 | Telegraph colors: the windup glow says the attack type (unblockable, guard-break, heavy, ranged) so a viewer reads why a blow landed | 3 | 6k | 5.0 | `gpt-6.2-sol` medium |
 | Distinct leather and "no armor" looks. **(gap audit 2026-12-03)** Leather is the fallback for no armor, so a bare shade and a leather-clad shade draw the same | 3 | 6k | 5.0 | `gpt-6.2-sol` medium |
@@ -21,7 +20,6 @@ Rows marked **(gap audit 2026-12-03)** come from reading `data.js`, `sim.js`, `s
 | Corner behavior for kiting ranged and mages: when backed to a wall with no charge, shove or snap-fire instead of standing | 3 | 8k | 3.8 | `claude-opus-5-5` |
 | Hit reactions by weapon: a thrust makes the target fold at the point, a mace rocks the head, an axe turns the shoulders. Heavy weapons already shift weight; thrusts and bolts do not | 3 | 8k | 3.8 | `gpt-6.2-astra` medium |
 | Armor tier looks. **(gap audit 2026-12-03)** The renderer has one look per armor type (`armorLooks` in `sprites.js`: plate, robes, scale, mantle, pelt, cuirass, segmentata) so Bronze and Obsidian plate draw alike. Add rivets, tint and trim by metal | 3 | 8k | 3.8 | `gpt-6.2-astra` medium |
-| New armor types with their own look and numbers: padded gambeson (light melee), brigandine (mid), chain hauberk, bone harness (Slayer), ember plate and frost mail (zone rewards). Today there are 8 armor types for 5 classes | 4 | 12k | 3.3 | `gpt-6.2-astra` high |
 | Distinct looks for the 13 enemies that still share a kit body (see the plan's enemy table), in zone batches of four | 4 | 12k per batch | 3.3 | `gpt-6.2-astra` high |
 | Weapon trails by metal: a bronze streak, a grave-steel pale line, an obsidian ember | 2 | 6k | 3.3 | `gpt-6.2-sol` low |
 | Footwork: pivot on a turn, backpedal when retreating, side-step while circling. Fighters currently face-and-slide | 3 | 10k | 3.0 | `gpt-6.2-astra` medium |
