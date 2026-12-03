@@ -12,7 +12,7 @@ import { Watch } from './Watch.tsx';
 import { Glimpse } from './Glimpse.tsx';
 
 const scenes = [
-  { id: 'landing', alt: 'Three shades wait at the ferry landing.' },
+  { id: 'landing-active', alt: 'Ripples spread beneath the drowned ferry steps.' },
   { id: 'repair', alt: 'A bronze buckler covers the hole in the ferry hull.' },
   { id: 'tollkeeper', alt: 'The hooded Tollkeeper holds out his hand at the flooded temple.' }
 ];
@@ -50,7 +50,7 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
       {chapter === 1 && !ready && <button data-tutor="crossing" onClick={workshop}>Open Workshop</button>}
       {chapter === 2 && !ready ? <button data-tutor="crossing" className="primary" onClick={() => {
         const keeper = enemyFighter(enemyById('reaver')!);
-        setSlots(lineup(shadeFighter(shade), { ...keeper, name: 'The Tollkeeper' }));
+        setSlots(lineup(shadeFighter(shade), { name: 'The Tollkeeper', entry: { ...keeper.entry, enemyLook: 'tollkeeper' } }));
       }}>Challenge the Tollkeeper</button> :
         <button data-tutor={ready ? 'crossing' : undefined} className="primary" disabled={!ready} onClick={() => {
           const error = game.act((s, t) => claimCrossing(s, chapter, t));

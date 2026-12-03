@@ -33,33 +33,39 @@ const art = import.meta.glob<string>('./art/items/*.jpg', { eager: true, import:
 const itemImage = (key: string) => art[`./art/items/${key}.jpg`];
 const glyph: Record<string, IconName> = { weapon: 'hunt', shield: 'arena', armor: 'shade', charm: 'bell', scrap: 'forge', supply: 'fish', essence: 'lantern', lethe: 'lantern' };
 
-const gemColor: Record<string, [string, string]> = { r: ['#e0483c', '#7a1410'], s: ['#4d8fe8', '#143a7a'], o: ['#8a8496', '#1c1822'] };
+// The hand-painted material variants take precedence. Shared silhouettes pick up the ore palette.
+const tierFinish = [
+  '', '',
+  'grayscale(.95) brightness(.93)',
+  'grayscale(1) sepia(.47) hue-rotate(153deg) saturate(1.58) brightness(.95)',
+  'grayscale(1) sepia(.42) hue-rotate(218deg) saturate(1.75) brightness(.79)',
+  'grayscale(1) sepia(.78) hue-rotate(335deg) saturate(2.15)',
+  'grayscale(1) sepia(.55) hue-rotate(115deg) saturate(1.62)',
+  'grayscale(1) sepia(.60) hue-rotate(229deg) saturate(2.1) brightness(1.1)',
+  'grayscale(1) sepia(.88) hue-rotate(6deg) saturate(1.96) brightness(1.15)'
+];
+
+const rewardMetal: Record<string, number> = {
+  cleaver: 2, widow: 3, gaff: 3, gravepike: 3, seamhammer: 4, emberfang: 5, lash: 3, mourning: 5
+};
 
 export function ItemArt({ itemKey, large = false }: { itemKey: string; large?: boolean }) {
   const it = item(itemKey);
-  if (it?.kind === 'supply' && it.gem) {
-    const [light, dark] = gemColor[it.gem];
-    return <span className={`item-art${large ? ' item-art-large' : ''}`} aria-hidden="true">
-      <svg viewBox="0 0 48 48" width={large ? 120 : 30} height={large ? 120 : 30}>
-        <polygon points="24,5 41,17 24,43 7,17" fill={dark} stroke={light} strokeWidth="2" />
-        <polygon points="24,5 33,17 24,43 15,17" fill={light} opacity=".85" />
-        <polygon points="7,17 41,17 24,5" fill="#fff" opacity=".25" />
-      </svg>
-    </span>;
-  }
+  let filter: string | undefined;
   let src = itemImage(itemKey);
   if (it?.kind === 'weapon' || it?.kind === 'shield' || it?.kind === 'armor') {
-    src = itemImage(`${it.type}@${it.tier}`)
-      ?? (it.tier > 4 ? itemImage(`${it.type}@4`) : undefined)
-      ?? itemImage(`${it.type}@1`)
-      ?? itemImage(it.type);
+    src = itemImage(`${it.type}@${it.tier}`);
+    if (!src) {
+      src = itemImage(`${it.type}@1`) ?? itemImage(it.type);
+      if (it.tier !== (rewardMetal[it.type] ?? 1)) filter = tierFinish[it.tier];
+    }
   } else if (it?.kind === 'scrap') {
-    src = illustration(`ore-${it.tier}`);
+    src ??= illustration(`ore-${it.tier}`);
   } else if (it?.kind === 'charm') {
     src ??= itemImage(`charm.${it.stat}`);
   }
   return <span className={`item-art${large ? ' item-art-large' : ''}`} aria-hidden="true">
-    {src ? <img src={src} alt="" draggable={false} loading={large ? 'eager' : 'lazy'} width={384} height={384} />
+    {src ? <img src={src} alt="" style={filter ? { filter } : undefined} draggable={false} loading={large ? 'eager' : 'lazy'} width={384} height={384} />
       : <Icon name={glyph[itemKey === 'essence' ? itemKey : it?.kind ?? itemKey] ?? 'pack'} size={large ? 70 : 26} />}
   </span>;
 }

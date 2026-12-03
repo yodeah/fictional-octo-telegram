@@ -16,15 +16,18 @@ import { stationLabel, workshopHref, workshopItemHref, workshopStations, type Wo
 import panorama from './art/guide/workshop-hall.jpg';
 import smithingArt from './art/guide/workshop-smithing.jpg';
 import cookingArt from './art/guide/workshop-cooking.jpg';
+import miningArt from './art/guide/workshop-mining.jpg';
+import fishingArt from './art/guide/workshop-fishing.jpg';
+import enchantingArt from './art/guide/workshop-enchanting.jpg';
 
 type Props = { game: Game; say: (m: string | null) => void };
 
 const stationArt: Record<WorkshopStation, string> = {
   smithing: smithingArt,
-  mining: illustration('mining'),
-  fishing: illustration('fishing'),
+  mining: miningArt,
+  fishing: fishingArt,
   cooking: cookingArt,
-  enchanting: illustration('enchanting')
+  enchanting: enchantingArt
 };
 
 const unlocks = {

@@ -7,14 +7,15 @@ import type { SimFighter } from '../rules/build.ts';
 export function FighterPortrait({ fighter, facing = .8 }: { fighter: SimFighter; facing?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const e = fighter.entry;
-  const key = JSON.stringify([e.kit, e.armor, e.weapon, e.reserve, e.shield, e.appearance]);
+  const key = JSON.stringify([e.kit, e.armor, e.weapon, e.reserve, e.shield, e.appearance, e.weaponLook, e.reserveLook, e.enemyLook, e.weaponTier, e.reserveTier]);
   useEffect(() => {
     let alive = true;
     loadHades().then(({ Sprites }) => {
       const ctx = ref.current?.getContext('2d');
       if (!alive || !ctx) return;
       const spec = { team: 0, kit: e.kit, armor: e.armor, weapon: e.weapon, spare: e.reserve, shield: e.shield === 'none' ? null : e.shield,
-        cracks: 0, frozen: false, appearance: e.appearance } as SpriteSpec;
+        cracks: 0, frozen: false, appearance: e.appearance, weaponLook: e.weaponLook, spareLook: e.reserveLook, enemyLook: e.enemyLook,
+        weaponTier: e.weaponTier, spareTier: e.reserveTier } as SpriteSpec;
       const s = Sprites.get(spec, facing, 'idle', null, 0), scale = 48;
       ctx.clearRect(0, 0, 160, 160);
       ctx.drawImage(s.image, 80 + s.x * scale, 136 + s.y * scale, s.w * scale, s.h * scale);

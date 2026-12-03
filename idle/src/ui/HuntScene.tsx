@@ -2,10 +2,11 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { loadHades, type SpriteSpec, type SpritePose } from '../fight/FightView.tsx';
 import { HuntFight } from '../fight/HuntFight.tsx';
 import { zones, type Enemy } from '../rules/enemies.ts';
+import { quarryLooks } from '../rules/build.ts';
 import type { Shade } from '../rules/shade.ts';
 
 const enemySpec = (e: Enemy): SpriteSpec => ({
-  team: 1, kit: e.kit, armor: e.armor, weapon: e.weapon, spare: e.weapon, shield: e.shield, cracks: 0, frozen: false
+  team: 1, kit: e.kit, enemyLook: quarryLooks[e.id], armor: e.armor, weapon: e.weapon, spare: e.weapon, shield: e.shield, cracks: 0, frozen: false
 });
 
 type Sprites = Awaited<ReturnType<typeof loadHades>>['Sprites'];

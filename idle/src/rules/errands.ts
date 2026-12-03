@@ -58,7 +58,7 @@ export const errands: Errand[] = [
   { id: FORGE_QUEUE_QUEST, title: 'The Second Anvil',
     text: 'The smith watches you stand idle while one order cools. “Give me proper iron and I will set a second order on the board, and you can walk away from both.”',
     done: 'The smith chalks a second slot on the board. The anvil now holds two orders.',
-    needs: { mining: 2, smithing: 2 }, deliver: { 'scrap.2': 8 }, obols: 200, unlocks: 'a second forge order', afterDays: 2, art: 'smithing' },
+    needs: { mining: 2, smithing: 2 }, deliver: { 'scrap.2': 8 }, obols: 200, unlocks: 'a second forge order', afterDays: 2, art: 'second-anvil' },
   { id: ENCHANT_QUEST, title: 'The Lantern Rite',
     text: 'The lamp-wright can bind fire to steel, and will teach one who has the Magic to hold it and the patience to feed the lamp.',
     done: 'The flame takes. Enchanting is open in the Workshop.',

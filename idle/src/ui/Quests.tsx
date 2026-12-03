@@ -1,7 +1,7 @@
 // Side quests with skill requirements (rules/errands.ts).
 import { completeErrand, errandDone, errandOffered, errandReady, errands, skillOf } from '../rules/errands.ts';
 import { apprenticeships, claimApprenticeship, skillNames, skillOpen, type SkillId } from '../rules/skillUnlocks.ts';
-import { illustration } from './GuideArt.ts';
+import { illustration, openErrandArt } from './GuideArt.ts';
 import type { Game } from '../state/store.ts';
 import { Icon } from './icons.tsx';
 import { ItemLink } from './ItemView.tsx';
@@ -22,7 +22,7 @@ export function Quests({ game, say }: { game: Game; say: (m: string | null) => v
       <p>Follow <a href="#grind/hunt">The Last Crossing</a> on Hunt. Trade quests appear here as you learn the skills they require.</p>
     </header>
     {!skillOpen(shade, 'mining') && <article className="card errand">
-      <QuestHeading art="landing" title="Sound the landing" />
+      <QuestHeading art="landing-active" title="Sound the landing" />
       <p>Defeat three enemies and claim the ferry keeper’s reward on Hunt to unlock Mining.</p>
       <a className="action-link" href="#grind/hunt">Go to Hunt →</a>
     </article>}
@@ -40,7 +40,7 @@ export function Quests({ game, say }: { game: Game; say: (m: string | null) => v
     {open.map(errand => {
       const ready = errandReady(shade, errand);
       return <article className="card errand" key={errand.id}>
-        <QuestHeading art={errand.art ?? errand.id} title={errand.title} />
+        <QuestHeading art={openErrandArt(errand.id, errand.art)} title={errand.title} />
         <p>{errand.text}</p>
         <ul className="needs" aria-label="Requirements">
           {(Object.keys(errand.needs) as SkillId[]).map(skill => {

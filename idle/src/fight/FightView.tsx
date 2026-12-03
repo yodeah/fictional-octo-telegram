@@ -4,7 +4,7 @@
 // React renders only the empty host and the HUD frame; the loop updates both by hand.
 
 import { memo, useEffect, useRef } from 'react';
-import type { LineupSlot } from '../rules/build.ts';
+import type { EnemyLook, LineupSlot } from '../rules/build.ts';
 
 export interface SimEvent { type: string; who?: number; by?: number; damage?: number; glance?: boolean; critical?: boolean; heavy?: boolean; perfect?: boolean }
 export interface SimFighterState { name: string; team: number; hp: number; maxHP: number; mana: number; maxMana: number; dead: boolean; dealt: number; glances: number }
@@ -12,6 +12,8 @@ export interface Duel { time: number; winner: number | null; map: string; events
 export type SpritePose = 'idle' | 'run' | 'windup' | 'active' | 'recover' | 'dead';
 export interface SpriteSpec {
   team: number; kit: string; rig?: 'original' | 'new'; armor: string; weapon: string; spare: string;
+  weaponTier?: number; spareTier?: number;
+  weaponLook?: string; spareLook?: string; enemyLook?: EnemyLook;
   shield: string | null; cracks: number; frozen: boolean; appearance?: object;
 }
 interface Hades {

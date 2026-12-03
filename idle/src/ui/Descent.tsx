@@ -55,12 +55,13 @@ export function LastEmber({ game, say }: Props) {
   const [justLit, setJustLit] = useState(false);
   if (locationOpen(shade, 'garden')) return <details className="card ember-chapter" open={justLit}>
     <summary>{forgeChapter.title} · Complete</summary>
+    <img className="ember-complete-art" src={illustration('last-ember')} alt="The bronze brazier glows in the dark." width="768" height="480" />
     <p>{forgeChapter.completed}</p>
   </details>;
   const ready = forgeChapterReady(shade);
   return <div className="card quest-card ember-chapter">
     <div className="quest-art">
-      <img src={illustration('last-ember')} alt="An ember glows in the ash of a bronze brazier." width="768" height="480" />
+      <img src={illustration('last-ember-active')} alt="Cold ash fills a bronze brazier." width="768" height="480" />
       <div className="quest-caption"><h2>{forgeChapter.title}</h2></div>
     </div>
     <div className="quest-body">

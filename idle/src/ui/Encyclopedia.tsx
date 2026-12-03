@@ -12,7 +12,7 @@ import { CODEX_STEP, HOOD_BONUS, itemName, MAX_PLUS, MAX_TIER, offhandSpell, PLU
 import { forgeChapter } from '../rules/locations.ts';
 import { MAX_SLAYER, SKIP_COST, slayerWares } from '../rules/slayer.ts';
 import { FISHING_INTERVAL, FOOD_HEAL } from '../rules/supplies.ts';
-import { guideArt, illustration, spellbookArt } from './GuideArt.ts';
+import { guideArt, illustration, openErrandArt, spellbookArt } from './GuideArt.ts';
 import { EnemyPortrait } from './HuntScene.tsx';
 import { GlimpseScene } from './Glimpse.tsx';
 import { load } from '../state/store.ts';
@@ -75,12 +75,12 @@ export function Encyclopedia() {
   const topics = entries.filter(e => matches(e.title + ' ' + e.text));
   const seams = ores.filter(o => matches(`Mining ore ${o.name} ${o.lore} ${itemName(`scrap.${o.tier}`)} ${tiers[o.tier].name}`));
   const questList: { id: string; title: string; detail: string }[] = [
-    { id: 'landing', title: 'Sound the landing', detail: 'Defeat three enemies in idle hunts. Claim the reward on Hunt to unlock Mining.' },
+    { id: 'landing-active', title: 'Sound the landing', detail: 'Defeat three enemies in idle hunts. Claim the reward on Hunt to unlock Mining.' },
     { id: 'repair', title: 'A patch for the hull', detail: 'Deliver a bronze buckler from your Pack. Completing this chapter prepares The Gaoler’s Summons.' },
     { id: 'tollkeeper', title: 'The other ferryman', detail: 'Defeat the Tollkeeper in the Drowned Temple and claim the Ferry Bell to open the Molten Forge.' },
-    { id: 'last-ember', title: forgeChapter.title, detail: `Defeat ${forgeChapter.kills} enemies in the Molten Forge, then light its brazier on Hunt to open the Elysian Garden.` },
+    { id: 'last-ember-active', title: forgeChapter.title, detail: `Defeat ${forgeChapter.kills} enemies in the Molten Forge, then light its brazier on Hunt to open the Elysian Garden.` },
     ...apprenticeships.map(q => ({ id: `learn-${q.skill}`, title: q.title, detail: `${q.objective} Unlocks ${skillNames[q.skill]}.` })),
-    ...errands.map(e => ({ id: e.art ?? e.id, title: e.title, detail: `${e.afterDays ? `Offered after your ${e.afterDays === 2 ? 'second' : e.afterDays} day. ` : ''}Needs ${(Object.keys(e.needs) as SkillId[]).map(k => `${skillNames[k]} ${e.needs[k]}`).join(', ')}. Reward: ${e.unlocks ?? itemName(e.weapon!)}.` }))
+    ...errands.map(e => ({ id: openErrandArt(e.id, e.art), title: e.title, detail: `${e.afterDays ? `Offered after your ${e.afterDays === 2 ? 'second' : e.afterDays} day. ` : ''}Needs ${(Object.keys(e.needs) as SkillId[]).map(k => `${skillNames[k]} ${e.needs[k]}`).join(', ')}. Reward: ${e.unlocks ?? itemName(e.weapon!)}.` }))
   ].filter(q => matches(q.title + ' ' + q.detail));
   const stages = zones.map(z => ({ ...z, foes: enemies.filter(e => e.zone === z.id && (matches(z.name + ' ' + z.blurb) || matches(e.name + ' ' + weapons[e.weapon].name))) })).filter(z => z.foes.length);
   return <main className="grind stack guide"><nav className="row"><a href="#">← Menu</a><a href="#grind">Return to Hunt</a></nav>

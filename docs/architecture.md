@@ -153,7 +153,8 @@ The same build is resolved two different ways.
   old saves are unchanged. Reinforcement adds `PLUS_POWER` per level to weapon power in both combat models
   and draws from `shade.rng`, so a failed gamble can't be rerolled by reloading.
 - Item art is keyed by item key in `ui/art/items/`. Reinforcements use the base item’s art.
-  Gear illustrations use the shapes and color accents drawn by `public/engine/sprites.js` as references.
+  Exact metal paintings take precedence, with a metal finish applied to the base painting where needed.
+  Scrap and gems use their own inventory art. Gear illustrations use the shapes and color accents drawn by `public/engine/sprites.js` as references.
   Pack and Sutler open the same item detail view through their own hash routes. Hunt estimates try a swap on
   copied equipment and inventory using `equip()` and the same `huntInfo()` as Hunt. Drag-and-drop and
   the Pack buttons pass the real swap through `game.act()`.
@@ -189,8 +190,10 @@ The same build is resolved two different ways.
   previous successful timing bonuses built in.
 - Rations and the Slayer task change idle odds only, so call `shadeHunt()` for the player; `huntInfo()` alone is for
   bots and plain comparisons. Neither affects arena bouts. `advance()` eats the food and counts the task.
-- A quest or Slayer weapon has `base` in `rules/gear.ts`: it uses that arena weapon's timing, moves and art, and
-  `rules/build.ts` turns its extra damage into power. It needs no engine change.
+- A quest or Slayer weapon has `base` in `rules/gear.ts`: it uses that arena weapon's timing and moves, and
+  `rules/build.ts` turns its extra damage into power. The renderer uses `weaponLook` and `reserveLook`
+  for their distinct art. The Tollkeeper and four Slayer quarry use `enemyLook` for their bodies.
+  These names affect the renderer and sprite cache only.
 - An enchantment is the last part of a weapon key: `sword@3+2~ember`.
 - Enemies with `slayer` set are skipped by bots.
 

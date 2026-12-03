@@ -1995,7 +1995,8 @@
     const held = !weapons[f.weapon].twoHanded && (kit.shield === 'codex' ? weapons[f.weapon].style !== 'ranged' : f.shieldHits > 0);
     const reserve = f.holding === 'reserve';
     return {
-      team: f.team, kit: f.kitKey, rig, appearance: kit.appearance, armor: kit.armor, weapon: f.weapon, spare: reserve ? kit.weapon : kit.reserve,
+      team: f.team, kit: f.kitKey, rig, enemyLook: kit.enemyLook, appearance: kit.appearance, armor: kit.armor, weapon: f.weapon, spare: reserve ? kit.weapon : kit.reserve,
+      weaponLook: reserve ? kit.reserveLook : kit.weaponLook, spareLook: reserve ? kit.weaponLook : kit.reserveLook,
       weaponTier: reserve ? kit.reserveTier : kit.weaponTier, spareTier: reserve ? kit.weaponTier : kit.reserveTier,
       shield: held ? kit.shield : null, cracks: held ? info.durability - f.shieldHits : 0,
       frozen: f.frozenUntil > duel.time && !f.dead

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+## 2026-12-03
+
+- Open quests show the danger or problem you arrive to face. The Gaoler’s Supper begins with a scorched pan, the Seventh Seam keeps its hammer hidden, and the Last Ember’s brazier glows after you light it.
+- The Tollkeeper and the four Slayer quarry have distinct arena looks, and quest and Slayer weapons resemble their Pack illustrations when drawn.
+- Gear shows its metal in item previews. Scrap and gems have their own paintings, and Mining, Fishing and Enchanting have wide Workshop scenes.
+
 ## 2026-12-02
 
 - Forging now takes time. Pick a metal, a pattern and how many (up to 10), then Start forging: the scrap is paid at once and each piece lands in your Pack when its time is up (18 seconds for a bronze sword), even while you hunt or are away. A progress bar, the time to the next piece and the time for the whole order show at the anvil, and Cancel gives back the scrap for what is not yet made. A full Pack pauses the anvil and marks the Workshop with a !.

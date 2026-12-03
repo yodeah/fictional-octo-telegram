@@ -189,10 +189,15 @@
   }
 
   const newVarro = spec => spec.kit === 'murmillo' && spec.rig === 'new';
+  const sameWeaponArt = spec => spec.spare === spec.weapon && spec.spareLook === spec.weaponLook;
 
   function rig(spec, facing, anim, shape, t) {
     const fine = isChampion(spec.kit);
     const p = posture(spec.weapon, anim, shape, t, fine);
+    if (spec.enemyLook === 'tollkeeper') {
+      p.lean += .14;
+      p.crouch += .1;
+    }
     const wide = newVarro(spec);
     if (wide) {
       p.crouch += .09;
@@ -450,8 +455,77 @@
   const weaponLength = { rapier: 1.59, longbow: 1.2, heavycrossbow: 1.0, katar: .75, glaive: 1.95, sling: .7, hammer: 1.15, falx: 1.4, flail: 1.05, trident: 2.0, gladius: .95, pilum: 1.25, recurve: .9, sica: .95, sword: 1.2, greatsword: 1.75, spear: 1.85, axe: 1.15, mace: 1.05, maul: 1.4, staff: 1.15, crossbow: .85, bow: .85 };
 
   // along(d, w): d from the hand toward the point, w across.
-  function weapon(kind, hand, aim, side, look, charge, tier = 1) {
+  const questGear = {
+    cleaver(al) {
+      taper(al(-.22), al(.19), .084, .074, '#6d4933');
+      poly([al(.16, -.1), al(.32, -.21), al(1.05, -.24), al(1.1, .05), al(.92, .23), al(.27, .16)], '#8f8275');
+      stroke([al(.27, .16), al(.92, .23), al(1.1, .05)], .042, '#dfc6a9');
+      disc(al(.9, -.115), .05, ink);
+    },
+    widow(al) {
+      taper(al(-.22), al(.15), .075, .07, '#332830');
+      poly([al(.16, -.115), al(.86, -.095), al(1.23, 0), al(.9, .075), al(.16, .115), al(.28, 0)], '#76899a');
+      stroke([al(.29, -.071), al(.84, -.062), al(1.12, -.014)], .024, '#d7e1d9');
+      stroke([al(.02, -.22), al(.145, 0), al(.02, .22)], .068, '#ae8451');
+      disc(al(-.25), .065, '#ae8451');
+      poly([al(.04, .18), al(-.16, .32), al(-.35, .29), al(-.27, .39), al(-.46, .42),
+        al(-.19, .40), al(.08, .23)], '#73515e');
+    },
+    gaff(al) {
+      taper(al(-.78), al(1.47), .055, .052, '#735849');
+      taper(al(1.26), al(1.51), .08, .069, '#9b7c55');
+      poly([al(1.4, -.05), al(1.73, -.065), al(1.99, .07), al(1.91, .25), al(1.69, .286), al(1.81, .14), al(1.66, .05), al(1.4, .055)], '#9eaeb1');
+      stroke([al(1.49, -.039), al(1.72, -.033), al(1.93, .081)], .028, '#dce4d1');
+    },
+    gravepike(al) {
+      taper(al(-.81), al(1.25), .058, .047, '#464047');
+      poly([al(1.1), al(1.31, -.21), al(1.52, -.093), al(1.88, 0), al(1.56, .10), al(1.31, .19)], '#708497');
+      stroke([al(1.22), al(1.8)], .029, '#cbdbdc');
+      for (const w of [-.14, .14]) disc(al(1.33, w), .04, '#554450');
+    },
+    seamhammer(al) {
+      taper(al(-.27), al(.89), .082, .063, '#604454');
+      poly([al(.75, -.46), al(.94, -.28), al(1.10, -.10), al(1.13, .22), al(.94, .35), al(.61, .26), al(.69, .08), al(.73, -.18)], '#5c4b60');
+      stroke([al(.59, -.25), al(.74, -.14), al(.7, .07), al(.86, .16), al(.85, .32)], .045, '#d77b43');
+      stroke([al(.89, -.34), al(1.1, -.26), al(1.08, .24)], .026, '#bd9eaa');
+    },
+    emberfang(al) {
+      taper(al(-.13), al(.19), .112, .09, '#3e2e29');
+      poly([al(.08, -.18), al(.26, -.21), al(.3, -.10), al(.32, .14), al(.14, .21)], '#7d5039');
+      poly([al(.25, -.13), al(.58, -.10), al(.76, .07), al(.78, .23), al(.63, .11), al(.35, .033), al(.27, .13)], '#c0824f');
+      stroke([al(.3, -.095), al(.58, -.063), al(.735, .065)], .038, '#ffd296');
+    },
+    lash(al, aim, side, look, charge) {
+      const fling = typeof charge === 'object' ? charge.fling : 0;
+      taper(al(-.2), al(.3), .074, .063, '#6d4837');
+      disc(al(-.22), .062, '#b39568');
+      disc(al(-.22), .034, ink, false);
+      const path = Array.from({ length: 8 }, (_, i) => {
+        const t = i / 7;
+        return add(al(.26 + t * (.1 + fling * .75), .16 * Math.sin(t * Math.PI)), [0, 0, -.62 * t * (1 - fling)]);
+      });
+      stroke(path, .095, ink);
+      stroke(path, .053, '#a08c78');
+      path.slice(2).forEach((p, i) => {
+        const barb = add(p, side.map(v => v * (i % 2 ? .11 : -.11)));
+        stroke([p, add(barb, [0, 0, -.04])], .032, '#d6c3a9');
+      });
+    },
+    mourning(al) {
+      taper(al(-.2), al(.57), .086, .081, '#362e42');
+      const limbs = [al(.29, -.7), al(.46, -.58), al(.54, -.37), al(.4, 0), al(.54, .37), al(.46, .58), al(.29, .7)];
+      stroke(limbs, .12, ink);
+      stroke(limbs, .071, '#a48162');
+      for (const w of [-.15, -.075, .075, .15]) stroke([al(.33, w), al(.47, w)], .024, '#bca27b');
+      stroke([limbs[0], al(.13), limbs[6]], .026, '#ded5bd');
+      stroke([al(.12), al(.82)], .031, '#7b6662');
+      poly([al(.8, -.06), al(.98, 0), al(.8, .06)], '#bdafc2');
+    }
+  };
+
+  function weapon(kind, hand, aim, side, look, charge, tier = 1, model) {
     const al = (d, w = 0) => hand.map((v, i) => v + aim[i] * d + side[i] * w);
+    if (model && Object.hasOwn(questGear, model)) return questGear[model](al, aim, side, look, charge);
     if (championGear[kind]) return championGear[kind](al, aim, side, look, charge, tier >= 4);
     if (kind === 'sword' || kind === 'greatsword') {
       const big = kind === 'greatsword';
@@ -679,10 +753,57 @@
     }
   }
 
+  const quarryPalettes = {
+    tollkeeper: { main: '#534941', deep: '#2b2226', trim: '#a28c71', skin: '#9e9387', shade: '#62534d' },
+    lurker: { main: '#405148', deep: '#222f2d', trim: '#9ea05a', skin: '#889784', shade: '#4b5e55' },
+    husk: { main: '#4e382f', deep: '#282127', trim: '#e68e50', skin: '#75686b', shade: '#443941' },
+    banshee: { main: '#858190', deep: '#464659', trim: '#d8d7e6', skin: '#bbb5c3', shade: '#7d788e' },
+    gaoler: { main: '#413944', deep: '#27232b', trim: '#918184', skin: '#8b766b', shade: '#54404a' }
+  };
+
+  function quarryHead(spec, facing, r, look) {
+    const { j, vector } = r;
+    const at = (front, side, up) => add(j.head, vector(front, side, up));
+    const visible = Math.sin(facing) > -.3;
+    const hood = spec.enemyLook === 'tollkeeper' || spec.enemyLook === 'banshee';
+    if (hood) {
+      poly([at(-.18, -.35, -.26), at(-.2, -.24, .24), at(-.13, 0, .54), at(-.2, .24, .24),
+        at(-.18, .35, -.26), at(-.38, .11, -.22), at(-.38, -.11, -.22)], look.main);
+      if (visible) {
+        poly([at(.22, -.2, -.11), at(.18, -.18, .18), at(.11, 0, .29), at(.18, .18, .18), at(.22, .2, -.11)], look.deep);
+        poly([at(.22, -.12, -.1), at(.24, -.1, .09), at(.24, .1, .09), at(.22, .12, -.1), at(.23, 0, -.21)], look.skin);
+        stroke([at(.25, -.075, .045), at(.25, .075, .045)], .02, ink);
+      }
+      stroke([at(-.13, 0, .49), at(-.17, .2, .21), at(-.15, .29, -.23)], .038, look.trim);
+      return;
+    }
+    if (spec.enemyLook === 'lurker') {
+      disc(at(-.03, 0, .07), .28, look.deep);
+      if (visible) poly([at(.2, -.15, -.19), at(.25, -.2, .08), at(.23, 0, .17), at(.25, .2, .08),
+        at(.2, .15, -.19)], look.skin);
+      for (const w of [-.23, -.09, .11, .26]) {
+        stroke([at(-.08, w, .29), at(-.22, w * 1.4, .04), at(-.35, w * 1.6, -.25 - Math.abs(w))], .083, look.deep);
+        stroke([at(-.05, w, .26), at(-.18, w * 1.4, .06), at(-.33, w * 1.6, -.25 - Math.abs(w))], .035, look.trim);
+      }
+      return;
+    }
+    const husk = spec.enemyLook === 'husk';
+    poly([at(-.2, -.26, -.1), at(-.18, -.27, .21), at(-.02, -.15, .35), at(.04, .16, .29), at(-.1, .33, .09),
+      at(-.17, .27, -.19), at(.12, 0, -.25)], husk ? look.skin : look.deep);
+    if (visible) {
+      poly([at(.19, -.19, -.17), at(.24, -.23, .06), at(.21, 0, .181), at(.24, .23, .06),
+        at(.19, .19, -.17)], husk ? '#493638' : '#686172');
+      stroke([at(.23, -.19, .039), at(.26, 0, .021), at(.23, .19, .039)], husk ? .029 : .057, husk ? '#f59657' : ink);
+      if (husk) stroke([at(.17, -.08, .3), at(.24, .04, .115), at(.26, 0, .02), at(.2, .09, -.12)], .035, '#ffb269');
+      else for (const w of [-.16, -.08, 0, .08, .16]) stroke([at(.24, w, -.04), at(.22, w, -.16)], .025, ink);
+    }
+  }
+
   function figure(spec, facing, r) {
-    const look = looks[spec.team];
+    const look = spec.enemyLook ? { ...looks[spec.team], ...quarryPalettes[spec.enemyLook] } : looks[spec.team];
     const { j, p, P, vector, lean, chestZ, hipZ } = r;
-    const plate = spec.armor === 'plate', robes = spec.armor === 'robes';
+    const plate = spec.armor === 'plate' || spec.enemyLook === 'husk';
+    const robes = spec.armor === 'robes' || spec.enemyLook === 'banshee' || spec.enemyLook === 'tollkeeper';
     const parts = [];
     const part = (at, draw, bias = 0) => parts.push({ depth: at[1] * K + at[2] * .55 + bias, draw });
 
@@ -722,9 +843,10 @@
 
     // The spare weapon rides across the back.
     part(P(-.4, 0, 1.1), () => {
+      if (spec.enemyLook && sameWeaponArt(spec)) return;
       const grip = P(lean * .6 - .32, .24, chestZ + .04);
       const down = vector(-.12, -.68, -.7);
-      weapon(spec.spare, grip, down.map(v => v * .72), vector(0, .7, -.7), look, 0, spec.spareTier);
+      weapon(spec.spare, grip, down.map(v => v * .72), vector(0, .7, -.7), look, 0, spec.spareTier, spec.spareLook);
     });
 
     if (robes) {
@@ -818,11 +940,34 @@
       }, .12);
     }
 
+    if (spec.enemyLook === 'husk' || spec.enemyLook === 'gaoler') {
+      part(j.chest, () => {
+        const front = Math.sin(facing) > -.3 ? .23 : -.21;
+        if (spec.enemyLook === 'husk') {
+          const crack = [[front, -.25, chestZ + .06], [front + .04, -.04, chestZ - .11],
+            [front + .04, -.12, chestZ - .21], [front, .13, hipZ + .22]].map(point => P(...point));
+          stroke(crack, .088, '#543333');
+          stroke(crack, .046, '#e78f56');
+        } else {
+          for (let i = 0; i < 7; i++) {
+            const t = i / 6, up = chestZ + .13 - t * .48;
+            const side = -.33 + t * .65;
+            const a = P(front, side - .042, up + .043);
+            const b = P(front, side + .042, up - .043);
+            stroke([a, b], .117, ink);
+            stroke([a, b], .068, i % 2 ? '#a9999a' : '#706777');
+          }
+        }
+      }, .21);
+    }
     part(j.head, () => {
-      head(r, spec, look, facing);
-      headgear(r, spec, look, facing);
+      if (spec.enemyLook) quarryHead(spec, facing, r, look);
+      else {
+        head(r, spec, look, facing);
+        headgear(r, spec, look, facing);
+      }
     }, .16);
-    part(lerp(j.handR, add(j.handR, j.aim), .45), () => weapon(spec.weapon, j.handR, j.aim, j.side, look, p.charge, spec.weaponTier), .13);
+    part(lerp(j.handR, add(j.handR, j.aim), .45), () => weapon(spec.weapon, j.handR, j.aim, j.side, look, spec.weaponLook === 'lash' ? { fling: p.fling } : p.charge, spec.weaponTier, spec.weaponLook), .13);
     if (spec.shield) part(j.handL, () => offhand(r, spec, look, facing), .18);
 
     parts.sort((a, b) => a.depth - b.depth);
@@ -2000,13 +2145,13 @@
 
     // The spare weapon and Cassian's quiver ride on the back or hip.
     part(P(-.42, 0, 1.1), () => {
-      if (a?.unarmed || (a && spec.spare === spec.weapon)) return;
+      if (a?.unarmed || (a && sameWeaponArt(spec))) return;
       if (handBow(spec.spare)) {
         // Strapped flat across the back, strung but empty, upper limb over the left shoulder, so
         // from behind it shows its full profile; the quiver crosses over it.
         const aim = vector(0, .9, .42);
         kept(() => weapon(spec.spare, add(P(lean * .5 - .36, -.02, chestZ - .1), aim.map(v => -v * BRACE)), aim, vector(-1, 0, 0), look,
-          { draw: BRACE, charge: -1, stowed: true }, spec.spareTier));
+          { draw: BRACE, charge: -1, stowed: true }, spec.spareTier, spec.spareLook));
       }
       if (!varro) {
         const top = P(lean * .6 - .34, .2, chestZ + .16), bottom = P(-.32, -.14, hipZ);
@@ -2032,14 +2177,14 @@
       } else if (!stowedAtHip.includes(spec.spare) && !handBow(spec.spare) && spec.spare !== 'sling') {
         // Anything else is slung across the back, grip over the right shoulder.
         const grip = P(lean * .6 - .36, .26, chestZ + .1);
-        weapon(spec.spare, grip, vector(-.12, -.66, -.72).map(v => v * .72), vector(0, .7, -.7), look, 0, spec.spareTier);
+        weapon(spec.spare, grip, vector(-.12, -.66, -.72).map(v => v * .72), vector(0, .7, -.7), look, 0, spec.spareTier, spec.spareLook);
       }
     });
-    if ((!a || spec.spare !== spec.weapon) && spec.spare === 'sling') {
+    if ((!a || !sameWeaponArt(spec)) && spec.spare === 'sling') {
       // Tucked under the belt on the right hip, pouch hanging.
       part(P(.04, .3, hipZ), () => weapon('sling', P(lean * .3 + .1, .3, hipZ + .1), vector(1, 0, 0), vector(0, 1, 0), look, null), .02);
     }
-    if ((!a || spec.spare !== spec.weapon) && stowedAtHip.includes(spec.spare)) {
+    if ((!a || !sameWeaponArt(spec)) && stowedAtHip.includes(spec.spare)) {
       // Sheathed at the left hip, hilt forward.
       part(P(.02, -.3, hipZ), () => {
         const mouth = P(lean * .3 + .08, -.3, hipZ + .06);
@@ -2274,7 +2419,7 @@
     }, .16);
     if (!p.thrown && !a?.unarmed) part(lerp(j.handR, add(j.handR, j.aim), .45), () => {
       const held = () => weapon(spec.weapon, j.handR, j.aim, j.side, look, handBow(spec.weapon) && p.draw !== undefined ? { draw: p.draw, charge: p.charge }
-        : spec.weapon === 'flail' ? { fling: p.fling } : spec.weapon === 'sling' ? p.sling : p.charge, spec.weaponTier);
+        : spec.weapon === 'flail' ? { fling: p.fling } : spec.weapon === 'sling' ? p.sling : p.charge, spec.weaponTier, spec.weaponLook);
       if (handBow(spec.weapon) || spec.weapon === 'rapier') kept(held); else held();
       // Fingers close over the grip, drawn after the weapon so the hand holds it.
       if (handBow(spec.weapon)) gripWrap(j.handL, bowAxes(j.aim, j.side).U, c.skin, c);
@@ -2445,7 +2590,7 @@
     keptAny = false;
     lights = [];
     late = [];
-    const fineInk = isChampion(spec.kit);
+    const fineInk = isChampion(spec.kit) && !spec.enemyLook;
     lw = fineInk ? .02 : .028;
     fw = fineInk ? .046 : .06;
     (fineInk ? championFigure : figure)(spec, facing, r);
@@ -2511,7 +2656,7 @@
     const frame = looping ? Math.floor(((progress % 1) + 1) % 1 * count) % count
       : Math.min(count - 1, Math.max(0, Math.round(progress * (count - 1))));
     const t = looping ? frame / count : count > 1 ? frame / (count - 1) : 0;
-    const key = [spec.team, spec.kit, newVarro(spec) ? 1 : 0, spec.armor, spec.weapon, spec.spare, spec.shield || '-', spec.cracks, spec.frozen ? 1 : 0,
+    const key = [spec.team, spec.kit, spec.enemyLook, spec.weaponLook, spec.spareLook, newVarro(spec) ? 1 : 0, spec.armor, spec.weapon, spec.spare, spec.shield || '-', spec.cracks, spec.frozen ? 1 : 0,
       hasFinish(spec.weapon) && spec.weaponTier >= 4, hasFinish(spec.spare) && spec.spareTier >= 4,
       spec.appearance ? JSON.stringify(spec.appearance) : '', direction, anim, shape || '-', frame].join('|');
     let sprite = cache.get(key);

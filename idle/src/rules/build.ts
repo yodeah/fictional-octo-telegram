@@ -25,6 +25,8 @@ export interface SimStats {
   reserve?: { power: Record<Style, number>; ar: number };
 }
 
+export type EnemyLook = 'tollkeeper' | 'lurker' | 'husk' | 'banshee' | 'gaoler';
+
 /** A sim lineup entry's fighter: a kit, its gear and the stats block. */
 export interface SimEntry {
   kit: string;
@@ -32,6 +34,9 @@ export interface SimEntry {
   reserve: string;
   weaponTier?: number;
   reserveTier?: number;
+  weaponLook?: string;
+  reserveLook?: string;
+  enemyLook?: EnemyLook;
   shield: string;
   armor: string;
   appearance?: { skin: string; hair: Appearance['hair']; color: string; gender: Appearance['gender']; bare: boolean; unarmed: boolean };
@@ -70,12 +75,15 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
   const key = simWeapon(weapon);
   // Without a secondary the backup is the main weapon again, and the fighter never swaps.
   const reserve = spare ? simWeapon(spare) : key;
+  const weaponLook = weapon?.def.base ? weapon.type : undefined;
+  const reserveLook = spare ? (spare.def.base ? spare.type : undefined) : weaponLook;
   const magic = style === 'magic' || spare?.def.style === 'magic';
   return {
     name,
     entry: {
       kit: body[style],
       weapon: key, reserve, weaponTier: wTier, reserveTier: spare?.tier ?? wTier,
+      weaponLook, reserveLook,
       shield: shield ? shield.type : 'none',
       // No armor draws as the champion's own outfit (leather) but adds no armor rating.
       armor: armor ? armor.type : 'leather',
@@ -126,12 +134,16 @@ export function shadeFighter(shade: Shade): SimFighter {
   return fighter;
 }
 
+export const quarryLooks: Partial<Record<string, EnemyLook>> = { lurker: 'lurker', husk: 'husk', banshee: 'banshee', gaoler: 'gaoler' };
+
 /** An enemy fights with every stat at its level, gear one tier down and 60% of a shade's life. */
 export function enemyFighter(e: Enemy): SimFighter {
   const t = enemyTier(e), stat = Math.min(99, e.level);
-  return fighterFrom(e.name, e.level, { a: stat, s: stat, d: stat, r: stat, m: stat }, {
+  const fighter = fighterFrom(e.name, e.level, { a: stat, s: stat, d: stat, r: stat, m: stat }, {
     weapon: `${e.weapon}@${t}`, shield: e.shield ? `${e.shield}@${t}` : null, armor: `${e.armor}@${t}`, charm: null
   }, enemyHP(e), spellbooks[e.kit]);
+  fighter.entry.enemyLook = quarryLooks[e.id];
+  return fighter;
 }
 
 /** Two fighters as a sim lineup: the first on the left (team 0), the second on the right. */

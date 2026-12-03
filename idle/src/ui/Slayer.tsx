@@ -9,6 +9,7 @@ import { fmt } from './format.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import { SkillHeading } from './SkillCard.tsx';
 import { ItemLink } from './ItemView.tsx';
+import { EnemyPortrait } from './HuntScene.tsx';
 
 export function Slayer({ game, say }: { game: Game; say: (m: string | null) => void }) {
   const { shade, now } = game;
@@ -30,7 +31,7 @@ export function Slayer({ game, say }: { game: Game; say: (m: string | null) => v
         <p>The Gaoler names an enemy in your current location and a number. Only kills on your task earn Slayer XP. Finish it for points and soul essence; every fifth task in a row pays triple points.</p>
         <button className="primary" data-tutor="task" onClick={() => say(game.act(takeTask))}>Take a task</button>
       </> : target && odds && <>
-        <h3>{task.total} × {target.name} <span className="lvl">Lv {target.level}</span></h3>
+        <div className="skill-heading"><EnemyPortrait enemy={target} still /><h3>{task.total} × {target.name} <span className="lvl">Lv {target.level}</span></h3></div>
         <div className="cart-meter" aria-label={`Task ${task.total - task.left} of ${task.total}`}><i style={{ width: `${(task.total - task.left) / task.total * 100}%` }} /></div>
         <p><b>{task.left}</b> to go · {slayerXpPerKill(target)} Slayer XP a kill · pays {taskPoints(target, streak + 1)} points and {taskEssence(target)} essence</p>
         {odds.dangerous && !odds.risky && <p className="warn">Too dangerous for you now. Eat better food, upgrade, or give the task up.</p>}

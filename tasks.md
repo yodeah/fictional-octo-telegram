@@ -1,6 +1,12 @@
 # Ash & Obol art tasks
 
-Art audit of the checked-in game at `4d44e19`. All 15 illustrated quest entries have an image, and all 47 equipment types have a base painting. The priorities are quest images that give the wrong impression and artwork that players currently see reused across different characters or materials.
+The December 3 art pass addressed the audit below. Hunt and the Quest Journal have new artwork for five open objectives, with the feast, the discovered hammer and the lit brazier appearing after their story beats. The Second Anvil has its own painting. The Tollkeeper, four Slayer quarry and eight named rewards have distinct arena art.
+
+The Pack now uses paintings for all eight scrap materials and three gems. Sword, buckler and plate gained separate Iron and Grave-steel paintings. Existing named reward paintings represent their original materials. Other gear and metal combinations use a material finish on the shared painting. Three new Workshop banners cover Mining, Fishing and Enchanting.
+
+## Original audit
+
+At `4d44e19`, all 15 illustrated quest entries had an image, and all 47 equipment types had a base painting. The audit identified mood mismatches and artwork shared across different characters or materials.
 
 ## Quest art and mood
 
