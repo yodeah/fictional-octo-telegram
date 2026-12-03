@@ -125,6 +125,8 @@
   }
   const ownerTeam = (duel, p) => duel.fighters[p.owner].team;
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  // Share of incoming shots a rated fighter reads and sidesteps (see reads and juke).
+  const READ_SHOT = .4;
   const shieldUp = f => f.shieldHits > 0 && !weapons[f.weapon].twoHanded;
   const defense = f => 30 + armors[f.kit.armor].defense + (shieldUp(f) ? shields[f.kit.shield].defense : 0);
   const stanceLimit = f => f.stats ? 59 + defense(f) * .23 + .3 * f.stats.d : 59 + defense(f) * .23;
@@ -779,9 +781,22 @@
   // Champions read incoming shots. A bolt or spell already in the air is sidestepped off its line.
   // Against a shot still being aimed they walk one way while the aim tracks them, then cut back the
   // other way once it locks, so the lead it took sends the shot wide. Returns a heading or null.
+  // A rated fighter (an RPG build) reads only some shots, READ_SHOT of them, decided once per shot;
+  // its hit roll already turns a poor shot into a glance. The Fight Sim's champions read every one.
+  const reads = (duel, f, key) => {
+    if (!f.stats) return true;
+    f.read ||= {};
+    if (f.read.key !== key) f.read = { key, yes: duel.random() < READ_SHOT };
+    return f.read.yes;
+  };
   function juke(duel, f, rival) {
     for (const p of duel.projectiles) {
       if (ownerTeam(duel, p) === f.team) continue;
+      if (f.stats) {
+        p.readBy ||= {};
+        p.readBy[f.index] ??= duel.random() < READ_SHOT;
+        if (!p.readBy[f.index]) continue;
+      }
       const dx = f.x - p.x, dy = f.y - p.y, speed = Math.hypot(p.vx, p.vy);
       const ahead = (dx * p.vx + dy * p.vy) / speed;
       const off = (dx * p.vy - dy * p.vx) / speed;
@@ -791,7 +806,7 @@
       }
     }
     const a = rival.action;
-    if (!a || a.shape !== 'bolt' || a.t >= a.windup || a.windup - a.t > .5 || !lineOfSight(rival, f)) return null;
+    if (!a || a.shape !== 'bolt' || a.t >= a.windup || a.windup - a.t > .5 || !lineOfSight(rival, f) || !reads(duel, f, a.id)) return null;
     if (f.jukeFor !== a.id) {
       f.jukeFor = a.id;
       f.jukeSide = duel.random() < .5 ? 1 : -1;

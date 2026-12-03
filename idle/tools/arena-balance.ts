@@ -1,24 +1,35 @@
-// Weapon balance as the game plays it: both fighters are built by rules/build.ts from the same
-// level-30 Blade shade (stats, hp, armor and tier from the save rules), differing only in the weapon.
+// Weapon balance as the game plays it: both fighters are built by rules/build.ts from a sample shade
+// of the path that fits the weapon (Blade, Bow or Staff preset; stats, hp, armor and tier from the save
+// rules). A staff is named with its spellbook, as staff:ember, staff:frost or staff:storm.
 // tools/fight-lab.js asks the same question on bare, unrated sim fighters; this one includes the
 // hit roll, glances and stat power, so its numbers are the ones a player sees.
-//   node tools/arena-balance.ts [bouts per pair] [level] [weapon ...]
+//   node tools/arena-balance.ts [bouts per pair] [level] [weapon ... | melee | ranged | all]
 // Prints each weapon's average win rate, its worst and best matchup, bout length and draw rate.
 // Seeded: a number changes only when the sim, the data or the rules do. Also used by
 // tests/arena-balance.test.ts, which pins the spread.
 import { createRequire } from 'node:module';
 import { sampleShade, shadeFighter, type LineupSlot } from '../src/rules/build.ts';
 import { weapons as ruleWeapons } from '../src/rules/gear.ts';
+import { grimoires, type Book } from '../src/rules/magic.ts';
+import type { Path } from '../src/rules/shade.ts';
 
 const load = createRequire(import.meta.url);
 const { createBattle, step } = load('../public/engine/sim.js');
 const DT = 1 / 60, LIMIT = 150;
 
-export const meleeWeapons = Object.keys(ruleWeapons).filter(k => ruleWeapons[k].style === 'melee' && !ruleWeapons[k].base);
+const own = (style: string) => Object.keys(ruleWeapons).filter(k => ruleWeapons[k].style === style && !ruleWeapons[k].base);
+export const meleeWeapons = own('melee');
+export const rangedWeapons = own('ranged');
+export const staves = (Object.keys(grimoires) as Book[]).map(b => `staff:${b}`);
+const pathOf: Record<string, Path> = { melee: 'blade', ranged: 'bow', magic: 'staff' };
 
-function fighter(weapon: string, level: number, name: string) {
-  const shade = sampleShade(name, level, 'blade');
+function fighter(spec: string, level: number, name: string) {
+  const [weapon, book] = spec.split(':');
+  const style = ruleWeapons[weapon].style;
+  const shade = sampleShade(name, level, pathOf[style]);
+  if (book) shade.book = book as Book;
   const tier = Number(/@(\d)/.exec(shade.equip.weapon ?? '')?.[1] ?? 1);
+  // Blades keep the Blade path's round shield and shooters the buckler; two hands or NOSHIELD go without.
   shade.equip = { ...shade.equip, weapon: `${weapon}@${tier}`, reserve: null, shield: ruleWeapons[weapon].twoHanded || process.env.NOSHIELD ? null : shade.equip.shield };
   return shadeFighter(shade).entry;
 }
@@ -66,11 +77,13 @@ if (import.meta.main) {
   const [boutsText, levelText, ...only] = process.argv.slice(2);
   const bouts = Number(boutsText) || 8, level = Number(levelText) || 30;
   const started = Date.now();
-  const { rows } = matrix(only.length ? only : meleeWeapons, bouts, level);
-  console.log(`Melee weapons on a level ${level} Blade shade, ${bouts} bouts a pair. avg = mean win rate against the others.`);
-  console.log('weapon       avg   worst              best               bout   draws');
+  const sets: Record<string, string[]> = { melee: meleeWeapons, ranged: [...rangedWeapons, ...staves], all: [...meleeWeapons, ...rangedWeapons, ...staves] };
+  const list = only.length === 1 && sets[only[0]] ? sets[only[0]] : only.length ? only : meleeWeapons;
+  const { rows } = matrix(list, bouts, level);
+  console.log(`Level ${level} sample shades (Blade, Bow or Staff by weapon), ${bouts} bouts a pair. avg = mean win rate against the others.`);
+  console.log('weapon         avg   worst              best               bout   draws');
   for (const r of rows) {
-    console.log(`${r.weapon.padEnd(12)} ${pct(r.avg)}  ${(r.worst[0] + ' ' + pct(r.worst[1])).padEnd(18)} ${(r.best[0] + ' ' + pct(r.best[1])).padEnd(18)} ${r.seconds.toFixed(0).padStart(3)} s ${pct(r.draws)}`);
+    console.log(`${r.weapon.padEnd(14)} ${pct(r.avg)}  ${(r.worst[0] + ' ' + pct(r.worst[1])).padEnd(18)} ${(r.best[0] + ' ' + pct(r.best[1])).padEnd(18)} ${r.seconds.toFixed(0).padStart(3)} s ${pct(r.draws)}`);
   }
   const avgs = rows.map(r => r.avg), mean = avgs.reduce((s, x) => s + x, 0) / avgs.length;
   const sd = Math.sqrt(avgs.reduce((s, x) => s + (x - mean) ** 2, 0) / avgs.length);

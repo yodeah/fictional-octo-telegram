@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- Bows, crossbows, slings and the pilum are worth carrying into the arena. Fighters used to sidestep nearly every arrow; now they read about two shots in five, and shots hit harder (a longbow arrow 30, a crossbow bolt 30, a pilum 34). Archer fights are about half as long, and at equal level every weapon and spellbook wins between about a third and two thirds of its bouts. Pack and hunt numbers are unchanged.
 - Arena weapons are rebalanced. Mauls, greatswords, glaives, falxes and axes hit much harder in watched fights, so giving up a shield for a two-hander now pays; the katar and rapier hit softer and no longer win almost every duel. At equal stats every blade now wins between about a third and two thirds of its fights. A heavy swing can no longer be knocked aside by a quick jab or riposte, only by a kick, a shield bash or another heavy blow. Pack and hunt numbers are unchanged.
 - Every gladiator starts with one dash, roll or blink. Twenty points in Ranged earn a second charge and twenty in Magic another, so a hybrid can dash three times but hits softer with a blade. Archers and casters in the Pit have two from level 30.
 - Weapons have a best distance. Spears, tridents, rapiers, glaives and other long weapons hit up to 20% harder with the tip and weaker with the shaft up close (a trident’s slow fails there), and back away to keep the tip on you. The gladius, sica and katar are stronger inside your reach. The combat log notes shaft hits, and the rapier reaches further.

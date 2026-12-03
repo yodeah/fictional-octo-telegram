@@ -224,6 +224,11 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
   37–64% against the others at equal stats (`idle/tools/arena-balance.ts`): spear 15, axe 25, mace 16,
   hammer 17, flail 18, maul 48, greatsword 39, falx 31, glaive 39, rapier 9, katar 8, gladius 11, sica 11
   (sword 13 and trident 14 as in the Pack). The idle hunt and the shop use the Pack's numbers.
+- Ranged weapons are tuned the same way against every weapon and spellbook (every one wins 34–62% at equal
+  level): longbow 30 (Full draw 39), heavy crossbow 45 (Siege bolt 48), repeating bow 17 (Volley 13 an
+  arrow), sling 14 (Lob 16), crossbow 30 (Braced shot 41), pilum 34 (throw 28), composite bow 20 (Snap shot 12).
+- A rated fighter reads 40% of incoming shots, decided once a shot: it sidesteps an arrow in flight or cuts
+  back against one being aimed. The Fight Sim's champions read every shot.
 - A heavy swing (maul, greatsword, glaive, falx, Whirlwind) is committed: only a kick, a shield bash or another
   heavy blow interrupts its windup; quick counters (Counter jab, Sweeping riposte, Haft jab, Shaft sweep) do not.
 - Blows build stance; a broken stance staggers for about a second and the target takes 15% more.
