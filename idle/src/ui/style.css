@@ -920,3 +920,6 @@ button.danger:hover:enabled { background: #571d23; }
 .station-controls .forge-qty button { min-width: 44px; }
 .forge-summary { margin: 6px 0 10px; font-weight: 650; }
 .forge-why { margin: 6px 0 0; color: var(--gold-hi); }
+.technique-arena { aspect-ratio: 1.1; width: 100%; max-width: 440px; border: 1px solid var(--line); }
+.arena-host.technique-arena canvas { height: 100%; max-height: none; }
+.tech-caption { display: block; }

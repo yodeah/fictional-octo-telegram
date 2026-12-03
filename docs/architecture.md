@@ -38,7 +38,10 @@ public/fight.html ── <script> tags ─────────────�
   Pack, Sutler and Workshop stations share the item view. The optional `/item/<key>` suffix keeps a
   preview within the station, so players return to the same recipe or catch list.
 - **Techniques** lives at `#grind/shade/techniques[/branch]`. The Shade sheet links to each stat branch,
-  and the page reads trained ranks and offhand gear. It derives unlocks from the current save.
+  and the page reads trained ranks and offhand gear. It derives unlocks from the current save. Opening a
+  technique plays `ui/TechniqueDemo.tsx`: `rules/techniqueDemo.ts` stages a sample shade with just that
+  technique against an enemy, finds the first seed where its sim event fires, and the clip loops around
+  that moment on the shared arena canvas. It is for show and never touches the save.
 
 ## Sprite and arena art workflow
 

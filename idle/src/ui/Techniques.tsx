@@ -1,7 +1,11 @@
+import { useState } from 'react';
+import { defaultAppearance } from '../rules/appearance.ts';
 import { item, statNames } from '../rules/gear.ts';
+import { foeName } from '../rules/techniqueDemo.ts';
 import { branches, dashCharges, DASH_STAT, milestone, missingRanks, rankText, type Branch } from '../rules/milestones.ts';
 import type { Shade } from '../rules/shade.ts';
 import { Icon, type IconName } from './icons.tsx';
+import { TechniqueDemo } from './TechniqueDemo.tsx';
 
 const branchIcons: Record<Branch, IconName> = { shield: 'bash', a: 'hunt', s: 'heavyHand', d: 'brace', r: 'pinningShot', m: 'echo' };
 const branchKeys = Object.keys(branches) as Branch[];
@@ -13,6 +17,7 @@ export function techniqueBranch(value: string | undefined): Branch {
 export const techniquesHref = (branch?: Branch) => `#grind/shade/techniques${branch ? `/${branch}` : ''}`;
 
 export function Techniques({ shade, branch }: { shade: Shade; branch: Branch }) {
+  const [shown, setShown] = useState<string | null>(null);
   const { stats } = shade;
   const dash = dashCharges(stats) > 0;
   const offhand = shade.equip.shield ? item(shade.equip.shield) : null;
@@ -47,7 +52,7 @@ export function Techniques({ shade, branch }: { shade: Shade; branch: Branch }) 
             const missing = missingRanks(stats, node.rank);
             const learned = missing.length === 0;
             const active = learned && (!node.shield || hasShield);
-            return <details className="tech-node" key={id}>
+            return <details className="tech-node" key={id} name="technique" onToggle={e => setShown(current => e.currentTarget.open ? id : current === id ? null : current)}>
               <summary>
                 <span className={active ? 'tech-icon learned' : 'tech-icon'}><Icon name={id} size={22} /></span>
                 <span><b>{node.name}</b><small className="muted">{rankText(node.rank)}</small></span>
@@ -55,6 +60,10 @@ export function Techniques({ shade, branch }: { shade: Shade; branch: Branch }) 
               </summary>
               <div className="tech-effect">
                 <p>{node.effect}</p>
+                {shown === id && <>
+                  <TechniqueDemo id={id} appearance={shade.appearance ?? defaultAppearance} name={shade.name} />
+                  <small className="muted tech-caption">Demonstration: {shade.name} with this technique, against {foeName(id)}.</small>
+                </>}
                 {(!learned || node.shield) && <p className="muted">{!learned && `Needs ${missing.join(' + ')}`}{node.shield && hasShield && learned
                   ? 'Shield equipped' : node.shield && !hasShield ? (learned ? 'Equip a shield to use this technique.' : ' · Shield required') : null}</p>}
               </div>

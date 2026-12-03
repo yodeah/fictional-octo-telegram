@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- Tap any technique under Shade → Techniques to watch it: your shade, in your own looks, uses it on an opponent in a looping arena clip, slowed at the moment it fires.
 - Open an enemy's name or portrait on Hunt to see a larger image and some of its drops, with the odds for each item.
 - Earn one stat point per level. Browse illustrated unlocks under Shade → Techniques, starting with Dash at 10 Attack, Ranged or Magic and Shield Bash at 10 Strength and 10 Defence. Specialize for late techniques like Earthshaker, Echo and Last Stand.
 - Existing shades keep their gear and quest progress and can rebuild their training for free once. Higher gear requirements and enemy stats were adjusted for the new point budget.
