@@ -3,6 +3,7 @@
 
 import { grimoires, type Book } from './magic.ts';
 import { maxHP } from './curve.ts';
+import { signatureOf, type HuntSignature } from './signatures.ts';
 import { accBonus, armorMul, enchants, gemBonus, HOOD, item, offhandSpell, PLUS_POWER, powerBonus, styleStat, type StatKey, type Style } from './gear.ts';
 
 export type Stats = Record<StatKey, number>;
@@ -24,6 +25,8 @@ export interface Combatant {
   hood?: boolean;
   /** The same fighter holding the secondary weapon, when one is carried. */
   alt?: Combatant;
+  /** The held weapon's signature effect (rules/signatures.ts), as the hunt counts it. */
+  sig?: HuntSignature;
 }
 
 /** Seconds an idle kill loses when the shade draws the secondary weapon. */
@@ -72,8 +75,10 @@ export function combatant(level: number, baseStats: Stats, loadout: Loadout, hp 
     + (shield ? shield.def.defense * armorMul(shield.tier) : 0) + (helm ? helm.def.defense * armorMul(helm.tier) : 0) + .4 * stats.d;
   const r = loadout.reserve ? item(loadout.reserve) : null;
   const alt = r && r.kind === 'weapon' ? combatant(level, baseStats, { ...loadout, weapon: loadout.reserve!, reserve: null }, hp, book) : undefined;
+  const sig = signatureOf(weapon?.type)?.hunt;
   return {
     ...(alt ? { alt } : null),
+    ...(sig ? { sig } : null),
     hp,
     style,
     ar: attackRating(stats, wTier, weapon?.def.magicAttack) * (1 + (bound?.accuracy ?? 0) + gemBonus(weapon).accuracy),
@@ -100,14 +105,22 @@ export function hitChance(ar: number, dr: number): number {
 }
 
 /** Share of each blow that gets through armor; magic halves the armor it meets. */
-export function throughArmor(armor: number, style: Style): number {
-  return 100 / (100 + (style === 'magic' ? armor / 2 : armor));
+export function throughArmor(armor: number, style: Style, pierce = false): number {
+  return 100 / (100 + (style === 'magic' || pierce ? armor / 2 : armor));
 }
 
-/** Average damage of one swing, counting glances (25%) and criticals. */
+/** Average damage of one swing, counting glances (25%, or a signature's share) and criticals. */
 export function swing(att: Combatant, def: Combatant): number {
-  const p = hitChance(att.ar, def.dr);
-  return att.base * (p + .25 * (1 - p)) * throughArmor(def.armor, att.style) * def.taken[att.style] * def.incoming * CRIT;
+  const p = hitChance(att.ar, def.dr), sig = att.sig;
+  const crit = sig?.crit ? 1 + (.09 + sig.crit) * .28 : CRIT;
+  return att.base * (p + (sig?.glance ?? .25) * (1 - p)) * throughArmor(def.armor, att.style, sig?.pierce) * def.taken[att.style] * def.incoming * crit
+    * (sig?.power ?? 1) * executeMul(sig);
+}
+
+/** An execute bonus as an average over the fight: the last `below` of its life falls `bonus` times faster. */
+export function executeMul(sig?: HuntSignature): number {
+  const e = sig?.execute;
+  return e ? 1 / (1 - e.below + e.below / e.bonus) : 1;
 }
 
 /** Share of a fight spent swinging. A blade chasing a shooter or caster swings less. */

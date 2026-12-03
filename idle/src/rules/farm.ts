@@ -58,16 +58,17 @@ export function huntInfo(self: Combatant, enemy: Enemy, foe: Combatant = enemyCo
   const hooded = self.hood && aids.task ? 1 + HOOD_BONUS : 1;
   const fight = foe.hp / (dps(me, foe) * hooded) + (swapped ? SWAP_SECONDS : 0);
   const ttk = aids.quick ? Math.min(fight, QUICK_TTK) : fight;
-  // The hunt's one meal closes this much of every kill's wounds.
-  const wounds = dps(foe, me) * fight;
-  const hurt = wounds - Math.min(aids.heal ?? 0, wounds);
+  // The hunt's one meal closes this much of every kill's wounds; a leeching signature some more.
+  const wounds = dps(foe, me) * (me.sig?.foeDps ?? 1) * fight;
+  const healed = (aids.heal ?? 0) + (me.sig?.leech ?? 0) * foe.hp;
+  const hurt = wounds - Math.min(healed, wounds);
   const recovery = hurt / (REST_RATE * me.hp);
   const rest = aids.quick ? Math.min(recovery, QUICK_REST) : recovery;
   const cycle = ttk + LOOT_SECONDS + rest;
   const hurtShare = hurt / me.hp;
   const dangerous = hurtShare > DANGER, risky = dangerous;
   const bonus = risky ? RISK_BONUS : 1;
-  const xpKill = Math.round(xpPerKill(enemy.level) * bonus * (enemy.slayer ? SLAYER_XP_BONUS : 1)), goldKill = goldPerKill(enemy.level) * bonus;
+  const xpKill = Math.round(xpPerKill(enemy.level) * bonus * (enemy.slayer ? SLAYER_XP_BONUS : 1)), goldKill = goldPerKill(enemy.level) * bonus * (me.sig?.obols ?? 1);
   const killsPerHour = 3600 / cycle;
   return {
     ttk, hurt, rest, cycle, hurtShare, dangerous, swapped, risky, fall: risky ? fallChance(hurtShare) : 0,

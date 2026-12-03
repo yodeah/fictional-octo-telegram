@@ -113,6 +113,38 @@ meets each, is in `docs/items-plan.md`.
 | Eye of the Storm | +5 Magic, +3 Attack, +2 Defence | Magic 60 |
 | Shard of the living sky | +3 all | — |
 
+### Signature effects (`signatures.ts`)
+
+Each of the 16 unique weapons has one rule of its own, while it is held (main or drawn secondary).
+In rated arena bouts `sim.js` resolves it from `stats.sig`; on hunts `combat.ts` and `farm.ts` count
+it as below. Only clean (non-glancing) blows that deal damage trigger it, never kicks or bashes; a
+killing blow triggers only Reap. Bleeds and burns stop once the bout is decided.
+Bleeds and burns tick every 0.5 s through armor, and a new one adds what was left of the old.
+
+| Weapon | Signature | Arena | Hunt |
+| --- | --- | --- | --- |
+| Reaver's bonesaw | Serrated | bleed 25% of the hit over 3 s | ×1.10 damage |
+| Ribcage bow | Rattling volley | +10% per clean shot in a row on the same foe, up to +50%; the chain breaks after 3 s | ×1.16 damage |
+| Tidecaller harpoon | Undertow | pulls the foe 0.5 toward you, +35% stance, slows 1.6 s | enemy deals ×0.80 |
+| Eagle of the Drowned Legion | Eagle's point | tip hits (80%+ of reach) +12% damage, +25% stance, stronger push | ×1.06 damage |
+| Centurion's vitis | Beat time | every third clean hit +30% damage, ×1.8 stance | ×1.09 damage |
+| Pyre-priest's censer | Pyre smoke | foe's accuracy −30% for 2.5 s | enemy deals ×0.88 |
+| Hollow needle | Last note | critical chance 9% → 31% | critical chance +22% |
+| Slagborn maul | Molten slag | heavy blows burn 25% over 3 s | ×1.10 damage |
+| Bellows crossbow | White-hot | blows meet half the armor; burn 25% over 2 s | half armor, ×1.06 damage |
+| Slag-sight crossbow | Clear sight | a glance deals 75% instead of 25% | glances deal 75% |
+| Rimeheart staff | Rime | chills 0.7 s (×0.66 speed, ×1.3 action time) | enemy deals ×0.85 |
+| Headsman's crescent | Headsman's due | a clean hit that leaves the foe under 20% life kills it (not the killing blow itself, so it stays rare) | the last 12% of life takes no time |
+| Stormcaller's rod | Chain lightning | 22% of clean hits arc for 50% more to the nearest other foe (the same foe in a duel) | ×1.13 damage |
+| Reaper's Last Harvest | Reap | heals 15% of damage dealt | heals 15% of the enemy's life a kill |
+| Charon's Due | Moored | pins the foe 1.1 s (×0.62 speed) | enemy deals ×0.93, ×1.25 obols a kill |
+| Lanternbearer's greatsword | Lantern flame | burn 35% over 3 s, healing you 60% of each tick | ×1.10 damage, heals 6% of the enemy's life a kill |
+
+`node tools/signatures.ts [bouts]` in `idle/` measures each: hunt XP an hour with and without it
+(+4% to +16%) and against a common weapon of the same base and metal, and a mirror against the same
+shade without it (about 55–69% wins). `tests/signatures.test.ts` keeps them in those bands. Each unique's
+item page shows the signature and loops an arena clip of it (`signatureDemo.ts`).
+
 ## Gear (`gear.ts`)
 
 Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.

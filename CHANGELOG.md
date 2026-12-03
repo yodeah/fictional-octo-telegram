@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- Every unique weapon now has a signature of its own, in hunts and in the arena. The Reaver’s bonesaw makes foes bleed, the Slagborn maul and the Lanternbearer’s greatsword set them burning, the Tidecaller harpoon drags them off balance, the Pyre-priest’s censer blinds them with smoke, the Rimeheart staff chills them, the Stormcaller’s rod throws chain lightning, the Reaper’s Last Harvest heals you, the Headsman’s crescent finishes a foe left under 20% life, and Charon’s Due moors foes in place and pays more obols on hunts. Open a unique weapon’s item page to read its signature and watch it in a looping arena clip.
 - Thirty named uniques to hunt, craft and earn, each with its own painting, lore and look in the arena. Items now show their rarity as a colored frame: blue for Rare, purple for Epic, gold for Legendary.
 - Eighteen drop from particular enemies, and their odds show on the Hunt rows: the Reaver’s bonesaw, the Ribcage bow, the Tidecaller harpoon, the Eagle of the Drowned Legion, the Pyre-priest’s censer, the Slagborn maul, the Hollow needle, the Slag-sight crossbow, the Rimeheart staff, the Headsman’s crescent and the legendary Reaper’s Last Harvest; the Drowned centurion’s crest, the Banshee’s veil, the Gaoler’s cage helm and the legendary Victor’s laurel from the Pit Champions; and three relics. A unique that drops into a full Pack is kept.
 - Relics are new charms that raise several stats at once, from the Grave obol (+1 to everything) to the Shard of the living sky (+3 to everything).

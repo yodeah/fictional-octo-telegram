@@ -611,6 +611,11 @@ dialog.enemy-profile::backdrop { background: #041014d9; }
 .item-rarity.rarity-epic { color: #c99af0; }
 .item-rarity.rarity-legendary { color: #f6c560; }
 .item-lore { font-style: italic; color: #d9c7ae; }
+.item-signature { color: #f1e4cd; border-left: 3px solid #c98a2a; padding-left: 8px; }
+.item-signature strong { color: #f1c47c; }
+.item-signature-clip { margin-top: 16px; }
+.item-signature-clip h3 { margin: 0 0 8px; }
+.item-signature-clip .technique-arena { margin-bottom: 6px; }
 .item-grid .item-art { width: 68px; }
 .item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .item-grid .item-actions { justify-content: flex-end; }

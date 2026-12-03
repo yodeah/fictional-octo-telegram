@@ -9,6 +9,7 @@ import { maxHP, pointsAt } from './curve.ts';
 import { enemyHP, enemyStats, enemyTier, type Enemy } from './enemies.ts';
 import { armorMul, enchants, gemBonus, item, offhandSpell, requirement, styleStat, tierForLevel, weapons, type Style } from './gear.ts';
 import { dashCharges, milestone, unlockedMilestones, type MilestoneId } from './milestones.ts';
+import { signatureOf, type SimSignature } from './signatures.ts';
 import { newShade, paths, spendByPreset, type Path, type Shade } from './shade.ts';
 
 /** The stats block engine/sim.js reads (see createFighter there). */
@@ -24,8 +25,10 @@ export interface SimStats {
   stance: Record<Style, number>;
   /** Trained RPG techniques. An absent list keeps scripted NPC and Fight Sim behavior. */
   milestones?: Partial<Record<MilestoneId, string>>;
-  /** Damage and accuracy while the secondary weapon is drawn, when it differs from the main one. */
-  reserve?: { power: Record<Style, number>; ar: number };
+  /** The main weapon's signature effect (rules/signatures.ts). */
+  sig?: SimSignature;
+  /** Damage, accuracy and signature while the secondary weapon is drawn, when it differs from the main one. */
+  reserve?: { power: Record<Style, number>; ar: number; sig?: SimSignature };
 }
 
 export type EnemyLook = 'tollkeeper' | 'lurker' | 'husk' | 'banshee' | 'gaoler';
@@ -113,7 +116,9 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
         power: withHelm(powers(stats, weapon, spell), helm),
         stance: { melee: 1 + (stats.s - 1) / 150, ranged: 1 + (stats.r - 1) / 300, magic: 1 },
         ...(npc ? null : { milestones: Object.fromEntries(unlockedMilestones(baseStats).map(id => [id, milestone(id).name])) }),
-        ...(spare ? { reserve: { power: withHelm(powers(stats, spare, spell), helm), ar: attackRating(stats, spare.tier, spare.def.magicAttack) * accuracyOf(spare) } } : null)
+        ...(signatureOf(weapon?.type) ? { sig: signatureOf(weapon?.type)!.sim } : null),
+        ...(spare ? { reserve: { power: withHelm(powers(stats, spare, spell), helm), ar: attackRating(stats, spare.tier, spare.def.magicAttack) * accuracyOf(spare),
+          ...(signatureOf(spare.type) ? { sig: signatureOf(spare.type)!.sim } : null) } } : null)
       }
     }
   };

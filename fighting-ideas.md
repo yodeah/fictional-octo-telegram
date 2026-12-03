@@ -15,6 +15,7 @@ Rows marked **(gap audit 2026-12-03)** come from reading `data.js`, `sim.js`, `s
 | --- | --- | --- | --- | --- |
 | Contact sheet and silhouette check: every weapon clip at 0.4, 0.7 and 1.0 of reach, every armor, every enemy, on one page at arena size. A review step for every art change in the plan | 4 | 8k | 5.0 | `claude-sonnet-5-5` |
 | Telegraph colors: the windup glow says the attack type (unblockable, guard-break, heavy, ranged) so a viewer reads why a blow landed | 3 | 6k | 5.0 | `gpt-6.2-sol` medium |
+| A dead caster's bolt kills the winner. **(signature review 2026-12-03)** A spell or arrow still in flight when its shooter dies can land after `duel.winner` is set, so the winner dies too and the Fight Sim logs a second death after VICTORY (12 of 60 seeded Stormcaller's rod mirrors). Drop a dead owner's projectiles, or stop them once the bout is decided, as `stepDots` now does for bleeds | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
 | Distinct leather and "no armor" looks. **(gap audit 2026-12-03)** Leather is the fallback for no armor, so a bare shade and a leather-clad shade draw the same | 3 | 6k | 5.0 | `gpt-6.2-sol` medium |
 | Dash afterimage and dust per style (dash, roll, blink), so a second or third charge is visible | 2 | 5k | 4.0 | `gpt-6.2-sol` low |
 | Corner behavior for kiting ranged and mages: when backed to a wall with no charge, shove or snap-fire instead of standing | 3 | 8k | 3.8 | `claude-opus-5-5` |

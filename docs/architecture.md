@@ -219,6 +219,18 @@ The same build is resolved two different ways.
   A unique weapon's arena look is `questGear[type]` in `sprites.js`; a unique helm is `hats[type]`.
   Inventory art is generated SVG rendered to `ui/art/items/<type>.jpg`; `ItemView` doesn't tint it at
   the unique's own metal. `tests/uniques.test.ts` checks each has a source, art and an arena drawing.
+- Signature effects (`rules/signatures.ts`): each unique weapon type has a `sim` half and a `hunt` half.
+  `combatant()` sets `Combatant.sig` from the held weapon and `swing()`/`huntInfo()` apply it (`executeMul`
+  for the Headsman). `fighterFrom()` puts the `sim` half in `stats.sig` and the secondary's in
+  `stats.reserve.sig`; `sim.js` reads `(hit.rating || rating(f)).sig`, so it follows the weapon in hand and
+  works only in rated bouts. `sigPower()` changes a blow before armor, `sigOnHit()` acts after it lands, and
+  `stepDots()` ticks bleeds and burns (`f.dots`). The sim emits `signature` events (`who` is the wielder,
+  `target` the foe; the renderer draws `signatureEffect()` by `kind`) and `dot` ticks; announcements that
+  change a blow go out after its `hit` event so the name reads above the number. Deaths from either go
+  through `slay()`. `tools/signatures.ts` measures both halves and `tests/signatures.test.ts` pins them.
+  `rules/signatureDemo.ts` stages each for its item page; `ui/TechniqueDemo.tsx` `ArenaClip` plays it.
+  With `?still` in the URL (before the `#`) every clip renders the moment 0.18 s after its effect
+  synchronously, freezes and sets `data-frozen` on its host, for comparing the art across weapons.
 - Enemies with `slayer` set are skipped by bots.
 
 ## Determinism
@@ -228,7 +240,8 @@ The same build is resolved two different ways.
 - Bots are not stored. All 240 are derived from the save's `seed` and `created`, and their level at
   any time is computed. Only what happened between you and them is saved.
 - A replay is `lineup + seed + map` run again. Stored raids keep the result too, but **an engine
-  change can make an old raid replay disagree with its recorded result**. Open Pit wagers regenerate
+  change can make an old raid replay disagree with its recorded result** (signature effects did, for a
+  shade holding a unique weapon). Open Pit wagers regenerate
   their fights. The one-point migration refunds stakes because it changes how the fighters are drawn.
 - `Math.random` is fine in `render.js` and `main.js`, never in `sim.js` or `rules/`.
 - Cross-browser floating-point differences are not handled (plan §14.3). It matters only once results
@@ -243,6 +256,7 @@ The same build is resolved two different ways.
 | Enemy spellbooks | `rules/build.ts` and `engine/data.js` | `fight.test.ts` |
 | A new weapon | also `techniques` in `data.js`, `altRules` in `sim.js`, drawing in `sprites.js` | none |
 | Mechanics, progression, quests, stages, enemies | `ui/Encyclopedia.tsx`, including the tutorial `lessons` | none |
+| A unique weapon | an entry in `rules/signatures.ts` | `signatures.test.ts`: every unique weapon has one, inside its band |
 
 **The sim has two modes.** Bouts where fighters have no `stats` block (the Fight Sim) must stay
 bit-identical: `sim-identity.test.ts` hashes 100 of them. Gate RPG behavior on `stats`. The hit roll

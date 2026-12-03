@@ -11,6 +11,10 @@ import { fmt } from './format.ts';
 import { Icon, type IconName } from './icons.tsx';
 import { rarityNames, rarityOf, uniqueOf, uniques, uniqueType, type Unique } from '../rules/uniques.ts';
 import { errands } from '../rules/errands.ts';
+import { defaultAppearance } from '../rules/appearance.ts';
+import { findSignatureDemo, signatureFoe, signatureSlots } from '../rules/signatureDemo.ts';
+import { signatureOf } from '../rules/signatures.ts';
+import { ArenaClip } from './TechniqueDemo.tsx';
 
 export type ItemSource = 'pack' | 'sutler';
 export const LETHE = 'lethe';
@@ -178,6 +182,7 @@ export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${sour
         <p className="item-kicker">{lethe ? 'Consumable' : it?.kind === 'scrap' ? 'Smithing material' : it?.kind === 'supply' ? 'Supplies' : it?.kind === 'shield' ? 'Offhand' : it?.kind}</p>
         <h2 ref={heading} tabIndex={-1}>{itemLabel(itemKey)}</h2>
         <p>{lethe ? 'Refunds your spent stat points and returns every trained stat to 1.' : describe(itemKey)}</p>
+        {signatureOf(itemKey) && <p className="item-signature"><strong>{signatureOf(itemKey)!.sim.name}.</strong> {signatureOf(itemKey)!.summary}</p>}
         {uniqueOf(itemKey) && <p className="item-lore">“{uniqueOf(itemKey)!.lore}”</p>}
         {uniqueOf(itemKey) && <p className="muted">{uniqueSource(uniqueOf(itemKey)!)}</p>}
         {requirementInfo && <p className={shade.stats[requirementInfo.stat] < requirementInfo.minimum ? 'warn' : 'muted'}>Requires {requirementInfo.label} to equip</p>}
@@ -200,6 +205,7 @@ export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${sour
         </div>
       </div>
     </div>
+    {signatureOf(itemKey) && <SignatureClip itemKey={itemKey} shade={shade} />}
     {preview && <div className="item-comparison">
       <h3>Compare with your loadout</h3>
       {worn ? <ItemLink source={source} itemKey={worn} detail={describe(worn)} /> : <p className="muted">Your {slot} slot is empty.</p>}
@@ -210,4 +216,17 @@ export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${sour
       {asReserve?.reason && <p className="muted">As your secondary: {asReserve.reason}</p>}
     </div>}
   </section>;
+}
+
+/** The unique's signature at work in a looping arena clip, worn by a shade in the player's looks. */
+function SignatureClip({ itemKey, shade }: { itemKey: string; shade: Shade }) {
+  // Every metal, reinforcement and enchantment of a unique shows the clip of the key it drops as.
+  const key = uniques.find(u => u.key.split('@')[0] === itemKey.split('@')[0])?.key ?? itemKey;
+  const sig = signatureOf(key)!, appearance = shade.appearance ?? defaultAppearance;
+  return <div className="item-signature-clip">
+    <h3>{sig.sim.name}</h3>
+    <ArenaClip clipKey={`signature:${key}`} find={sim => findSignatureDemo(sim, key)} slots={() => signatureSlots(key, appearance, shade.name)}
+      appearanceKey={JSON.stringify(appearance) + shade.name} label={`A looping arena clip of ${sig.sim.name}`} />
+    <p className="muted">Against the {signatureFoe(key)}. Signatures work in watched bouts, the Gloam and hunts.</p>
+  </div>;
 }

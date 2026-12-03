@@ -18,6 +18,9 @@
   const bounds = { x: -15, y: -10, w: 30, h: 20 }; // painted area, in screen units
   const camera = { x: 0, y: 0, zoom: 1 };
   let particles = [], floaters = [], trails = [], ghosts = [], rings = [], pools = [];
+  // Lingering signature marks by fighter index (until a duel time): undertow, moored, smoke. The name
+  // of a signature is called out at most once every few seconds per fighter.
+  let marks = new Map(), sigCalled = new Map(), dripAt = 0;
   let shake = 0, clock = 0;
   const fallen = new Map();
   const shown = [];
@@ -2285,7 +2288,8 @@
       spray(who.x, who.y, .4, 26, [e.color, '#fff'], { speed: 1.2, up: 3.4, gravity: -.5, glowing: true, size: .06, life: .8 });
       rings.push({ x: who.x, y: who.y, z: .05, r: .2, to: 1.3, age: 0, life: .45, color: e.color });
     } else if (e.type === 'heal') {
-      floater(who, '+' + e.amount, '#c2f5a1', damageSize(e.amount) * .9);
+      // A heal from a weapon's signature carries its name as the tag (Reap).
+      floater(who, '+' + e.amount, '#c2f5a1', damageSize(e.amount) * .9, e.name ? e.name.toUpperCase() : '');
     } else if (e.type === 'fizzle') {
       spray(e.x, e.y, 1.1, 9, [e.color || '#d9c7a0', '#fff'], { speed: 2, gravity: 5, glowing: !!e.color, size: .05, life: .3 });
     } else if (e.type === 'stagger') {
@@ -2301,6 +2305,17 @@
     } else if (e.type === 'freeze') {
       floater(who, 'FROZEN', '#c5ecff', 1.3);
       spray(who.x, who.y, .8, 20, ['#c5ecff', '#fff'], { speed: 2.4, glowing: true });
+    } else if (e.type === 'dot') {
+      // Bleeding drips and stains the sand; burning spits embers. Ticks are small numbers.
+      const burn = e.kind === 'burn', color = burn ? e.color || '#ff8a2a' : '#e0303f';
+      floater(who, String(e.damage), color, .55);
+      if (burn) spray(who.x, who.y, 1.1, 8, [color, '#ffe0a0', '#ff5a1a'], { speed: 1.2, up: 2.6, gravity: -1.5, glowing: true, size: .05, life: .45 });
+      else {
+        spray(who.x, who.y, 1, 5, bloods, { speed: .8, up: .4, gravity: 9, stain: true, size: .06, life: .6 });
+        stain(who.x + rand(-.3, .3), who.y + rand(-.3, .3), rand(.05, .12));
+      }
+    } else if (e.type === 'signature') {
+      signatureEffect(e, duel, duel.fighters[e.target]);
     } else if (e.type === 'death') {
       fallen.set(e.who, { x: e.dirX, y: e.dirY, age: 0 });
       if (e.style !== 'magic') {
@@ -2314,7 +2329,138 @@
     }
   }
 
+  // Each unique weapon's signature has its own look (idle/src/rules/signatures.ts).
+  const sigColors = {
+    bleed: '#e0303f', burn: '#ff8a2a', undertow: '#6fd6c8', chill: '#bfe9ff', smoke: '#b9b0a4', reap: '#ff5a6e',
+    behead: '#ff3b2f', whistle: '#f4f1ff', clearSight: '#ffd27a', rattle: '#efe6cf', cadence: '#ffe08a', standard: '#ffcf5a',
+    arc: '#bfe6ff', toll: '#7fd0c0'
+  };
+  function signatureEffect(e, duel, target) {
+    const by = duel.fighters[e.who], color = e.color || sigColors[e.kind] || '#fff';
+    const callKey = e.who + ':' + e.kind;
+    // Reap's name rides on its heal number instead.
+    if (e.kind !== 'reap' && (sigCalled.get(callKey) ?? -9) < clock - 2.6) {
+      sigCalled.set(callKey, clock);
+      const over = target;
+      floater(over, e.name.toUpperCase(), color, .7);
+      // Lifted clear of the damage number it usually arrives with, which pops larger as it appears.
+      const call = floaters[floaters.length - 1];
+      if (floaters.some(f => f !== call && f.who === over && f.age < .2)) call.z += .4;
+    }
+    const x = e.x, y = e.y;
+    switch (e.kind) {
+      case 'bleed':
+        spray(x, y, 1.1, 26, bloods, { speed: 3.2, up: 2.4, stain: true, size: .08, life: .7 });
+        break;
+      case 'burn':
+        spray(x, y, 1, 22, [color, '#fff2c0', '#ff4a10'], { speed: 2.2, up: 3.2, gravity: -1.2, glowing: true, size: .07, life: .6 });
+        rings.push({ x, y, z: .9, r: .2, to: 1.1, age: 0, life: .25, color });
+        break;
+      case 'undertow':
+        spray(x, y, .2, 30, ['#6fd6c8', '#bff4ea', '#2f7f86'], { dirX: -e.dirX, dirY: -e.dirY, speed: 3.5, up: 1.6, size: .08, life: .55 });
+        rings.push({ x, y, z: .05, r: 1.2, to: .2, age: 0, life: .4, color });
+        marks.set(target.index + ':undertow', e.until);
+        break;
+      case 'chill':
+        spray(x, y, 1.1, 16, ['#e8f8ff', '#bfe9ff', '#ffffff'], { speed: 1.6, up: 1.2, gravity: 1.5, glowing: true, size: .05, life: .7 });
+        break;
+      case 'smoke':
+        spray(x, y, 1.9, 20, ['#8d8579', '#b9b0a4', '#6d665e'], { speed: .9, up: .6, gravity: -.6, size: .16, life: 1.1 });
+        marks.set(target.index + ':smoke', e.until);
+        break;
+      case 'reap': {
+        // Red wisps run from the wound back into the reaper.
+        const [dx, dy] = [by.x - e.fromX, by.y - e.fromY], d = Math.hypot(dx, dy) || 1;
+        spray(e.fromX, e.fromY, 1.2, 18, ['#ff5a6e', '#ffb0b8', '#c71f35'], { dirX: dx / d, dirY: dy / d, speed: 4.2, up: 1, gravity: -.4, glowing: true, size: .06, life: .45 });
+        rings.push({ x: by.x, y: by.y, z: .05, r: .2, to: 1, age: 0, life: .35, color });
+        break;
+      }
+      case 'behead':
+        spray(x, y, 1.6, 30, bloods, { speed: 4.5, up: 3, stain: true, size: .09, life: .8 });
+        rings.push({ x, y, z: 1.6, r: .2, to: 1.3, age: 0, life: .22, color });
+        jolt(.18);
+        break;
+      case 'whistle':
+        rings.push({ x, y, z: 1.3, r: .1, to: 1.6, age: 0, life: .3, color });
+        rings.push({ x, y, z: 1.3, r: .1, to: .9, age: 0, life: .2, color });
+        break;
+      case 'clearSight':
+        rings.push({ x, y, z: 1.15, r: .7, to: .15, age: 0, life: .22, color });
+        break;
+      case 'rattle':
+        spray(x, y, 1.2, 6 + 2 * e.stack, ['#efe6cf', '#cfc2a2', '#fff'], { speed: 2.4, up: 1.6, size: .05, life: .4 });
+        floater(target, '×' + (e.stack + 1), color, .55);
+        break;
+      case 'cadence':
+        for (let i = 0; i < e.beat; i++) rings.push({ x, y, z: .05, r: .2 + i * .25, to: 1.1 + i * .35, age: -i * .06, life: .3, color });
+        jolt(.12);
+        break;
+      case 'standard':
+        spray(x, y, 1.3, 20, ['#ffcf5a', '#fff1b8', '#c98a2a'], { dirX: e.dirX, dirY: e.dirY, speed: 4, up: 1.4, glowing: true, size: .06, life: .4 });
+        rings.push({ x, y, z: 1.2, r: .2, to: 1.2, age: 0, life: .2, color });
+        break;
+      case 'arc':
+        trails.push({ shape: 'bolt', from: { x: e.fromX, y: e.fromY }, to: { x, y }, color, seed: Math.random() * 1000, age: 0, life: .5 });
+        rings.push({ x, y, z: .05, r: .2, to: 1.6, age: 0, life: .35, color });
+        impacts.push({ x, y, z: 1.1, size: 2.4, turn: rand(0, 6.3), age: 0, life: .25, rgb: hexRgb(color) });
+        spray(x, y, 1.2, 16, [color, '#ffffff'], { speed: 3, up: 2, gravity: 2, glowing: true, size: .05, life: .3 });
+        jolt(.1);
+        break;
+      case 'toll':
+        rings.push({ x, y, z: .05, r: .9, to: .5, age: 0, life: .3, color });
+        marks.set(target.index + ':toll', e.until);
+        break;
+    }
+  }
+
+  // Lingering looks while a signature's effect lasts: drips, flames, smoke, frost, water, a mooring.
+  function signatureAuras(dt, duel) {
+    dripAt -= dt;
+    const tick = dripAt <= 0;
+    if (tick) dripAt = .09;
+    for (const f of duel.fighters) {
+      if (f.dead) continue;
+      if (tick && f.dots?.length) for (const d of f.dots) {
+        if (d.kind === 'burn') spray(f.x + rand(-.25, .25), f.y + rand(-.2, .2), rand(.6, 1.6), 2, [d.color || '#ff8a2a', '#ffd27a', '#ff4a10'], { speed: .4, up: 2.2, gravity: -2.5, glowing: true, size: .07, life: .4 });
+        else spray(f.x + rand(-.2, .2), f.y + rand(-.15, .15), rand(.7, 1.3), 1, bloods, { speed: .2, up: 0, gravity: 9, stain: true, size: .05, life: .5 });
+      }
+      if (tick && (marks.get(f.index + ':smoke') ?? 0) > duel.time) {
+        spray(f.x + rand(-.3, .3), f.y + rand(-.2, .2), rand(1.7, 2.1), 1, ['#8d8579', '#a69d90'], { speed: .3, up: .3, gravity: -.4, size: .15, life: .8 });
+      }
+      if (tick && f.stats && f.chilledUntil > duel.time) {
+        spray(f.x + rand(-.4, .4), f.y + rand(-.3, .3), rand(1.4, 2.2), 1, ['#e8f8ff', '#ffffff'], { speed: .1, up: 0, gravity: 1.2, glowing: true, size: .04, life: .7 });
+      }
+    }
+  }
+
+  function signatureRings(duel, f) {
+    if (f.dead) return;
+    const undertow = (marks.get(f.index + ':undertow') ?? 0) > duel.time, moored = (marks.get(f.index + ':toll') ?? 0) > duel.time;
+    if (!undertow && !moored) return;
+    ctx.save();
+    ctx.lineWidth = Math.max(1.5, unit * .06);
+    if (undertow) {
+      ctx.strokeStyle = 'rgba(111,214,200,.75)';
+      for (let i = 0; i < 2; i++) {
+        const a = clock * 5 + i * Math.PI;
+        ctx.beginPath();
+        ctx.ellipse(sx(f.x), sy(f.y, .05), unit * .75, unit * .75 * K, 0, a, a + 2.2);
+        ctx.stroke();
+      }
+    }
+    if (moored) {
+      ctx.strokeStyle = 'rgba(127,208,192,.85)';
+      ctx.setLineDash([unit * .12, unit * .08]);
+      ctx.beginPath();
+      ctx.ellipse(sx(f.x), sy(f.y, .05), unit * .6, unit * .6 * K, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
   function updateEffects(dt, duel) {
+    signatureAuras(dt, duel);
     clock += dt;
     shake = Math.max(0, shake - dt * 1.4);
     // After a kill the crowd keeps cheering for a while.
@@ -2365,6 +2511,27 @@
         ctx.moveTo(sx(t.from.x), sy(t.from.y, .9));
         ctx.lineTo(sx(t.to.x), sy(t.to.y, .9));
         ctx.stroke();
+        continue;
+      }
+      if (t.shape === 'bolt') {
+        // A jagged lightning line between two bodies, flickering as it fades: a wide glow, then a white core.
+        // With no second foe to jump to, the arc falls on the same one from above.
+        const sky = Math.hypot(t.to.x - t.from.x, t.to.y - t.from.y) < .3;
+        const path = [];
+        for (let i = 0, n = 8; i <= n; i++) {
+          const q = i / n, jag = i && i < n ? Math.sin(t.seed + i * 12.9 + t.age * 40) * .35 : 0;
+          if (sky) path.push([sx(t.to.x + jag * 1.5), sy(t.to.y, mix(8, 1, q))]);
+          else path.push([sx(mix(t.from.x, t.to.x, q) - (t.to.y - t.from.y) * jag * .3), sy(mix(t.from.y, t.to.y, q) + (t.to.x - t.from.x) * jag * .3, 1.2 + jag * .4)]);
+        }
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        for (const [width, rgb, alpha] of [[.6, hexRgb(t.color), .5], [.2, '255,255,255', 1]]) {
+          ctx.strokeStyle = `rgba(${rgb},${alpha * fade})`;
+          ctx.lineWidth = Math.max(2, unit * width * (.6 + .4 * fade));
+          ctx.beginPath();
+          path.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x, y));
+          ctx.stroke();
+        }
         continue;
       }
       if (t.shape === 'slam' || t.shape === 'nova' || t.shape === 'kick') continue;
@@ -2619,6 +2786,7 @@
     }
     duel.fighters.forEach(telegraph);
     duel.fighters.forEach(footing);
+    duel.fighters.forEach(f => signatureRings(duel, f));
 
     const items = duel.fighters.map(f => ({ y: f.y, draw: () => drawFighter(duel, f, pose, rigs?.[f.index], fighterSprite) }));
     for (const piece of obstacleArt) {
@@ -2668,6 +2836,7 @@
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (const r of rings) {
+      if (r.age < 0) continue;
       const t = r.age / r.life;
       const radius = mix(r.r, r.to, 1 - (1 - t) ** 2) * unit;
       ctx.strokeStyle = r.color;
@@ -2731,7 +2900,7 @@
   }
 
   function reset() {
-    particles = []; floaters = []; trails = []; ghosts = []; rings = []; pools = []; impacts = [];
+    particles = []; floaters = []; trails = []; ghosts = []; rings = []; pools = []; impacts = []; marks = new Map(); sigCalled = new Map();
     fallen.clear();
     shake = 0;
     excitement = 0;

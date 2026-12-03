@@ -596,8 +596,10 @@
     // half the stance, never critical, and it neither freezes nor knocks a windup aside, so a watched
     // blow never passes through a body.
     const rated = !!(attacker.stats && defender.stats);
-    const glance = rated && duel.random() >= hitChance((hit.rating || rating(attacker)).ar, defender.stats.dr);
-    if (rated) hit = { ...hit, stance: hit.stance * attacker.stats.stance[hit.style] * (glance ? .5 : 1) };
+    // A unique weapon's signature (idle/src/rules/signatures.ts) works in rated bouts only.
+    const sig = rated && !hit.kick && !hit.bash && !hit.dot ? (hit.rating || rating(attacker)).sig : null;
+    const glance = rated && duel.random() >= hitChance((hit.rating || rating(attacker)).ar * blindness(duel, attacker), defender.stats.dr);
+    if (rated) hit = { ...hit, stance: hit.stance * attacker.stats.stance[hit.style] * (glance ? .5 : 1), ...(sig?.pierce ? { pierce: true } : null) };
     if (hit.heavy && attacker.stats?.milestones?.heavyHand) hit.stance *= 1.15;
     const facingBlow = Math.abs(angleDiff(defender.facing, Math.atan2(-hit.dirY, -hit.dirX))) < 1.25;
     const guard = shields[defender.kit.shield];
@@ -609,8 +611,11 @@
     const armor = armors[defender.kit.armor];
     const absorption = rated || hit.style === 'magic' || hit.pierce ? 1 : 1 - Math.max(0, defense(defender) - 45) / 275;
     const rear = Math.abs(angleDiff(defender.facing, Math.atan2(hit.dirY, hit.dirX))) < .9;
-    const critical = !glance && (rear || duel.random() < .09);
-    const power = rated && attacker.training ? hitMilestones(duel, attacker, defender, hit, glance) : glance ? .25 : 1;
+    const critical = !glance && (rear || duel.random() < .09 + (sig?.kind === 'whistle' ? sig.chance : 0));
+    let power = rated && attacker.training ? hitMilestones(duel, attacker, defender, hit, glance) : glance ? .25 : 1;
+    // A signature that changes this blow is announced after the blow itself, so its name reads above the number.
+    const announce = [];
+    if (sig) power *= sigPower(duel, attacker, defender, hit, sig, glance, power, announce);
     let damage = rated
       ? Math.max(1, Math.round((hit.damage + duel.random() * 4) * (hit.rating || rating(attacker)).power[hit.style] * through(defender, hit)
         * armor.taken[hit.style] * (armors[attacker.kit.armor].style === hit.style ? armors[attacker.kit.armor].power : 1)
@@ -656,6 +661,10 @@
         }
       }
     }
+    for (const data of announce) sigEvent(duel, attacker, defender, sig, data);
+    // A killing blow is already a death: only Reap still feeds on it.
+    if (sig && damage && !glance && (defender.hp > 0 || sig.kind === 'reap')) sigOnHit(duel, attacker, defender, hit, sig, damage, critical);
+    if (defender.dead) return 'kill';
     secondWind(duel, defender);
     if (hit.winded) defender.energy = Math.max(0, defender.energy - hit.winded);
     if (hit.guardBreak) lowerGuard(duel, defender, hit.guardBreak);
@@ -691,17 +700,148 @@
       }
     }
     if (defender.hp <= 0) {
-      defender.dead = true;
-      defender.action = null;
-      defender.dash = null;
-      if (duel.winner === null && !duel.fighters.some(o => o.team === defender.team && !o.dead)) duel.winner = attacker.team;
-      emit(duel, 'death', { who: defender.index, by: attacker.index, dirX: hit.dirX, dirY: hit.dirY, heavy: hit.heavy, style: hit.style });
+      slay(duel, attacker, defender, hit);
       return 'kill';
     }
     const staggered = addStance(duel, defender, hit.stance * (critical ? 1.2 : 1) * (damage ? 1 : .35));
     if (staggered) earthshaker(duel, attacker, defender, hit);
     if (push > 1) defender.slamming = duel.time + .35;
     return 'hit';
+  }
+
+  function slay(duel, attacker, defender, hit) {
+    defender.dead = true;
+    defender.action = null;
+    defender.dash = null;
+    if (duel.winner === null && !duel.fighters.some(o => o.team === defender.team && !o.dead)) duel.winner = attacker.team;
+    emit(duel, 'death', { who: defender.index, by: attacker.index, dirX: hit.dirX, dirY: hit.dirY, heavy: hit.heavy, style: hit.style });
+  }
+
+  // ---- Signatures: the named unique weapons' own rules (rated bouts only) ----
+  const blindness = (duel, f) => f.blind && f.blind.until > duel.time ? 1 - f.blind.accuracy : 1;
+  const sigState = f => f.sigState ||= { chain: 0, chainUntil: 0, chainOn: -1, beats: 0 };
+  const sigEvent = (duel, attacker, defender, sig, data) =>
+    emit(duel, 'signature', { who: attacker.index, target: defender.index, kind: sig.kind, name: sig.name, color: sig.color, x: defender.x, y: defender.y, ...data });
+
+  // A multiplier on this blow's damage before armor. It may also raise the blow's stance and push.
+  function sigPower(duel, attacker, defender, hit, sig, glance, power, announce) {
+    const state = sigState(attacker);
+    if (sig.kind === 'clearSight') {
+      if (!glance) return 1;
+      announce.push({});
+      return Math.max(1, sig.chance / power);
+    }
+    if (glance) return 1;
+    if (sig.kind === 'undertow') hit.stance *= sig.stance;
+    if (sig.kind === 'standard' && hit.zone === 'tip') {
+      hit.stance *= sig.stance;
+      hit.push = Math.max(hit.push || 0, 1.2);
+      announce.push({ dirX: hit.dirX, dirY: hit.dirY });
+      return sig.bonus;
+    }
+    if (sig.kind === 'cadence' && ++state.beats % sig.every === 0) {
+      hit.stance *= sig.stance;
+      announce.push({ beat: sig.every });
+      return sig.bonus;
+    }
+    if (sig.kind === 'rattle') {
+      const going = state.chainUntil > duel.time && state.chainOn === defender.index;
+      state.chain = going ? state.chain + 1 : 0;
+      state.chainOn = defender.index;
+      state.chainUntil = duel.time + sig.window;
+      const bonus = Math.min(sig.max, state.chain * sig.step);
+      if (bonus) announce.push({ stack: state.chain });
+      return 1 + bonus;
+    }
+    return 1;
+  }
+
+  // What a clean, damaging blow does after it lands.
+  function sigOnHit(duel, attacker, defender, hit, sig, damage, critical) {
+    const t = duel.time;
+    if (sig.kind === 'whistle') {
+      if (critical) sigEvent(duel, attacker, defender, sig, {});
+    } else if ((sig.kind === 'bleed' || sig.kind === 'burn') && !(sig.heavyOnly && !hit.heavy) && !defender.dead) {
+      defender.dots ||= [];
+      const old = defender.dots.find(d => d.by === attacker.index && d.kind === sig.kind);
+      const left = (old ? old.perTick * old.ticks : 0) + damage * sig.share, ticks = Math.max(1, Math.round(sig.secs / DOT_TICK));
+      defender.dots = defender.dots.filter(d => d !== old);
+      // A fresh wound keeps the old one's beat, so fast blows never postpone its ticks.
+      defender.dots.push({ by: attacker.index, kind: sig.kind, perTick: left / ticks, ticks, next: old ? old.next : t + DOT_TICK, color: sig.color, heal: sig.heal || 0, carry: old ? old.carry : 0 });
+      sigEvent(duel, attacker, defender, sig, {});
+    } else if (sig.kind === 'reap') {
+      const healed = Math.min(Math.round(damage * sig.share), attacker.maxHP - attacker.hp);
+      if (healed > 0 && !attacker.dead) {
+        attacker.hp += healed;
+        sigEvent(duel, attacker, defender, sig, { amount: healed, fromX: defender.x, fromY: defender.y });
+        emit(duel, 'heal', { who: attacker.index, amount: healed, name: sig.name });
+      }
+    } else if (defender.dead) {
+      return;
+    } else if (sig.kind === 'behead') {
+      // The rare execution: a blow that leaves too little life finishes the foe outright.
+      if (defender.hp >= defender.maxHP * sig.below) return;
+      sigEvent(duel, attacker, defender, sig, { dirX: hit.dirX, dirY: hit.dirY });
+      attacker.dealt += defender.hp;
+      defender.hp = 0;
+      slay(duel, attacker, defender, { ...hit, heavy: true });
+    } else if (sig.kind === 'undertow') {
+      defender.vx -= hit.dirX * sig.pull * 7;
+      defender.vy -= hit.dirY * sig.pull * 7;
+      defender.hinderedUntil = Math.max(defender.hinderedUntil, t + sig.secs);
+      sigEvent(duel, attacker, defender, sig, { dirX: hit.dirX, dirY: hit.dirY, until: t + sig.secs });
+    } else if (sig.kind === 'chill') {
+      defender.chilledUntil = Math.max(defender.chilledUntil, t + sig.secs);
+      sigEvent(duel, attacker, defender, sig, {});
+    } else if (sig.kind === 'smoke') {
+      defender.blind = { until: t + sig.secs, accuracy: sig.accuracy };
+      sigEvent(duel, attacker, defender, sig, { until: t + sig.secs });
+    } else if (sig.kind === 'toll') {
+      defender.pinnedUntil = Math.max(defender.pinnedUntil, t + sig.secs);
+      sigEvent(duel, attacker, defender, sig, { until: t + sig.secs });
+    } else if (sig.kind === 'arc' && duel.random() < sig.chance) {
+      const others = enemiesOf(duel, attacker).filter(o => !o.dead && o !== defender);
+      const to = others.length ? others.reduce((a, b) => dist(a, defender) < dist(b, defender) ? a : b) : defender;
+      const bolt = Math.min(to.hp, Math.max(1, Math.round(damage * sig.bonus)));
+      sigEvent(duel, attacker, to, sig, { fromX: defender.x, fromY: defender.y });
+      to.hp -= bolt;
+      to.lastHurt = t;
+      attacker.dealt += bolt;
+      const [dirX, dirY] = unit(to.x - attacker.x, to.y - attacker.y);
+      emit(duel, 'hit', { who: to.index, by: attacker.index, damage: bolt, style: 'magic', color: sig.color, x: to.x, y: to.y, dirX, dirY });
+      if (to.hp <= 0) slay(duel, attacker, to, { dirX, dirY, style: 'magic' });
+    }
+  }
+
+  // Bleeding and burning tick twice a second, through armor, until the wound closes.
+  const DOT_TICK = .5;
+  function stepDots(duel) {
+    for (const f of duel.fighters) {
+      if (!f.dots?.length) continue;
+      // Once the bout is decided, wounds stop ticking: the winner never bleeds out after the bell.
+      if (f.dead || duel.winner !== null) { f.dots = []; continue; }
+      for (const d of f.dots) {
+        if (d.next > duel.time || f.dead) continue;
+        d.next += DOT_TICK;
+        d.ticks--;
+        d.carry += d.perTick;
+        const damage = Math.min(f.hp, Math.floor(d.carry));
+        d.carry -= damage;
+        if (!damage) continue;
+        const by = duel.fighters[d.by];
+        f.hp -= damage;
+        f.lastHurt = duel.time;
+        by.dealt += damage;
+        emit(duel, 'dot', { who: f.index, by: d.by, damage, kind: d.kind, color: d.color, x: f.x, y: f.y });
+        const healed = d.heal && !by.dead ? Math.min(Math.round(damage * d.heal), by.maxHP - by.hp) : 0;
+        if (healed > 0) { by.hp += healed; emit(duel, 'heal', { who: by.index, amount: healed }); }
+        if (f.hp <= 0) {
+          const [dirX, dirY] = unit(f.x - by.x, f.y - by.y);
+          slay(duel, by, f, { dirX, dirY, style: d.kind === 'burn' ? 'magic' : 'melee' });
+        }
+      }
+      f.dots = f.dots.filter(d => d.ticks > 0);
+    }
   }
 
   function earthshaker(duel, attacker, defender, hit) {
@@ -790,7 +930,7 @@
     if (action.alt) {
       const alt = weapon.alt;
       return void strike(duel, f, rival, {
-        crowded: band.zone === 'shaft',
+        crowded: band.zone === 'shaft', zone: band.zone,
         damage: alt.damage * band.damage * (.7 + .3 * action.fatigue), style: 'melee', stance: alt.stance * band.stance, block: alt.block ?? weapon.block,
         heavy: alt.heavy, breaks: alt.breaks, push: alt.push || 0, unblockable: alt.unblockable, pierce: alt.pierce,
         hinder: band.zone === 'shaft' ? 0 : alt.hinder, winded: alt.winded, interrupt: alt.interrupt, guardBreak: alt.guardBreak, dirX, dirY
@@ -798,7 +938,7 @@
     }
     const weaponDamage = f.training ? weapon.trainedDamage ?? weapon.damage : weapon.damage;
     strike(duel, f, rival, {
-      interrupt: bash, bash, crowded: band.zone === 'shaft',
+      interrupt: bash, bash, crowded: band.zone === 'shaft', zone: band.zone,
       damage: bash ? 7 * (action.riposte ? 1.5 : 1) : nova ? 6 : weaponDamage * band.damage * (.7 + .3 * action.fatigue) * (action.power || 1),
       style: nova ? 'magic' : 'melee', stance: bash ? 44 : nova ? 18 : weapon.stance * band.stance,
       block: bash ? .05 : weapon.block, heavy: !bash && !nova && weapon.heavy, breaks: !bash && !nova && weapon.breaks,
@@ -1283,6 +1423,7 @@
     for (let k = 0; k < n; k++) stepFighter(duel, duel.fighters[(first + k) % n], dt);
     separate(duel);
     stepProjectiles(duel, dt);
+    stepDots(duel);
   }
 
   const api = { createDuel, createBattle, step, radius, stanceLimit, hitChance };

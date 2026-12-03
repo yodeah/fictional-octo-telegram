@@ -92,8 +92,13 @@ suit any build.
 - Arena bouts take a unique weapon's extra damage as power, like the older quest weapons, so
   `tests/arena-balance.test.ts` (common weapons) is unaffected.
 
+## Signatures
+
+Each unique weapon also has a signature effect, listed with its numbers in `docs/mechanics.md`
+(Signature effects). It adds 4% to 16% XP an hour on hunts and wins about 55–69% of an arena mirror
+against the same shade without it (`tools/signatures.ts`).
+
 ## Later
 
-- A signature effect per unique (a bleed, a slow, obols on kill) is in `ideas.md`.
 - Set bonuses for relic and unique pairs are in `ideas.md`.
 - Armor and shield uniques need entries in `engine/data.js` and their own drawing; none yet.
