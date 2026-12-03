@@ -5,7 +5,7 @@ import type { SimEntry } from '../rules/build.ts';
 import { describe, itemName, type Slot } from '../rules/gear.ts';
 
 const slots = [
-  ['weapon', 'Weapon'], ['reserve', 'Secondary'], ['shield', 'Offhand'], ['armor', 'Armor'], ['charm', 'Charm']
+  ['weapon', 'Weapon'], ['reserve', 'Secondary'], ['shield', 'Offhand'], ['head', 'Head'], ['armor', 'Armor'], ['charm', 'Charm']
 ] as const;
 
 export function EquippedGear({ loadout, remove }: { loadout: Loadout; remove?: (slot: Slot | 'reserve') => void }) {

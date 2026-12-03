@@ -10,7 +10,7 @@ import { defaultAppearance, type Appearance } from './appearance.ts';
 
 export type Path = 'blade' | 'bow' | 'staff';
 export type Preset = 'blade' | 'tank' | 'bow' | 'staff';
-/** An equipment slot: the four item slots and the secondary weapon. */
+/** An equipment slot: the five item slots and the secondary weapon. */
 export type EquipSlot = Slot | 'reserve';
 export type LogKind = 'level' | 'drop' | 'rare' | 'info' | 'sold' | 'fall';
 
@@ -155,7 +155,7 @@ export function newShade(name: string, path: Path, now: number, seed: number, ap
   return {
     v: 1, name, path, created: now, seed, rng: seed, level: 1, xp: 0, totalXp: 0,
     stats: ones(), unspent: pointsAt(1), auto: null, purse: 25,
-    appearance: { ...appearance }, equip: { weapon: null, armor: null, shield: null, charm: null }, pack: {}, hunt: null, carry: 0, lastSeen: now,
+    appearance: { ...appearance }, equip: { weapon: null, armor: null, head: null, shield: null, charm: null }, pack: {}, hunt: null, carry: 0, lastSeen: now,
     location: 'temple', shop: { day: -1, stock: {} }, log: [{ at: now, kind: 'info', text: `${name} wakes on the black sand of Lanternfall.` }],
     kills: 0, earned: 0, apprenticeship: true, seen: { items: {} }
   };

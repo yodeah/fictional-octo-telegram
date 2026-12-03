@@ -27,10 +27,10 @@ import { duration, fmt } from './format.ts';
 import { Icon } from './icons.tsx';
 import { Watch } from './Watch.tsx';
 
-// What you can read of a rival before you fight: the primary weapon, shield and armor with their
+// What you can read of a rival before you fight: the primary weapon, shield, helm and armor with their
 // stats. A secondary weapon or a charm would show on their model but never its stats or bonuses.
-function Gear({ loadout }: { loadout: { weapon: string | null; shield: string | null; armor: string | null } }) {
-  const rows = [loadout.weapon, loadout.shield, loadout.armor].filter((k): k is string => !!k).map(key => {
+function Gear({ loadout }: { loadout: { weapon: string | null; shield: string | null; armor: string | null; head?: string | null } }) {
+  const rows = [loadout.weapon, loadout.shield, loadout.head, loadout.armor].filter((k): k is string => !!k).map(key => {
     const parts = describe(key).split(' · ');
     const stats = key.startsWith('buckler') || parts[0].endsWith('armor') ? parts[0] : [parts[1], parts[3]].filter(Boolean).join(' · ');
     return { key, stats };
@@ -120,7 +120,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
         <div className="seen-by">
           <FighterPortrait fighter={shadeFighter(shade)} />
           <div>
-            <Gear loadout={{ weapon: shade.equip.weapon, shield: shade.equip.shield, armor: shade.equip.armor }} />
+            <Gear loadout={{ weapon: shade.equip.weapon, shield: shade.equip.shield, armor: shade.equip.armor, head: shade.equip.head }} />
             <p className="fine">Rivals read your primary weapon, shield and armor. {hidden.length ? `Your ${hidden.join(' and ')} ${hidden.length > 1 ? 'show' : 'shows'} on your model, but never ${hidden.length > 1 ? 'their' : 'its'} stats or bonuses.` : 'A secondary weapon or charm would show on your model but never its stats, so you can keep a buffed blade hidden.'}</p>
           </div>
         </div>

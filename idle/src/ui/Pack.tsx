@@ -16,8 +16,8 @@ import { usePackDrag } from './PackDrag.ts';
 import { sutlerArt } from './LocationArt.ts';
 import { workshopHref } from './workshopRoutes.ts';
 
-const slots = { weapon: 'Weapon', reserve: 'Secondary', shield: 'Offhand', armor: 'Armor', charm: 'Charm' } satisfies Record<EquipSlot, string>;
-const order = { weapon: 0, shield: 1, armor: 2, charm: 3, scrap: 4, supply: 5 };
+const slots = { weapon: 'Weapon', reserve: 'Secondary', shield: 'Offhand', head: 'Head', armor: 'Armor', charm: 'Charm' } satisfies Record<EquipSlot, string>;
+const order = { weapon: 0, shield: 1, head: 2, armor: 3, charm: 4, scrap: 5, supply: 6 };
 type Category = keyof typeof order;
 type Props = { game: Game; say: (m: string | null) => void };
 
@@ -122,7 +122,7 @@ export function Pack({ game, say }: Props) {
           say(error ?? `Salvaged ${n} spare${n > 1 ? 's' : ''} into scrap.`);
         }}>Salvage {spare} spare{spare > 1 ? 's' : ''} now</button>}
         <Suggestions game={game} keys={keys} source="pack" />
-        {keys.length > 0 && <Categories options={['weapon', 'shield', 'armor', 'charm', 'scrap', 'supply']} selected={filter} select={setFilter} />}
+        {keys.length > 0 && <Categories options={['weapon', 'shield', 'head', 'armor', 'charm', 'scrap', 'supply']} selected={filter} select={setFilter} />}
         {keys.length === 0 ? <p className="muted">Loot from your hunts and gear from the Workshop land here.</p>
           : visible.length === 0 ? <p className="muted">No items in this category.</p> : (
           <ul className="item-grid">
@@ -155,13 +155,13 @@ export function Pack({ game, say }: Props) {
   );
 }
 
-/** The one number worth comparing on a shop row: damage for a weapon, armor for a shield or armor. */
+/** The one number worth comparing on a shop row: damage for a weapon, armor for a shield, helm or armor. */
 function keyNumber(key: string): string {
   const it = item(key);
   if (!it) return '';
   if (it.kind === 'weapon') return it.def.style === 'magic' ? 'spells' : `${it.def.damage} dmg`;
   if (it.kind === 'shield' && it.def.magicDamage) return `+${offhandSpell(it.def, it.tier)}% spells`;
-  if (it.kind === 'shield' || it.kind === 'armor') return `${Math.round(it.def.defense * armorMul(it.tier))} armor`;
+  if (it.kind === 'shield' || it.kind === 'armor' || it.kind === 'head') return `${Math.round(it.def.defense * armorMul(it.tier))} armor`;
   return '';
 }
 
@@ -170,7 +170,7 @@ export function Sutler({ game, say }: Props) {
   const here = locationOf(shade);
   const merchant = sutlers[here];
   const stock = stockFor(shade, here);
-  const [category, setCategory] = useState<'all' | 'weapon' | 'shield' | 'armor' | 'charm'>('all');
+  const [category, setCategory] = useState<'all' | 'weapon' | 'shield' | 'head' | 'armor' | 'charm'>('all');
   const [search, setSearch] = useState('');
   const [showAll, setShowAll] = useState(false);
   // Weapons of the style you fight in, and gear you are within reach of; "Show all" lifts both limits.
@@ -204,7 +204,7 @@ export function Sutler({ game, say }: Props) {
         <div className="shop-tools">
           <input type="search" aria-label="Search stock" placeholder="Search stock" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
-        <Categories options={here === 'garden' ? ['weapon', 'shield', 'armor', 'charm'] : ['weapon', 'shield', 'armor']} selected={category} select={setCategory} />
+        <Categories options={here === 'garden' ? ['weapon', 'shield', 'head', 'armor', 'charm'] : ['weapon', 'shield', 'head', 'armor']} selected={category} select={setCategory} />
         <label className="check"><input type="checkbox" checked={showAll} onChange={e => setShowAll(e.target.checked)} /> Show all {inCategory.length} items{showAll ? '' : ` (now showing ${visible.length} that suit your ${statNames[styleKey]} build)`}</label>
         {visible.length ? <ul className="item-grid shop-grid">
           {visible.map(key => {

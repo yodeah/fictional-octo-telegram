@@ -7,7 +7,7 @@ import { addItem, removeItem, slotsUsed, PACK_SLOTS, type Shade } from './shade.
 /** Whether a further copy of this item may be salvaged. */
 export function salvageable(shade: Shade, key: string): boolean {
   const it = item(key);
-  if (!it || (it.kind !== 'weapon' && it.kind !== 'shield' && it.kind !== 'armor')) return false;
+  if (!it || (it.kind !== 'weapon' && it.kind !== 'shield' && it.kind !== 'armor' && it.kind !== 'head')) return false;
   if (it.kind === 'weapon' && (it.plus || it.enchant || it.sockets || it.def.champion || it.def.base)) return false;
   const slot = slotOf(key)!;
   const worn = shade.equip[slot] ? item(shade.equip[slot]!) : null;

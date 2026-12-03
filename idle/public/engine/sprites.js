@@ -2688,17 +2688,20 @@
     part(j.head, () => {
       if (!a) return varro ? murmilloHead(r, look, c, facing, newVarro(spec)) : archerHead(r, look, c, facing);
       const at = (f,s,z) => add(j.head, vector(f,s,z));
-      if (a.hair === 'Braided') for (let i=0;i<4;i++) disc(at(-.17,0,.11-i*.082),.105-i*.013,a.color);
+      // A hood goes on before the face, which then looks out of it; a helmet or cap sits over the hair.
+      if (a.helm === 'cowl') hat(r, look, a.helm, facing, 'back');
+      else if (a.hair === 'Braided') for (let i=0;i<4;i++) disc(at(-.17,0,.11-i*.082),.105-i*.013,a.color);
       disc(j.head,.205,c.skin);
       if (front) {
         for (const side of [-1,1]) fine([at(.16,side*.14,.045),at(.20,side*.055,.035)],ink,.025);
         fine([at(.18,-.05,-.10),at(.18,.05,-.10)],ink,.016);
         taper(at(.18,0,.01),at(.23,0,-.05),.04,.023,c.skin);
       }
-      if (a.hair !== 'Shaved') {
+      if (a.hair !== 'Shaved' && !a.helm) {
         disc(at(-.045,0,.13),.165,a.color);
         poly([at(.11,-.14,.16),at(.20,-.06,.05),at(.18,.02,.15),at(.15,.12,.08),at(.08,.16,.19)],a.color);
       }
+      if (a.helm) hat(r, look, a.helm, facing, 'front');
     }, .16);
     if (!p.thrown && !a?.unarmed) part(lerp(j.handR, add(j.handR, j.aim), .45), () => {
       const held = () => weapon(spec.weapon, j.handR, j.aim, j.side, look, handBow(spec.weapon) && p.draw !== undefined ? { draw: p.draw, charge: p.charge }
@@ -2715,6 +2718,64 @@
 
     parts.sort((a, b) => a.depth - b.depth);
     for (const item of parts) item.draw();
+  }
+
+  // A shade's own head slot (appearance.helm), worn over their face and hair whatever the armor.
+  // pass 'back' draws what sits behind the face (a hood's lining); 'front' the rest.
+  function hat(r, look, helm, facing, pass) {
+    const { j, vector, p } = r;
+    const at = (forward, right, up) => add(j.head, vector(forward, right, up));
+    const front = Math.sin(facing) > -.3 && p.fall < .5;
+    const ring = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * Math.PI * 2));
+    if (helm === 'cowl') {
+      if (pass === 'back') {
+        // The point trailing behind, then a rounded cowl falling to the shoulders.
+        poly([at(-.16, -.09, .2), at(-.32 - p.sway * .15, 0, .0), at(-.16, .09, .2)], '#2c2433');
+        poly(ring(16, a => {
+          const up = Math.sin(a);
+          return at(-.06 - Math.max(0, -Math.cos(a)) * .06, Math.cos(a) * .29, .04 + up * (up > 0 ? .3 : .27) + Math.max(0, up) ** 6 * .05);
+        }), '#4a3f52');
+        if (front) disc(at(.06, 0, .0), .2, '#1a1220', false);
+        return;
+      }
+      // The hood's rim frames the face, a team-colored band along its edge.
+      if (front) {
+        poly([at(.13, -.24, -.16), at(.12, -.22, .14), at(.1, 0, .27), at(.12, .22, .14), at(.13, .24, -.16),
+          at(.17, .17, .1), at(.18, 0, .19), at(.17, -.17, .1)], '#4a3f52');
+        fine([at(.16, -.2, -.14), at(.15, -.18, .12), at(.14, 0, .21), at(.15, .18, .12), at(.16, .2, -.14)], look.main, .03);
+      } else {
+        poly(ring(14, a => at(-.1 + Math.cos(a) * .12, Math.sin(a) * .28, .12 + Math.cos(a) * .14)), '#4a3f52');
+        fine([at(-.12, 0, .42), at(-.28, 0, .08), at(-.25, 0, -.2)], look.main, .03);
+      }
+      return;
+    }
+    if (helm === 'cap') {
+      // A boiled-leather cap with a short brim at the front and a feather in its band.
+      disc(at(-.03, 0, .1), .2, '#6e4128');
+      poly(ring(12, a => at(-.03 + Math.cos(a) * .2, Math.sin(a) * .22, .05)), '#6e4128');
+      fine(ring(12, a => at(-.03 + Math.cos(a) * .2, Math.sin(a) * .22, .05)).concat([at(.17, 0, .05)]), '#3f2416', .02);
+      if (front) poly([at(.14, -.18, .06), at(.3, 0, .02), at(.14, .18, .06), at(.16, 0, .08)], '#55301c');
+      fine([at(-.02, -.21, .1), at(-.06, 0, .14), at(-.02, .21, .1)], look.main, .035);
+      poly([at(-.06, .19, .12), at(-.2 - p.sway * .1, .27, .3), at(-.32 - p.sway * .1, .25, .3), at(-.24, .22, .2), at(-.14, .2, .12)], '#f2ead8');
+      fine([at(-.08, .2, .13), at(-.28 - p.sway * .1, .26, .29)], '#9a8a6e', .012);
+      return;
+    }
+    // galea: an iron bowl with a neck guard, hinged cheek plates and a short team-colored crest.
+    poly(ring(18, a => at(Math.cos(a) * .25 - .05, Math.sin(a) * .25, -.02 - Math.max(0, -Math.cos(a)) * .1)), '#5d6c78');
+    disc(at(-.03, 0, .09), .215, metal.iron);
+    disc(at(-.07, -.06, .16), .12, '#a9bccb', false);
+    fine([at(.15, -.19, .06), at(.2, 0, .08), at(.15, .19, .06)], metal.gold, .03);
+    if (front) {
+      for (const side of [-1, 1]) {
+        poly([at(.1, side * .2, .06), at(.17, side * .17, -.02), at(.15, side * .15, -.16), at(.06, side * .2, -.12)], '#7a8a98');
+        fine([at(.1, side * .2, .05), at(.14, side * .16, -.15)], metal.dark, .012);
+      }
+    }
+    // A low brush crest that sits on the bowl from brow to nape.
+    const crest = [at(.14, 0, .22), at(.08, 0, .33), at(-.08, 0, .38), at(-.24, 0, .33), at(-.3, 0, .18), at(-.12, 0, .27)];
+    for (const side of [-.05, .05]) poly(crest.map(q => add(q, vector(0, side, 0))), look.deep);
+    poly(crest, look.main);
+    fine([at(.08, 0, .31), at(-.08, 0, .36), at(-.22, 0, .31)], look.light, .03);
   }
 
   function murmilloHead(r, look, c, facing, swept) {

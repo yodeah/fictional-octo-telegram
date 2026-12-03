@@ -123,6 +123,10 @@ The same build is resolved two different ways.
   `SWAP_SECONDS` to the kill when that is the secondary. In the sim the `stats.reserve` block carries its own
   power and accuracy. `pickWeapon()` leads with the weapon whose style the fighter is stronger in (`strength()`:
   stats for rated fighters, the kit's own style otherwise) and draws the other less eagerly the weaker it is.
+- The head slot (`Loadout.head`, optional so older saves load without it) is app-only: the engine has no helm
+  data. `fighterFrom()` adds the helm's armor and evasion to the sim stats and folds its style power into
+  `power`; `shadeFighter()` passes its type as `appearance.helm`, which `sprites.js` `hat()` draws on the shade.
+  Kit fighters and hunt enemies still wear the helmets and hoods their armor gives them in `figure()`.
   A swap costs `switchCost` energy and has a 1.8 s cooldown. `f.holding` names the slot in hand, so a same-model
   secondary of a better tier still counts, and a projectile keeps the rating of the weapon that fired it.
 

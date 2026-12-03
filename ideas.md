@@ -25,6 +25,7 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
 | A short camera zoom on the killing blow (the hit-stop and 0.3× slow motion are already in) | 2 | 3k | 6.7 | `gpt-6.2-sol` low |
+| **New codex images for the head slot.** Paint Pack and Encyclopedia art for the Crested galea, Feathered leather cap and Ashen cowl (they show the generic glyph, and the Encyclopedia's Hats and helms page borrows the robes picture). Repaint `robes.jpg` without its raised hood and `pelt.jpg` without the wolf's head worn as a hat, so armor art no longer shows headwear now that hats have their own slot | 3 | 7k | 4.3 | `gpt-6.2-sol` medium |
 | Synthesized sound for swings, hits, blocks, dashes and deaths, with a mute button. **(playtest 2026-11-30)** The game is silent; for a gory arena that is the single biggest gap in feel, and it is what makes a 15–20 year old watch a second kill. Add a crowd roar on a stagger or kill and a short death sting | 5 | 12k | 4.2 | `gpt-6.2-sol` medium |
 | Profile seeded cold and warm 2v2 bouts on phones. Warm a few common champion poses before the bout, cap the sprite cache by pixel area, and scale ambient effects to the device budget | 4 | 10k | 4.0 | `gpt-6.2-sol` medium |
 | Map hazards: a fighter knocked against the forge pit's edge is burned for a few points, with a flash | 3 | 8k | 3.8 | `gpt-6.2-sol` medium |
@@ -64,6 +65,7 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Highscores for Mining, Smithing, Fishing, Cooking and Slayer against the bot world | 3 | 9k | 3.3 | `claude-sonnet-5-5` |
 | Slayer superiors: a rare stronger version of a task enemy with bonus XP and essence, like RuneScape's | 3 | 9k | 3.3 | `claude-sonnet-5-5` |
 | Small fixes from the playtest. **(playtest 2026-11-30)** `fight.html` logs two "unknown error … fetching the script" messages (probably the service worker on 127.0.0.1; confirm), and every Gloam target may still read "Bloodmarked" in some saves; check | 1 | 2k | 5.0 | `claude-sonnet-5-5` |
+| More hats: helms as hunt loot, a few on hunt enemies and Gloam bots, more head pieces (a wolf-head hood, a laurel, a full-face murmillo helm) and a head slot in the Fight Sim's champion builder. Hats are Sutler-only today | 3 | 9k | 3.3 | `claude-sonnet-5-5` |
 | Loadout presets: switch between a farming build and a PK build in one tap | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | Bout recap: damage by weapon, glances, blocks and stance breaks after each fight | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | 2v2 PK in the Gloam's regular target list, not just the Ladder (same recruited Sworn, so you can grind Infamy 2v2 too) | 3 | 10k | 3.0 | `claude-sonnet-5-5` |

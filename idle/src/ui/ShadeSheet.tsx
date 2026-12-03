@@ -18,7 +18,7 @@ const statHelp: Record<StatKey, string> = {
   m: 'Spell damage, mana capacity and spellbook access. 20 points earn an extra dash charge.'
 };
 const slots: { id: EquipSlot; label: string }[] = [
-  { id: 'weapon', label: 'Weapon' }, { id: 'reserve', label: 'Secondary' }, { id: 'shield', label: 'Offhand' }, { id: 'armor', label: 'Armor' }, { id: 'charm', label: 'Charm' }
+  { id: 'weapon', label: 'Weapon' }, { id: 'reserve', label: 'Secondary' }, { id: 'shield', label: 'Offhand' }, { id: 'head', label: 'Head' }, { id: 'armor', label: 'Armor' }, { id: 'charm', label: 'Charm' }
 ];
 
 export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: string | null) => void; onDelete: () => void }) {
@@ -115,7 +115,7 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
             );
           })}
         </ul>
-        <p className="fine">Equip gear in your Pack. A secondary weapon rides on your back: in a fight your gladiator draws whichever suits it better, and the swap costs a moment and some energy. Melee weapons require Strength, bows and other ranged weapons require Ranged, and staves require Magic. Armor and shields require Defence. The wizard’s codex requires Magic. Charms check the stat they boost.</p>
+        <p className="fine">Equip gear in your Pack. A secondary weapon rides on your back: in a fight your gladiator draws whichever suits it better, and the swap costs a moment and some energy. Melee weapons require Strength, bows and other ranged weapons require Ranged, and staves require Magic. Armor, hats and shields require Defence. The wizard’s codex requires Magic. Charms check the stat they boost.</p>
       </div>
 
       <div className="card">

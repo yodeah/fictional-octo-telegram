@@ -31,7 +31,7 @@ export function mostValuableDrop(keys: string[]): string | undefined {
 
 const art = import.meta.glob<string>('./art/items/*.jpg', { eager: true, import: 'default', query: '?url' });
 const itemImage = (key: string) => art[`./art/items/${key}.jpg`];
-const glyph: Record<string, IconName> = { weapon: 'hunt', shield: 'arena', armor: 'shade', charm: 'bell', scrap: 'forge', supply: 'fish', essence: 'lantern', lethe: 'lantern' };
+const glyph: Record<string, IconName> = { weapon: 'hunt', shield: 'arena', armor: 'shade', head: 'shade', charm: 'bell', scrap: 'forge', supply: 'fish', essence: 'lantern', lethe: 'lantern' };
 
 // The hand-painted material variants take precedence. Shared silhouettes pick up the ore palette.
 const tierFinish = [
@@ -53,7 +53,7 @@ export function ItemArt({ itemKey, large = false }: { itemKey: string; large?: b
   const it = item(itemKey);
   let filter: string | undefined;
   let src = itemImage(itemKey);
-  if (it?.kind === 'weapon' || it?.kind === 'shield' || it?.kind === 'armor') {
+  if (it?.kind === 'weapon' || it?.kind === 'shield' || it?.kind === 'armor' || it?.kind === 'head') {
     src = itemImage(`${it.type}@${it.tier}`);
     if (!src) {
       src = itemImage(`${it.type}@1`) ?? itemImage(it.type);

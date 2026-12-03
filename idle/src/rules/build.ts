@@ -4,7 +4,7 @@
 
 import { defaultAppearance, skinTones, hairColors, type Appearance } from './appearance.ts';
 import { activeBook, grimoires, manaCapacity } from './magic.ts';
-import { attackRating, effectiveStats, powerMul, type Loadout, type Stats } from './combat.ts';
+import { attackRating, effectiveStats, headOf, powerMul, type Loadout, type Stats } from './combat.ts';
 import { maxHP, pointsAt } from './curve.ts';
 import { enemyHP, enemyTier, type Enemy } from './enemies.ts';
 import { armorMul, enchants, gemBonus, item, offhandSpell, styleStat, tierForLevel, weapons, type Style } from './gear.ts';
@@ -39,7 +39,7 @@ export interface SimEntry {
   enemyLook?: EnemyLook;
   shield: string;
   armor: string;
-  appearance?: { skin: string; hair: Appearance['hair']; color: string; gender: Appearance['gender']; bare: boolean; unarmed: boolean };
+  appearance?: { skin: string; hair: Appearance['hair']; color: string; gender: Appearance['gender']; bare: boolean; unarmed: boolean; helm?: string };
   spells?: string[];
   stats: SimStats;
   /** Dash, roll or blink charges; the Fight Sim's own kits leave it out and keep 2. */
@@ -83,6 +83,7 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
   const armor = a && a.kind === 'armor' ? a : null;
   const s = loadout.shield ? item(loadout.shield) : null;
   const shield = s && s.kind === 'shield' ? s : null;
+  const helm = headOf(loadout);
   const spell = shield ? offhandSpell(shield.def, shield.tier) : 0;
   const style: Style = weapon ? weapon.def.style : 'melee';
   const wTier = weapon ? weapon.tier : 1;
@@ -107,13 +108,13 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
         hp,
         mana: manaCapacity(stats.m) - 30,
         ar: attackRating(stats, wTier, weapon?.def.magicAttack),
-        dr: (stats.d + 8) * (1 + (armor ? armor.def.evasion : 0)),
+        dr: (stats.d + 8) * (1 + (armor ? armor.def.evasion : 0) + (helm ? helm.def.evasion : 0)),
         d: stats.d,
-        armor: (armor ? armor.def.defense * armorMul(armor.tier) : 0) + .4 * stats.d,
+        armor: (armor ? armor.def.defense * armorMul(armor.tier) : 0) + (helm ? helm.def.defense * armorMul(helm.tier) : 0) + .4 * stats.d,
         shield: shield ? shield.def.defense * armorMul(shield.tier) : 0,
-        power: powers(stats, weapon, spell),
+        power: withHelm(powers(stats, weapon, spell), helm),
         stance: { melee: 1 + (stats.s - 1) / 150, ranged: 1 + (stats.r - 1) / 300, magic: 1 },
-        ...(spare ? { reserve: { power: powers(stats, spare, spell), ar: attackRating(stats, spare.tier, spare.def.magicAttack) * accuracyOf(spare) } } : null)
+        ...(spare ? { reserve: { power: withHelm(powers(stats, spare, spell), helm), ar: attackRating(stats, spare.tier, spare.def.magicAttack) * accuracyOf(spare) } } : null)
       }
     }
   };
@@ -126,6 +127,12 @@ function weaponOf(key: string | null): WeaponItem | null {
 }
 const accuracyOf = (w: WeaponItem | null) => 1 + (w?.enchant ? enchants[w.enchant].accuracy : 0) + gemBonus(w).accuracy;
 const simWeapon = (w: WeaponItem | null) => !w ? FIST_WEAPON : w.def.style === 'magic' ? 'staff' : w.def.base ?? w.type;
+
+/** The arena knows only the armor's style power, so the helm's is folded into the fighter's own. */
+function withHelm(power: Record<Style, number>, helm: ReturnType<typeof headOf>) {
+  if (helm) power[helm.def.style] *= helm.def.power;
+  return power;
+}
 
 /** Damage multiplier by style for a fighter holding this weapon (or bare hands). */
 function powers(stats: Stats, weapon: WeaponItem | null, offhandMagic = 0): Record<Style, number> {
@@ -145,7 +152,8 @@ function powers(stats: Stats, weapon: WeaponItem | null, offhandMagic = 0): Reco
 export function shadeFighter(shade: Shade): SimFighter {
   const fighter = fighterFrom(shade.name, shade.level, shade.stats, shade.equip, undefined, grimoires[activeBook(shade.book, shade.stats.m)].spells);
   const a = shade.appearance ?? defaultAppearance;
-  fighter.entry.appearance = { skin: skinTones[a.skin], hair: a.hair, color: hairColors[a.color], gender: a.gender, bare: !shade.equip.armor, unarmed: !shade.equip.weapon };
+  fighter.entry.appearance = { skin: skinTones[a.skin], hair: a.hair, color: hairColors[a.color], gender: a.gender, bare: !shade.equip.armor, unarmed: !shade.equip.weapon,
+    ...(headOf(shade.equip) ? { helm: headOf(shade.equip)!.type } : null) };
   return fighter;
 }
 
@@ -180,7 +188,7 @@ export function sampleShade(name: string, level: number, path: Path, seed = 1): 
   shade.unspent = pointsAt(level);
   spendByPreset(shade, paths[path].preset);
   const t = tierForLevel(level);
-  for (const slot of ['weapon', 'shield', 'armor'] as const) {
+  for (const slot of ['weapon', 'shield', 'armor', 'head'] as const) {
     const key = shade.equip[slot];
     if (key) shade.equip[slot] = key.replace(/@\d$/, `@${t}`);
   }

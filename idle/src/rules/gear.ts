@@ -3,7 +3,7 @@
 
 export type Style = 'melee' | 'ranged' | 'magic';
 export type StatKey = 'a' | 's' | 'd' | 'r' | 'm';
-export type Slot = 'weapon' | 'shield' | 'armor' | 'charm';
+export type Slot = 'weapon' | 'shield' | 'armor' | 'head' | 'charm';
 
 export interface WeaponDef {
   name: string; style: Style; damage: number; windup: number; recover: number;
@@ -92,6 +92,14 @@ export const armors: Record<string, ArmorDef> = {
   habit: { name: 'Ferryman’s habit', style: 'magic', power: 1.08, defense: 7, evasion: .02, factor: 1.35, taken: { melee: .98, ranged: .97, magic: .97 } }
 };
 
+/** Hats and helms for the head slot, worn apart from the armor. Power counts for weapons of their style. */
+export interface HelmDef { name: string; style: Style; power: number; defense: number; evasion: number; factor: number }
+export const helms: Record<string, HelmDef> = {
+  galea: { name: 'Crested galea', style: 'melee', power: 1.02, defense: 4, evasion: -.02, factor: .7 },
+  cap: { name: 'Feathered leather cap', style: 'ranged', power: 1.02, defense: 2, evasion: .03, factor: .6 },
+  cowl: { name: 'Ashen cowl', style: 'magic', power: 1.03, defense: 1, evasion: .02, factor: .6 }
+};
+
 export const tiers = [
   null,
   { name: 'Bronze', threshold: 1 },
@@ -153,6 +161,7 @@ export type Item =
   | { kind: 'weapon'; key: string; type: string; tier: number; plus: number; enchant: EnchantId | null; sockets: number; gems: GemId[]; def: WeaponDef }
   | { kind: 'shield'; key: string; type: string; tier: number; def: ShieldDef }
   | { kind: 'armor'; key: string; type: string; tier: number; def: ArmorDef }
+  | { kind: 'head'; key: string; type: string; tier: number; def: HelmDef }
   | { kind: 'charm'; key: string; stat: StatKey; amount: number }
   | { kind: 'scrap'; key: string; tier: number }
   | { kind: 'supply'; key: string; supply: 'fish' | 'food' | 'essence' | 'gem'; tier: number; gem?: GemId };
@@ -186,6 +195,7 @@ export function item(fullKey: string): Item | null {
     if (plus || enchant || socketText !== null) return null;
     if (Object.hasOwn(shields, type)) return { kind: 'shield', key, type, tier, def: shields[type] };
     if (Object.hasOwn(armors, type)) return { kind: 'armor', key, type, tier, def: armors[type] };
+    if (Object.hasOwn(helms, type)) return { kind: 'head', key, type, tier, def: helms[type] };
     return null;
   }
   if (key === FERRY_CHARM) return { kind: 'charm', key, stat: 'd', amount: 2 };
@@ -314,6 +324,10 @@ export function describe(key: string): string {
       return `${style} ${reduction >= 0 ? '+' : ''}${reduction}%`;
     }).join(', ');
     return `${Math.round(it.def.defense * armorMul(it.tier))} armor · resistance ${resist} · ${ev >= 0 ? '+' : ''}${ev}% evasion · ${it.def.style} +${Math.round((it.def.power - 1) * 100)}%`;
+  }
+  if (it.kind === 'head') {
+    const ev = Math.round(it.def.evasion * 100);
+    return `${Math.round(it.def.defense * armorMul(it.tier))} armor · ${ev >= 0 ? '+' : ''}${ev}% evasion · ${it.def.style} +${Math.round((it.def.power - 1) * 100)}%`;
   }
   if (key === HOOD) return `+${Math.round(HOOD_BONUS * 100)}% damage against your Slayer task on hunts`;
   if (it.kind === 'charm') return `+${it.amount} ${statNames[it.stat]}`;

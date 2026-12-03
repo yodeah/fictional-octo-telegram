@@ -1,7 +1,7 @@
 // Local sutlers sell gear, buy at 40%, and offer the Draught of Lethe.
 
 import { pointsAt } from './curve.ts';
-import { armors, sellPrice, socketed, shields, value, weapons } from './gear.ts';
+import { armors, helms, sellPrice, socketed, shields, value, weapons } from './gear.ts';
 import { zones, type LocationId } from './enemies.ts';
 import { locationOf } from './locations.ts';
 import { addItem, fits, removeItem, stowUnqualified, type Shade, type ShopState } from './shade.ts';
@@ -12,7 +12,8 @@ const HOUR = 3600000;
 const gearTypes = [
   ...Object.keys(weapons).filter(k => !weapons[k].champion && !weapons[k].base),
   ...Object.keys(shields),
-  ...Object.keys(armors)
+  ...Object.keys(armors),
+  ...Object.keys(helms)
 ];
 
 function localGear(tier: number, featured: string[]) {

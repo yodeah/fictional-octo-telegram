@@ -7,7 +7,7 @@ import { accBonus, armorMul, enchants, gemBonus, HOOD, item, offhandSpell, PLUS_
 
 export type Stats = Record<StatKey, number>;
 /** reserve is the secondary weapon: carried on the back, drawn when it suits the fight better. */
-export interface Loadout { weapon: string | null; shield: string | null; armor: string | null; charm: string | null; reserve?: string | null }
+export interface Loadout { weapon: string | null; shield: string | null; armor: string | null; charm: string | null; reserve?: string | null; head?: string | null }
 
 export interface Combatant {
   hp: number;
@@ -59,15 +59,16 @@ export function combatant(level: number, baseStats: Stats, loadout: Loadout, hp 
   const armor = a && a.kind === 'armor' ? a : null;
   const s = loadout.shield ? item(loadout.shield) : null;
   const shield = s && s.kind === 'shield' ? s : null;
+  const helm = headOf(loadout);
 
   const style = def.style;
   const bound = weapon?.enchant ? enchants[weapon.enchant] : null;
   const damage = style === 'magic' ? grimoires[book].damage : def.damage;
-  const stylePower = armor && armor.def.style === style ? armor.def.power : 1;
+  const stylePower = (armor && armor.def.style === style ? armor.def.power : 1) * (helm && helm.def.style === style ? helm.def.power : 1);
   const mul = powerMul(stats[styleStat[style]], wTier, weapon?.plus) * stylePower * (1 + (weapon?.def.magicDamage ?? 0) / 100)
     * (1 + (bound?.power ?? 0) + gemBonus(weapon).power) * (style === 'magic' && shield ? 1 + offhandSpell(shield.def, shield.tier) / 100 : 1);
   const armorValue = (armor ? armor.def.defense * armorMul(armor.tier) : 0)
-    + (shield ? shield.def.defense * armorMul(shield.tier) : 0) + .4 * stats.d;
+    + (shield ? shield.def.defense * armorMul(shield.tier) : 0) + (helm ? helm.def.defense * armorMul(helm.tier) : 0) + .4 * stats.d;
   const r = loadout.reserve ? item(loadout.reserve) : null;
   const alt = r && r.kind === 'weapon' ? combatant(level, baseStats, { ...loadout, weapon: loadout.reserve!, reserve: null }, hp, book) : undefined;
   return {
@@ -76,7 +77,7 @@ export function combatant(level: number, baseStats: Stats, loadout: Loadout, hp 
     style,
     ar: attackRating(stats, wTier, weapon?.def.magicAttack) * (1 + (bound?.accuracy ?? 0) + gemBonus(weapon).accuracy),
     ...(loadout.charm === HOOD ? { hood: true } : null),
-    dr: (stats.d + 8) * (1 + (armor ? armor.def.evasion : 0)),
+    dr: (stats.d + 8) * (1 + (armor ? armor.def.evasion : 0) + (helm ? helm.def.evasion : 0)),
     armor: armorValue,
     incoming: style === 'magic' ? grimoires[book].incoming : 1,
     base: (damage + 2) * mul,
@@ -84,6 +85,12 @@ export function combatant(level: number, baseStats: Stats, loadout: Loadout, hp 
     cycle: def.windup + ACTIVE + def.recover,
     taken: armor ? armor.def.taken : neutral
   };
+}
+
+/** The hat or helm in a loadout's head slot. */
+export function headOf(loadout: Loadout) {
+  const h = loadout.head ? item(loadout.head) : null;
+  return h && h.kind === 'head' ? h : null;
 }
 
 /** Chance that a blow lands cleanly; equal ratings give 75%. */

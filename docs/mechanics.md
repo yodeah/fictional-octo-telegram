@@ -85,7 +85,8 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
 | 1 | 10 | 20 | 30 | 45 | 60 | 75 | 90 |
 
 - Each metal above bronze adds 5% weapon power, 4% accuracy and more armor.
-- Slots: weapon, secondary, offhand, armor, charm.
+- Slots: weapon, secondary, offhand, head, armor, charm. The head slot holds a hat or helm, apart from
+  the armor; armor never draws a helmet on the shade.
 - Two-handed weapons take no offhand. Bows, crossbows and slings allow only a buckler. Magic weapons
   allow a buckler or codex.
 - The codex adds 15% spell damage in bronze and 2 points per metal; no armor, no block or bash.
@@ -114,6 +115,18 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
 | Rime-woven robe | magic | +6% | 4 | +7% | -5% | -5% | +15% |
 | Ferryman’s habit | magic | +8% | 7 | +2% | +2% | +3% | +3% |
 
+- Hats and helms (`helms` in `gear.ts`) use Defence like armor and every sutler sells all three in
+  its metal. Their armor (base × (0.6 + 0.1 × tier)) adds to the armor's, their evasion adds to the
+  armor's, and their style power multiplies the armor's for weapons of that style. In the arena the
+  sim gets the helm's armor and evasion in the fighter's stats and its power folded into the
+  fighter's style power; the shade wears it on the head (`appearance.helm`).
+
+| Hat | Style | Style power | Base armor | Evasion |
+| --- | --- | --- | --- | --- |
+| Crested galea | melee | +2% | 4 | -2% |
+| Feathered leather cap | ranged | +2% | 2 | +3% |
+| Ashen cowl | magic | +3% | 1 | +2% |
+
 - A charm adds to one stat, needs that stat at `(amount − 2) × 20`, and applies after the check.
   The Ferry Bell is +2 Defence. The Gaoler's hood is +12% damage on your Slayer task, hunts only.
 - Eight quest and Slayer weapons move like a common one and hit harder. Champion weapons (gladius,
@@ -123,7 +136,7 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
 ## Pack (`shade.ts`, `salvage.ts`)
 
 - 32 slots. Identical items share a slot, up to 999.
-- **Salvage** (optional): a further looted copy of a weapon, shield or armor you already hold becomes
+- **Salvage** (optional): a further looted copy of a weapon, shield, hat or armor you already hold becomes
   1 scrap, if it is no better in metal than what you wear in that slot. One of each is kept. Nothing
   reinforced, enchanted or from a Champion is salvaged. A button salvages spares already held.
 - **Auto-equip** (optional, `farm.ts` `autoEquip`): after a new kind of item lands or a level, puts on
