@@ -5,7 +5,9 @@ import { Encyclopedia } from './Encyclopedia.tsx';
 import { Grind, type Tab } from './Grind.tsx';
 import { guideArt } from './GuideArt.ts';
 import temple from './art/stages/temple.jpg';
-import { Icon, type IconName } from './icons.tsx';
+import pack from './art/guide/menu-pack.jpg';
+import ranks from './art/guide/menu-ranks.jpg';
+import tutorial from './art/guide/menu-tutorial.jpg';
 import { useInstall, useUpdateReady } from './pwa.ts';
 import { workshopStationFor } from './workshopRoutes.ts';
 
@@ -47,7 +49,7 @@ function Install() {
     return (
       <div className="install">
         <p>Install Ash &amp; Obol to play full screen and offline.</p>
-        <button className="primary" onClick={install}>Install</button>
+        <button className="primary" onClick={install}><img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" width="24" height="24" />Install</button>
       </div>
     );
   }
@@ -76,13 +78,13 @@ const modes = [
     text: 'Choose fighters, gear and terrain for an arena bout.' }
 ];
 
-const shortcuts: ({ tab: Tab; label: string } & ({ art: string } | { icon: IconName }))[] = [
+const shortcuts: { tab: Tab; label: string; art: string }[] = [
   { tab: 'hunt', art: temple, label: 'Hunt' },
   { tab: 'shade', art: guideArt.shade, label: 'Shade' },
-  { tab: 'pack', icon: 'pack', label: 'Pack' },
+  { tab: 'pack', art: pack, label: 'Pack' },
   { tab: 'workshop', art: guideArt.workshop, label: 'Workshop' },
-  { tab: 'sutler', icon: 'sutler', label: 'Sutler' },
-  { tab: 'board', art: guideArt.ledger, label: 'Ranks' }
+  { tab: 'sutler', art: guideArt.sutler, label: 'Sutler' },
+  { tab: 'board', art: ranks, label: 'Ranks' }
 ];
 
 // What the "!" marks in the game menu would show, so the start screen says why to come back.
@@ -120,15 +122,15 @@ function Menu() {
       </nav>
       <nav className="shortcuts" aria-label="Go straight to">
         {shortcuts.map(s => (
-          <a key={s.tab} href={`#grind/${s.tab}`} className={'icon' in s ? 'menu-icon' : undefined}>
-            {'icon' in s ? <Icon name={s.icon} size={26} /> : <img src={s.art} alt="" />}
+          <a key={s.tab} href={`#grind/${s.tab}`}>
+            <img src={s.art} alt="" />
             <span>{s.label}{marks[s.tab] && <em className="badge">{marks[s.tab]}</em>}</span>
           </a>
         ))}
       </nav>
       <nav className="guide-links" aria-label="Learn the game">
         <a href="#encyclopedia"><img src={guideArt.ledger} alt="" /><span>Encyclopedia</span></a>
-        <a className="menu-icon" href="#grind/tutorial"><Icon name="tutorial" size={26} /><span>Optional tutorial</span></a>
+        <a href="#grind/tutorial"><img src={tutorial} alt="" /><span>Optional tutorial</span></a>
       </nav>
       <Install />
       <footer>Everything runs on this device and works offline.</footer>

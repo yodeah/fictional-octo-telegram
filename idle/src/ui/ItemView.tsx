@@ -49,6 +49,12 @@ const rewardMetal: Record<string, number> = {
   cleaver: 2, widow: 3, gaff: 3, gravepike: 3, seamhammer: 4, emberfang: 5, lash: 3, mourning: 5
 };
 
+// These pieces use the garment or crest color the player sees in the arena at every tier.
+const arenaPalette = new Set([
+  'tower', 'scutum', 'round', 'mail', 'linothorax', 'bonemail', 'hide', 'cloak', 'gambeson',
+  'shroud', 'vestment', 'rimerobe', 'habit', 'robes', 'pelt'
+]);
+
 export function ItemArt({ itemKey, large = false }: { itemKey: string; large?: boolean }) {
   const it = item(itemKey);
   let filter: string | undefined;
@@ -57,7 +63,7 @@ export function ItemArt({ itemKey, large = false }: { itemKey: string; large?: b
     src = itemImage(`${it.type}@${it.tier}`);
     if (!src) {
       src = itemImage(`${it.type}@1`) ?? itemImage(it.type);
-      if (it.tier !== (rewardMetal[it.type] ?? 1)) filter = tierFinish[it.tier];
+      if (it.kind !== 'head' && !arenaPalette.has(it.type) && it.tier !== (rewardMetal[it.type] ?? 1)) filter = tierFinish[it.tier];
     }
   } else if (it?.kind === 'scrap') {
     src ??= illustration(`ore-${it.tier}`);

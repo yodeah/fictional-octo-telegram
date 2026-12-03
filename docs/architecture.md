@@ -157,7 +157,8 @@ The same build is resolved two different ways.
   old saves are unchanged. Reinforcement adds `PLUS_POWER` per level to weapon power in both combat models
   and draws from `shade.rng`, so a failed gamble can't be rerolled by reloading.
 - Item art is keyed by item key in `ui/art/items/`. Reinforcements use the base item’s art.
-  Exact metal paintings take precedence, with a metal finish applied to the base painting where needed.
+  Exact metal paintings take precedence. Helm art and other gear with a distinct arena palette keep
+  those colors across tiers. Other shared paintings can pick up a metal finish.
   Scrap and gems use their own inventory art. Gear illustrations use the shapes and color accents drawn by `public/engine/sprites.js` as references.
   Pack and Sutler open the same item detail view through their own hash routes. Hunt estimates try a swap on
   copied equipment and inventory using `equip()` and the same `huntInfo()` as Hunt. Drag-and-drop and

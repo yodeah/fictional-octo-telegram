@@ -15,6 +15,7 @@ import { FISHING_INTERVAL, FOOD_HEAL } from '../rules/supplies.ts';
 import { guideArt, illustration, openErrandArt, spellbookArt } from './GuideArt.ts';
 import { EnemyPortrait } from './HuntScene.tsx';
 import { GlimpseScene } from './Glimpse.tsx';
+import { ItemArt } from './ItemView.tsx';
 import { load } from '../state/store.ts';
 import { QUICK_KILLS } from '../rules/farm.ts';
 import keeper from './art/crossing/keeper.jpg';
@@ -22,6 +23,7 @@ import arrival from './art/crossing/lanternfall.jpg';
 import axe from './art/items/axe@1.jpg';
 import sword from './art/items/sword@1.jpg';
 import robes from './art/items/robes.jpg';
+import galea from './art/items/galea.jpg';
 import { stageArt } from './LocationArt.ts';
 import type { Tab } from './Grind.tsx';
 import { workshopHref, type WorkshopStation } from './workshopRoutes.ts';
@@ -43,6 +45,15 @@ export const lessons: { tab: Tab; station?: WorkshopStation; art: string; title:
 export function Encyclopedia() {
   const [query, setQuery] = useState(() => { try { return decodeURIComponent(location.hash.split('/')[1] ?? ''); } catch { return ''; } });
   const [shade] = useState(load);
+  const headwear = {
+    art: galea,
+    title: 'Hats and helms',
+    text: 'Equip hats and helms in the Head slot of the Pack. Every local sutler sells them in its own metal. They require Defence and contribute armor, evasion and power to their matching combat style.'
+  };
+  const hatStats = Object.entries(helms).map(([id, helm]) => ({
+    id, name: helm.name,
+    detail: `${helm.style} · +${Math.round((helm.power - 1) * 100)}% power · ${helm.defense} base armor · ${helm.evasion >= 0 ? '+' : ''}${Math.round(helm.evasion * 100)}% evasion`
+  }));
   const spellbooks = { art: illustration('magic'), title: 'Spellbooks and mana', text: Object.values(grimoires).map(b => `${b.name} opens at Magic ${b.magic}. ${b.summary}`).join(' ') };
   const extra = [
     { art: guideArt.ledger, title: 'Moving to another device', text: 'Your gladiator lives only in this browser. On the Shade tab, Copy save code gives you one line of text. On your other device, paste it into Import a save code and choose Import and replace: that device’s gladiator is replaced by the one in the code. The code is a snapshot, so the two copies go their own ways afterwards.' },
@@ -69,14 +80,13 @@ export function Encyclopedia() {
     { art: illustration('smithing'), title: 'Gems and sockets', text: 'Hunts can drop a copy of the enemy’s weapon with one gem socket, very rarely three, and the drops on each Hunt row show the odds. Buy gems at the Grand Exchange on the Sutler tab from level 10: Ruby for power, Sapphire for accuracy, Onyx for a little of both. Set them at the Workshop’s Smithing station under Set gems. A gem is permanent, and a socketed weapon can never be sold or salvaged. Rivals see your primary weapon, shield and armor in the Gloam, but a secondary weapon only shows on your model, so a gemmed blade can wait there.' },
     { art: illustration('smithing'), title: 'Reinforcing weapons', text: `Choose an owned weapon in the Workshop and reinforce it in one step. Each level adds ${Math.round(PLUS_POWER * 100)}% weapon power, up to +${MAX_PLUS}, and costs twice the target level in material of the weapon’s own tier. Reinforcement is safe through your Smithing rank. One step beyond can shatter the weapon and spend the materials. At rank 1, attempting +2 has a ${Math.round(breakChance(2) * 100)}% chance to shatter.` },
     { art: robes, title: 'Armor and robes', text: `Every local sutler sells all ${Object.keys(armors).length} armors in their own metal, and armor uses Defence. Each piece has its own armor rating, evasion and resistances, and makes one style hit harder. ${(['melee', 'ranged', 'magic'] as const).map(style => `${style[0].toUpperCase() + style.slice(1)}: ${Object.values(armors).filter(a => a.style === style).map(a => `${a.name} +${Math.round((a.power - 1) * 100)}%`).join(', ')}.`).join(' ')} Heavy mail, plate and lamellar stop more but slow you in the arena. Cloaks, pelts and shrouds dodge more and take more from blades. The Ember vestments give the strongest spells and the least protection; the Rime-woven robe shrugs off other casters; the Ferryman’s habit is a caster’s robe that expects to be hit.` },
-    // Borrows the robes picture until the head slot has its own painting (ideas.md).
-    { art: robes, title: 'Hats and helms', text: `Your head has its own slot in the Pack, apart from the armor, so you can wear any hat with any armor or none at all. Every local sutler sells them in their own metal, and they use Defence like armor. Each adds a little armor and evasion and makes one style hit harder: ${Object.values(helms).map(h => `${h.name} (${h.style}, +${Math.round((h.power - 1) * 100)}%, ${h.defense} base armor, ${h.evasion >= 0 ? '+' : ''}${Math.round(h.evasion * 100)}% evasion)`).join(', ')}. Your gladiator wears it in the arena; take it off to fight bareheaded.` },
+    headwear,
     { art: sword, title: 'Gear and charms', text: 'Melee weapons require Strength, ranged weapons require Ranged, and casting weapons require Magic. Shields and armor use Defence, and the wizard’s codex uses Magic. A charm checks its own stat before its bonus applies.' }];
   const needle = query.trim().toLowerCase();
   const matches = (s: string) => s.toLowerCase().includes(needle);
   // Only a shade that has seen it, so the story isn't told ahead of time.
   const glimpsed = (shade?.crossingChapter ?? 0) >= crossing.length && matches('Your glimpses The first glimpse living memory');
-  const topics = entries.filter(e => matches(e.title + ' ' + e.text));
+  const topics = entries.filter(e => matches(e.title + ' ' + e.text) || (e === headwear && hatStats.some(h => matches(h.name + ' ' + h.detail))));
   const seams = ores.filter(o => matches(`Mining ore ${o.name} ${o.lore} ${itemName(`scrap.${o.tier}`)} ${tiers[o.tier].name}`));
   const questList: { id: string; title: string; detail: string }[] = [
     { id: 'landing-active', title: 'Sound the landing', detail: 'Defeat three enemies in idle hunts. Claim the reward on Hunt to unlock Mining.' },
@@ -110,7 +120,15 @@ export function Encyclopedia() {
               <img src={spellbookArt[id]} alt="" loading="lazy" width="66" height="66" />
               <div><strong>{grimoires[id].name}</strong><small>Magic {grimoires[id].magic}</small><p>{grimoires[id].summary}</p></div>
             </li>)}
-          </ul> : <p>{e.text}</p>}
+          </ul> : <>
+            <p>{e.text}</p>
+            {e === headwear && <ul className="guide-spellbooks">
+              {hatStats.map(hat => <li key={hat.id}>
+                <ItemArt itemKey={`${hat.id}@1`} />
+                <div><strong>{hat.name}</strong><small>{hat.detail}</small></div>
+              </li>)}
+            </ul>}
+          </>}
         </details>)}
       </div>
     </section>}

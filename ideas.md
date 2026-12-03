@@ -25,12 +25,9 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
 | A short camera zoom on the killing blow (the hit-stop and 0.3× slow motion are already in) | 2 | 3k | 6.7 | `gpt-6.2-sol` low |
-| **New codex images for the head slot.** Paint Pack and Encyclopedia art for the Crested galea, Feathered leather cap and Ashen cowl (they show the generic glyph, and the Encyclopedia's Hats and helms page borrows the robes picture). Repaint `robes.jpg` without its raised hood and `pelt.jpg` without the wolf's head worn as a hat, so armor art no longer shows headwear now that hats have their own slot | 3 | 7k | 4.3 | `gpt-6.2-sol` medium |
 | Synthesized sound for swings, hits, blocks, dashes and deaths, with a mute button. **(playtest 2026-11-30)** The game is silent; for a gory arena that is the single biggest gap in feel, and it is what makes a 15–20 year old watch a second kill. Add a crowd roar on a stagger or kill and a short death sting | 5 | 12k | 4.2 | `gpt-6.2-sol` medium |
 | Profile seeded cold and warm 2v2 bouts on phones. Warm a few common champion poses before the bout, cap the sprite cache by pixel area, and scale ambient effects to the device budget | 4 | 10k | 4.0 | `gpt-6.2-sol` medium |
 | Map hazards: a fighter knocked against the forge pit's edge is burned for a few points, with a flash | 3 | 8k | 3.8 | `gpt-6.2-sol` medium |
-| Paint Pack illustrations for the ten new armors (hauberk, linothorax, lamellar, boar hide, ashen cloak, gambeson, shroud, ember vestments, rime robe, Ferryman’s habit); they show the generic armor glyph | 2 | 6k | 3.3 | `gpt-6.2-sol` medium |
-| **Codex images for the 16 new hats.** Pack and Encyclopedia art for the gladiator helms (murmillo, thraex, secutor), the northern helms (horned, spectacle, jarl, winged), the knights' helms (great helm, bascinet, kettle), the outlaw and straw hats, the three wizard hats and the skull mask. Paint them from their arena looks in `sprites.js` `hats` | 3 | 10k | 3.0 | `gpt-6.2-sol` medium |
 | Floor spike traps that knockback can push fighters into | 4 | 15k | 2.7 | `gpt-6.2-sol` high |
 | Paint a compact route map linking the Drowned Temple, Molten Forge and Elysian Garden. Reuse the three existing stage paintings as chapter previews | 3 | 11k | 2.7 | `gpt-6.2-sol` medium |
 | Earned scars and trophies on the shade's sprite from bosses and kill milestones | 2 | 8k | 2.5 | `gpt-6.2-sol` medium |

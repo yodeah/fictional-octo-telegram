@@ -2,6 +2,9 @@
 
 ## 2026-12-03
 
+- The start screen illustrates every shortcut, including Pack, Sutler, Ranks and the optional tutorial.
+- The ten new armors and all nineteen hats and helms have paintings based on what your shade wears. Browse the headwear in the Encyclopedia. The Tower shield and Scutum show their painted wings and lightning bolts, and the Robes and Wolf pelt show the garment on its own.
+
 - Sixteen more hats at every sutler, each with its own look in the arena. Gladiator helms: the Murmillo fish helm, the Thraex griffin helm and the smooth Secutor helm. Northern helms: the Horned spangenhelm, the Raider’s spectacle helm, the Jarl’s fur-trimmed helm with great curling horns and the Valkyrie winged helm. Knights’ helms: the Crusader great helm, the snouted Hounskull bascinet and the Kettle hat. For shooters, the Outlaw’s feathered hat and the Ferry-hand’s straw hat; for casters, the Starry wizard hat, the Ember witch’s hat, the Seer’s crescent hat and the Ossuary skull mask. Heavy helms guard more and dodge less, and light hats give the most to their style.
 - Robes hang loose: wide sleeves that flare past the elbow, soft shoulders with no leather plates, and a fuller skirt that falls past the knee.
 - Hats are no longer part of the armor. Your gladiator has a Head slot in the Pack, beside Armor, and every sutler sells three to put in it: the Crested galea for blades, the Feathered leather cap for shooters and the Ashen cowl for casters. Each adds a little armor and evasion and a small bonus to its style, and your gladiator wears it in the arena over their own face and hair, with any armor. Filter the Pack or the Sutler by Head to find them; the Encyclopedia has a Hats and helms page.
