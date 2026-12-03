@@ -2,6 +2,8 @@
 
 Improvement ideas for Ash & Obol, including its arena engine and Fight Sim. Score is impact
 (1–5) per 10k estimated tokens, best first. Fights stay fully idle: ideas must not add in-fight input.
+Ideas about the arena fight itself (moves, animation, armor and enemy looks, fight AI) live in
+[fighting-ideas.md](fighting-ideas.md).
 
 Split into two lists by which coding agent is the better fit: **Codex** for art, sprite/animation and
 audio generation, and server/infra-flavored systems; **Claude** for gameplay systems, balance, UI and

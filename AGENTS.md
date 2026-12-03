@@ -38,6 +38,7 @@ Every commit that changes the game must be a meaningful improvement in a working
 - When you notice a good idea while working, add it to `ideas.md` with its impact, estimated tokens and score, and keep the table sorted by score.
 - When asked what to do next, start from the top of `ideas.md`.
 - Remove an idea in the commit that implements it.
+- Ideas about the arena fight itself go in `fighting-ideas.md` (same format); `docs/fighting-plan.md` orders them into tested tasks.
 
 ## Subagents
 
