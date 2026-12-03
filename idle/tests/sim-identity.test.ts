@@ -14,7 +14,8 @@ const sim = load('../public/engine/sim.js');
 // Re-pinned for arena weapon damage tuned by tools/arena-balance.ts (heavy blows harder, quick blades softer) and committed heavy windups.
 // Re-pinned for ranged damage tuned the same way (rated fighters now read only some shots; this hash has none).
 // Re-pinned when the Fight Sim's champions began reading 70% of shots instead of all (READ_UNRATED).
-const HASH = 'dbfc985af78d1c7a';
+// Re-pinned for the stab lunge (rapier, spear, trident and the sword's Lunge step forward as they land).
+const HASH = 'cde787364aef2048';
 
 test('unrated bouts match the pinned Fight Sim baseline', () => {
   const h = createHash('sha256');

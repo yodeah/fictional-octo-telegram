@@ -220,6 +220,9 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
   recovery and no trident slow; tip (80% or more) 120% damage, 115% stance. Short weapons (gladius, sica, katar,
   Low stab, Spike, Haft jab): close (under 70%) 105% damage and stance; far (92% or more) 94%. Others are flat.
   Long weapons give ground under 60% of reach and aim for 88% of it; short ones close to 70%.
+- Lunge: a rapier, spear or trident thrust steps the fighter 0.25 forward over 0.08 s as it lands (the sword's
+  Lunge 0.3), never into the rival's body, so the tip reaches 2.7 (rapier), 3.05 (spear), 3.1 (trident) and
+  3.05 (Lunge) against the sword's 2.0. A lunging fighter attacks from up to reach + lunge and stands off by it.
 - Arena weapon damage differs from the Pack's number for melee weapons, tuned so every melee weapon wins
   37–64% against the others at equal stats (`idle/tools/arena-balance.ts`): spear 15, axe 25, mace 16,
   hammer 17, flail 18, maul 48, greatsword 39, falx 31, glaive 39, rapier 9, katar 8, gladius 11, sica 11

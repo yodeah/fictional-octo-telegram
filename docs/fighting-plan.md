@@ -86,7 +86,7 @@ Do them in order; F0 and F1 unblock everything and are cheap.
 
 ### F2 · Stab model: longer, with a penalty up close
 
-**Status 2026-12-03: shipped in a different shape.** Range bands now apply to every long weapon (rapier, spear, trident, glaive, greatsword, falx, the sword's Lunge: shaft 85% damage, tip 120%) and the reverse to short ones (gladius, sica, katar), with AI that gives ground or presses in; the rapier reaches 2.45. Numbers and tests: `tools/fight-lab.js`, `idle/tests/fight-lab.test.ts`, `docs/mechanics.md`. Still open: the forward lunge step, the tip-following weapon draw and the shaft-jab clip.
+**Status 2026-12-03: shipped in a different shape.** Range bands now apply to every long weapon (rapier, spear, trident, glaive, greatsword, falx, the sword's Lunge: shaft 85% damage, tip 120%) and the reverse to short ones (gladius, sica, katar), with AI that gives ground or presses in; the rapier reaches 2.45. Numbers and tests: `tools/fight-lab.js`, `idle/tests/fight-lab.test.ts`, `docs/mechanics.md`. The forward lunge step shipped too (rapier, spear and trident .25, the sword's Lunge .3; tip reach 35–52% past the sword). Still open: the tip-following weapon draw and the shaft-jab clip.
 
 Design (numbers to tune with F0):
 

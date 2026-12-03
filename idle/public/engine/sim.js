@@ -371,6 +371,7 @@
       id: duel.nextId++, kind, spellKey, weapon: f.weapon, shape: bash ? 'arc' : nova ? 'nova' : spell && !spell.damage ? 'self' : move.shape,
       reach: bash ? 1.6 : nova ? 2.4 : move.reach, spread: bash ? 1.2 : move.spread, radius: move.radius,
       t: 0, windup, active: alt?.active || .1, recover, hit: false, angle: f.facing, aimed: false, fatigue, alt: !!alt,
+      lunge: bash || nova || spell || move.shape !== 'thrust' ? 0 : (alt ? alt.lunge : weapon.lunge) || 0, lunged: 0,
       riposte: bash && f.riposte && f.counterUntil > duel.time,
       name: bash ? 'Shield bash' : nova ? 'Arcane burst' : spell ? spell.name : move.name
     };
@@ -412,6 +413,18 @@
   }
 
   // Whether the attack's current shape covers a body at this spot.
+  // A long thrust carries the body forward as it lands: LUNGE_TIME seconds to cover action.lunge,
+  // never into the rival's body.
+  const LUNGE_TIME = .08;
+  function lungeStep(duel, f, action, rival, dt) {
+    let step = Math.min(action.lunge - action.lunged, action.lunge * dt / LUNGE_TIME);
+    action.lunged += step;
+    const room = dist(f, rival) - radius * 2 - .05;
+    step = Math.max(0, Math.min(step, room));
+    f.x += Math.cos(action.angle) * step;
+    f.y += Math.sin(action.angle) * step;
+  }
+
   function covers(f, action, target, pad = radius) {
     const dx = target.x - f.x, dy = target.y - f.y, d = Math.hypot(dx, dy);
     if (action.shape === 'nova' || action.shape === 'spin') return d <= action.reach + pad;
@@ -852,7 +865,8 @@
     f.detour = 0;
     if (weapon.style === 'melee') {
       // A long weapon wants its tip on the rival, a short one wants to be inside.
-      const want = weapon.shape === 'slam' ? weapon.reach : weapon.reach * (weapon.range === 'long' ? .88 : weapon.range === 'short' ? .7 : .78);
+      // A lunging thrust stands off by its step, so the step brings the tip to the same distance.
+      const want = (weapon.lunge || 0) + (weapon.shape === 'slam' ? weapon.reach : weapon.reach * (weapon.range === 'long' ? .88 : weapon.range === 'short' ? .7 : .78));
       if (smart && d > want + .5) {
         // Run at where the rival is going, from the middle of the floor, to pin them against the wall.
         const lead = Math.min(.8, d / f.kit.speed * .5);
@@ -956,7 +970,7 @@
       return void startDash(duel, f, Math.atan2(rival.y - f.y, rival.x - f.x), 'close');
     }
     const inReach = weapon.shape === 'slam'
-      ? Math.abs(d - weapon.reach) < weapon.radius * .8 : d <= weapon.reach + radius * .3;
+      ? Math.abs(d - weapon.reach) < weapon.radius * .8 : d <= weapon.reach + (weapon.lunge || 0) + radius * .3;
     if (free && inReach && f.energy >= weapon.energy * .45) startAttack(duel, f, rival);
   }
 
@@ -964,7 +978,7 @@
   // When each weapon's second attack fits the moment (data.js techniques): a chance per decision,
   // or 0 when it does not fit.
   const facingFoe = (f, rival) => Math.abs(angleDiff(rival.facing, Math.atan2(f.y - rival.y, f.x - rival.x))) < 1.25;
-  const withinReach = (alt, d) => alt.shape === 'slam' ? Math.abs(d - alt.reach) < alt.radius * .8 : d <= alt.reach + radius * .3;
+  const withinReach = (alt, d) => alt.shape === 'slam' ? Math.abs(d - alt.reach) < alt.radius * .8 : d <= alt.reach + (alt.lunge || 0) + radius * .3;
   const altRules = {
     // Just past the weapon's own reach.
     lunge: (duel, f, rival, d, alt, weapon) => d > weapon.reach + radius * .3 && withinReach(alt, d) ? .14 : 0,
@@ -1069,6 +1083,7 @@
       const before = a.t;
       a.t += dt;
       if (before < a.windup && a.t >= a.windup) release(duel, f, a);
+      if (a.lunge && a.t >= a.windup && a.lunged < a.lunge) lungeStep(duel, f, a, rival, dt);
       if (a.t >= a.windup && a.t < a.windup + a.active && !['bolt', 'self'].includes(a.shape)) meleeContact(duel, f, a);
       if (f.action === a && a.t >= a.windup + a.active + a.recover) {
         f.action = null;

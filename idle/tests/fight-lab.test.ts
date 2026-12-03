@@ -68,3 +68,39 @@ test('Fight Sim shooters win about half their bouts against blades and archer mi
   for (const [w, rate] of Object.entries(r.rates) as [string, number][]) assert.ok(rate >= .2 && rate <= .85, `${w} ${rate}`);
   assert.ok(r.mirror < 40, `mirror ${r.mirror} s`);
 });
+
+test('a long thrust lunges: its tip reaches 30% past the sword, and only thrusts step', () => {
+  const tip = (w: string) => reach(w) + (weapons[w].lunge || 0);
+  for (const w of ['rapier', 'spear', 'trident']) assert.ok(tip(w) >= reach('sword') * 1.3, w);
+  assert.ok(weapons.sword.alt.lunge > 0, 'the sword Lunge steps');
+  for (const w of Object.keys(weapons)) {
+    if (weapons[w].lunge) assert.equal(weapons[w].shape, 'thrust', w);
+    if (weapons[w].alt.lunge) assert.equal(weapons[w].alt.shape, 'thrust', `${w} alt`);
+  }
+});
+
+test('a rapier stepping in lands from past its reach, and stops at the body', () => {
+  const { createBattle, step } = load('../public/engine/sim.js');
+  // A blow covers its reach plus the target's body radius (0.46): the first gap is out of reach standing
+  // still and only the step brings it in; the second is past the step too.
+  for (const [gap, lands] of [[reach('rapier') + .46 + .12, true], [reach('rapier') + .46 + weapons.rapier.lunge + .15, false]] as const) {
+    const duel = createBattle([{ entry: lab.entry('rapier'), team: 0, name: 'A' }, { entry: lab.entry('sword'), team: 1, name: 'B' }], 3, 'temple');
+    const [att, dummy] = duel.fighters;
+    att.x = -gap / 2; att.y = 0; dummy.x = gap / 2; dummy.y = 0;
+    dummy.frozenUntil = 1e9; dummy.hp = dummy.maxHP = 1e6;
+    att.kit.speed = 0; att.charges = 0; att.altReady = 1e9; att.readyAt = 0;
+    att.facing = 0;
+    // Start the thrust by hand: the AI would walk in first.
+    att.action = { id: 99, kind: 'attack', weapon: 'rapier', shape: 'thrust', reach: reach('rapier'), spread: weapons.rapier.spread, t: 0, windup: .2, active: .1, recover: .3, hit: false, angle: 0, fatigue: 1, alt: false, lunge: weapons.rapier.lunge, lunged: 0 };
+    const start = att.x;
+    let hit = false;
+    for (let t = 0; t < .35; t += 1 / 60) {
+      step(duel, 1 / 60);
+      for (const e of duel.events) if (e.type === 'hit' && e.by === 0) hit = true;
+      duel.events.length = 0;
+    }
+    assert.equal(hit, lands, `gap ${gap}`);
+    assert.ok(att.x - start > weapons.rapier.lunge * .8, `stepped ${att.x - start}`);
+    assert.ok(dummy.x - att.x > .9, 'never into the body');
+  }
+});

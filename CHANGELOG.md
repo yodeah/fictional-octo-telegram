@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- Rapiers, spears, tridents and the sword’s Lunge step forward as they stab, so a thrust reaches well past a sword cut and lands with the tip far more often. Fencers stand off by that step before they strike.
 - In the Fight Sim, archers and crossbowmen now win about half their duels against blades instead of about a third: the champions sidestep seven shots in ten rather than every one. Two archers facing each other finish in about 30 seconds instead of dragging on.
 - Bows, crossbows, slings and the pilum are worth carrying into the arena. Fighters used to sidestep nearly every arrow; now they read about two shots in five, and shots hit harder (a longbow arrow 30, a crossbow bolt 30, a pilum 34). Archer fights are about half as long, and at equal level every weapon and spellbook wins between about a third and two thirds of its bouts. Pack and hunt numbers are unchanged.
 - Arena weapons are rebalanced. Mauls, greatswords, glaives, falxes and axes hit much harder in watched fights, so giving up a shield for a two-hander now pays; the katar and rapier hit softer and no longer win almost every duel. At equal stats every blade now wins between about a third and two thirds of its fights. A heavy swing can no longer be knocked aside by a quick jab or riposte, only by a kick, a shield bash or another heavy blow. Pack and hunt numbers are unchanged.
