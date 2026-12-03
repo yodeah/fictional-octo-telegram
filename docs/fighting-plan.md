@@ -86,7 +86,7 @@ Do them in order; F0 and F1 unblock everything and are cheap.
 
 ### F2 · Stab model: longer, with a penalty up close
 
-**Status 2026-12-03: shipped in a different shape.** Range bands now apply to every long weapon (rapier, spear, trident, glaive, greatsword, falx, the sword's Lunge: shaft 85% damage, tip 120%) and the reverse to short ones (gladius, sica, katar), with AI that gives ground or presses in; the rapier reaches 2.45. Numbers and tests: `tools/fight-lab.js`, `idle/tests/fight-lab.test.ts`, `docs/mechanics.md`. The forward lunge step shipped too (rapier, spear and trident .25, the sword's Lunge .3; tip reach 35–52% past the sword). Still open: the tip-following weapon draw and the shaft-jab clip.
+**Status 2026-12-03: shipped in a different shape.** Range bands now apply to every long weapon (rapier, spear, trident, glaive, greatsword, falx, the sword's Lunge: shaft 85% damage, tip 120%) and the reverse to short ones (gladius, sica, katar), with AI that gives ground or presses in; the rapier reaches 2.45. Numbers and tests: `tools/fight-lab.js`, `idle/tests/fight-lab.test.ts`, `docs/mechanics.md`. The forward lunge step shipped too (rapier, spear and trident .25, the sword's Lunge .3; tip reach 35–52% past the sword). The extension by distance shipped as three looks (render.js `thrustReach`, sprites.js `posture`): full in the tip zone, about half in the body zone, and in the shaft zone a choked spear or trident (the shaft slides back through the hands) or a short, angled rapier jab; the thrust streak stops at the target. Still open: weapon art is longer than its reach, so even a full-reach stab draws the blade out the target's back (see fighting-ideas.md).
 
 Design (numbers to tune with F0):
 

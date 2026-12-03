@@ -2,6 +2,7 @@
 
 ## 2026-12-03
 
+- A spear, trident, rapier or sword Lunge stab now matches the distance: a full stab at the end of its reach, a shorter one at middle range, and up close a spearman chokes up on the shaft while a fencer jabs short and angled, so a close stab no longer runs the whole weapon through the body. The stab’s streak stops at the target.
 - Rapiers, spears, tridents and the sword’s Lunge step forward as they stab, so a thrust reaches well past a sword cut and lands with the tip far more often. Fencers stand off by that step before they strike.
 - In the Fight Sim, archers and crossbowmen now win about half their duels against blades instead of about a third: the champions sidestep seven shots in ten rather than every one. Two archers facing each other finish in about 30 seconds instead of dragging on.
 - Bows, crossbows, slings and the pilum are worth carrying into the arena. Fighters used to sidestep nearly every arrow; now they read about two shots in five, and shots hit harder (a longbow arrow 30, a crossbow bolt 30, a pilum 34). Archer fights are about half as long, and at equal level every weapon and spellbook wins between about a third and two thirds of its bouts. Pack and hunt numbers are unchanged.

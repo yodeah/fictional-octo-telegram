@@ -66,7 +66,7 @@
   // Weapon and body parameters for one frame. yaw turns around the body (positive to the right),
   // pitch lifts the weapon, out is the hand's distance in front.
   function posture(weapon, anim, shape, t, fine = false) {
-    const p = { yaw: .62, pitch: .42, out: .28, high: 1.0, lunge: 0, charge: 0, lean: .06, crouch: 0, stride: 0, bob: 0, sway: .06, fall: 0, kneel: 0, loll: 0, droop: 0, chamber: 0, kick: 0, breath: 0, swing: 0 };
+    const p = { yaw: .62, pitch: .42, out: .28, high: 1.0, lunge: 0, charge: 0, lean: .06, crouch: 0, stride: 0, bob: 0, sway: .06, fall: 0, kneel: 0, loll: 0, droop: 0, chamber: 0, kick: 0, choke: 0, breath: 0, swing: 0 };
     if (weapon === 'spear' || weapon === 'trident') { p.yaw = .3; p.pitch = .16; }
     if (weapon === 'pilum') { p.yaw = .38; p.pitch = .22; p.high = 1.08; }
     if (weapon === 'sling') { p.yaw = .5; p.pitch = 0; p.high = .9; }
@@ -102,6 +102,10 @@
       const key = (rest, coil, follow) => anim === 'windup' ? mix(rest, coil, ease(t))
         : anim === 'active' ? mix(coil, follow, ease(Math.min(1, t * (fine ? 1.6 : 1.3)))) : mix(follow, rest, settle(t));
       p.crouch = key(.04, fine ? .17 : .12, .16);
+      // A thrust's reach look (render.js thrustReach): how far the arm and body go through.
+      const reachOf = { 'thrust-mid': .55, 'thrust-jab': .16 }[shape] ?? 1;
+      const jab = shape === 'thrust-jab';
+      if (reachOf < 1) shape = 'thrust';
       if (weapon === 'rapier' && ['thrust', 'disengage', 'hook'].includes(shape)) {
         // A straight extension, a low point dipped under the guard, or a sweeping riposte.
         const low = shape === 'disengage', cut = shape === 'hook';
@@ -109,8 +113,13 @@
         p.pitch = key(.18, cut ? .95 : low ? -.64 : .1, cut ? -.24 : low ? .26 : .04);
         p.high = key(1.14, cut ? 1.48 : low ? .85 : 1.16, low ? 1.0 : 1.25);
         p.out = key(.28, .12, cut ? .48 : .76);
-        p.lunge = key(0, -.12, cut ? .2 : low ? .35 : .48);
-        p.lean = key(.06, -.09, .30); p.crouch = key(.04, low ? .24 : .13, low ? .22 : .1);
+        p.lunge = key(0, -.12, cut ? .2 : low ? .35 : .48 * reachOf);
+        p.lean = key(.06, -.09, .30 * Math.max(.3, reachOf)); p.crouch = key(.04, low ? .24 : .13, low ? .22 : .1);
+        if (!cut && !low && reachOf < 1) {
+          p.out = key(.28, .12, .76 * reachOf);
+          // Too close for the point: a short punch with the guard high, the blade turned past the body.
+          if (jab) { p.yaw = key(.25, .12, .72); p.high = key(1.14, 1.16, 1.32); p.pitch = key(.18, .1, .5); }
+        }
       } else if (shape === 'arc') {
         p.yaw = key(p.yaw, 2.3, -1.95); p.pitch = key(p.pitch, .45, -.18); p.out = key(p.out, .3, .5);
         p.lunge = key(0, -.14, .3); p.lean = key(.06, -.12, .36); p.sway = key(.06, .1, .55);
@@ -123,8 +132,11 @@
         p.yaw = key(p.yaw, 2.1, 1.45); p.pitch = key(p.pitch, .4, .02); p.out = key(p.out, .3, .62);
         p.lunge = key(0, -.12, .14); p.lean = key(.06, -.1, .2); p.crouch = key(.04, .16, .2);
       } else if (shape === 'thrust') {
-        p.yaw = key(p.yaw, .16, 0); p.pitch = key(p.pitch, .05, 0); p.out = key(p.out, -.26, .92);
-        p.lunge = key(0, -.22, .48); p.lean = key(.06, -.16, .44); p.sway = key(.06, .1, .6);
+        // A choked jab: the hand stays near the chest and the head is turned off the line, past the body.
+        p.yaw = key(p.yaw, .16, jab ? .6 : 0); p.pitch = key(p.pitch, .05, jab ? .25 : 0); p.out = key(p.out, -.26, .92 * reachOf);
+        p.lunge = key(0, -.22, .48 * reachOf); p.lean = key(.06, -.16, .44 * Math.max(.3, reachOf)); p.sway = key(.06, .1, .6 * Math.max(.4, reachOf));
+        // A spear or trident up close slides back through the hands, the butt out behind.
+        if (weapon === 'spear' || weapon === 'trident') p.choke = key(0, 0, (1 - reachOf) * 1.1);
       } else if (shape === 'slam') {
         p.yaw = key(p.yaw, .12, 0); p.pitch = key(p.pitch, 2.3, -.8); p.high = key(p.high, 1.65, .8); p.out = key(p.out, .05, .6);
         p.lunge = key(0, -.18, .42); p.lean = key(.06, -.3, .55); p.crouch = key(.04, 0, .3);
@@ -967,7 +979,7 @@
         headgear(r, spec, look, facing);
       }
     }, .16);
-    part(lerp(j.handR, add(j.handR, j.aim), .45), () => weapon(spec.weapon, j.handR, j.aim, j.side, look, spec.weaponLook === 'lash' ? { fling: p.fling } : p.charge, spec.weaponTier, spec.weaponLook), .13);
+    part(lerp(j.handR, add(j.handR, j.aim), .45), () => weapon(spec.weapon, p.choke ? add(j.handR, j.aim.map(v => -v * p.choke)) : j.handR, j.aim, j.side, look, spec.weaponLook === 'lash' ? { fling: p.fling } : p.charge, spec.weaponTier, spec.weaponLook), .13);
     if (spec.shield) part(j.handL, () => offhand(r, spec, look, facing), .18);
 
     parts.sort((a, b) => a.depth - b.depth);

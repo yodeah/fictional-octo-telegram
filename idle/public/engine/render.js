@@ -1969,6 +1969,24 @@
 
   // ---- Fighters ----
 
+  // How far a thrust extends, by where its tip lands: the full extension in the tip zone, a half
+  // extension in the body zone, and a choked jab with the blade turned off the line at the shaft, so a
+  // close stab never draws the weapon through the body. The zones are sim.js range bands (shaft under
+  // 55% of reach, tip from 80%). Decided once, as the thrust lands, after its lunge.
+  const thrustLooks = new Map();
+  function thrustReach(duel, f, a) {
+    let look = thrustLooks.get(a.id);
+    if (!look) {
+      let d = Infinity;
+      for (const o of duel.fighters) if (o.team !== f.team && !o.dead) d = Math.min(d, Math.hypot(o.x - f.x, o.y - f.y));
+      const q = (d - Math.max(0, (a.lunge || 0) - (a.lunged || 0))) / a.reach;
+      look = q >= .8 ? 'thrust' : q >= .55 ? 'thrust-mid' : 'thrust-jab';
+      if (thrustLooks.size > 64) thrustLooks.delete(thrustLooks.keys().next().value);
+      thrustLooks.set(a.id, look);
+    }
+    return look;
+  }
+
   // Which baked animation and moment shows the fighter's current state.
   function animation(duel, f) {
     const fall = fallen.get(f.index);
@@ -1978,7 +1996,9 @@
     if (f.dash) return ['dash', null, 1 - (f.dash.until - duel.time) / moves[f.dash.kind].time];
     const a = f.action;
     if (a) {
-      const shapeName = a.kind === 'bash' ? 'bash' : a.clip || a.shape;
+      let shapeName = a.kind === 'bash' ? 'bash' : a.clip || a.shape;
+      const long = (a.alt ? weapons[a.weapon].alt : weapons[a.weapon]).range === 'long';
+      if (shapeName === 'thrust' && long && a.t >= a.windup) shapeName = thrustReach(duel, f, a);
       if (a.t < a.windup) return ['windup', shapeName, a.t / a.windup];
       const swing = a.active + .06;
       if (a.t < a.windup + swing) return ['active', shapeName, (a.t - a.windup) / swing];
@@ -2219,7 +2239,10 @@
       rings.push({ x: e.x, y: e.y, z: 1.15, r: .15, to: e.perfect ? 1.5 : .8, age: 0, life: .22, color: '#ffe2a0' });
       jolt(e.perfect ? .14 : .05);
     } else if (e.type === 'swing') {
-      trails.push({ x: who.x, y: who.y, who: e.who, team: who.team, shape: e.shape, angle: e.angle, reach: e.reach, spread: e.spread, radius: e.radius, heavy: e.heavy, age: 0, life: e.shape === 'spin' ? .4 : e.heavy ? .34 : .24 });
+      // A thrust's streak stops where its point meets the nearest rival's body.
+      let reach = e.reach;
+      if (e.shape === 'thrust') for (const o of duel.fighters) if (o.team !== who.team && !o.dead) reach = Math.min(reach, Math.max(.4, Math.hypot(o.x - who.x, o.y - who.y) - .4));
+      trails.push({ x: who.x, y: who.y, who: e.who, team: who.team, shape: e.shape, angle: e.angle, reach, spread: e.spread, radius: e.radius, heavy: e.heavy, age: 0, life: e.shape === 'spin' ? .4 : e.heavy ? .34 : .24 });
       if (e.shape === 'spin') rings.push({ x: who.x, y: who.y, z: .9, r: .5, to: e.reach + .3, age: 0, life: .32, color: looks[who.team].trim });
       if (e.shape === 'slam') {
         const x = who.x + Math.cos(e.angle) * e.reach, y = who.y + Math.sin(e.angle) * e.reach;

@@ -13,7 +13,7 @@ Rows marked **(gap audit 2026-12-03)** come from reading `data.js`, `sim.js`, `s
 
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
-| Weapon tip follows the target. The thrust clip always draws the full-length weapon, so a stab at close range pushes the blade through the body. Scale the extension to the real distance, and show a short guard-hand jab when the penalty zone applies | 4 | 8k | 5.0 | `gpt-6.2-astra` medium |
+| Weapon art is longer than its reach. **(measured 2026-12-03)** At rest the drawn rapier tip is 2.77 from the body (reach 2.45) and the spear's 3.06 (reach 2.8); a full thrust adds 1.2–1.5, so every stab, even at full reach, ends 1–1.5 units out the target's back. Decide between shorter weapon art, a shorter guard, or keeping the skewer look | 3 | 8k | 3.8 | `claude-opus-5-5` |
 | Contact sheet and silhouette check: every weapon clip at 0.4, 0.7 and 1.0 of reach, every armor, every enemy, on one page at arena size. A review step for every art change in the plan | 4 | 8k | 5.0 | `claude-sonnet-5-5` |
 | Telegraph colors: the windup glow says the attack type (unblockable, guard-break, heavy, ranged) so a viewer reads why a blow landed | 3 | 6k | 5.0 | `gpt-6.2-sol` medium |
 | Distinct leather and "no armor" looks. **(gap audit 2026-12-03)** Leather is the fallback for no armor, so a bare shade and a leather-clad shade draw the same | 3 | 6k | 5.0 | `gpt-6.2-sol` medium |
