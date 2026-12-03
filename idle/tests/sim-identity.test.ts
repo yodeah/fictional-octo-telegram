@@ -10,7 +10,8 @@ const load = createRequire(import.meta.url);
 const { kits, maps } = load('../public/engine/data.js');
 const sim = load('../public/engine/sim.js');
 // Re-pinned when fighters began leading with the weapon style they are stronger in (balance tool unchanged).
-const HASH = 'de04dc765f18b2bb';
+// Re-pinned for range bands (long and short weapons, engine/sim.js rangeBand) and the longer rapier.
+const HASH = 'f9a0a47e2507a631';
 
 test('unrated bouts match the pinned Fight Sim baseline', () => {
   const h = createHash('sha256');

@@ -212,7 +212,14 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
 
 - Fighters move, attack, use each weapon's second attack, kick, bash, block, cast and swap weapons.
 - Energy caps at 100. A weapon swap costs 7 and has a 1.8 s cooldown.
-- Dash, roll or blink: 2 charges each.
+- Dash, roll or blink: a shade has 1 charge, plus 1 for 20 or more points in Ranged and 1 for 20 or more in
+  Magic (3 at most). Enemies have 1; archers and casters from level 30 have 2. Pit champions: Varro 2, Cassian 3.
+  The Fight Sim's own fighters keep 2.
+- Range bands on melee blows, by distance between bodies. Long weapons (rapier, spear, trident, glaive,
+  greatsword, falx, the sword's Lunge): shaft (under 55% of reach) 85% damage, 80% stance, 0.1 s longer
+  recovery and no trident slow; tip (80% or more) 120% damage, 115% stance. Short weapons (gladius, sica, katar,
+  Low stab, Spike, Haft jab): close (under 70%) 105% damage and stance; far (92% or more) 94%. Others are flat.
+  Long weapons give ground under 60% of reach and aim for 88% of it; short ones close to 70%.
 - Blows build stance; a broken stance staggers for about a second and the target takes 15% more.
 - Rear hits and 9% of others are criticals (×1.28). Rated misses glance for a quarter.
 - Damage rises 2.5% a second after 45 s. A bout with no winner at 150 s is a draw.

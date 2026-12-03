@@ -14,8 +14,8 @@ const statHelp: Record<StatKey, string> = {
   a: 'Accuracy with every weapon and spell.',
   s: 'Damage with blades, axes and hammers.',
   d: 'Evasion, armor and staying power.',
-  r: 'Damage with bows, slings and crossbows.',
-  m: 'Spell damage, mana capacity and spellbook access.'
+  r: 'Damage with bows, slings and crossbows. 20 points earn a second dash charge.',
+  m: 'Spell damage, mana capacity and spellbook access. 20 points earn an extra dash charge.'
 };
 const slots: { id: EquipSlot; label: string }[] = [
   { id: 'weapon', label: 'Weapon' }, { id: 'reserve', label: 'Secondary' }, { id: 'shield', label: 'Offhand' }, { id: 'armor', label: 'Armor' }, { id: 'charm', label: 'Charm' }

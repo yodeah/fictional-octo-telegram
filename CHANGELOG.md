@@ -2,6 +2,8 @@
 
 ## 2026-12-03
 
+- Every gladiator starts with one dash, roll or blink. Twenty points in Ranged earn a second charge and twenty in Magic another, so a hybrid can dash three times but hits softer with a blade. Archers and casters in the Pit have two from level 30.
+- Weapons have a best distance. Spears, tridents, rapiers, glaives and other long weapons hit up to 20% harder with the tip and weaker with the shaft up close (a trident’s slow fails there), and back away to keep the tip on you. The gladius, sica and katar are stronger inside your reach. The combat log notes shaft hits, and the rapier reaches further.
 - Open quests show the danger or problem you arrive to face. The Gaoler’s Supper begins with a scorched pan, the Seventh Seam keeps its hammer hidden, and the Last Ember’s brazier glows after you light it.
 - The Tollkeeper and the four Slayer quarry have distinct arena looks, and quest and Slayer weapons resemble their Pack illustrations when drawn.
 - Gear shows its metal in item previews. Scrap and gems have their own paintings, and Mining, Fishing and Enchanting have wide Workshop scenes.

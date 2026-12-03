@@ -86,6 +86,8 @@ Do them in order; F0 and F1 unblock everything and are cheap.
 
 ### F2 · Stab model: longer, with a penalty up close
 
+**Status 2026-12-03: shipped in a different shape.** Range bands now apply to every long weapon (rapier, spear, trident, glaive, greatsword, falx, the sword's Lunge: shaft 85% damage, tip 120%) and the reverse to short ones (gladius, sica, katar), with AI that gives ground or presses in; the rapier reaches 2.45. Numbers and tests: `tools/fight-lab.js`, `idle/tests/fight-lab.test.ts`, `docs/mechanics.md`. Still open: the forward lunge step, the tip-following weapon draw and the shaft-jab clip.
+
 Design (numbers to tune with F0):
 
 - **Reach.** A thrust weapon reaches at least 30% further than the one-handed slash it competes
@@ -123,7 +125,9 @@ Design (numbers to tune with F0):
 - **Doc/UI:** mechanics.md, Encyclopedia weapon notes, and a line in the combat log for a shaft hit
   ("crowded").
 
-### F3 · Dashes earned (proposal, needs your OK)
+### F3 · Dashes earned
+
+**Status 2026-12-03: shipped, replacing the level-and-quest table below.** Everyone has 1 charge; 20 points in Ranged earn a second and 20 in Magic a third, so only a build that spends points outside Strength gets more (derived from stats, no save change). Enemies: shooters and casters 2 from level 30. The table below is the superseded proposal.
 
 Today everyone starts with 2 charges. Proposal: **1 charge by default for everyone**; the second
 and third are earned, and the third is only for rangers and mages.

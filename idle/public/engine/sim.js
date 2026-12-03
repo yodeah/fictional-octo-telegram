@@ -54,7 +54,8 @@
       index, team, name, kitKey, kit, weapon: kit.weapon, holding: 'weapon', swapReady: 1.2, shots: 0, x, y, vx: 0, vy: 0, facing: team ? Math.PI : 0,
       target: null, retargetAt: 0,
       hp, maxHP: hp, mana, maxMana: mana + 30, energy: 100, stance: 0, ward: 0, wardUntil: 0,
-      shieldHits: shields[kit.shield].durability, move: kit.move, charges: move.charges, rechargeAt: 0,
+      shieldHits: shields[kit.shield].durability, move: kit.move, charges: kit.charges ?? move.charges, maxCharges: kit.charges ?? move.charges, rechargeAt: 0,
+      zones: { tip: 0, shaft: 0, close: 0, far: 0, body: 0 }, dashes: 0,
       action: null, dash: null, readyAt: .5 + index * .12, stunnedUntil: 0, frozenUntil: 0, chilledUntil: 0,
       hastedUntil: 0, safeUntil: 0, detour: 0, fleetUntil: 0, hinderedUntil: 0, counterUntil: 0, riposte: false, lastStanceHit: -9, lastHurt: -9,
       cooldowns: {}, novaReady: 0, strafe: index ? 1 : -1, strafeUntil: 0, threatSeen: null, stride: 0, gait: 0,
@@ -231,8 +232,9 @@
   function startDash(duel, f, angle, purpose) {
     const move = moves[f.move];
     if (f.charges < 1 || f.energy < move.energy || f.dash || helpless(duel, f)) return false;
-    if (f.charges === move.charges) f.rechargeAt = duel.time + move.recharge;
+    if (f.charges === f.maxCharges) f.rechargeAt = duel.time + move.recharge;
     f.charges--;
+    f.dashes++;
     f.energy -= move.energy;
     if (purpose !== 'close') f.escapes++;
     // A dash cancels the fighter's own attack, windup or recovery.
@@ -528,7 +530,7 @@
     attacker.dealt += damage;
     const spell = spells[hit.spellKey];
     emit(duel, 'hit', {
-      who: defender.index, by: attacker.index, damage, warded, critical, rear, style: hit.style, color: spell?.color,
+      who: defender.index, by: attacker.index, damage, warded, critical, rear, crowded: !!hit.crowded, style: hit.style, color: spell?.color,
       dirX: hit.dirX, dirY: hit.dirY, heavy: hit.heavy, kick: hit.kick, x: defender.x, y: defender.y, ...(rated ? { glance } : null)
     });
     if (spell && damage) {
@@ -611,6 +613,22 @@
     }
   }
 
+  // Where on the weapon a blow lands. A long weapon (spear, trident, rapier, glaive) hits hardest with
+  // its tip and is weak and clumsy with the shaft against the chest; a short one (gladius, sica,
+  // katar) is the reverse and loses its edge at the end of its reach. Distance is between bodies.
+  const bands = {
+    long: { shaft: .55, tip: .8, near: { damage: .85, stance: .8, jam: .1 }, far: { damage: 1.2, stance: 1.15 } },
+    short: { shaft: .7, tip: .92, near: { damage: 1.05, stance: 1.05 }, far: { damage: .94, stance: .94 } }
+  };
+  function rangeBand(range, d, reach) {
+    const band = bands[range];
+    if (!band) return { zone: 'body', damage: 1, stance: 1, jam: 0 };
+    const q = d / reach;
+    if (q < band.shaft) return { zone: range === 'long' ? 'shaft' : 'close', jam: 0, ...band.near };
+    if (q >= band.tip) return { zone: range === 'long' ? 'tip' : 'far', jam: 0, ...band.far };
+    return { zone: 'body', damage: 1, stance: 1, jam: 0 };
+  }
+
   function landBlow(duel, f, action, rival) {
     const weapon = weapons[action.weapon];
     const bash = action.kind === 'bash', nova = action.kind === 'nova';
@@ -621,21 +639,25 @@
         winded: kickMove.winded, interrupt: true, kick: true, dirX, dirY
       });
     }
+    const band = bash || nova ? rangeBand(null) : rangeBand(action.alt ? weapon.alt.range : weapon.range, dist(f, rival), action.reach);
+    f.zones[band.zone]++;
+    if (band.jam) action.recover += band.jam;
     if (action.alt) {
       const alt = weapon.alt;
       return void strike(duel, f, rival, {
-        damage: alt.damage * (.7 + .3 * action.fatigue), style: 'melee', stance: alt.stance, block: alt.block ?? weapon.block,
+        crowded: band.zone === 'shaft',
+        damage: alt.damage * band.damage * (.7 + .3 * action.fatigue), style: 'melee', stance: alt.stance * band.stance, block: alt.block ?? weapon.block,
         heavy: alt.heavy, breaks: alt.breaks, push: alt.push || 0, unblockable: alt.unblockable, pierce: alt.pierce,
-        hinder: alt.hinder, winded: alt.winded, interrupt: alt.interrupt, guardBreak: alt.guardBreak, dirX, dirY
+        hinder: band.zone === 'shaft' ? 0 : alt.hinder, winded: alt.winded, interrupt: alt.interrupt, guardBreak: alt.guardBreak, dirX, dirY
       });
     }
     strike(duel, f, rival, {
-      interrupt: bash,
-      damage: bash ? 7 * (action.riposte ? 1.5 : 1) : nova ? 6 : weapon.damage * (.7 + .3 * action.fatigue) * (action.power || 1),
-      style: nova ? 'magic' : 'melee', stance: bash ? 44 : nova ? 18 : weapon.stance,
+      interrupt: bash, crowded: band.zone === 'shaft',
+      damage: bash ? 7 * (action.riposte ? 1.5 : 1) : nova ? 6 : weapon.damage * band.damage * (.7 + .3 * action.fatigue) * (action.power || 1),
+      style: nova ? 'magic' : 'melee', stance: bash ? 44 : nova ? 18 : weapon.stance * band.stance,
       block: bash ? .05 : weapon.block, heavy: !bash && !nova && weapon.heavy, breaks: !bash && !nova && weapon.breaks,
       push: nova ? 1.9 : action.riposte ? 1.7 : bash ? 1.1 : 0, unblockable: nova, dirX, dirY,
-      hinder: bash || nova ? 0 : weapon.hinder, winded: bash || nova ? 0 : weapon.winded
+      hinder: bash || nova || band.zone === 'shaft' ? 0 : weapon.hinder, winded: bash || nova ? 0 : weapon.winded
     });
   }
 
@@ -811,7 +833,8 @@
     f.blindSince = null;
     f.detour = 0;
     if (weapon.style === 'melee') {
-      const want = weapon.shape === 'slam' ? weapon.reach : weapon.reach * .78;
+      // A long weapon wants its tip on the rival, a short one wants to be inside.
+      const want = weapon.shape === 'slam' ? weapon.reach : weapon.reach * (weapon.range === 'long' ? .88 : weapon.range === 'short' ? .7 : .78);
       if (smart && d > want + .5) {
         // Run at where the rival is going, from the middle of the floor, to pin them against the wall.
         const lead = Math.min(.8, d / f.kit.speed * .5);
@@ -826,6 +849,8 @@
         [tx, ty] = unit(rival.x + ox * want - f.x, rival.y + oy * want - f.y);
       }
       if (d > want) { x = tx; y = ty; }
+      // A long weapon gives ground when the rival closes inside its shaft zone, to get the tip back on them.
+      else if (weapon.range === 'long' && d < weapon.reach * .6) { x = -tx * .9; y = -ty * .9; }
       else if (d < want * .6) { x = -tx * .5; y = -ty * .5; }
       // Circle in close, and come at shooters on a slight curve.
       const side = d < weapon.reach + 1.2 ? .45 : styleOf(rival) !== 'melee' ? .3 : .1;
@@ -1000,7 +1025,7 @@
     if (!f.dead) {
       f.mana = Math.min(f.maxMana, f.mana + dt * (weapons[kit[leadSlot(f)]].style === 'magic' ? 6 : 3));
       f.energy = clamp(f.energy + dt * 11, 0, 100);
-      if (f.charges < move.charges && duel.time >= f.rechargeAt) {
+      if (f.charges < f.maxCharges && duel.time >= f.rechargeAt) {
         f.charges++;
         f.rechargeAt = duel.time + move.recharge;
       }

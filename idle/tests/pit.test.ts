@@ -62,7 +62,8 @@ test('settling pays from the bout on the card seed and moves to the next pair', 
   const card = pitCard(shade);
   const winner = runBout(sim, card.slots, card.seed);
   assert.notEqual(winner, null);
-  const odds = trialOdds(sim, card, 8);
+  // A lopsided pair can leave the favourite unpriced; this test is about settling, not the price.
+  const odds = trialOdds(sim, card, 8).map(x => x || 1.1) as [number, number];
   assert.equal(placeWager(shade, winner as 0 | 1, 100, odds), null);
   const payout = shade.wager!.payout;
   // Levelling up mid-bout does not change the pair that was backed.

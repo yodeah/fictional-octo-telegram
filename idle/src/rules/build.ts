@@ -42,6 +42,8 @@ export interface SimEntry {
   appearance?: { skin: string; hair: Appearance['hair']; color: string; gender: Appearance['gender']; bare: boolean; unarmed: boolean };
   spells?: string[];
   stats: SimStats;
+  /** Dash, roll or blink charges; the Fight Sim's own kits leave it out and keep 2. */
+  charges?: number;
 }
 
 export interface SimFighter { name: string; entry: SimEntry }
@@ -60,6 +62,18 @@ export const spellbooks: Record<string, string[]> = {
 // Bare hands: the sim has no fists, so an unarmed fighter swings a sica at half power, about the
 // idle rules' 6-damage punch.
 const FIST_WEAPON = 'sica', FIST_POWER = .5;
+
+/** Stat points in Ranged or Magic that each earn one extra dash charge. */
+export const DASH_STAT = 20;
+/** Every fighter has one dash, roll or blink; 20 points in Ranged earns a second, 20 in Magic a third.
+ *  A melee build that puts points in neither is left with one and is the stronger for the points. */
+export const dashCharges = (stats: Pick<Stats, 'r' | 'm'>) => 1 + (stats.r >= DASH_STAT ? 1 : 0) + (stats.m >= DASH_STAT ? 1 : 0);
+/** Enemies have every stat at their level, so they take their charges from their weapon's style:
+ *  an archer or a caster has two from level 30, a melee enemy one. The Pit champions are fixed. */
+export function enemyCharges(e: Enemy): number {
+  if (e.champion) return e.kit === 'sagittarius' ? 3 : 2;
+  return 1 + (weapons[e.weapon].style !== 'melee' && e.level >= 30 ? 1 : 0);
+}
 
 /** A sim fighter for any level, stats and gear. hp defaults to a shade's life at that level. */
 export function fighterFrom(name: string, level: number, baseStats: Stats, loadout: Loadout, hp = maxHP(level), spells?: string[]): SimFighter {
@@ -88,6 +102,7 @@ export function fighterFrom(name: string, level: number, baseStats: Stats, loado
       // No armor draws as the champion's own outfit (leather) but adds no armor rating.
       armor: armor ? armor.type : 'leather',
       ...(magic ? { spells: spells ?? spellbooks.emberpriest } : null),
+      charges: dashCharges(stats),
       stats: {
         hp,
         mana: manaCapacity(stats.m) - 30,
@@ -143,6 +158,7 @@ export function enemyFighter(e: Enemy): SimFighter {
     weapon: `${e.weapon}@${t}`, shield: e.shield ? `${e.shield}@${t}` : null, armor: `${e.armor}@${t}`, charm: null
   }, enemyHP(e), spellbooks[e.kit]);
   fighter.entry.enemyLook = quarryLooks[e.id];
+  fighter.entry.charges = enemyCharges(e);
   return fighter;
 }
 

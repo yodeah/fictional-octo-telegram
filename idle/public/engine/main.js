@@ -204,7 +204,7 @@
         : f.chilledUntil > duel.time ? 'Chilled' : f.hinderedUntil > duel.time ? 'Slowed' : f.hastedUntil > duel.time ? 'Hasted' : '';
       text($('status' + i), status);
       const pips = $('pips' + i);
-      const total = moves[f.move].charges;
+      const total = f.maxCharges;
       if (pips.children.length !== total) pips.replaceChildren(...Array.from({ length: total }, () => document.createElement('i')));
       [...pips.children].forEach((pip, k) => pip.classList.toggle('ready', k < f.charges));
     }
@@ -220,7 +220,7 @@
   function narrate(e) {
     const who = duel.fighters[e.who]?.name;
     const by = duel.fighters[e.by]?.name;
-    if (e.type === 'hit' && e.damage) log(`${by} hits ${who} for ${e.damage}${e.rear ? ' from behind' : e.critical ? ', a critical blow' : ''}.`);
+    if (e.type === 'hit' && e.damage) log(`${by} hits ${who} for ${e.damage}${e.crowded ? ' with the shaft' : ''}${e.rear ? ' from behind' : e.critical ? ', a critical blow' : ''}.`);
     else if (e.type === 'block') log(`${who} ${e.perfect ? 'times a perfect block' : 'blocks'}.`);
     else if (e.type === 'swap') log(`${who} switches to the ${weapons[e.weapon].name.toLowerCase()}.`);
     else if (e.type === 'kick') log(`${who} kicks.`);

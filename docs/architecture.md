@@ -225,6 +225,8 @@ bit-identical: `sim-identity.test.ts` hashes 100 of them. Gate RPG behavior on `
 and rated damage need both sides to have it. The hash does not cover rated bouts. If you change the
 unrated sim on purpose, run `node tools/hades-balance.js` and update the hash.
 
+`tools/fight-lab.js` is the balance lab for the sim: `range` prints damage by distance for each weapon, `duel a b` and `matrix` give seeded win rates between weapons, and `charges` compares 1, 2 and 3 dash charges per style. `tests/fight-lab.test.ts` pins the range bands and the dash rules. Weapons carry `range: 'long' | 'short'` in `data.js`; the bands themselves are in `rangeBand` in `sim.js`. A lineup entry's `charges` sets a fighter's dashes (`build.ts` `dashCharges` and `enemyCharges`); an entry without it keeps its move's 2.
+
 ## Pacing tool
 
 `idle/tools/pacing.js` runs 26 scripted players (a casual or hyperactive blade, archer, mage, tank, one-stat and two-stat builds, miner-and-smith only, fisher only, a player who returns every 30 days, a weekend-only player, bare-handed AFK, reckless) through 90 idle days on the real rules, with no sim bouts. `node tools/pacing.js` in `idle/` prints each one's level at day 7, 30 and 90, obols, kills, trade ranks, falls and when it reached levels 25, 50 and 100. `--profile <text>` shows one profile week by week, `--days` shortens the run and `--crafts` sets how many pieces a smith forges per visit (12). Run it before and after a change to XP, hunt, shop or trade numbers. It skips the Gloam, the Pit, Slayer and the quests past the Forge's Last Ember, and assumes the Tollkeeper duel is won at CL 15. `tests/pacing.test.ts` keeps it working.
