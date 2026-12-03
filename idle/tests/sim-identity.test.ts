@@ -11,7 +11,8 @@ const { kits, maps } = load('../public/engine/data.js');
 const sim = load('../public/engine/sim.js');
 // Re-pinned when fighters began leading with the weapon style they are stronger in (balance tool unchanged).
 // Re-pinned for range bands (long and short weapons, engine/sim.js rangeBand) and the longer rapier.
-const HASH = 'f9a0a47e2507a631';
+// Re-pinned for arena weapon damage tuned by tools/arena-balance.ts (heavy blows harder, quick blades softer) and committed heavy windups.
+const HASH = '21de7414fccafb14';
 
 test('unrated bouts match the pinned Fight Sim baseline', () => {
   const h = createHash('sha256');

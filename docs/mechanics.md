@@ -220,6 +220,12 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
   recovery and no trident slow; tip (80% or more) 120% damage, 115% stance. Short weapons (gladius, sica, katar,
   Low stab, Spike, Haft jab): close (under 70%) 105% damage and stance; far (92% or more) 94%. Others are flat.
   Long weapons give ground under 60% of reach and aim for 88% of it; short ones close to 70%.
+- Arena weapon damage differs from the Pack's number for melee weapons, tuned so every melee weapon wins
+  37–64% against the others at equal stats (`idle/tools/arena-balance.ts`): spear 15, axe 25, mace 16,
+  hammer 17, flail 18, maul 48, greatsword 39, falx 31, glaive 39, rapier 9, katar 8, gladius 11, sica 11
+  (sword 13 and trident 14 as in the Pack). The idle hunt and the shop use the Pack's numbers.
+- A heavy swing (maul, greatsword, glaive, falx, Whirlwind) is committed: only a kick, a shield bash or another
+  heavy blow interrupts its windup; quick counters (Counter jab, Sweeping riposte, Haft jab, Shaft sweep) do not.
 - Blows build stance; a broken stance staggers for about a second and the target takes 15% more.
 - Rear hits and 9% of others are criticals (×1.28). Rated misses glance for a quarter.
 - Damage rises 2.5% a second after 45 s. A bout with no winner at 150 s is a draw.

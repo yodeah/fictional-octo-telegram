@@ -47,8 +47,10 @@ test('gear numbers match the arena engine', () => {
   for (const [key, w] of Object.entries(weapons)) {
     const s = sim.weapons[w.style === 'magic' ? 'staff' : w.base ?? key];
     assert.ok(s, key);
-    // A quest weapon moves like its base and differs only in damage (rules/build.ts scales it).
-    assert.deepEqual([w.base ? s.damage : w.damage, w.windup, w.recover, w.style, !!w.twoHanded], [s.damage, s.windup, s.recover, s.style, !!s.twoHanded], key);
+    // Timing and handedness match. Damage does not: the arena sets its own per-weapon damage so slow
+    // blows that miss more often still pay (tools/arena-balance.ts), while the idle hunt and the shop
+    // keep the gear's number. A quest weapon's extra damage is carried as power (rules/build.ts).
+    assert.deepEqual([w.windup, w.recover, w.style, !!w.twoHanded], [s.windup, s.recover, s.style, !!s.twoHanded], key);
   }
   for (const [key, sh] of Object.entries(shields)) assert.equal(sh.defense, sim.shields[key].defense, key);
   for (const [key, a] of Object.entries(armors)) {

@@ -13,7 +13,7 @@ Rows marked **(gap audit 2026-12-03)** come from reading `data.js`, `sim.js`, `s
 
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
-| Golden baseline for the fight lab: commit `tools/fight-lab.js matrix` and `charges` results as a fixture and fail a test when a win rate drifts more than a stated tolerance. The lab (range probe, duels, matrix, charges) is in; only the stored baseline is missing | 4 | 4k | 10.0 | `claude-sonnet-5-5` |
+| Ranged and magic balance in the arena: run `idle/tools/arena-balance.ts` style matrices for the bows, crossbows, sling and staff against each other and against a blade, then tune damage the same way the melee weapons were | 4 | 6k | 6.7 | `claude-opus-5-5` |
 | Stab lunge. A thrust steps the fighter forward 0.25–0.45 on release, so a stab reaches further than a slash (rapier now reaches 2.2 against the sword's 2.0, only 10% more; the spear is 40% more). Tip-reach gap to the one-handed slash becomes at least 30% | 4 | 6k | 6.7 | `claude-opus-5-5` |
 | Weapon tip follows the target. The thrust clip always draws the full-length weapon, so a stab at close range pushes the blade through the body. Scale the extension to the real distance, and show a short guard-hand jab when the penalty zone applies | 4 | 8k | 5.0 | `gpt-6.2-astra` medium |
 | Contact sheet and silhouette check: every weapon clip at 0.4, 0.7 and 1.0 of reach, every armor, every enemy, on one page at arena size. A review step for every art change in the plan | 4 | 8k | 5.0 | `claude-sonnet-5-5` |

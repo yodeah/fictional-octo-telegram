@@ -4,33 +4,33 @@
 (function (root) {
   // shape: arc (sweep), thrust (narrow lunge), slam (circle where the weapon lands), bolt (projectile).
   const weapons = {
-    rapier: { name: 'Rapier', style: 'melee', range: 'long', shape: 'thrust', reach: 2.45, spread: .42, damage: 11, energy: 10, windup: .23, recover: .29, stance: 17, block: .20 },
+    rapier: { name: 'Rapier', style: 'melee', range: 'long', shape: 'thrust', reach: 2.45, spread: .42, damage: 9, energy: 10, windup: .23, recover: .29, stance: 17, block: .20 },
     longbow: { name: 'Longbow', style: 'ranged', shape: 'bolt', reach: 10.4, speed: 20, damage: 20, energy: 12, windup: .52, recover: .42, stance: 19, block: .30, twoHanded: true },
     heavycrossbow: { name: 'Heavy crossbow', style: 'ranged', shape: 'bolt', reach: 9.8, speed: 21, damage: 31, energy: 15, windup: .69, recover: .74, stance: 38, push: 1.4, block: .24, twoHanded: true },
-    katar: { name: 'Katar', style: 'melee', range: 'short', shape: 'thrust', reach: 1.65, spread: .55, damage: 11, energy: 10, windup: .20, recover: .27, stance: 16, block: .20 },
-    glaive: { name: 'Crescent glaive', style: 'melee', range: 'long', shape: 'arc', reach: 2.65, spread: 1.35, damage: 23, energy: 22, windup: .49, recover: .49, stance: 38, block: .28, heavy: true, twoHanded: true },
+    katar: { name: 'Katar', style: 'melee', range: 'short', shape: 'thrust', reach: 1.65, spread: .55, damage: 8, energy: 10, windup: .20, recover: .27, stance: 16, block: .20 },
+    glaive: { name: 'Crescent glaive', style: 'melee', range: 'long', shape: 'arc', reach: 2.65, spread: 1.35, damage: 39, energy: 22, windup: .49, recover: .49, stance: 38, block: .28, heavy: true, twoHanded: true },
     sword: { name: 'Sword', style: 'melee', shape: 'arc', reach: 2.0, spread: 1.15, damage: 13, energy: 14, windup: .30, recover: .34, stance: 29, block: .25 },
-    spear: { name: 'Spear', style: 'melee', range: 'long', shape: 'thrust', reach: 2.8, spread: .42, damage: 14, energy: 14, windup: .31, recover: .38, stance: 27, block: .30 },
-    axe: { name: 'Axe', style: 'melee', shape: 'arc', reach: 1.85, spread: 1.05, damage: 19, energy: 18, windup: .40, recover: .44, stance: 36, block: .31, breaks: true },
-    maul: { name: 'War maul', style: 'melee', shape: 'slam', reach: 1.8, radius: 1.55, damage: 31, energy: 26, windup: .66, recover: .62, stance: 52, block: .30, breaks: true, heavy: true, twoHanded: true },
-    greatsword: { name: 'Greatsword', style: 'melee', range: 'long', shape: 'arc', reach: 2.45, spread: 1.55, damage: 26, energy: 23, windup: .54, recover: .54, stance: 46, block: .25, heavy: true, twoHanded: true },
-    mace: { name: 'Mace', style: 'melee', shape: 'arc', reach: 1.8, spread: 1.1, damage: 15, energy: 17, windup: .35, recover: .40, stance: 40, block: .25, breaks: true },
+    spear: { name: 'Spear', style: 'melee', range: 'long', shape: 'thrust', reach: 2.8, spread: .42, damage: 15, energy: 14, windup: .31, recover: .38, stance: 27, block: .30 },
+    axe: { name: 'Axe', style: 'melee', shape: 'arc', reach: 1.85, spread: 1.05, damage: 25, energy: 18, windup: .40, recover: .44, stance: 36, block: .31, breaks: true },
+    maul: { name: 'War maul', style: 'melee', shape: 'slam', reach: 1.8, radius: 1.55, damage: 48, energy: 26, windup: .66, recover: .62, stance: 52, block: .30, breaks: true, heavy: true, twoHanded: true },
+    greatsword: { name: 'Greatsword', style: 'melee', range: 'long', shape: 'arc', reach: 2.45, spread: 1.55, damage: 39, energy: 23, windup: .54, recover: .54, stance: 46, block: .25, heavy: true, twoHanded: true },
+    mace: { name: 'Mace', style: 'melee', shape: 'arc', reach: 1.8, spread: 1.1, damage: 16, energy: 17, windup: .35, recover: .40, stance: 40, block: .25, breaks: true },
     crossbow: { name: 'Crossbow', style: 'ranged', shape: 'bolt', reach: 9.5, speed: 17, damage: 23, energy: 11, windup: .54, recover: .48, stance: 22, push: .8, hinder: .8, block: .30 },
     bow: { name: 'Repeating bow', style: 'ranged', shape: 'bolt', reach: 8.5, speed: 15, damage: 12, energy: 8, windup: .32, recover: .32, stance: 12, hinder: .35, block: .30 },
     // The two champions' own gear.
-    gladius: { name: 'Gladius', style: 'melee', range: 'short', shape: 'arc', reach: 1.9, spread: 1.1, damage: 13, energy: 14, windup: .29, recover: .32, stance: 30, block: .25 },
+    gladius: { name: 'Gladius', style: 'melee', range: 'short', shape: 'arc', reach: 1.9, spread: 1.1, damage: 11, energy: 14, windup: .29, recover: .32, stance: 30, block: .25 },
     pilum: { name: 'Pilum', style: 'ranged', shape: 'bolt', reach: 8, speed: 16, damage: 21, energy: 13, windup: .5, recover: .5, stance: 26, push: 1, hinder: .6, block: .30 },
     recurve: { name: 'Composite bow', style: 'ranged', shape: 'bolt', reach: 9, speed: 18, damage: 18, energy: 9, windup: .38, recover: .34, stance: 14, hinder: .4, block: .30 },
-    sica: { name: 'Sica', style: 'melee', range: 'short', shape: 'arc', reach: 1.8, spread: 1.25, damage: 12, energy: 11, windup: .23, recover: .29, stance: 24, block: .22 },
+    sica: { name: 'Sica', style: 'melee', range: 'short', shape: 'arc', reach: 1.8, spread: 1.25, damage: 11, energy: 11, windup: .23, recover: .29, stance: 24, block: .22 },
     // The wider armory, open to any champion.
     // Trident: three barbed prongs, a little wider than a spear's point; a hit snags and slows.
     trident: { name: 'Trident', style: 'melee', range: 'long', shape: 'thrust', reach: 2.85, spread: .6, damage: 14, energy: 14, windup: .31, recover: .38, stance: 26, block: .30, hinder: .9 },
     // Flail: a spiked ball on a chain that whips around a raised shield, so it is rarely blocked.
-    flail: { name: 'Flail', style: 'melee', shape: 'arc', reach: 2.15, spread: 1.3, damage: 17, energy: 17, windup: .35, recover: .4, stance: 34, block: .06 },
+    flail: { name: 'Flail', style: 'melee', shape: 'arc', reach: 2.15, spread: 1.3, damage: 18, energy: 17, windup: .35, recover: .4, stance: 34, block: .06 },
     // Falx: a two-handed Dacian blade hooked forward like a beak; heavy, and it splits shields.
-    falx: { name: 'Falx', style: 'melee', range: 'long', shape: 'arc', reach: 2.35, spread: 1.45, damage: 26, energy: 22, windup: .43, recover: .45, stance: 44, block: .22, heavy: true, twoHanded: true, breaks: true },
+    falx: { name: 'Falx', style: 'melee', range: 'long', shape: 'arc', reach: 2.35, spread: 1.45, damage: 31, energy: 22, windup: .43, recover: .45, stance: 44, block: .22, heavy: true, twoHanded: true, breaks: true },
     // War hammer: a one-handed overhead slam that crushes stance and knocks the wind out.
-    hammer: { name: 'War hammer', style: 'melee', shape: 'slam', reach: 1.65, radius: 1.15, damage: 16, energy: 18, windup: .47, recover: .46, stance: 40, block: .25, breaks: true, winded: 9 },
+    hammer: { name: 'War hammer', style: 'melee', shape: 'slam', reach: 1.65, radius: 1.15, damage: 17, energy: 18, windup: .47, recover: .46, stance: 40, block: .25, breaks: true, winded: 9 },
     // Sling: a stone whirled overhead and loosed fast; light, but it rattles the stance.
     sling: { name: 'Sling', style: 'ranged', shape: 'bolt', reach: 8.8, speed: 21, damage: 12, energy: 7, windup: .42, recover: .3, stance: 30, push: .7, block: .30 },
     staff: { name: 'Staff', style: 'magic', shape: 'bolt', reach: 8, speed: 11, damage: 8, energy: 6, windup: .42, recover: .42, stance: 10, block: .10, spellPower: 1.3 }

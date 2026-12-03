@@ -551,7 +551,10 @@
     if (hit.guardBreak) lowerGuard(duel, defender, hit.guardBreak);
     // Bashes and kicks knock a windup out of the rival's hands.
     const busyWith = defender.action;
-    if (hit.interrupt && !glance && busyWith && busyWith.t < busyWith.windup && !defender.dead) {
+    // A heavy two-handed swing is committed: a quick jab or riposte cannot knock it aside, only a kick,
+    // a shield bash or another heavy blow.
+    const committed = busyWith && ['attack', 'alt'].includes(busyWith.kind) && (busyWith.alt ? weapons[busyWith.weapon].alt.heavy : weapons[busyWith.weapon].heavy);
+    if (hit.interrupt && !glance && busyWith && busyWith.t < busyWith.windup && !defender.dead && !(committed && !hit.kick && !hit.bash && !hit.heavy)) {
       defender.action = null;
       defender.readyAt = Math.max(defender.readyAt, duel.time + .3);
       emit(duel, 'interrupt', { who: defender.index, name: busyWith.name });
@@ -652,7 +655,7 @@
       });
     }
     strike(duel, f, rival, {
-      interrupt: bash, crowded: band.zone === 'shaft',
+      interrupt: bash, bash, crowded: band.zone === 'shaft',
       damage: bash ? 7 * (action.riposte ? 1.5 : 1) : nova ? 6 : weapon.damage * band.damage * (.7 + .3 * action.fatigue) * (action.power || 1),
       style: nova ? 'magic' : 'melee', stance: bash ? 44 : nova ? 18 : weapon.stance * band.stance,
       block: bash ? .05 : weapon.block, heavy: !bash && !nova && weapon.heavy, breaks: !bash && !nova && weapon.breaks,
