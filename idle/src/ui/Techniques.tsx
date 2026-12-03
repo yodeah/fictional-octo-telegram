@@ -52,7 +52,7 @@ export function Techniques({ shade, branch }: { shade: Shade; branch: Branch }) 
             const missing = missingRanks(stats, node.rank);
             const learned = missing.length === 0;
             const active = learned && (!node.shield || hasShield);
-            return <details className="tech-node" key={id} name="technique" onToggle={e => setShown(current => e.currentTarget.open ? id : current === id ? null : current)}>
+            return <details className="tech-node" key={id} name="technique" onToggle={e => { const open = e.currentTarget.open; setShown(current => open ? id : current === id ? null : current); }}>
               <summary>
                 <span className={active ? 'tech-icon learned' : 'tech-icon'}><Icon name={id} size={22} /></span>
                 <span><b>{node.name}</b><small className="muted">{rankText(node.rank)}</small></span>
