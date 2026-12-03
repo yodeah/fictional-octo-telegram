@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { enemyFighter, lineup, shadeFighter } from '../rules/build.ts';
 import { dropTable, enemies, enemyTier, enemyById, enemyCombatant, type Enemy } from '../rules/enemies.ts';
 import { followHunt, phase, QUICK_KILLS, quickKill, RISK_BONUS, shadeHunt, startHunt, stopHunt } from '../rules/farm.ts';
@@ -19,6 +19,7 @@ import { onTask, slayerAllows } from '../rules/slayer.ts';
 import { ItemArt, ItemLink, mostValuableDrop } from './ItemView.tsx';
 import { FED_SHARE, FOOD_HEAL } from '../rules/supplies.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
+import { stageArt } from './LocationArt.ts';
 import type { WorkshopStation } from './workshopRoutes.ts';
 
 type Go = (tab: 'shade' | 'board' | 'pack' | 'quests' | 'sutler' | 'workshop', station?: WorkshopStation) => void;
@@ -28,6 +29,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
   const here = locationOf(shade);
   const zone = locationInfo(here)!;
   const current = shade.hunt ? enemyById(shade.hunt) : undefined;
+  const [inspected, setInspected] = useState<Enemy | null>(null);
   const world = useWorld(shade, game.now);
   const above = world.rival;
   const journal = shade.log.slice(0, 14);
@@ -42,7 +44,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
 
   return (
     <section className="stack">
-      {current ? <Current key={current.id} game={game} /> : ashore ? <Shore shade={shade} now={game.now} /> : null}
+      {current ? <Current key={current.id} game={game} enemy={current} inspect={() => setInspected(current)} /> : ashore ? <Shore shade={shade} now={game.now} /> : null}
       <NextSteps game={game} say={say} go={go} />
       <Descent game={game} say={say} />
       {here === 'forge' && <LastEmber game={game} say={say} />}
@@ -65,17 +67,24 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
             const locked = untrained;
             return (
               <li key={e.id} className={on ? 'on' : locked ? 'danger' : info.risky ? 'risky' : ''}>
-                <div className="enemy-label"><EnemyPortrait enemy={e} /><div>
-                  <strong>{e.name}</strong> <span className="lvl">Lv {e.level}</span>
-                  <small>{weapons[e.weapon].name}{far ? '' : ` · ${duration(info.ttk)} fight + ${duration(Math.round(info.cycle) - Math.round(info.ttk))} rest · ${Math.round(info.hurtShare * 100)}% of your life`}</small>
-                  {quickKill(shade, e) && <small className="gold">Quick kills: {QUICK_KILLS - shade.kills} left</small>}
-                  {e.slayer && <small className={untrained ? 'warn' : undefined}>Needs Slayer {e.slayer}</small>}
-                  {onTask(shade, e) && <small className="gold">Your task: {shade.task!.left} to go</small>}
-                  {info.swapped && !far && <small>Draws your {itemName(shade.equip.reserve!)}</small>}
-                  {info.risky && !untrained && <small className="risk">{deadly(info.fall) ? 'Deadly' : 'Risky'}: {pct(info.fall)} to fall each kill</small>}
-                  {far && !untrained && <small>Far beyond you</small>}
-                  <Drops enemy={e} />
-                </div></div>
+                <div className="enemy-label">
+                  <button type="button" className="enemy-inspect" aria-haspopup="dialog" aria-labelledby={`hunt-target-${e.id}`}
+                    aria-describedby={`hunt-target-odds-${e.id}`} onClick={() => setInspected(e)}>
+                    <EnemyPortrait enemy={e} />
+                    <span><strong id={`hunt-target-${e.id}`}>{e.name}</strong> <span className="lvl">Lv {e.level}</span>
+                      <small id={`hunt-target-odds-${e.id}`}>{weapons[e.weapon].name}{far ? '' : ` · ${duration(info.ttk)} fight + ${duration(Math.round(info.cycle) - Math.round(info.ttk))} rest · ${Math.round(info.hurtShare * 100)}% of your life`}</small>
+                    </span>
+                  </button>
+                  <div className="enemy-info">
+                    {quickKill(shade, e) && <small className="gold">Quick kills: {QUICK_KILLS - shade.kills} left</small>}
+                    {e.slayer && <small className={untrained ? 'warn' : undefined}>Needs Slayer {e.slayer}</small>}
+                    {onTask(shade, e) && <small className="gold">Your task: {shade.task!.left} to go</small>}
+                    {info.swapped && !far && <small>Draws your {itemName(shade.equip.reserve!)}</small>}
+                    {info.risky && !untrained && <small className="risk">{deadly(info.fall) ? 'Deadly' : 'Risky'}: {pct(info.fall)} to fall each kill</small>}
+                    {far && !untrained && <small>Far beyond you</small>}
+                    <Drops enemy={e} />
+                  </div>
+                </div>
                 {locked ? <span className="tag">Slayer {e.slayer}</span> : (
                   <div className="rates"><span>{fmt(info.xpPerHour)} XP/h</span><span className="gold">{fmt(info.goldPerHour)} ob/h</span></div>
                 )}
@@ -87,6 +96,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
           })}
         </ul>
       </div>
+      {inspected && <EnemyDetails enemy={inspected} close={() => setInspected(null)} />}
       {here === 'temple' && <Crossing game={game} say={say} workshop={() => go('workshop', skillOpen(shade, 'smithing') ? 'smithing' : 'mining')} />}
       {(shade.rations || Object.keys(shade.pack).some(k => k.startsWith('food.'))) && <div className="card"><RationPicker game={game} say={say} /></div>}
       {shade.unspent > 0 && (
@@ -115,9 +125,8 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
   );
 }
 
-function Current({ game }: { game: Game }) {
+function Current({ game, enemy, inspect }: { game: Game; enemy: Enemy; inspect: () => void }) {
   const { shade } = game;
-  const enemy = enemyById(shade.hunt!)!;
   const me = combatOf(shade);
   const foe = enemyCombatant(enemy);
   const info = shadeHunt(shade, enemy, foe);
@@ -127,7 +136,7 @@ function Current({ game }: { game: Game }) {
   return (
     <div className="card current">
       <div className="row">
-        <h2>Hunting {enemy.name} <span className="lvl">Lv {enemy.level}</span></h2>
+        <h2>Hunting <button type="button" className="enemy-title" aria-haspopup="dialog" onClick={inspect}>{enemy.name}</button> <span className="lvl">Lv {enemy.level}</span></h2>
         <div className="row-tools">
           <button className="watch-btn" onClick={() => setWatching(true)}>Watch a kill</button>
           <button onClick={() => game.act(s => stopHunt(s))}>{info.risky ? 'Stop and keep it' : 'Stop'}</button>
@@ -181,6 +190,50 @@ function WatchHunt({ shade, enemy, onClose }: { shade: Shade; enemy: Enemy; onCl
 
 const deadly = (fall: number) => fall >= .5;
 const chance = (p: number) => `1 in ${Math.max(1, Math.round(1 / p)).toLocaleString('en-US')}`;
+
+function EnemyDetails({ enemy, close }: { enemy: Enemy; close: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const panel = dialog.current!;
+    panel.showModal();
+    return () => panel.close();
+  }, []);
+  const lines = dropTable(enemy);
+  const shown = [
+    ...lines.filter(line => line.key.startsWith('scrap.') || line.key === 'essence'),
+    ...lines.filter(line => line.key.endsWith(`@${enemyTier(enemy)}`)).slice(0, 2),
+    ...lines.filter(line => enemy.champion?.some(weapon => line.key.startsWith(`${weapon}@`)) || line.key.endsWith('!.')),
+    ...lines.filter(line => line.key.startsWith('charm.'))
+  ];
+  return (
+    <dialog ref={dialog} className="card enemy-profile" aria-labelledby="hunt-enemy-name"
+      onCancel={event => { event.preventDefault(); close(); }}
+      onClick={event => {
+        if (event.target !== event.currentTarget) return;
+        const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) close();
+      }}>
+      <header className="row">
+        <div><h2 id="hunt-enemy-name">{enemy.name}</h2><small>Level {enemy.level} · {weapons[enemy.weapon].name}{enemy.slayer ? ` · Slayer ${enemy.slayer}` : ''}</small></div>
+        <button type="button" autoFocus onClick={close}>Close</button>
+      </header>
+      <div className="enemy-profile-content">
+        <div className="enemy-scene" style={{ backgroundImage: `linear-gradient(#100d1533, #100d15c4), url("${stageArt[enemy.zone]}")` }}>
+          <EnemyPortrait enemy={enemy} large />
+        </div>
+        <section>
+          <h3>Some drops</h3>
+          <ul className="enemy-loot">
+            {shown.map(line => <li key={line.key}>
+              <ItemArt itemKey={line.key} />
+              <div><strong>{itemName(line.key)}</strong><small>{chance(line.chance)} per kill</small></div>
+            </li>)}
+          </ul>
+        </section>
+      </div>
+    </dialog>
+  );
+}
 
 // A few of what an enemy can drop so a hunt can be chosen for its loot: the scrap or essence, its
 // gear as one chip with the odds of any piece, and the charm.

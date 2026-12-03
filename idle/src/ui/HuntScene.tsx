@@ -1,12 +1,13 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { loadHades, type SpriteSpec, type SpritePose } from '../fight/FightView.tsx';
 import { HuntFight } from '../fight/HuntFight.tsx';
-import { zones, type Enemy } from '../rules/enemies.ts';
+import { enemyTier, zones, type Enemy } from '../rules/enemies.ts';
 import { quarryLooks } from '../rules/build.ts';
 import type { Shade } from '../rules/shade.ts';
 
 const enemySpec = (e: Enemy): SpriteSpec => ({
-  team: 1, kit: e.kit, enemyLook: quarryLooks[e.id], armor: e.armor, weapon: e.weapon, spare: e.weapon, shield: e.shield, cracks: 0, frozen: false
+  team: 1, kit: e.kit, enemyLook: quarryLooks[e.id], armor: e.armor, weapon: e.weapon, spare: e.weapon,
+  weaponTier: enemyTier(e), shield: e.shield, cracks: 0, frozen: false
 });
 
 type Sprites = Awaited<ReturnType<typeof loadHades>>['Sprites'];
@@ -17,7 +18,7 @@ function paint(ctx: CanvasRenderingContext2D, sprites: Sprites, spec: SpriteSpec
 }
 
 // Paint a still or a four-frame strip on first sight. CSS animates the strip without a render loop.
-export const EnemyPortrait = memo(function EnemyPortrait({ enemy, still = false }: { enemy: Enemy; still?: boolean }) {
+export const EnemyPortrait = memo(function EnemyPortrait({ enemy, still = false, large = false }: { enemy: Enemy; still?: boolean; large?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!;
@@ -28,6 +29,13 @@ export const EnemyPortrait = memo(function EnemyPortrait({ enemy, still = false 
       loadHades().then(({ Sprites }) => {
         const ctx = canvas.getContext('2d');
         if (!alive || !ctx) return;
+        if (large) {
+          const sprite = Sprites.get(enemySpec(enemy), .8, 'idle', null, 0);
+          const scale = Math.min(canvas.width / sprite.w, canvas.height / sprite.h);
+          const width = sprite.w * scale, height = sprite.h * scale;
+          ctx.drawImage(sprite.image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+          return;
+        }
         if (still) {
           paint(ctx, Sprites, enemySpec(enemy), .8, 'idle', null, 0, 38, 70, 25);
           return;
@@ -41,7 +49,8 @@ export const EnemyPortrait = memo(function EnemyPortrait({ enemy, still = false 
     });
     observer.observe(canvas.parentElement!);
     return () => { alive = false; observer.disconnect(); };
-  }, [enemy, still]);
+  }, [enemy, still, large]);
+  if (large) return <canvas className="enemy-plate" ref={ref} width={480} height={330} role="img" aria-label={`Portrait of ${enemy.name}`} />;
   return <span className={still ? "enemy-portrait still" : "enemy-portrait"} aria-hidden="true"><canvas ref={ref} width={still ? 80 : 320} height={80} /></span>;
 });
 
