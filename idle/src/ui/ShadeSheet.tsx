@@ -29,7 +29,7 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
   const { shade } = game;
   const me = combatOf(shade);
   const charm = shade.equip.charm ? item(shade.equip.charm) : null;
-  const bonus = (k: StatKey) => charm && charm.kind === 'charm' && charm.stat === k ? charm.amount : 0;
+  const bonus = (k: StatKey) => charm && charm.kind === 'charm' ? charm.relic ? charm.relic.bonus[k] ?? 0 : charm.stat === k ? charm.amount : 0 : 0;
   const book = activeBook(shade.book, shade.stats.m);
   const mana = manaCapacity(shade.stats.m + bonus('m'));
   const dashLocked = dashCharges(shade.stats) === 0;

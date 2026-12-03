@@ -43,6 +43,7 @@ export function Quests({ game, say }: { game: Game; say: (m: string | null) => v
         <QuestHeading art={openErrandArt(errand.id, errand.art)} title={errand.title} />
         <p>{errand.text}</p>
         <ul className="needs" aria-label="Requirements">
+          {errand.level && <li className={shade.level >= errand.level ? 'met' : undefined}>{shade.level >= errand.level ? '✓ ' : ''}Level {errand.level} <small>(you {shade.level})</small></li>}
           {(Object.keys(errand.needs) as SkillId[]).map(skill => {
             const met = skillOf(shade, skill) >= errand.needs[skill]!;
             return <li key={skill} className={met ? 'met' : undefined}>{met ? '✓ ' : ''}{skillNames[skill]} {errand.needs[skill]} <small>(you {skillOf(shade, skill)})</small></li>;
@@ -53,6 +54,7 @@ export function Quests({ game, say }: { game: Game; say: (m: string | null) => v
         </li>)}</ul>
         <p className="quest-reward"><Icon name="coin" size={18} /> {errand.obols} obols{errand.unlocks ? ` · unlocks ${errand.unlocks}` : ''}</p>
         {errand.weapon && <ItemLink source="pack" itemKey={errand.weapon} detail="Reward, and a new Workshop recipe" />}
+        {errand.reward && <ItemLink source="pack" itemKey={errand.reward} detail="Reward" />}
         <button className="primary" disabled={!ready} onClick={() => say(game.act((s, t) => completeErrand(s, errand.id, t)) ?? `${errand.title} complete.`)}>
           Turn in{ready && <em className="badge" aria-hidden="true">!</em>}
         </button>

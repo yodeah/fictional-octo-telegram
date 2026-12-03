@@ -212,6 +212,13 @@ The same build is resolved two different ways.
   for their distinct art. The Tollkeeper and four Slayer quarry use `enemyLook` for their bodies.
   These names affect the renderer and sprite cache only.
 - An enchantment is the last part of a weapon key: `sword@3+2~ember`.
+- Named uniques: their numbers are ordinary `rules/gear.ts` entries (weapons with `base`, helms with
+  `unique: true`, and `relics`, keyed `relic.<id>` and parsed as charms with a `relic` def).
+  `rules/uniques.ts` is pure data: rarity, lore and source for each, `uniqueDrops()` for
+  `dropTable()`, and `rarityOf()` for the UI. `rules/masterworks.ts` crafts four of them in one action.
+  A unique weapon's arena look is `questGear[type]` in `sprites.js`; a unique helm is `hats[type]`.
+  Inventory art is generated SVG rendered to `ui/art/items/<type>.jpg`; `ItemView` doesn't tint it at
+  the unique's own metal. `tests/uniques.test.ts` checks each has a source, art and an arena drawing.
 - Enemies with `slayer` set are skipped by bots.
 
 ## Determinism

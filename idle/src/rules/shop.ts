@@ -12,7 +12,7 @@ const gearTypes = [
   ...Object.keys(weapons).filter(k => !weapons[k].champion && !weapons[k].base),
   ...Object.keys(shields),
   ...Object.keys(armors),
-  ...Object.keys(helms)
+  ...Object.keys(helms).filter(k => !helms[k].unique)
 ];
 
 function localGear(tier: number, featured: string[]) {

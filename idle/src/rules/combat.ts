@@ -41,7 +41,8 @@ export const powerMul = (stat: number, tier: number, plus = 0) => (1 + (stat - 1
 export function effectiveStats(stats: Stats, charm: string | null): Stats {
   const out = { ...stats };
   const c = charm ? item(charm) : null;
-  if (c && c.kind === 'charm') out[c.stat] += c.amount;
+  if (c && c.kind === 'charm' && c.relic) for (const [k, n] of Object.entries(c.relic.bonus) as [StatKey, number][]) out[k] += n;
+  else if (c && c.kind === 'charm') out[c.stat] += c.amount;
   return out;
 }
 

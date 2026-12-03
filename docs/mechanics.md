@@ -79,8 +79,39 @@ The Restless Shade has 51 life.
 | Champion weapon (Champions only, top metal) | 1 in 400 each |
 | The enemy's own weapon with 1 empty gem socket (not Champion or quest weapons) | 1 in 1,500 |
 | The same with 3 sockets | 1 in 15,000 |
+| A named unique (see below; only its own enemies) | 1 in 700 to 1 in 10,000 |
 
-Loot that doesn't fit in the Pack is sold at 40%.
+Loot that doesn't fit in the Pack is sold at 40%, except socketed weapons and named uniques, which
+are kept and let the Pack run over.
+
+### Named uniques (`uniques.ts`, `masterworks.ts`)
+
+Thirty named pieces in a fixed metal, never sold by the Sutler and never salvaged. Each has a
+rarity (Rare, Epic, Legendary), shown as a blue, purple or gold frame. Rarity also marks older gear:
+quest and Slayer weapons, one-socket weapons, the Ferry Bell and the hood are Rare; +5 and +6
+charms and three-socket weapons are Epic; Pit Champion gear is Legendary. A unique weapon has the
+timing, moves and handedness of its base weapon and its own damage (carried as power in the arena).
+Helms are unique `helms` entries. Relics are `relic.<id>` items in the charm slot that add to
+several stats; each checks one trained stat. The full list, with stats, odds and the day a player
+meets each, is in `docs/items-plan.md`.
+
+| Source | Uniques |
+| --- | --- |
+| Drops | Bonesaw (Shade Reaver, 1 in 800), Ribcage bow (Bone Archer, 1,000), Fletcher's finger bone (Bone Archer, 2,500), Tidecaller harpoon (Mire Lurker, 700), Eagle of the Drowned Legion (Drowned Legionary, 2,500), Drowned centurion's crest (Drowned Centurion, 1,500), Pyre-priest's censer (Ember Cultist, 1,200), Heart of the Last Ember (Ember Cultist, 4,000), Slagborn maul (Forge Thrall, 2,500), Hollow needle (Hollow Duelist, 1,200), Slag-sight crossbow (Slag Marksman, 1,200), Banshee's veil (Pale Banshee, 1,200), Rimeheart staff (Frost Revenant, 2,500), Headsman's crescent (Grave Warden, 2,500), Gaoler's cage helm (Chained Gaoler, 1,500), Eye of the Storm (Storm Wraith, 10,000), Reaper's Last Harvest (Garden Reaper, 8,000), Victor's laurel (either Pit Champion, 3,000) |
+| Masterworks (Smithing station, made at once) | Eelskin cord (Fishing 3, Smithing 3; 15 grave eel, 10 grave-steel scrap, 600 obols), Foundry mask (Smithing 4; 20 obsidian shards, 4 cooked tier-3 fish, 1,200), Bellows crossbow (Smithing 6; 30 ember slag, 6 essence, 4,000), Lanternbearer's greatsword (Smithing 8, Slayer 12; 40 lantern-gold flakes, 20 essence, a ruby, 25,000). Each gives Smithing XP: 300, 500, 1,200, 4,000 |
+| Quests | Grave obol, Centurion's vitis, Ferryman's silver, Stormcaller's rod, Charon's Due, Shard of the living sky (hunters' quests below) |
+| Slayer | Hawk-eye visor (Slayer 10, 60 points), Broken chain link (Slayer 14, 120 points) |
+
+| Relic | Stats | Needs |
+| --- | --- | --- |
+| Grave obol | +1 all | — |
+| Fletcher's finger bone | +3 Ranged, +2 Attack | Ranged 10 |
+| Eelskin cord | +3 Defence, +2 Ranged | Defence 12 |
+| Heart of the Last Ember | +4 Magic, +2 Attack | Magic 30 |
+| Ferryman's silver | +2 Attack, Strength, Defence | Defence 30 |
+| Broken chain link | +4 Strength, +3 Defence | Strength 40 |
+| Eye of the Storm | +5 Magic, +3 Attack, +2 Defence | Magic 60 |
+| Shard of the living sky | +3 all | — |
 
 ## Gear (`gear.ts`)
 
@@ -203,6 +234,17 @@ Garden. Travel ends the hunt and banks what it won.
 | The Lantern Rite | Magic 30, Smithing 4, Slayer 8 | 10 essence, 8 obsidian shards | 500, enchanting |
 | The Glutton Below | Slayer 12, Smithing 5, Cooking 4 | 12 essence, 8 cooked tier-4 fish, 8 ember slag | 1,500, Glutton's fang |
 
+**Hunters' quests** (`errands.ts`), each once, need a shade level instead of trade ranks:
+
+| Quest | Needs | Hand over | Reward |
+| --- | --- | --- | --- |
+| The Unpaid Toll | level 8 | 20 bronze scrap | 100, Grave obol |
+| The Last Roll Call | level 22 | 15 iron scrap, a bronze spear | 400, Centurion's vitis |
+| The Ferryman's Wages | level 45 | 20 obsidian shards, an iron war maul | 1,500, Ferryman's silver |
+| The Storm Above the Garden | level 62, Magic 55 | 20 ember slag, an obsidian staff | 3,000, Stormcaller's rod |
+| Charon's Due | level 75, Slayer 10 | 25 Styx silt, 15 essence, an ember glaive | 6,000, Charon's Due |
+| A Glimpse of the Living Sky | level 85 | 30 nightglass slivers, 25 essence, a Styx falx, a sapphire | 10,000, Shard of the living sky |
+
 A quest weapon's pattern can then be forged, in its metal or better, for 8 scrap.
 
 ## Trades
@@ -246,7 +288,7 @@ Mining, Smithing, Fishing and Cooking rank 1–8; rank is `1 + √(XP / 40)`.
 - A task is 12–30 kills of one of the five strongest safe enemies here, up to 5 levels above you.
 - Reward: `5 + L / 10` points (triple every fifth in a row) and `2 + L / 25` essence.
 - Skip for 4 points and keep the streak, or give up free and lose it.
-- The Gaoler sells essence, the hood (Slayer 5), the barbed lash (8) and the Mourning bow (12).
+- The Gaoler sells essence, the hood (Slayer 5), the barbed lash (8), the Hawk-eye visor (10, 60 points), the Mourning bow (12) and the Broken chain link (14, 120 points).
 
 ## Magic (`magic.ts`)
 

@@ -92,7 +92,8 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Ascension: pay the Ferryman to return to the living, reset to level 1 for a permanent bonus | 4 | 25k | 1.6 | `claude-opus-5-5` |
 | Coordinated 2v2 openers: one teammate draws the rival's swing while the other dashes in behind (rear hits are still only ~7% of 2v2 hits) | 3 | 20k | 1.5 | `claude-opus-5-5` |
 | 2v2 Coliseum tiers with your Sworn companion | 3 | 20k | 1.5 | `claude-opus-5-5` |
-| Item rarity and affixes: common, fine and relic drops with one or two rolled bonuses | 4 | 30k | 1.3 | `claude-opus-5-5` |
+| Rolled affixes on drops: common and fine gear with one or two rolled bonuses (rarity frames, named uniques and relics exist; see docs/items-plan.md) | 4 | 30k | 1.3 | `claude-opus-5-5` |
+| Armor and shield uniques: named pieces need `engine/data.js` entries and their own drawing in `sprites.js` | 3 | 25k | 1.2 | `claude-sonnet-5-5` |
 | Grave-digging, a gathering skill: materials for crafting, with its own XP and highscore board | 4 | 35k | 1.1 | `claude-sonnet-5-5` |
 | The Pale Coliseum: a ladder of named NPC gladiators climbed one rung at a time (plan §6) | 4 | 40k | 1.0 | `claude-opus-5-5` |
 | The Ledger: a player market with buy and sell orders and bot market makers (plan stage 9) | 4 | 70k | 0.6 | `claude-opus-5-5` |

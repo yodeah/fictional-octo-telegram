@@ -9,6 +9,7 @@ export function salvageable(shade: Shade, key: string): boolean {
   const it = item(key);
   if (!it || (it.kind !== 'weapon' && it.kind !== 'shield' && it.kind !== 'armor' && it.kind !== 'head')) return false;
   if (it.kind === 'weapon' && (it.plus || it.enchant || it.sockets || it.def.champion || it.def.base)) return false;
+  if (it.kind === 'head' && it.def.unique) return false;
   const slot = slotOf(key)!;
   const worn = shade.equip[slot] ? item(shade.equip[slot]!) : null;
   return !!worn && 'tier' in worn && it.tier <= worn.tier;

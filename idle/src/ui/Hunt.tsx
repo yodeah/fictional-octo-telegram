@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { enemyFighter, lineup, shadeFighter } from '../rules/build.ts';
+import { uniqueOf } from '../rules/uniques.ts';
 import { dropTable, enemies, enemyTier, enemyById, enemyCombatant, type Enemy } from '../rules/enemies.ts';
 import { followHunt, phase, QUICK_KILLS, quickKill, RISK_BONUS, shadeHunt, startHunt, stopHunt } from '../rules/farm.ts';
 import { fishNames, itemName, weapons } from '../rules/gear.ts';
@@ -201,9 +202,10 @@ function EnemyDetails({ enemy, close }: { enemy: Enemy; close: () => void }) {
   const lines = dropTable(enemy);
   const shown = [
     ...lines.filter(line => line.key.startsWith('scrap.') || line.key === 'essence'),
-    ...lines.filter(line => line.key.endsWith(`@${enemyTier(enemy)}`)).slice(0, 2),
+    ...lines.filter(line => line.key.endsWith(`@${enemyTier(enemy)}`) && !uniqueOf(line.key)).slice(0, 2),
     ...lines.filter(line => enemy.champion?.some(weapon => line.key.startsWith(`${weapon}@`)) || line.key.endsWith('!.')),
-    ...lines.filter(line => line.key.startsWith('charm.'))
+    ...lines.filter(line => line.key.startsWith('charm.')),
+    ...lines.filter(line => uniqueOf(line.key))
   ];
   return (
     <dialog ref={dialog} className="card enemy-profile" aria-labelledby="hunt-enemy-name"
@@ -239,12 +241,13 @@ function EnemyDetails({ enemy, close }: { enemy: Enemy; close: () => void }) {
 // gear as one chip with the odds of any piece, and the charm.
 function Drops({ enemy }: { enemy: Enemy }) {
   const lines = dropTable(enemy), t = enemyTier(enemy);
-  const gear = lines.filter(l => l.key.endsWith(`@${t}`));
+  const gear = lines.filter(l => l.key.endsWith(`@${t}`) && !uniqueOf(l.key));
   const shown = [
     ...lines.filter(l => l.key.startsWith('scrap.') || l.key === 'essence'),
     ...(gear.length ? [{ key: gear[0].key, chance: gear.reduce((n, l) => n + l.chance, 0) }] : []),
     ...lines.filter(l => l.key.startsWith('charm.')),
-    ...lines.filter(l => l.key.endsWith('!.'))
+    ...lines.filter(l => l.key.endsWith('!.')),
+    ...lines.filter(l => uniqueOf(l.key))
   ];
   return <span className="drops" aria-label="Some drops">
     {shown.map(l => <span key={l.key} className="drop" title={`${itemName(l.key)}${l.key === gear[0]?.key ? ' or other gear' : l.key.endsWith('!.') ? ' (three sockets: ' + chance(lines.find(x => x.key.endsWith('!...'))!.chance) + ')' : ''}: ${chance(l.chance)} per kill`}>

@@ -532,6 +532,153 @@
       stroke([limbs[0], al(.13), limbs[6]], .026, '#ded5bd');
       stroke([al(.12), al(.82)], .031, '#7b6662');
       poly([al(.8, -.06), al(.98, 0), al(.8, .06)], '#bdafc2');
+    },
+    // Named uniques (rules/uniques.ts). Each keeps its base weapon's length and grip.
+    bonesaw(al) {
+      taper(al(-.22), al(.2), .084, .074, '#5a3a2a');
+      poly([al(.14, -.08), al(.3, -.2), al(1.0, -.22), al(1.12, 0), al(.98, .2), al(.3, .14)], '#b8ad98');
+      // Bone teeth along the edge.
+      for (let k = 0; k < 6; k++) poly([al(.34 + k * .13, .14 + k * .01), al(.4 + k * .13, .26), al(.46 + k * .13, .15 + k * .01)], '#efe3c6');
+      stroke([al(.3, -.18), al(.98, -.2)], .03, '#7d6a58');
+      disc(al(.86, -.08), .05, ink);
+    },
+    ribbow(al) {
+      taper(al(-.2), al(.6), .1, .085, '#d9cdb0');
+      // Curved ribs for limbs, each tipped in black.
+      const limbs = [al(.3, -.62), al(.5, -.5), al(.6, -.26), al(.48, 0), al(.6, .26), al(.5, .5), al(.3, .62)];
+      stroke(limbs, .12, ink);
+      stroke(limbs, .07, '#efe3c6');
+      for (const w of [-.42, -.22, .22, .42]) stroke([al(.42, w), al(.6, w * 1.05)], .03, '#b8a888');
+      stroke([limbs[0], al(.12), limbs[6]], .024, '#f2e7cf');
+      stroke([al(.12), al(.84)], .03, '#7b6662');
+      poly([al(.8, -.06), al(.98, 0), al(.8, .06)], '#e0d6c2');
+    },
+    tidecaller(al) {
+      taper(al(-.8), al(1.5), .058, .05, '#3d5a5a');
+      for (const d of [-.5, -.1, .3, .7, 1.1]) taper(al(d), al(d + .06), .075, .075, '#9bc9c0', false);
+      taper(al(1.38), al(1.55), .085, .075, '#7a8f86');
+      // A barbed harpoon head with a trailing line.
+      poly([al(1.5, -.08), al(1.62, -.2), al(1.66, -.06), al(2.02, 0), al(1.66, .06), al(1.62, .2), al(1.5, .08)], '#b4d4d0');
+      stroke([al(1.6, -.03), al(1.96, 0)], .026, '#ecfff8');
+      stroke([al(1.45, .06), al(1.1, .22), al(.7, .18), al(.4, .26)], .02, '#d8c9a0');
+    },
+    eagle(al) {
+      taper(al(-.82), al(1.28), .07, .06, '#5a2c22');
+      taper(al(1.06), al(1.22), .13, .1, '#d39a3e');
+      poly([al(1.18, -.04), al(1.3, -.19), al(1.88, 0), al(1.3, .19), al(1.18, .04)], '#d3e2ea');
+      stroke([al(1.3, -.12), al(1.78, 0)], .025, '#ffffff');
+      // The legion's bronze eagle, wings spread just below the head.
+      poly([al(.96, 0), al(1.02, -.34), al(.9, -.3), al(.84, -.12), al(.84, .12), al(.9, .3), al(1.02, .34)], '#e0a93f');
+      disc(al(1.02), .06, '#ffd88a');
+      poly([al(.72, -.05), al(.52, -.22), al(.36, -.18), al(.56, -.03)], '#a8282c');
+    },
+    vitis(al) {
+      // A knotted vine staff, thicker toward the head, with a bronze ferrule.
+      taper(al(-.18), al(.92), .07, .1, '#6a4a2a');
+      for (const d of [.1, .32, .54, .76]) disc(al(d, d % .2 > .1 ? .04 : -.04), .055, '#4a321c');
+      taper(al(.86), al(1.02), .12, .11, '#d39a3e');
+      stroke([al(-.1, -.03), al(.8, -.05)], .02, '#a07c52');
+    },
+    censer(al) {
+      taper(al(-.85), al(.7), .07, .06, '#3e2622');
+      taper(al(.62), al(.74), .1, .1, '#cf963c');
+      // A swinging brass censer on chains, smoke and embers inside.
+      stroke([al(.74, -.06), al(.98, -.08)], .02, '#b89060');
+      stroke([al(.74, .06), al(.98, .08)], .02, '#b89060');
+      disc(al(1.06), .14, '#a0682c');
+      disc(al(1.06), .1, '#3a1810', false);
+      disc(al(1.06), .06, '#ff8a3a', false);
+      shine(al(1.06), .32, 'rgba(255,140,60,.55)');
+    },
+    needle(al) {
+      taper(al(-.2), al(.06), .06, .055, '#2c2430');
+      stroke([al(.05, -.18), al(.0, 0), al(.05, .18)], .04, '#9aa4b0');
+      disc(al(-.24), .05, '#9aa4b0');
+      // A long, thin, hollow blade: two edges and a dark core.
+      taper(al(.08), al(1.6), .05, .008, '#c8d4dc');
+      stroke([al(.12), al(1.45)], .014, '#3a3044');
+      for (const d of [.4, .8, 1.2]) disc(al(d), .012, '#0a0710', false);
+    },
+    slagmaul(al) {
+      taper(al(-.4), al(1.08), .08, .07, '#4a3a34');
+      // A lump of cooled slag for a head, cracked and glowing.
+      poly([al(.96, -.32), al(1.18, -.36), al(1.42, -.22), al(1.46, .2), al(1.3, .36), al(1.02, .32), al(.94, .1)], '#3c3034');
+      stroke([al(1.0, -.2), al(1.16, -.06), al(1.12, .12), al(1.3, .22)], .04, '#ff7a2a');
+      stroke([al(1.24, -.28), al(1.32, -.08)], .03, '#ffb050');
+      shine(al(1.18), .4, 'rgba(255,110,40,.4)');
+    },
+    bellows(al, aim, side, look, charge) {
+      championGear.heavycrossbow(al, aim, side, look, charge, true);
+      // The bellows under the stock and a white-hot bolt groove.
+      poly([al(-.4, -.16), al(-.06, -.2), al(-.06, .2), al(-.4, .16)], '#6a3a26');
+      for (const d of [-.32, -.22, -.12]) stroke([al(d, -.18), al(d, .18)], .02, '#3a1e12');
+      shine(al(.7), .3, 'rgba(255,150,60,.5)');
+    },
+    slagsight(al, aim, side) {
+      // A crossbow with a soot-black stock and a glowing obsidian sight.
+      taper(al(-.22), al(.82), .1, .08, '#2e2630');
+      for (const sign of [-1, 1]) stroke([al(.66, 0), al(.7, .24 * sign), al(.56, .5 * sign)], .07, '#5a5560');
+      stroke([al(.56, -.5), al(.1), al(.56, .5)], .02, '#ffe8c9');
+      disc(al(.3, -.1), .045, '#7a2ab0');
+      shine(al(.3, -.1), .14, 'rgba(190,120,255,.6)');
+      poly([al(.78, -.05), al(.98, 0), al(.78, .05)], '#d3e2ea');
+    },
+    rimeheart(al) {
+      taper(al(-.85), al(.82), .075, .065, '#2a3a5a');
+      // A heart of blue ice held in frozen prongs.
+      for (const sign of [-1, 1]) poly([al(.74, .04 * sign), al(.9, .24 * sign), al(1.18, .14 * sign), al(.98, .1 * sign)], '#cfeaff');
+      poly([al(.88, 0), al(.98, -.1), al(1.12, 0), al(.98, .1)], '#7ac8ff');
+      shine(al(1.0), .3, 'rgba(150,210,255,.6)');
+    },
+    headsman(al, aim, side, look) {
+      taper(al(-.76), al(1.13), .062, .048, '#2a1e22');
+      taper(al(-.16), al(.13), .077, .073, '#5a1a1e');
+      taper(al(1.02), al(1.19), .085, .08, '#8a8a96');
+      // A broad executioner's crescent, notched and stained.
+      poly([al(1.1, -.1), al(1.5, -.14), al(1.98, -.3), al(1.86, .08), al(1.56, .28), al(1.2, .18)], '#a6b4be');
+      stroke([al(1.2, .18), al(1.56, .28), al(1.86, .08), al(1.98, -.3)], .026, '#ffffff');
+      poly([al(1.5, .22), al(1.62, .28), al(1.58, .14)], '#7a1418');
+      disc(al(1.4, -.04), .045, ink);
+    },
+    stormrod(al) {
+      taper(al(-.85), al(.8), .07, .06, '#3a3550');
+      for (const d of [-.4, 0, .4]) taper(al(d), al(d + .05), .085, .085, '#c0c8e8', false);
+      // A copper rod splitting into a forked lightning head.
+      stroke([al(.78), al(.98, -.12), al(1.08, .02), al(1.24, -.08)], .05, '#e0a060');
+      stroke([al(.98, -.12), al(1.12, -.26)], .035, '#e0a060');
+      shine(al(1.16, -.06), .3, 'rgba(200,210,255,.65)');
+    },
+    harvest(al) {
+      taper(al(-.42), al(.5), .075, .065, '#3a2a1e');
+      disc(al(-.44), .065, '#c0b090');
+      // A long inward-curving falx, bone-pale, with olive leaves at the grip.
+      const back = [], edge = [];
+      for (let i = 0; i <= 8; i++) {
+        const d = .45 + i * .12, bend = -.32 * ((i / 8) ** 2), w = .09 * (1 - i / 10);
+        back.push(al(d, bend - w));
+        edge.unshift(al(d, bend + w));
+      }
+      poly([...back, al(1.5, -.36), ...edge], '#d8d0bc');
+      stroke(edge.slice().reverse(), .02, '#ffffff');
+      for (const sign of [-1, 1]) poly([al(.42, 0), al(.3, .14 * sign), al(.2, .06 * sign)], '#6a8a3a');
+    },
+    charonsdue(al, aim, side, look, charge) {
+      championGear.longbow(al, aim, side, look, charge, false);
+      // A silver obol tied at the grip with mooring rope.
+      stroke([al(.02, .12), al(-.06, .2), al(-.16, .24)], .026, '#c8b888');
+      disc(al(-.18, .26), .055, '#dfe6ea');
+      disc(al(-.18, .26), .028, '#8a9aa0', false);
+    },
+    lanternblade(al, aim, side, look) {
+      taper(al(-.39), al(.08), .085, .08, '#3a2a1e');
+      disc(al(-.42), .07, '#ffd86a');
+      poly([al(.12, -.14), al(1.07, -.17), al(1.74, 0), al(1.07, .17), al(.12, .14)], '#f2e2b0');
+      poly([al(.14, 0), al(1.74, 0), al(1.07, .17), al(.14, .14)], '#d0b070', false);
+      // A flame of lantern-gold along the fuller.
+      stroke([al(.2), al(1.5)], .05, '#ffb030');
+      stroke([al(.2), al(1.45)], .022, '#fff2b0');
+      poly([al(.06, -.3), al(.18, -.08), al(.18, .08), al(.06, .3), al(.02, .08), al(.02, -.08)], '#ffd86a');
+      shine(al(.9), .4, 'rgba(255,200,90,.45)');
     }
   };
 
@@ -2950,10 +3097,75 @@
       fine([at(.235, -.08, -.14), at(.24, .08, -.14)], '#5a4a3a', .016);
       for (let k = -2; k <= 2; k++) fine([at(.24, k * .03, -.12), at(.235, k * .03, -.17)], '#5a4a3a', .01);
       fine([at(.2, -.12, .18), at(.22, -.05, .1)], '#b8a888', .012);
+    },
+    // Named uniques (rules/uniques.ts).
+    crest({ at, front, ring, p, vector, look, bb }) {
+      // A centurion's helm with the crest running ear to ear, dripping river water.
+      brimRing(at, ring, .27, .28, -.02, '#5a6870', .08);
+      bowl(at, '#8a9aa2');
+      gleam(at);
+      if (front) for (const side of [-1, 1]) poly([at(.1, side * .2, .06), at(.17, side * .17, -.02), at(.15, side * .15, -.16), at(.06, side * .2, -.12)], '#7a8a92');
+      for (let k = 0; k <= 8; k++) {
+        const x = -.36 + k * .09;
+        stroke([bb(x, .2 + .14 * Math.cos(x * 4)), bb(x * 1.02, .4 + .08 * Math.cos(x * 4))], .07, k % 2 ? '#c0302c' : '#e0483a');
+      }
+      for (const side of [-.2, .1]) disc(at(.12, side, -.16), .02, '#9fd8e0', false);
+    },
+    foundry({ at, front, ring, p, vector, look, bb }) {
+      // A riveted face plate of black iron with a glowing slit.
+      disc(at(-.03, 0, .05), .25, '#3a3238');
+      disc(at(-.08, -.07, .14), .1, 'rgba(255,200,160,.25)', false);
+      if (front) {
+        poly([at(.18, -.2, .18), at(.24, 0, .2), at(.18, .2, .18), at(.2, .18, -.18), at(.24, 0, -.22), at(.2, -.18, -.18)], '#4a4248');
+        taper(at(.25, -.13, .05), at(.25, .13, .05), .035, .035, '#ff8a3a', false);
+        shine(at(.25, 0, .05), .14, 'rgba(255,130,50,.8)');
+        for (const [r2, u] of [[-.15, .14], [.15, .14], [-.15, -.14], [.15, -.14]]) disc(at(.24, r2, u), .018, '#8a7a70', false);
+      }
+    },
+    veil({ at, front, ring, p, vector, look, bb }) {
+      // Pale lace falling from a silver circlet, rippling as she moves.
+      fine([at(.16, -.2, .14), at(.2, 0, .16), at(.16, .2, .14)], '#e8eef8', .035);
+      poly(ring(16, a => at(-.04 + Math.cos(a) * .24, Math.sin(a) * .27, .12 + Math.max(0, Math.cos(a)) * .02)), 'rgba(230,236,248,.75)');
+      for (const side of [-1, 1]) poly([bb(side * .22, .12), bb(side * (.32 + p.sway * .03), -.18), bb(side * .26, -.42), bb(side * .16, -.2)], 'rgba(220,228,244,.7)');
+      if (front) disc(at(.2, 0, .16), .03, '#9ad8ff');
+      shine(at(.1, 0, .1), .22, 'rgba(200,230,255,.35)');
+    },
+    hawk({ at, front, ring, p, vector, look, bb }) {
+      // A leather cap with a beaked visor and a hawk feather on each side.
+      disc(at(-.03, 0, .1), .21, '#5a3a24');
+      fine([at(-.02, -.21, .06), at(-.06, 0, .1), at(-.02, .21, .06)], '#3a2416', .03);
+      if (front) {
+        poly([at(.12, -.19, .1), at(.32, 0, .02), at(.12, .19, .1), at(.18, 0, .14)], '#7a5032');
+        for (const side of [-.07, .07]) disc(at(.2, side, .04), .03, '#ffd060', false);
+      }
+      for (const side of [-1, 1]) {
+        taper(bb(side * .2, .08), bb(side * (.38 + p.sway * .03), .36), .09, .03, '#a07040');
+        stroke([bb(side * .26, .16), bb(side * .3, .22), bb(side * .34, .28)], .02, '#2a1a10');
+      }
+    },
+    cage({ at, front, ring, p, vector, look, bb }) {
+      // A heavy iron bucket helm with bars for a visor and a chain hanging off the back.
+      poly([bb(-.25, -.26), bb(-.26, .2), bb(-.18, .3), bb(.18, .3), bb(.26, .2), bb(.25, -.26)], '#4e5862');
+      fine([bb(-.18, .26), bb(.18, .26)], '#8a96a0', .03);
+      if (front) {
+        poly([at(.22, -.16, .14), at(.23, .16, .14), at(.23, .16, -.18), at(.22, -.16, -.18)], '#0d080e');
+        for (const r2 of [-.12, -.04, .04, .12]) stroke([at(.24, r2, .15), at(.24, r2, -.19)], .03, '#9aa4ae');
+        for (const side of [-.06, .06]) shine(at(.22, side, .03), .07, `rgba(${look.glow},.85)`);
+      } else for (let k = 0; k < 5; k++) disc(bb(-.06 + (k % 2) * .03, .1 - k * .1), .03, '#6a747e');
+    },
+    laurel({ at, front, ring, p, vector, look, bb }) {
+      // A gilded laurel wreath on bare hair: the crown of a living champion.
+      const band = ring(18, a => at(-.04 + Math.cos(a) * .22, Math.sin(a) * .24, .1 + Math.cos(a) * .02));
+      fine(band.concat([band[0]]), '#a87a20', .03);
+      band.forEach((v, i) => {
+        const tip = add(v, vector(-.04, i % 2 ? .05 : -.05, .07));
+        poly([v, add(v, vector(.0, i % 2 ? .04 : -.04, .03)), tip], i % 3 ? '#ffd86a' : '#e0a93f');
+      });
+      shine(at(.1, 0, .14), .18, 'rgba(255,220,120,.4)');
     }
   };
   // Hats that leave the shade's own hair showing (a mask is tied on over it).
-  const hairShows = new Set(['skull']);
+  const hairShows = new Set(['skull', 'laurel', 'veil']);
 
   // A shade's own head slot (appearance.helm), worn over their face and hair whatever the armor.
   // pass 'back' draws what sits behind the face (a hood's lining); 'front' the rest.

@@ -22,6 +22,10 @@ export interface Errand {
   obols: number;
   /** The weapon given on completion, which the Workshop can forge from then on. */
   weapon?: string;
+  /** Any other item given on completion (a relic). */
+  reward?: string;
+  /** Shade level needed to turn it in. */
+  level?: number;
   unlocks?: string;
   /** Days since the shade was made before the quest is offered. */
   afterDays?: number;
@@ -67,12 +71,37 @@ export const errands: Errand[] = [
   { id: 'glutton', title: 'The Glutton Below',
     text: 'The beast under Lanternfall has eaten every champion sent to it. Feed it, bind it, and take its fang.',
     done: 'The Glutton sleeps for the first time in an age. Its fang is yours.',
-    needs: { slayer: 12, smithing: 5, cooking: 4 }, deliver: { essence: 12, 'food.4': 8, 'scrap.5': 8 }, obols: 1500, weapon: 'emberfang@5' }
+    needs: { slayer: 12, smithing: 5, cooking: 4 }, deliver: { essence: 12, 'food.4': 8, 'scrap.5': 8 }, obols: 1500, weapon: 'emberfang@5' },
+  // Hunters' quests: a level to reach and spoils of the hunt to hand over. Rewards are named uniques (rules/uniques.ts).
+  { id: 'toll', title: 'The Unpaid Toll', art: 'tollkeeper', level: 8,
+    text: 'You were buried without a coin for the ferryman. The Tollkeeper’s clerk will find you one, for a price in bronze.',
+    done: 'The clerk presses a grave obol into your palm. It is still cold from someone else’s mouth.',
+    needs: {}, deliver: { 'scrap.1': 20 }, obols: 100, reward: 'relic.obol' },
+  { id: 'rollcall', title: 'The Last Roll Call', art: 'warden', level: 22,
+    text: 'A drowned centurion still calls the roll every dawn, and every dawn the same names are missing. Bring back their arms so the line can be closed.',
+    done: 'The centurion strikes the last name and hands you the vine staff. The Workshop learns its pattern.',
+    needs: {}, deliver: { 'scrap.2': 15, 'spear@1': 1 }, obols: 400, weapon: 'vitis@3' },
+  { id: 'wages', title: 'The Ferryman’s Wages', art: 'contest', level: 45,
+    text: 'The ferry crews have not been paid since the river was dug. Their silver sank with a thrall barge in the Forge. Raise it.',
+    done: 'The crews split the silver and give you the oldest coin. Nobody can read the face on it.',
+    needs: {}, deliver: { 'scrap.4': 20, 'maul@3': 1 }, obols: 1500, reward: 'relic.silver' },
+  { id: 'storm', title: 'The Storm Above the Garden', art: 'rite', level: 62,
+    text: 'Lightning strikes the highest terrace of the Garden every night, always the same stone. A caster could catch what is buried there.',
+    done: 'You pull a humming rod from the stone and the storm moves on. The Workshop learns its pattern.',
+    needs: { magic: 55 }, deliver: { 'scrap.5': 20, 'staff@4': 1 }, obols: 3000, weapon: 'stormrod@6' },
+  { id: 'due', title: 'Charon’s Due', art: 'infernal-gate', level: 75,
+    text: 'The ferryman keeps a ledger of every soul that crossed without paying. Collect for him, and he will lend you his bow.',
+    done: 'Charon closes the ledger on your page. The bow is yours. The Workshop learns its pattern.',
+    needs: { slayer: 10 }, deliver: { 'scrap.6': 25, essence: 15, 'glaive@5': 1 }, obols: 6000, weapon: 'charonsdue@7' },
+  { id: 'sky', title: 'A Glimpse of the Living Sky', art: 'last-ember', level: 85,
+    text: 'High in the Garden a crack runs through the vault of hell, too thin to climb through. Pay the dead who guard it, and you may look.',
+    done: 'For a moment you see the sky over the arena where you died, blue and empty. A sliver of it comes away in your hand.',
+    needs: {}, deliver: { 'scrap.7': 30, essence: 25, 'falx@6': 1, 'gem.s': 1 }, obols: 10000, reward: 'relic.sky' }
 ];
 
 export const errandDone = (shade: Shade, id: string) => !!shade.quests?.includes(id);
 
-const meetsRanks = (shade: Shade, errand: Errand) =>
+const meetsRanks = (shade: Shade, errand: Errand) => shade.level >= (errand.level ?? 0) &&
   (Object.keys(errand.needs) as SkillId[]).every(skill => skillOf(shade, skill) >= errand.needs[skill]!);
 
 export const errandOffered = (shade: Shade, errand: Errand) => daysPlayed(shade) >= (errand.afterDays ?? 0) &&
@@ -84,14 +113,15 @@ export const errandReady = (shade: Shade, errand: Errand) => !errandDone(shade, 
 export function completeErrand(shade: Shade, id: string, now: number): string | null {
   const errand = errands.find(e => e.id === id);
   if (!errand || errandDone(shade, id)) return 'There is nothing to turn in.';
-  if (!errandOffered(shade, errand) || !meetsRanks(shade, errand)) return 'Your ranks are not high enough yet.';
+  if (!errandOffered(shade, errand) || !meetsRanks(shade, errand)) return shade.level < (errand.level ?? 0) ? `Reach level ${errand.level} first.` : 'Your ranks are not high enough yet.';
   const pack = { ...shade.pack };
   for (const [key, qty] of Object.entries(errand.deliver)) {
     if (!removeItem(pack, key, qty)) return `Needs ${qty} × ${itemName(key)}.`;
   }
-  if (errand.weapon) {
-    if (!fits(pack, errand.weapon)) return 'Make room in your pack for the reward.';
-    addItem(pack, errand.weapon);
+  for (const reward of [errand.weapon, errand.reward]) {
+    if (!reward) continue;
+    if (!fits(pack, reward)) return 'Make room in your pack for the reward.';
+    addItem(pack, reward);
   }
   shade.pack = pack;
   shade.purse += errand.obols;

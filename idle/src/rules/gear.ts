@@ -49,6 +49,23 @@ export const weapons: Record<string, WeaponDef> = {
   emberfang: { name: 'Glutton’s fang', style: 'melee', damage: 14, windup: .20, recover: .27, factor: 1.6, base: 'katar' },
   lash: { name: 'Barbed lash', style: 'melee', damage: 20, windup: .35, recover: .4, factor: 1.35, base: 'flail' },
   mourning: { name: 'Mourning bow', style: 'ranged', damage: 14, windup: .32, recover: .32, factor: 1.35, base: 'bow' },
+  // Named uniques (rules/uniques.ts): rare drops, masterworks and quest rewards. Never sold by the Sutler.
+  bonesaw: { name: 'Reaver’s bonesaw', style: 'melee', damage: 21, windup: .40, recover: .44, factor: 1.25, base: 'axe' },
+  ribbow: { name: 'Ribcage bow', style: 'ranged', damage: 14, windup: .32, recover: .32, factor: 1.25, base: 'bow' },
+  tidecaller: { name: 'Tidecaller harpoon', style: 'melee', damage: 16, windup: .31, recover: .38, factor: 1.25, base: 'trident' },
+  eagle: { name: 'Eagle of the Drowned Legion', style: 'melee', damage: 17, windup: .31, recover: .38, factor: 1.4, base: 'spear' },
+  vitis: { name: 'Centurion’s vitis', style: 'melee', damage: 17, windup: .35, recover: .40, factor: 1.25, base: 'mace' },
+  censer: { name: 'Pyre-priest’s censer', style: 'magic', damage: 8, windup: .42, recover: .42, factor: 1.35, magicNeeded: 25, magicAttack: 6, magicDamage: 14, base: 'staff' },
+  needle: { name: 'Hollow needle', style: 'melee', damage: 13, windup: .23, recover: .29, factor: 1.3, base: 'rapier' },
+  slagmaul: { name: 'Slagborn maul', style: 'melee', damage: 37, windup: .66, recover: .62, twoHanded: true, factor: 1.55, base: 'maul' },
+  bellows: { name: 'Bellows crossbow', style: 'ranged', damage: 36, windup: .69, recover: .74, twoHanded: true, factor: 1.6, base: 'heavycrossbow' },
+  slagsight: { name: 'Slag-sight crossbow', style: 'ranged', damage: 26, windup: .54, recover: .48, factor: 1.35, base: 'crossbow' },
+  rimeheart: { name: 'Rimeheart staff', style: 'magic', damage: 8, windup: .42, recover: .42, factor: 1.6, magicNeeded: 45, magicAttack: 4, magicDamage: 22, base: 'staff' },
+  headsman: { name: 'Headsman’s crescent', style: 'melee', damage: 27, windup: .49, recover: .49, twoHanded: true, factor: 1.6, base: 'glaive' },
+  stormrod: { name: 'Stormcaller’s rod', style: 'magic', damage: 8, windup: .42, recover: .42, factor: 1.65, magicNeeded: 55, magicAttack: 10, magicDamage: 20, base: 'staff' },
+  harvest: { name: 'Reaper’s Last Harvest', style: 'melee', damage: 32, windup: .43, recover: .45, twoHanded: true, factor: 1.9, base: 'falx' },
+  charonsdue: { name: 'Charon’s Due', style: 'ranged', damage: 25, windup: .52, recover: .42, twoHanded: true, factor: 1.7, base: 'longbow' },
+  lanternblade: { name: 'Lanternbearer’s greatsword', style: 'melee', damage: 32, windup: .54, recover: .54, twoHanded: true, factor: 1.8, base: 'greatsword' },
   // The two champions' gear: Pit Champion drops only.
   gladius: { name: 'Gladius', style: 'melee', damage: 13, windup: .29, recover: .32, factor: 1.4, champion: true },
   sica: { name: 'Sica', style: 'melee', damage: 12, windup: .23, recover: .29, factor: 1.4, champion: true },
@@ -93,7 +110,11 @@ export const armors: Record<string, ArmorDef> = {
 };
 
 /** Hats and helms for the head slot, worn apart from the armor. Power counts for weapons of their style. */
-export interface HelmDef { name: string; style: Style; power: number; defense: number; evasion: number; factor: number }
+export interface HelmDef {
+  name: string; style: Style; power: number; defense: number; evasion: number; factor: number;
+  /** A named unique (rules/uniques.ts): never sold by the Sutler. */
+  unique?: boolean;
+}
 export const helms: Record<string, HelmDef> = {
   galea: { name: 'Crested galea', style: 'melee', power: 1.02, defense: 4, evasion: -.02, factor: .7 },
   cap: { name: 'Feathered leather cap', style: 'ranged', power: 1.02, defense: 2, evasion: .03, factor: .6 },
@@ -118,8 +139,33 @@ export const helms: Record<string, HelmDef> = {
   wizard: { name: 'Starry wizard hat', style: 'magic', power: 1.04, defense: 0, evasion: .02, factor: .8 },
   witch: { name: 'Ember witch’s hat', style: 'magic', power: 1.05, defense: 0, evasion: .01, factor: .9 },
   crescent: { name: 'Seer’s crescent hat', style: 'magic', power: 1.03, defense: 1, evasion: .03, factor: .9 },
-  skull: { name: 'Ossuary skull mask', style: 'magic', power: 1.04, defense: 3, evasion: 0, factor: 1 }
+  skull: { name: 'Ossuary skull mask', style: 'magic', power: 1.04, defense: 3, evasion: 0, factor: 1 },
+  // Named uniques (rules/uniques.ts).
+  crest: { name: 'Drowned centurion’s crest', style: 'melee', power: 1.05, defense: 6, evasion: -.02, factor: 1.2, unique: true },
+  foundry: { name: 'Foundry mask', style: 'melee', power: 1.03, defense: 9, evasion: -.04, factor: 1.2, unique: true },
+  veil: { name: 'Banshee’s veil', style: 'magic', power: 1.07, defense: 1, evasion: .05, factor: 1.4, unique: true },
+  hawk: { name: 'Hawk-eye visor', style: 'ranged', power: 1.06, defense: 3, evasion: .05, factor: 1.3, unique: true },
+  cage: { name: 'Gaoler’s cage helm', style: 'melee', power: 1.03, defense: 11, evasion: -.05, factor: 1.4, unique: true },
+  laurel: { name: 'Victor’s laurel', style: 'melee', power: 1.08, defense: 3, evasion: .04, factor: 1.8, unique: true }
 };
+
+/**
+ * Relics: named charms that raise several stats at once (relic.<id>). They take the charm slot.
+ * need is the trained stat checked to wear one.
+ */
+export interface RelicDef { name: string; bonus: Partial<Record<StatKey, number>>; need: [StatKey, number]; price: number }
+export const relics: Record<string, RelicDef> = {
+  obol: { name: 'Grave obol', bonus: { a: 1, s: 1, d: 1, r: 1, m: 1 }, need: ['d', 1], price: 2500 },
+  finger: { name: 'Fletcher’s finger bone', bonus: { r: 3, a: 2 }, need: ['r', 10], price: 3000 },
+  eelskin: { name: 'Eelskin cord', bonus: { d: 3, r: 2 }, need: ['d', 12], price: 3000 },
+  emberheart: { name: 'Heart of the Last Ember', bonus: { m: 4, a: 2 }, need: ['m', 30], price: 8000 },
+  chain: { name: 'Broken chain link', bonus: { s: 4, d: 3 }, need: ['s', 40], price: 9000 },
+  silver: { name: 'Ferryman’s silver', bonus: { a: 2, s: 2, d: 2 }, need: ['d', 30], price: 8000 },
+  stormeye: { name: 'Eye of the Storm', bonus: { m: 5, a: 3, d: 2 }, need: ['m', 60], price: 20000 },
+  sky: { name: 'Shard of the living sky', bonus: { a: 3, s: 3, d: 3, r: 3, m: 3 }, need: ['d', 1], price: 25000 }
+};
+const statOrder: StatKey[] = ['a', 's', 'd', 'r', 'm'];
+export const relicSummary = (def: RelicDef) => statOrder.filter(k => def.bonus[k]).map(k => `+${def.bonus[k]} ${statNames[k]}`).join(', ');
 
 export const tiers = [
   null,
@@ -183,7 +229,7 @@ export type Item =
   | { kind: 'shield'; key: string; type: string; tier: number; def: ShieldDef }
   | { kind: 'armor'; key: string; type: string; tier: number; def: ArmorDef }
   | { kind: 'head'; key: string; type: string; tier: number; def: HelmDef }
-  | { kind: 'charm'; key: string; stat: StatKey; amount: number }
+  | { kind: 'charm'; key: string; stat: StatKey; amount: number; relic?: RelicDef }
   | { kind: 'scrap'; key: string; tier: number }
   | { kind: 'supply'; key: string; supply: 'fish' | 'food' | 'essence' | 'gem'; tier: number; gem?: GemId };
 
@@ -221,6 +267,12 @@ export function item(fullKey: string): Item | null {
   }
   if (key === FERRY_CHARM) return { kind: 'charm', key, stat: 'd', amount: 2 };
   if (key === HOOD) return { kind: 'charm', key, stat: 'a', amount: 0 };
+  const relic = /^relic\.([a-z]+)$/.exec(key);
+  if (relic) {
+    if (!Object.hasOwn(relics, relic[1])) return null;
+    const def = relics[relic[1]];
+    return { kind: 'charm', key, stat: def.need[0], amount: 0, relic: def };
+  }
   if (key === ESSENCE) return { kind: 'supply', key, supply: 'essence', tier: 0 };
   const gem = /^gem\.([rso])$/.exec(key);
   if (gem) return { kind: 'supply', key, supply: 'gem', tier: 0, gem: gem[1] as GemId };
@@ -240,10 +292,11 @@ export function itemName(key: string): string {
   if (key === HOOD) return 'Gaoler’s hood';
   if (it.kind === 'supply' && it.supply === 'gem') return `${gems[it.gem!].name} gem`;
   if (it.kind === 'supply') return it.supply === 'essence' ? 'Soul essence' : it.supply === 'fish' ? `Raw ${fishNames[it.tier].toLowerCase()}` : `Cooked ${fishNames[it.tier].toLowerCase()}`;
+  if (it.kind === 'charm' && it.relic) return it.relic.name;
   if (it.kind === 'charm') return `${charmNames[it.stat]} (+${it.amount} ${statNames[it.stat]})`;
   if (it.kind === 'scrap') return scrapNames[it.tier];
-  // Quest weapons are proper names, so they keep their capitals.
-  const name = it.kind === 'weapon' && it.def.base ? it.def.name : it.def.name.toLowerCase();
+  // Quest weapons and unique helms are proper names, so they keep their capitals.
+  const name = (it.kind === 'weapon' && it.def.base) || (it.kind === 'head' && it.def.unique) ? it.def.name : it.def.name.toLowerCase();
   return `${tiers[it.tier]!.name} ${name}${it.kind === 'weapon' && it.plus ? ` +${it.plus}` : ''}${it.kind === 'weapon' && it.enchant ? ` (${enchants[it.enchant].name})` : ''}${it.kind === 'weapon' && it.sockets ? ` [${[...it.gems.map(g => gems[g].name), ...(it.sockets > it.gems.length ? [`${it.sockets - it.gems.length} open`] : [])].join(', ')}]` : ''}`;
 }
 
@@ -283,6 +336,7 @@ export function value(key: string): number {
   const it = item(key);
   if (!it) return 0;
   if (key === HOOD) return 600;
+  if (it.kind === 'charm' && it.relic) return it.relic.price;
   if (it.kind === 'charm') return 300 * it.amount * it.amount;
   if (it.kind === 'supply' && it.supply === 'gem') return 2500;
   if (it.kind === 'supply') return it.supply === 'essence' ? 40 : Math.round(4 * 1.9 ** (it.tier - 1)) * (it.supply === 'food' ? 2 : 1);
@@ -308,6 +362,7 @@ export function requirement(key: string) {
   const it = item(key);
   if (!it || it.kind === 'scrap' || it.kind === 'supply') return null;
   const stat: StatKey = it.kind === 'shield' && it.def.magicDamage ? 'm' : it.kind === 'weapon' ? styleStat[it.def.style] : it.kind === 'charm' ? it.stat : 'd';
+  if (it.kind === 'charm' && it.relic) return { stat: it.relic.need[0], minimum: it.relic.need[1], label: `${statNames[it.relic.need[0]]} ${it.relic.need[1]}` };
   const minimum = it.kind === 'charm' ? Math.max(1, (it.amount - 2) * 12) : Math.max(tiers[it.tier]!.threshold, it.kind === 'weapon' ? it.def.magicNeeded ?? 1 : 1);
   return { stat, minimum, label: `${statNames[stat]} ${minimum}` };
 }
@@ -351,6 +406,7 @@ export function describe(key: string): string {
     return `${Math.round(it.def.defense * armorMul(it.tier))} armor · ${ev >= 0 ? '+' : ''}${ev}% evasion · ${it.def.style} +${Math.round((it.def.power - 1) * 100)}%`;
   }
   if (key === HOOD) return `+${Math.round(HOOD_BONUS * 100)}% damage against your Slayer task on hunts`;
+  if (it.kind === 'charm' && it.relic) return relicSummary(it.relic);
   if (it.kind === 'charm') return `+${it.amount} ${statNames[it.stat]}`;
   if (it.kind === 'supply') {
     if (it.supply === 'gem') return `${gems[it.gem!].summary} when set in a weapon's socket at the Workshop. Bought at the Grand Exchange`;

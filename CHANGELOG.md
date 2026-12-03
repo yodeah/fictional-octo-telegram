@@ -2,6 +2,13 @@
 
 ## 2026-12-03
 
+- Thirty named uniques to hunt, craft and earn, each with its own painting, lore and look in the arena. Items now show their rarity as a colored frame: blue for Rare, purple for Epic, gold for Legendary.
+- Eighteen drop from particular enemies, and their odds show on the Hunt rows: the Reaver’s bonesaw, the Ribcage bow, the Tidecaller harpoon, the Eagle of the Drowned Legion, the Pyre-priest’s censer, the Slagborn maul, the Hollow needle, the Slag-sight crossbow, the Rimeheart staff, the Headsman’s crescent and the legendary Reaper’s Last Harvest; the Drowned centurion’s crest, the Banshee’s veil, the Gaoler’s cage helm and the legendary Victor’s laurel from the Pit Champions; and three relics. A unique that drops into a full Pack is kept.
+- Relics are new charms that raise several stats at once, from the Grave obol (+1 to everything) to the Shard of the living sky (+3 to everything).
+- Make masterworks at the Workshop smithy: the Eelskin cord, the Foundry mask, the Bellows crossbow and, at Smithing 8, the Lanternbearer’s greatsword.
+- Six hunters’ quests in the Quest Journal ask for a level and spoils of the hunt: The Unpaid Toll, The Last Roll Call, The Ferryman’s Wages, The Storm Above the Garden, Charon’s Due and A Glimpse of the Living Sky, where your shade sees the sky over the arena where they died.
+- The Gaoler also sells the Hawk-eye visor at Slayer 10 and the Broken chain link at Slayer 14. The Encyclopedia lists every unique and where it comes from.
+
 - Tap any technique under Shade → Techniques to watch it: your shade, in your own looks, uses it on an opponent in a looping arena clip, slowed at the moment it fires.
 - Open an enemy's name or portrait on Hunt to see a larger image and some of its drops, with the odds for each item.
 - Earn one stat point per level. Browse illustrated unlocks under Shade → Techniques, starting with Dash at 10 Attack, Ranged or Magic and Shield Bash at 10 Strength and 10 Defence. Specialize for late techniques like Earthshaker, Echo and Last Stand.

@@ -5,6 +5,8 @@ import { skillOpen } from '../rules/skillUnlocks.ts';
 import { armors, enchants, gems, gemIds, type GemId, fishNames, shields, weapons, item, itemName, PLUS_POWER, requirement, tiers, type EnchantId } from '../rules/gear.ts';
 import { socketGem } from '../rules/exchange.ts';
 import { breakChance, forgeBlocked, MINING_INTERVAL, reinforce, reinforcePlan, skillLevel, startMining } from '../rules/trades.ts';
+import { craftMasterwork, masterworkBlocked, masterworks } from '../rules/masterworks.ts';
+import { rarityNames, rarityOf } from '../rules/uniques.ts';
 import { enchant, ENCHANT_MAGIC, ENCHANT_MIN_TIER, enchantingOpen, enchantPlan } from '../rules/enchant.ts';
 import type { Shade } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
@@ -181,7 +183,27 @@ function Smithing({ game, say, chosen, setChosen }: Props & WeaponSelection) {
       </>}
     </>}
     <Sockets {...{ game, say, chosen, setChosen }} />
+    <Masterworks game={game} say={say} />
   </div>;
+}
+
+// Named uniques the smith can make from mixed goods: one action each, any number of copies.
+function Masterworks({ game, say }: Props) {
+  const { shade } = game;
+  return <>
+    <h3>Masterworks</h3>
+    <p className="muted">Named pieces made from hunt, mine and river goods in one go. Each needs the ranks below and is made at once.</p>
+    <ul className="trade-list masterworks">{masterworks.map(work => {
+      const blocked = masterworkBlocked(shade, work);
+      const needs = Object.entries(work.needs).map(([skill, rank]) => `${skill[0].toUpperCase() + skill.slice(1)} ${rank}`).join(', ');
+      const goods = Object.entries(work.materials).map(([key, qty]) => `${shade.pack[key] ?? 0}/${qty} ${itemName(key)}`).join(' · ');
+      return <li key={work.key}>
+        <ItemLink source="pack" itemKey={work.key} href={workshopItemHref('smithing', work.key)}
+          detail={`${rarityNames[rarityOf(work.key)!]} · needs ${needs} · ${goods} · ${work.obols.toLocaleString('en-US')} obols`} />
+        <button disabled={!!blocked} title={blocked ?? undefined} onClick={() => say(game.act((s, t) => craftMasterwork(s, work.key, t)) ?? `Made ${itemName(work.key)}.`)}>Make</button>
+      </li>;
+    })}</ul>
+  </>;
 }
 
 // Gems go into the sockets of the rare weapons that drop on hunts. Setting one is permanent.

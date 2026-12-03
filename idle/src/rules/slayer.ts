@@ -84,7 +84,9 @@ export const slayerWares: SlayerWare[] = [
   { key: 'essence', qty: 3, level: 1, points: 10, blurb: 'Three motes for quests and enchanting.' },
   { key: 'charm.hood', qty: 1, level: 5, points: 30, blurb: '+12% damage against your task enemy on hunts.' },
   { key: 'lash@3', qty: 1, level: 8, points: 45, blurb: 'A barbed lash that hits harder than a flail.' },
-  { key: 'mourning@5', qty: 1, level: 12, points: 80, blurb: 'A black bow strung for wardens of the garden.' }
+  { key: 'mourning@5', qty: 1, level: 12, points: 80, blurb: 'A black bow strung for wardens of the garden.' },
+  { key: 'hawk@5', qty: 1, level: 10, points: 60, blurb: 'A huntsman’s visor: +6% ranged damage and 5% evasion.' },
+  { key: 'relic.chain', qty: 1, level: 14, points: 120, blurb: 'A relic of the Gaoler: +4 Strength and +3 Defence.' }
 ];
 
 export function buyWare(shade: Shade, key: string): string | null {

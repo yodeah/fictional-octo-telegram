@@ -602,6 +602,15 @@ dialog.enemy-profile::backdrop { background: #041014d9; }
   color: #d8ac76;
 }
 .item-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Rarity: a colored frame on the art and a label on the item page. */
+.item-art.rarity-rare { border-color: #4f8fd8; box-shadow: 0 0 0 1px #4f8fd855; }
+.item-art.rarity-epic { border-color: #b06ae6; box-shadow: 0 0 0 1px #b06ae666; }
+.item-art.rarity-legendary { border-color: #f0b23a; box-shadow: 0 0 6px #f0b23a88; }
+.item-rarity { margin: 0 0 2px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.item-rarity.rarity-rare { color: #7fb2ee; }
+.item-rarity.rarity-epic { color: #c99af0; }
+.item-rarity.rarity-legendary { color: #f6c560; }
+.item-lore { font-style: italic; color: #d9c7ae; }
 .item-grid .item-art { width: 68px; }
 .item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .item-grid .item-actions { justify-content: flex-end; }

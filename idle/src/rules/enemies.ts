@@ -5,6 +5,7 @@ import { combatant, type Combatant, type Stats } from './combat.ts';
 import { schoolForKit } from './magic.ts';
 import { maxHP } from './curve.ts';
 import { tierForLevel, weapons, type StatKey } from './gear.ts';
+import { uniqueDrops } from './uniques.ts';
 
 export interface Enemy {
   id: string; name: string; level: number; zone: LocationId; kit: string;
@@ -93,5 +94,7 @@ export function dropTable(e: Enemy): DropLine[] {
     lines.push({ key: `${e.weapon}@${t}!.`, chance: SOCKET_ODDS[0] }, { key: `${e.weapon}@${t}!...`, chance: SOCKET_ODDS[1] });
   }
   for (const type of e.champion ?? []) lines.push({ key: `${type}@8`, chance: 1 / 400 });
+  // Named uniques (rules/uniques.ts): each comes from one or two enemies only.
+  lines.push(...uniqueDrops(e.id));
   return lines;
 }

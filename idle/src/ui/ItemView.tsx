@@ -9,6 +9,8 @@ import type { Game } from '../state/store.ts';
 import { illustration } from './GuideArt.ts';
 import { fmt } from './format.ts';
 import { Icon, type IconName } from './icons.tsx';
+import { rarityNames, rarityOf, uniqueOf, uniques, uniqueType, type Unique } from '../rules/uniques.ts';
+import { errands } from '../rules/errands.ts';
 
 export type ItemSource = 'pack' | 'sutler';
 export const LETHE = 'lethe';
@@ -46,8 +48,18 @@ const tierFinish = [
 ];
 
 const rewardMetal: Record<string, number> = {
-  cleaver: 2, widow: 3, gaff: 3, gravepike: 3, seamhammer: 4, emberfang: 5, lash: 3, mourning: 5
+  cleaver: 2, widow: 3, gaff: 3, gravepike: 3, seamhammer: 4, emberfang: 5, lash: 3, mourning: 5,
+  ...Object.fromEntries(uniques.filter(u => u.key.includes('@')).map(u => [uniqueType(u.key), Number(u.key.split('@')[1])]))
 };
+
+/** Where a named unique comes from, in a few words. */
+export function uniqueSource(u: Unique): string {
+  const s = u.source;
+  if (s.from === 'drop') return `Dropped by ${s.enemy.map(id => enemyById(id)?.name ?? id).join(' and ')} · 1 in ${Math.round(1 / s.chance).toLocaleString('en-US')} per kill`;
+  if (s.from === 'craft') return 'Masterwork at the Workshop smithy';
+  if (s.from === 'slayer') return 'Sold by the Gaoler for Slayer points';
+  return `Reward from the quest ${errands.find(e => e.id === s.quest)?.title ?? s.quest}`;
+}
 
 // These pieces use the garment or crest color the player sees in the arena at every tier.
 const arenaPalette = new Set([
@@ -70,7 +82,8 @@ export function ItemArt({ itemKey, large = false }: { itemKey: string; large?: b
   } else if (it?.kind === 'charm') {
     src ??= itemImage(`charm.${it.stat}`);
   }
-  return <span className={`item-art${large ? ' item-art-large' : ''}`} aria-hidden="true">
+  const rarity = rarityOf(itemKey);
+  return <span className={`item-art${large ? ' item-art-large' : ''}${rarity ? ` rarity-${rarity}` : ''}`} aria-hidden="true">
     {src ? <img src={src} alt="" style={filter ? { filter } : undefined} draggable={false} loading={large ? 'eager' : 'lazy'} width={384} height={384} />
       : <Icon name={glyph[itemKey === 'essence' ? itemKey : it?.kind ?? itemKey] ?? 'pack'} size={large ? 70 : 26} />}
   </span>;
@@ -161,9 +174,12 @@ export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${sour
     <div className="item-page-layout">
       <ItemArt itemKey={itemKey} large />
       <div className="item-page-info">
+        {rarityOf(itemKey) && <p className={`item-rarity rarity-${rarityOf(itemKey)}`}>{rarityNames[rarityOf(itemKey)!]}{uniqueOf(itemKey) ? ' unique' : ''}</p>}
         <p className="item-kicker">{lethe ? 'Consumable' : it?.kind === 'scrap' ? 'Smithing material' : it?.kind === 'supply' ? 'Supplies' : it?.kind === 'shield' ? 'Offhand' : it?.kind}</p>
         <h2 ref={heading} tabIndex={-1}>{itemLabel(itemKey)}</h2>
         <p>{lethe ? 'Refunds your spent stat points and returns every trained stat to 1.' : describe(itemKey)}</p>
+        {uniqueOf(itemKey) && <p className="item-lore">“{uniqueOf(itemKey)!.lore}”</p>}
+        {uniqueOf(itemKey) && <p className="muted">{uniqueSource(uniqueOf(itemKey)!)}</p>}
         {requirementInfo && <p className={shade.stats[requirementInfo.stat] < requirementInfo.minimum ? 'warn' : 'muted'}>Requires {requirementInfo.label} to equip</p>}
         {worn === itemKey && <p className="gold">Equipped</p>}
         {slot === 'weapon' && shade.equip.reserve === itemKey && <p className="gold">Carried as your secondary</p>}

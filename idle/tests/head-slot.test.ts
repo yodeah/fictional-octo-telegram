@@ -15,7 +15,7 @@ test('hats and helms have their own head slot, apart from the armor', () => {
     assert.equal(item(key)?.kind, 'head', key);
     assert.equal(slotOf(key), 'head');
     assert.equal(requirement(key)?.stat, 'd');
-    assert.ok(sutlers.temple.items.includes(`${type}@1`), type);
+    assert.equal(sutlers.temple.items.includes(`${type}@1`), !helms[type].unique, type);
   }
   const shade = newShade('Test', 'blade', T0, 1);
   shade.stats = { ...stats };
