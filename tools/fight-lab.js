@@ -3,6 +3,7 @@
 //   node tools/fight-lab.js duel <a> <b> [bouts]    one weapon against another, sides swapped
 //   node tools/fight-lab.js matrix [bouts]          every melee weapon against every other
 //   node tools/fight-lab.js charges [bouts]         dash charges 1/2/3 on an archer, mage and fencer
+//   node tools/fight-lab.js shooters [bouts]        each ranged weapon on the archer champion against every blade
 // Everything is seeded, so a number changes only when the sim or the data does. Also required by
 // idle/tests/fight-lab.test.ts, which pins the ranges the weapon design rests on.
 
@@ -111,13 +112,49 @@ function printCharges(bouts) {
   }
 }
 
+/**
+ * Each ranged weapon on the Sagittarius body (buckler unless two-handed) against every melee weapon on
+ * the Murmillo body (round shield unless two-handed), `bouts` per pair across the three maps, plus the
+ * length of a composite-bow mirror. These are Fight Sim champions: they read READ_UNRATED of the shots.
+ */
+function shooters(bouts = 4) {
+  const ranged = Object.keys(weapons).filter(k => weapons[k].style === 'ranged');
+  const on = (w, kit, shield) => entry(w, { kit, shield: weapons[w].twoHanded ? 'none' : shield });
+  const play = (a, b, seed) => {
+    const d = createBattle([{ entry: a, team: 0, name: 'A' }, { entry: b, team: 1, name: 'B' }], seed, ['temple', 'forge', 'garden'][seed % 3]);
+    while (d.winner === null && d.time < 150) { step(d, DT); d.events.length = 0; }
+    return d;
+  };
+  const rates = {};
+  for (const r of ranged) {
+    let win = 0, decided = 0, k = 0;
+    for (const m of melee()) for (let i = 0; i < bouts; i++, k++) {
+      const swap = i % 2 === 1, A = on(r, 'sagittarius', 'buckler'), B = on(m, 'murmillo', 'round');
+      const d = swap ? play(B, A, 50 + i + k * 7) : play(A, B, 50 + i + k * 7);
+      if (d.winner === null) continue;
+      decided++;
+      if ((d.winner === 0) !== swap) win++;
+    }
+    rates[r] = decided ? win / decided : .5;
+  }
+  let mirror = 0;
+  for (let i = 0; i < 6; i++) mirror += play(on('recurve', 'sagittarius', 'none'), on('recurve', 'sagittarius', 'none'), 90 + i).time;
+  const values = Object.values(rates);
+  return { rates, average: values.reduce((s, x) => s + x, 0) / values.length, mirror: mirror / 6 };
+}
+
 if (require.main === module) {
   const [cmd, ...args] = process.argv.slice(2);
   if (cmd === 'range') printRange(args.length ? args : ['rapier', 'spear', 'trident', 'glaive', 'greatsword', 'falx', 'sword', 'axe', 'mace', 'gladius', 'sica', 'katar']);
   else if (cmd === 'duel') { const r = duel(args[0], args[1], Number(args[2]) || 60); console.log(`${args[0]} beats ${args[1]} ${pct(r.rate)} (${r.decided} decided, ${r.seconds.toFixed(0)} s a bout)`, r.zones); }
   else if (cmd === 'matrix') printMatrix(Number(args[0]) || 20);
   else if (cmd === 'charges') printCharges(Number(args[0]) || 100);
-  else console.log('usage: node tools/fight-lab.js range|duel|matrix|charges ...');
+  else if (cmd === 'shooters') {
+    const r = shooters(Number(args[0]) || 4);
+    console.log(`Fight Sim shooters against blades: average ${pct(r.average)}, composite-bow mirror ${r.mirror.toFixed(0)} s`);
+    for (const [w, rate] of Object.entries(r.rates)) console.log(`${pad(w, 14)}${pct(rate)}`);
+  }
+  else console.log('usage: node tools/fight-lab.js range|duel|matrix|charges|shooters ...');
 }
 
-module.exports = { probe, duel, run, entry };
+module.exports = { probe, duel, run, entry, shooters };

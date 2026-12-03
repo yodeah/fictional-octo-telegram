@@ -61,3 +61,10 @@ test('the sim gives a fighter the charges its entry asks for', () => {
   assert.equal(duel.fighters[0].maxCharges, 3);
   assert.equal(duel.fighters[1].maxCharges, 2, 'the Fight Sim kits keep their own 2');
 });
+
+test('Fight Sim shooters win about half their bouts against blades and archer mirrors end', () => {
+  const r = lab.shooters(2);
+  assert.ok(r.average > .4 && r.average < .7, `average ${r.average}`);
+  for (const [w, rate] of Object.entries(r.rates) as [string, number][]) assert.ok(rate >= .2 && rate <= .85, `${w} ${rate}`);
+  assert.ok(r.mirror < 40, `mirror ${r.mirror} s`);
+});

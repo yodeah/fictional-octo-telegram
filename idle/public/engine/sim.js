@@ -127,6 +127,9 @@
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   // Share of incoming shots a rated fighter reads and sidesteps (see reads and juke).
   const READ_SHOT = .4;
+  // The Fight Sim's own fighters have no hit roll, so they read a different share.
+  const READ_UNRATED = .7;
+  const readChance = f => f.stats ? READ_SHOT : READ_UNRATED;
   const shieldUp = f => f.shieldHits > 0 && !weapons[f.weapon].twoHanded;
   const defense = f => 30 + armors[f.kit.armor].defense + (shieldUp(f) ? shields[f.kit.shield].defense : 0);
   const stanceLimit = f => f.stats ? 59 + defense(f) * .23 + .3 * f.stats.d : 59 + defense(f) * .23;
@@ -778,25 +781,22 @@
     return unit(centre.x + Math.cos(around) * reach - f.x, centre.y + Math.sin(around) * reach - f.y);
   }
 
+  // A fighter reads only some shots, decided once per shot: READ_SHOT of them for a rated fighter (an
+  // RPG build, whose hit roll already turns a poor shot into a glance), READ_UNRATED in the Fight Sim.
+  const reads = (duel, f, key) => {
+    f.read ||= {};
+    if (f.read.key !== key) f.read = { key, yes: duel.random() < readChance(f) };
+    return f.read.yes;
+  };
   // Champions read incoming shots. A bolt or spell already in the air is sidestepped off its line.
   // Against a shot still being aimed they walk one way while the aim tracks them, then cut back the
   // other way once it locks, so the lead it took sends the shot wide. Returns a heading or null.
-  // A rated fighter (an RPG build) reads only some shots, READ_SHOT of them, decided once per shot;
-  // its hit roll already turns a poor shot into a glance. The Fight Sim's champions read every one.
-  const reads = (duel, f, key) => {
-    if (!f.stats) return true;
-    f.read ||= {};
-    if (f.read.key !== key) f.read = { key, yes: duel.random() < READ_SHOT };
-    return f.read.yes;
-  };
   function juke(duel, f, rival) {
     for (const p of duel.projectiles) {
       if (ownerTeam(duel, p) === f.team) continue;
-      if (f.stats) {
-        p.readBy ||= {};
-        p.readBy[f.index] ??= duel.random() < READ_SHOT;
-        if (!p.readBy[f.index]) continue;
-      }
+      p.readBy ||= {};
+      p.readBy[f.index] ??= duel.random() < readChance(f);
+      if (!p.readBy[f.index]) continue;
       const dx = f.x - p.x, dy = f.y - p.y, speed = Math.hypot(p.vx, p.vy);
       const ahead = (dx * p.vx + dy * p.vy) / speed;
       const off = (dx * p.vy - dy * p.vx) / speed;
