@@ -28,6 +28,7 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Synthesized sound for swings, hits, blocks, dashes and deaths, with a mute button. **(playtest 2026-11-30)** The game is silent; for a gory arena that is the single biggest gap in feel, and it is what makes a 15–20 year old watch a second kill. Add a crowd roar on a stagger or kill and a short death sting | 5 | 12k | 4.2 | `gpt-6.2-sol` medium |
 | Profile seeded cold and warm 2v2 bouts on phones. Warm a few common champion poses before the bout, cap the sprite cache by pixel area, and scale ambient effects to the device budget | 4 | 10k | 4.0 | `gpt-6.2-sol` medium |
 | Map hazards: a fighter knocked against the forge pit's edge is burned for a few points, with a flash | 3 | 8k | 3.8 | `gpt-6.2-sol` medium |
+| Paint Pack illustrations for the ten new armors (hauberk, linothorax, lamellar, boar hide, ashen cloak, gambeson, shroud, ember vestments, rime robe, Ferryman’s habit); they show the generic armor glyph | 2 | 6k | 3.3 | `gpt-6.2-sol` medium |
 | Floor spike traps that knockback can push fighters into | 4 | 15k | 2.7 | `gpt-6.2-sol` high |
 | Paint a compact route map linking the Drowned Temple, Molten Forge and Elysian Garden. Reuse the three existing stage paintings as chapter previews | 3 | 11k | 2.7 | `gpt-6.2-sol` medium |
 | Earned scars and trophies on the shade's sprite from bosses and kill milestones | 2 | 8k | 2.5 | `gpt-6.2-sol` medium |
@@ -54,6 +55,7 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Measure ENGAGE in the sim: watched kills take 1.3–1.9× the idle formula's time-to-kill, so the 0.5 swing share is high | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Blood magic as a fourth spellbook: the engine already has Drain, Surge and Pact, but nothing in the game uses them | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Cook while away: a hearth that cooks the creel on a timer, so long hunts need less tapping | 3 | 7k | 4.3 | `claude-sonnet-5-5` |
+| Dress some hunt enemies and Gloam bots in the ten new armors (bone lamellar on the Drowned Centurion, vestments on the Ember Cultist, rime robe on the Frost Revenant), so they drop as loot and show up on rivals. Re-check hunt odds after | 2 | 5k | 4.0 | `claude-sonnet-5-5` |
 | Boss presentation. **(playtest 2026-11-30)** The Tollkeeper is a regular fighter who fell in about 15 s, with no name card or intro. Give story bosses a versus card with a line of dialogue, a tint or scale that sets them apart, enough life for a ~40 s bout, and a weapon-specific finisher when they fall | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
 | Daily login gift with a 7-day streak (obols, then a charm on day 7) | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
 | Shareable bout codes: a seed plus both builds, so anyone can watch a fight | 3 | 8k | 3.8 | `claude-sonnet-5-5` |

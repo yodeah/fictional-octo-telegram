@@ -89,7 +89,31 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
 - Two-handed weapons take no offhand. Bows, crossbows and slings allow only a buckler. Magic weapons
   allow a buckler or codex.
 - The codex adds 15% spell damage in bronze and 2 points per metal; no armor, no block or bash.
-- Armor has its own resistances, evasion and a bonus to one style.
+- Armor has its own resistances, evasion and a bonus to one style. Every sutler sells all 18 in
+  its metal. Armor rating is the base × (0.6 + 0.1 × tier); resistance is less damage taken from
+  that style; arena speed is `mobility` in `data.js`.
+
+| Armor | Style | Style power | Base armor | Evasion | Melee | Ranged | Magic |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| River scale coat | melee | +4% | 9 | -2% | +6% | +2% | -10% |
+| Cinder mantle | magic | +7% | 5 | +4% | -8% | -6% | +12% |
+| Plate | melee | +6% | 12 | +0% | +2% | +12% | -10% |
+| Lorica segmentata | melee | +0% | 10 | -5% | +0% | +10% | -12% |
+| Cuirass | melee | +3% | 6 | +5% | -2% | +3% | -4% |
+| Leather | ranged | +9% | 7 | +15% | -7% | +2% | +10% |
+| Wolf pelt | ranged | +8% | 2 | +20% | -10% | +0% | +8% |
+| Robes | magic | +12% | 3 | +10% | -5% | -8% | +2% |
+| Grave-mail hauberk | melee | +2% | 9 | -1% | +5% | +7% | -8% |
+| Linen linothorax | melee | +4% | 5 | +8% | -3% | +6% | -2% |
+| Ossuary lamellar | melee | +9% | 8 | -4% | +3% | -3% | -8% |
+| Boar-hide jerkin | ranged | +6% | 8 | +10% | -2% | +5% | +3% |
+| Ashen cloak | ranged | +11% | 1 | +24% | -12% | -4% | +6% |
+| Quilted gambeson | ranged | +4% | 9 | +5% | +3% | +8% | -2% |
+| Burial shroud | magic | +9% | 2 | +15% | -6% | -4% | +5% |
+| Ember vestments | magic | +16% | 2 | +6% | -9% | -10% | +0% |
+| Rime-woven robe | magic | +6% | 4 | +7% | -5% | -5% | +15% |
+| Ferryman’s habit | magic | +8% | 7 | +2% | +2% | +3% | +3% |
+
 - A charm adds to one stat, needs that stat at `(amount − 2) × 20`, and applies after the check.
   The Ferry Bell is +2 Defence. The Gaoler's hood is +12% damage on your Slayer task, hunts only.
 - Eight quest and Slayer weapons move like a common one and hit harder. Champion weapons (gladius,

@@ -1075,6 +1075,20 @@
     disc(bottom, .022, bronze.base, false);
   }
   const fur = { base: '#6e5640', deep: '#47362a', light: '#a68b6a', tip: '#d2b892' };
+  // Cloth or mail hanging from the waist, drop below the hips, in panels that swing with the stride;
+  // a robe's panels widen toward a long hem, ragged when torn.
+  function skirt({ P, vector, lean, hipZ, p }, [one, two], drop, hem, robe = false) {
+    const bottoms = [];
+    for (let i = -3; i <= 3; i++) {
+      const right = i * .085, forward = .2 - Math.abs(i) * .03, swing = -p.stride * right * .5;
+      const top = P(lean * .3 + forward, right, hipZ + .1);
+      const bottom = P(forward + .05 + swing, right * (robe ? 1.35 : 1.15), hipZ - drop - (robe && i % 2 ? .04 : 0));
+      const d = vector(0, .05, 0), w = robe ? 1.35 : 1.1;
+      poly([sub(top, d), add(top, d), add(bottom, d.map(v => v * w)), sub(bottom, d.map(v => v * w))], i % 2 ? two : one, .012);
+      bottoms.push(bottom);
+    }
+    fine(bottoms, hem, .02);
+  }
   const armorLooks = {
     plate: {
       body: '#71808d',
@@ -1257,6 +1271,263 @@
         limbShell(S, tE * .12, 1.14, 1.06, steelLight, false);
         limbLine(S, tE * .03, tE * .44, -away * .6, metal.edge, .016);
         limbDot(S, tE * .08, .018, '#ffdc8c');
+      }
+    },
+    mail: {
+      body: '#7b858d',
+      under: () => '#4f575d',
+      torso({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        // Rows of rings: short alternating ticks read as mail at arena size.
+        for (let row = 0; row < 7; row++) {
+          const z = hipZ + .14 + row * (chestZ + .14 - hipZ) / 7;
+          for (let col = -4; col <= 4; col++) {
+            const x = col * .085 + (row % 2) * .042;
+            fine([surface(x - .025, z), surface(x + .025, z - .03)], row % 2 ? '#a7b1b8' : '#5d666c', .014);
+          }
+        }
+        fine([-.34, -.17, 0, .17, .34].map(r => surface(r, hipZ + .2)), '#4a3322', .045);
+        disc(surface(0, hipZ + .2), .028, '#c7a35a', .008);
+        g.restore();
+      },
+      shoulder(S, tE, away) {
+        limbShell(S, tE * .62, 1.28, 1.18, '#7b858d', .014);
+        for (const t of [.15, .3, .45]) limbLine(S, tE * t, tE * t, 0, '#a7b1b8', 0, 1.1, .012);
+        limbLine(S, tE * .04, tE * .5, -away * .55, '#b9c3c9', .014);
+      },
+      hips(args) {
+        skirt(args, ['#7b858d', '#69727a'], .3, '#a7b1b8');
+      }
+    },
+    linothorax: {
+      body: '#e3d7b8',
+      under: look => look.deep,
+      torso({ surface, chestZ, hipZ, front, look, clipToTorso }) {
+        clipToTorso();
+        // The shoulder flaps laced down onto the chest, and a painted band round the belly.
+        for (const s of [-1, 1]) {
+          poly([surface(s * .1, chestZ + .21), surface(s * .3, chestZ + .19), surface(s * .27, chestZ + .02), surface(s * .12, chestZ + .03)], '#d2c39d', .012);
+          if (front) disc(surface(s * .2, chestZ + .05), .02, bronze.base, false);
+        }
+        poly([surface(-.36, hipZ + .32), surface(.36, hipZ + .32), surface(.36, hipZ + .24), surface(-.36, hipZ + .24)], look.main, false);
+        fine([surface(-.36, hipZ + .33), surface(.36, hipZ + .33)], look.deep, .012);
+        if (front) fine([surface(-.08, chestZ - .08), surface(0, chestZ - .02), surface(.08, chestZ - .08)], look.deep, .016);
+        g.restore();
+      },
+      shoulder(S, tE, away) {
+        limbShell(S, tE * .34, 1.24, 1.14, '#d2c39d', .014);
+        limbLine(S, tE * .04, tE * .28, -away * .5, '#f6eedb', .014);
+      },
+      hips({ P, vector, lean, hipZ, p, look }) {
+        for (let i = -4; i <= 4; i++) {
+          const right = i * .07, forward = .2 - Math.abs(i) * .026, swing = -p.stride * right * .5;
+          strip(P(lean * .3 + forward, right, hipZ + .1), P(forward + .05 + swing, right * 1.15, hipZ - .26), vector(0, .03, 0), i % 2 ? '#e3d7b8' : look.main);
+        }
+      }
+    },
+    bonemail: {
+      body: '#3a332f',
+      under: () => '#2a2421',
+      torso({ surface, chestZ, hipZ, front, clipToTorso }) {
+        clipToTorso();
+        // Lamellae of old bone laced in rows, a rib cage of longer bones across the chest.
+        for (let row = 0; row < 3; row++) {
+          const z = hipZ + .14 + row * .1;
+          for (let col = -3; col <= 3; col++) {
+            const x = col * .1 + (row % 2) * .05;
+            poly([surface(x - .035, z + .085), surface(x + .035, z + .085), surface(x + .03, z), surface(x - .03, z)], row % 2 ? '#cdbf9e' : '#b9aa86', .01);
+          }
+        }
+        if (front) for (let k = 0; k < 3; k++) {
+          const z = chestZ + .08 - k * .08;
+          for (const s of [-1, 1]) fine([surface(s * .03, z), surface(s * .17, z + .02), surface(s * .3, z - .05)], '#e3d8bd', .026);
+        }
+        fine([surface(0, chestZ + .16), surface(0, hipZ + .42)], front ? '#e3d8bd' : '#8d7f63', .03);
+        g.restore();
+      },
+      shoulder(S, tE, away) {
+        limbShell(S, tE * .46, 1.4, 1.26, '#cdbf9e', .014);
+        limbShell(S, tE * .26, 1.22, 1.12, '#e3d8bd', .014);
+        limbLine(S, tE * .1, tE * .42, away * .4, '#3a332f', .012);
+      },
+      hips({ P, vector, lean, hipZ, p }) {
+        for (let i = -3; i <= 3; i++) {
+          const right = i * .09, forward = .2 - Math.abs(i) * .03, swing = -p.stride * right * .5;
+          strip(P(lean * .3 + forward, right, hipZ + .1), P(forward + .05 + swing, right * 1.15, hipZ - .28), vector(0, .035, 0), i % 2 ? '#cdbf9e' : '#3a332f');
+        }
+      }
+    },
+    hide: {
+      body: '#7a5534',
+      under: () => '#4c321e',
+      torso({ surface, chestZ, hipZ, front, clipToTorso }) {
+        clipToTorso();
+        // A bristled hide, stitched up the front, with a belt.
+        for (let k = 0; k < 14; k++) {
+          const x = ((k * 37) % 13 - 6) * .05, z = hipZ + .3 + ((k * 17) % 9) * (chestZ - hipZ - .2) / 9;
+          fine([surface(x, z), surface(x + .02, z + .05)], '#3f2b19', .012);
+        }
+        if (front) for (let k = 0; k < 6; k++) fine([surface(-.025, chestZ + .1 - k * .08), surface(.025, chestZ + .06 - k * .08)], '#d9b98c', .012);
+        fine([-.34, -.17, 0, .17, .34].map(r => surface(r, hipZ + .2)), '#3b2414', .04);
+        g.restore();
+      },
+      shoulder(S, tE, away) {
+        limbShell(S, tE * .4, 1.36, 1.24, '#5e4027', .014);
+        for (const [t, side] of [[.1, .5], [.2, -.3], [.3, .4]]) limbLine(S, tE * t, tE * (t + .06), side, '#2e2015', .014);
+        limbLine(S, tE * .04, tE * .3, -away * .6, '#a98157', .014);
+      }
+    },
+    cloak: {
+      body: '#55555b',
+      under: () => '#3a3a3f',
+      torso({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        fine([surface(-.3, chestZ + .1), surface(.25, hipZ + .25)], '#3a3a3f', .05);
+        fine([-.34, -.17, 0, .17, .34].map(r => surface(r, hipZ + .2)), '#2f2f33', .035);
+        g.restore();
+      },
+      shoulder(S, tE, away) {
+        limbShell(S, tE * .55, 1.5, 1.4, '#6a6a71', .014);
+        limbLine(S, tE * .05, tE * .5, -away * .6, '#8c8c94', .014);
+      },
+      mantle({ P, vector, lean, chestZ, front }) {
+        // The hood thrown back round the neck, a clasp at the throat, and from behind the cloak
+        // falling to the knees with a ragged hem.
+        const centre = P(lean * .74, 0, chestZ + .16);
+        if (front) {
+          for (const s of [-1, 1]) fine([add(centre, vector(.05, s * .34, .02)), add(centre, vector(.22, s * .13, -.06))], '#6a6a71', .06);
+          disc(add(centre, vector(.24, 0, -.08)), .035, '#b9b9c2');
+          return;
+        }
+        const hem = [];
+        for (let k = 0; k <= 8; k++) hem.push(add(centre, vector(-.22 - (k % 2) * .04, -.4 + k * .1, -1.05 - (k % 2) * .08)));
+        poly([add(centre, vector(-.14, -.36, 0)), add(centre, vector(-.18, 0, .08)), add(centre, vector(-.14, .36, 0)), ...hem.reverse()], '#55555b', .012);
+        fine([add(centre, vector(-.18, -.1, 0)), add(centre, vector(-.26, -.14, -.9))], '#3a3a3f', .016);
+        fine([add(centre, vector(-.18, .12, 0)), add(centre, vector(-.26, .16, -.9))], '#3a3a3f', .016);
+      }
+    },
+    gambeson: {
+      body: '#c6b088',
+      under: () => '#8f7a55',
+      torso({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        // Diamond quilting from waist to collar.
+        for (let k = -5; k <= 5; k++) {
+          fine([surface(k * .09 - .25, hipZ + .1), surface(k * .09 + .25, chestZ + .2)], '#957f58', .012);
+          fine([surface(k * .09 + .25, hipZ + .1), surface(k * .09 - .25, chestZ + .2)], '#957f58', .012);
+        }
+        fine([-.2, -.1, 0, .1, .2].map(r => surface(r, chestZ + .2 - Math.abs(r) * .12)), '#e6d6b4', .03);
+        g.restore();
+      },
+      shoulder(S, tE, away) {
+        limbShell(S, tE * .5, 1.34, 1.24, '#c6b088', .014);
+        for (const t of [.18, .34]) limbLine(S, tE * t, tE * t, 0, '#957f58', 0, 1.2, .014);
+        limbLine(S, tE * .04, tE * .44, -away * .55, '#e6d6b4', .014);
+      },
+      hips(args) {
+        skirt(args, ['#c6b088', '#b39c73'], .26, '#957f58');
+      }
+    },
+    shroud: {
+      body: '#d8d2c3',
+      under: () => '#a49c8a',
+      torso({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        // Grave wrappings wound round the body, smudged with ash.
+        for (let k = 0; k < 7; k++) {
+          const z = hipZ + .14 + k * (chestZ - hipZ) / 7;
+          fine([surface(-.38, z), surface(0, z + .06), surface(.38, z + .12)], '#aaa291', .016);
+        }
+        for (const [x, z] of [[-.15, .2], [.18, .45], [-.05, .65]]) disc(surface(x, hipZ + z * (chestZ - hipZ)), .05, 'rgba(70,64,58,.28)', false);
+        g.restore();
+      },
+      shoulder(S, tE, away) {
+        limbShell(S, tE * .7, 1.3, 1.2, '#d8d2c3', .014);
+        for (const t of [.2, .4, .6]) limbLine(S, tE * t, tE * (t + .08), .6, '#aaa291', .012);
+        limbLine(S, tE * .04, tE * .6, -away * .55, '#f0ebde', .012);
+      },
+      hips(args) {
+        skirt(args, ['#d8d2c3', '#c4bdac'], .56, '#8e8676', true);
+      }
+    },
+    vestment: {
+      body: '#8a2a20',
+      under: () => '#5d1913',
+      torso({ surface, chestZ, hipZ, front, clipToTorso }) {
+        clipToTorso();
+        // A gold stole down both sides of the front, and an ember embroidered on the chest.
+        for (const s of [-1, 1]) {
+          poly([surface(s * .1, chestZ + .21), surface(s * .2, chestZ + .2), surface(s * .17, hipZ + .1), surface(s * .08, hipZ + .1)], '#e2ac48', .01);
+          fine([surface(s * .14, chestZ + .1), surface(s * .13, hipZ + .2)], '#8a2a20', .012);
+        }
+        if (front) {
+          disc(surface(0, chestZ - .02), .055, '#ff9d4a');
+          disc(surface(0, chestZ - .02), .026, '#ffe1a0', false);
+        }
+        g.restore();
+      },
+      shoulder(S, tE, away) {
+        limbShell(S, tE * .6, 1.36, 1.26, '#a23a2a', .014);
+        limbLine(S, tE * .6, tE * .6, 0, '#e2ac48', 0, 1.26, .024);
+        limbLine(S, tE * .05, tE * .5, -away * .55, '#c9584a', .014);
+      },
+      hips(args) {
+        skirt(args, ['#8a2a20', '#74221a'], .56, '#e2ac48', true);
+      }
+    },
+    rimerobe: {
+      body: '#5a7c96',
+      under: () => '#3b5568',
+      torso({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        // Frost spreading through the weave from the collar, and a silver sash.
+        for (const s of [-1, 1]) {
+          fine([surface(s * .05, chestZ + .2), surface(s * .14, chestZ + .02), surface(s * .1, chestZ - .12)], '#e2f3ff', .016);
+          fine([surface(s * .14, chestZ + .02), surface(s * .27, chestZ - .04)], '#e2f3ff', .012);
+          fine([surface(s * .1, chestZ - .12), surface(s * .2, chestZ - .22)], '#bfe2f6', .012);
+        }
+        fine([surface(-.32, hipZ + .26), surface(.32, hipZ + .2)], '#c8d6e0', .05);
+        g.restore();
+      },
+      shoulder(S, tE, away) {
+        limbShell(S, tE * .62, 1.34, 1.24, '#6a8da8', .014);
+        limbLine(S, tE * .62, tE * .62, 0, '#e2f3ff', 0, 1.24, .02);
+        limbLine(S, tE * .05, tE * .5, -away * .55, '#bfe2f6', .014);
+      },
+      hips(args) {
+        skirt(args, ['#5a7c96', '#4d6d85'], .56, '#e2f3ff', true);
+      }
+    },
+    habit: {
+      body: '#2d2b33',
+      under: () => '#1d1c22',
+      torso({ surface, chestZ, hipZ, front, clipToTorso }) {
+        clipToTorso();
+        // A rope belt, and the ferryman's obol hung at the throat.
+        fine([-.34, -.17, 0, .17, .34].map(r => surface(r, hipZ + .22)), '#a48a5a', .03);
+        if (front) {
+          fine([surface(.04, hipZ + .22), surface(.07, hipZ + .02)], '#a48a5a', .022);
+          fine([surface(-.08, chestZ + .2), surface(0, chestZ + .06), surface(.08, chestZ + .2)], '#a48a5a', .01);
+          disc(surface(0, chestZ + .05), .036, '#d8b04a');
+          disc(surface(0, chestZ + .05), .012, '#2d2b33', false);
+        }
+        g.restore();
+      },
+      shoulder(S, tE, away) {
+        limbShell(S, tE * .75, 1.5, 1.4, '#2d2b33', .014);
+        limbLine(S, tE * .05, tE * .65, -away * .55, '#4a4752', .014);
+      },
+      mantle({ P, vector, lean, chestZ, front }) {
+        // The cowl lies back on the shoulders.
+        const centre = P(lean * .74, 0, chestZ + .16);
+        if (front) {
+          for (const s of [-1, 1]) fine([add(centre, vector(-.02, s * .3, .02)), add(centre, vector(.12, s * .18, .04))], '#3c3944', .07);
+          return;
+        }
+        poly([add(centre, vector(-.12, -.24, .06)), add(centre, vector(-.16, 0, .12)), add(centre, vector(-.12, .24, .06)), add(centre, vector(-.22, 0, -.28))], '#3c3944', .012);
+      },
+      hips(args) {
+        skirt(args, ['#2d2b33', '#25232a'], .58, '#4a4752', true);
       }
     }
   };

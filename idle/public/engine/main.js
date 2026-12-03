@@ -27,7 +27,7 @@
   const champions = [['murmillo', 'Original Varro'], ['new-varro', 'New Varro'], ['sagittarius', 'Sagittarius']];
   const gearOf = key => ({ kit: key, rig: 'original', weapon: kits[key].weapon, reserve: kits[key].reserve, shield: kits[key].shield, armor: kits[key].armor, weaponTier: 1 });
   // Leather stands for the champion's own outfit; the others are worn over it.
-  const armorChoices = ['leather', 'segmentata', 'cuirass', 'pelt', 'scale', 'mantle'].filter(key => armors[key]);
+  const armorChoices = ['leather', 'segmentata', 'cuirass', 'pelt', 'scale', 'mantle', 'mail', 'linothorax', 'bonemail', 'hide', 'cloak', 'gambeson', 'shroud', 'vestment', 'rimerobe', 'habit'].filter(key => armors[key]);
   // Every fighter who can take the floor. A 1v1 bout uses the first two; 2v2 adds a second pair.
   // Each visit shuffles their loadouts (see shuffleRoster); these are the champions' own gear.
   const roster = [

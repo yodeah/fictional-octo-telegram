@@ -79,7 +79,17 @@ export const armors: Record<string, ArmorDef> = {
   cuirass: { name: 'Cuirass', style: 'melee', power: 1.03, defense: 6, evasion: .05, factor: 1.1, taken: { melee: 1.02, ranged: .97, magic: 1.04 } },
   leather: { name: 'Leather', style: 'ranged', power: 1.09, defense: 7, evasion: .15, factor: 1.2, taken: { melee: 1.07, ranged: .98, magic: .9 } },
   pelt: { name: 'Wolf pelt', style: 'ranged', power: 1.08, defense: 2, evasion: .2, factor: 1, taken: { melee: 1.1, ranged: 1.0, magic: .92 } },
-  robes: { name: 'Robes', style: 'magic', power: 1.12, defense: 3, evasion: .1, factor: 1.2, taken: { melee: 1.05, ranged: 1.08, magic: .98 } }
+  robes: { name: 'Robes', style: 'magic', power: 1.12, defense: 3, evasion: .1, factor: 1.2, taken: { melee: 1.05, ranged: 1.08, magic: .98 } },
+  mail: { name: 'Grave-mail hauberk', style: 'melee', power: 1.02, defense: 9, evasion: -.01, factor: 1.25, taken: { melee: .95, ranged: .93, magic: 1.08 } },
+  linothorax: { name: 'Linen linothorax', style: 'melee', power: 1.04, defense: 5, evasion: .08, factor: 1.1, taken: { melee: 1.03, ranged: .94, magic: 1.02 } },
+  bonemail: { name: 'Ossuary lamellar', style: 'melee', power: 1.09, defense: 8, evasion: -.04, factor: 1.4, taken: { melee: .97, ranged: 1.03, magic: 1.08 } },
+  hide: { name: 'Boar-hide jerkin', style: 'ranged', power: 1.06, defense: 8, evasion: .1, factor: 1.15, taken: { melee: 1.02, ranged: .95, magic: .97 } },
+  cloak: { name: 'Ashen cloak', style: 'ranged', power: 1.11, defense: 1, evasion: .24, factor: 1.2, taken: { melee: 1.12, ranged: 1.04, magic: .94 } },
+  gambeson: { name: 'Quilted gambeson', style: 'ranged', power: 1.04, defense: 9, evasion: .05, factor: 1.3, taken: { melee: .97, ranged: .92, magic: 1.02 } },
+  shroud: { name: 'Burial shroud', style: 'magic', power: 1.09, defense: 2, evasion: .15, factor: 1.15, taken: { melee: 1.06, ranged: 1.04, magic: .95 } },
+  vestment: { name: 'Ember vestments', style: 'magic', power: 1.16, defense: 2, evasion: .06, factor: 1.4, taken: { melee: 1.09, ranged: 1.1, magic: 1 } },
+  rimerobe: { name: 'Rime-woven robe', style: 'magic', power: 1.06, defense: 4, evasion: .07, factor: 1.3, taken: { melee: 1.05, ranged: 1.05, magic: .85 } },
+  habit: { name: 'Ferryman’s habit', style: 'magic', power: 1.08, defense: 7, evasion: .02, factor: 1.35, taken: { melee: .98, ranged: .97, magic: .97 } }
 };
 
 export const tiers = [

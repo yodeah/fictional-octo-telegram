@@ -8,7 +8,7 @@ import { crossing } from '../rules/quests.ts';
 import { apprenticeships, skillNames, type SkillId } from '../rules/skillUnlocks.ts';
 import { ores } from '../rules/ores.ts';
 import { breakChance, FORGE_BATCH, forgeSeconds, METAL_COST, MINING_INTERVAL } from '../rules/trades.ts';
-import { CODEX_STEP, HOOD_BONUS, itemName, MAX_PLUS, MAX_TIER, offhandSpell, PLUS_POWER, shields, tiers } from '../rules/gear.ts';
+import { armors, CODEX_STEP, HOOD_BONUS, itemName, MAX_PLUS, MAX_TIER, offhandSpell, PLUS_POWER, shields, tiers } from '../rules/gear.ts';
 import { forgeChapter } from '../rules/locations.ts';
 import { MAX_SLAYER, SKIP_COST, slayerWares } from '../rules/slayer.ts';
 import { FISHING_INTERVAL, FOOD_HEAL } from '../rules/supplies.ts';
@@ -21,6 +21,7 @@ import keeper from './art/crossing/keeper.jpg';
 import arrival from './art/crossing/lanternfall.jpg';
 import axe from './art/items/axe@1.jpg';
 import sword from './art/items/sword@1.jpg';
+import robes from './art/items/robes.jpg';
 import { stageArt } from './LocationArt.ts';
 import type { Tab } from './Grind.tsx';
 import { workshopHref, type WorkshopStation } from './workshopRoutes.ts';
@@ -67,6 +68,7 @@ export function Encyclopedia() {
     { art: axe, title: 'Pack, item pages and suggestions', text: 'Drag a gear picture from the Pack to its matching slot. Drag equipped gear back to the Pack to put it away. Equip and Remove buttons do the same job. A two-handed weapon can send your offhand item back to the Pack. Item pages show what you wear in that slot and how a swap would affect estimated kills per hour. Suggestions use your current target, or the first local enemy before you start hunting. The Sutler suggests affordable gear you can equip.' },
     { art: illustration('smithing'), title: 'Gems and sockets', text: 'Hunts can drop a copy of the enemy’s weapon with one gem socket, very rarely three, and the drops on each Hunt row show the odds. Buy gems at the Grand Exchange on the Sutler tab from level 10: Ruby for power, Sapphire for accuracy, Onyx for a little of both. Set them at the Workshop’s Smithing station under Set gems. A gem is permanent, and a socketed weapon can never be sold or salvaged. Rivals see your primary weapon, shield and armor in the Gloam, but a secondary weapon only shows on your model, so a gemmed blade can wait there.' },
     { art: illustration('smithing'), title: 'Reinforcing weapons', text: `Choose an owned weapon in the Workshop and reinforce it in one step. Each level adds ${Math.round(PLUS_POWER * 100)}% weapon power, up to +${MAX_PLUS}, and costs twice the target level in material of the weapon’s own tier. Reinforcement is safe through your Smithing rank. One step beyond can shatter the weapon and spend the materials. At rank 1, attempting +2 has a ${Math.round(breakChance(2) * 100)}% chance to shatter.` },
+    { art: robes, title: 'Armor and robes', text: `Every local sutler sells all ${Object.keys(armors).length} armors in their own metal, and armor uses Defence. Each piece has its own armor rating, evasion and resistances, and makes one style hit harder. ${(['melee', 'ranged', 'magic'] as const).map(style => `${style[0].toUpperCase() + style.slice(1)}: ${Object.values(armors).filter(a => a.style === style).map(a => `${a.name} +${Math.round((a.power - 1) * 100)}%`).join(', ')}.`).join(' ')} Heavy mail, plate and lamellar stop more but slow you in the arena. Cloaks, pelts and shrouds dodge more and take more from blades. The Ember vestments give the strongest spells and the least protection; the Rime-woven robe shrugs off other casters; the Ferryman’s habit is a caster’s robe that expects to be hit.` },
     { art: sword, title: 'Gear and charms', text: 'Melee weapons require Strength, ranged weapons require Ranged, and casting weapons require Magic. Shields and armor use Defence, and the wizard’s codex uses Magic. A charm checks its own stat before its bonus applies.' }];
   const needle = query.trim().toLowerCase();
   const matches = (s: string) => s.toLowerCase().includes(needle);
