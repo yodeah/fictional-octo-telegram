@@ -1,5 +1,9 @@
 # Ash & Obol update log
 
+## 2026-12-04
+
+- Archers and casters no longer stand still when a blade pins them against the arena wall with no dash left. They slide along the wall away from the blade, fire a quick Wall shot or Wall cast, or plant a Shove kick that drives the attacker back further than a normal kick.
+
 ## 2026-12-03
 
 - Every unique weapon now has a signature of its own, in hunts and in the arena. The Reaver’s bonesaw makes foes bleed, the Slagborn maul and the Lanternbearer’s greatsword set them burning, the Tidecaller harpoon drags them off balance, the Pyre-priest’s censer blinds them with smoke, the Rimeheart staff chills them, the Stormcaller’s rod throws chain lightning, the Reaper’s Last Harvest heals you, the Headsman’s crescent finishes a foe left under 20% life, and Charon’s Due moors foes in place and pays more obols on hunts. Open a unique weapon’s item page to read its signature and watch it in a looping arena clip.

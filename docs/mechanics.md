@@ -369,6 +369,10 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
   arrow), sling 14 (Lob 16), crossbow 30 (Braced shot 41), pilum 34 (throw 28), composite bow 20 (Snap shot 12).
 - A rated fighter reads 40% of incoming shots, decided once a shot: it sidesteps an arrow in flight or cuts
   back against one being aimed. The Fight Sim's own champions read 70%.
+- Cornered: a shooter or caster with no dash charge, within 3.2 of a blade that stands between it and the middle
+  of the floor while it is past 78% of the way to the wall, slides along the wall away from the blade instead of
+  backing into it. It fires a Wall shot or Wall cast (45% shorter windup, at most every 2.2 s), and a champion
+  kicks 90% of the time up close (others 30%); a cornered kick is a Shove that pushes 1.5× as far.
 - A heavy swing (maul, greatsword, glaive, falx, Whirlwind) is committed: only a kick, a shield bash or another
   heavy blow interrupts its windup; quick counters (Counter jab, Sweeping riposte, Haft jab, Shaft sweep) do not.
 - Blows build stance; a broken stance staggers for about a second and the target takes 15% more.

@@ -442,8 +442,18 @@
     f.action = {
       id: duel.nextId++, kind: 'kick', weapon: f.weapon, shape: 'kick', reach: kickMove.reach, spread: kickMove.spread,
       t: 0, windup: kickMove.windup * pace, active: kickMove.active, recover: kickMove.recover * pace, hit: false, angle: f.facing,
-      aimed: false, fatigue: 1, name: 'Kick'
+      aimed: false, fatigue: 1, name: 'Kick', shove: cornered(duel, f, rival, dist(f, rival))
     };
+    if (f.action.shove) emit(duel, 'technique', { who: f.index, name: 'Shove', weapon: f.weapon });
+  }
+
+  // A shooter or caster with no dash left, backed against the outer wall by a blade standing on the
+  // inside. Instead of standing there it slides along the wall, shoves or fires a quick snap shot.
+  function cornered(duel, f, rival, d) {
+    if (styleOf(f) === 'melee' || styleOf(rival) !== 'melee' || f.charges >= 1 || d > 3.2) return false;
+    if (Math.hypot(f.x / arena.a, f.y / arena.b) < .78) return false;
+    const [nx, ny] = unit(-f.x / (arena.a * arena.a), -f.y / (arena.b * arena.b));
+    return (rival.x - f.x) / d * nx + (rival.y - f.y) / d * ny > .2;
   }
 
   // A melee dash that ends beside the rival flows into a quicker, harder blow.
@@ -920,7 +930,7 @@
     const [dirX, dirY] = unit(rival.x - f.x, rival.y - f.y);
     if (action.kind === 'kick') {
       return void strike(duel, f, rival, {
-        damage: kickMove.damage, style: 'melee', stance: kickMove.stance, block: 0, unblockable: true, push: kickMove.push,
+        damage: kickMove.damage, style: 'melee', stance: kickMove.stance, block: 0, unblockable: true, push: kickMove.push * (action.shove ? 1.5 : 1),
         winded: kickMove.winded, interrupt: true, kick: true, dirX, dirY
       });
     }
@@ -1155,7 +1165,13 @@
       x += -ty * f.strafe * side; y += tx * f.strafe * side;
     } else {
       const near = 4.4, far = 6.6;
-      if (d < near) {
+      if (d < near && cornered(duel, f, rival, d)) {
+        // Slide along the wall, away from the blade, instead of pressing into it.
+        const [nx, ny] = unit(f.x / (arena.a * arena.a), f.y / (arena.b * arena.b));
+        f.cornerSide ||= Math.sign(-ny * (f.x - rival.x) + nx * (f.y - rival.y)) || f.strafe;
+        x = -ny * f.cornerSide - nx * .35; y = nx * f.cornerSide - ny * .35;
+      } else if (d < near) {
+        f.cornerSide = 0;
         const away = bestHeading(duel, f, rival, 2.2);
         x = Math.cos(away); y = Math.sin(away);
       } else if (d > far) { x = tx; y = ty; }
@@ -1211,6 +1227,14 @@
         return startAttack(duel, f, rival, 'nova');
       }
       if (!free) return;
+      if (cornered(duel, f, rival, d) && !(f.snapReady > duel.time) && d <= weapon.reach && lineOfSight(f, rival) && !blockingAlly(duel, f, rival)) {
+        f.snapReady = duel.time + 2.2;
+        startAttack(duel, f, rival);
+        f.action.windup *= .55;
+        f.action.name = weapon.style === 'magic' ? 'Wall cast' : 'Wall shot';
+        emit(duel, 'technique', { who: f.index, name: f.action.name, weapon: f.weapon });
+        return;
+      }
       const support = f.kit.spells?.some(key => !spells[key].damage && f.mana >= spellCost(duel, f, spells[key])
         && duel.time >= (f.cooldowns[key] || 0) && supportScore(duel, f, spells[key]) > 0);
       if (support && d > 3 || d <= weapon.reach && lineOfSight(f, rival) && !blockingAlly(duel, f, rival) && !(d < 2.4 && duel.random() < .6)) {
@@ -1313,11 +1337,12 @@
     let want = .008;
     if (smart) {
       if (wallBehind) want = .6;
-      else if (ranged) want = f.charges < 1 ? .7 : .3;
+      else if (ranged) want = cornered(duel, f, rival, d) ? .9 : f.charges < 1 ? .7 : .3;
       else if (shieldUp(rival) && rival.counterUntil <= duel.time) want = .35;
       else if (winding) want = .5;
       else want = .12;
     } else if (wallBehind) want = .1;
+    else if (cornered(duel, f, rival, d)) want = .3;
     if (duel.random() >= want) return false;
     startKick(duel, f, rival);
     emit(duel, 'kick', { who: f.index });

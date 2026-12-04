@@ -227,7 +227,7 @@ Taken from [../fighting-ideas.md](../fighting-ideas.md) after F2–F3 settle, be
 
 1. Telegraph colors and dash visuals (cheap, make F2 and F3 readable).
 2. Hit reactions by weapon, so a stab reads differently from a smash.
-3. Corner behavior for kiters, which F3 makes more important.
+3. ~~Corner behavior for kiters~~ (done: wall slide, Wall shot, Shove).
 4. Parry and block feedback.
 5. Footwork, trails by metal, then enemy-specific moves from F5.
 
