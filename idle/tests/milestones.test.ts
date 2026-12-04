@@ -61,13 +61,18 @@ function eventsFrom(a: ReturnType<typeof fighter>, b: ReturnType<typeof fighter>
 
 test('trained Shield Bash responds to a close block and observes its cooldown and shield gate', () => {
   const rival = fighter({ ...stats, s: 20, d: 12 }, { ...gear, weapon: 'greatsword@1', shield: null });
-  const events = eventsFrom(fighter(), rival, 3).filter(e => e.who === 0);
-  const bashes = events.filter(e => e.type === 'bash');
-  assert.ok(bashes.length >= 2);
-  for (const [i, bash] of bashes.entries()) {
-    assert.ok(events.some(e => e.type === 'block' && e.time <= bash.time && bash.time - e.time <= .9));
-    if (i > 0) assert.ok(bash.time - bashes[i - 1].time >= 6);
+  // Over a few seeds, so one bout's random sequence (parries, ripostes) cannot hide the bash.
+  let total = 0;
+  for (const seed of [1, 3, 5, 19]) {
+    const events = eventsFrom(fighter(), rival, seed).filter(e => e.who === 0);
+    const bashes = events.filter(e => e.type === 'bash');
+    total += bashes.length;
+    for (const [i, bash] of bashes.entries()) {
+      assert.ok(events.some(e => e.type === 'block' && e.time <= bash.time && bash.time - e.time <= .9));
+      if (i > 0) assert.ok(bash.time - bashes[i - 1].time >= 6);
+    }
   }
+  assert.ok(total >= 4);
   const untrained = eventsFrom(fighter({ ...stats, s: 9 }), rival, 3).filter(e => e.who === 0);
   assert.ok(untrained.some(e => e.type === 'block'));
   assert.ok(!untrained.some(e => e.type === 'bash'));

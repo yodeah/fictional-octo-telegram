@@ -23,6 +23,5 @@ Rows marked **(gap audit 2026-12-03)** come from reading `data.js`, `sim.js`, `s
 | Distinct looks for the 13 enemies that still share a kit body (see the plan's enemy table), in zone batches of four | 4 | 12k per batch | 3.3 | `gpt-6.2-astra` high |
 | Weapon trails by metal: a bronze streak, a grave-steel pale line, an obsidian ember | 2 | 6k | 3.3 | `gpt-6.2-sol` low |
 | Footwork: pivot on a turn, backpedal when retreating, side-step while circling. Fighters currently face-and-slide | 3 | 10k | 3.0 | `gpt-6.2-astra` medium |
-| Parry and block feedback: a held shield snaps, a weapon-on-weapon block sparks, and a well-timed block opens a riposte window | 3 | 10k | 3.0 | `claude-opus-5-5` |
 | Enemy-specific moves: banshee wail that hinders, husk ember burst, gaoler chain pull, lurker trident drag. Each enemy still fights with its kit's moves | 4 | 20k | 2.0 | `claude-opus-5-5` |
 | Beast enemies with their own bodies and moves (also on [ideas.md](ideas.md)); needs the enemy look pass first | 4 | 60k | 0.7 | `gpt-6.2-astra` high |

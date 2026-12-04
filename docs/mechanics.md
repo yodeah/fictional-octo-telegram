@@ -373,6 +373,11 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
   of the floor while it is past 78% of the way to the wall, slides along the wall away from the blade instead of
   backing into it. It fires a Wall shot or Wall cast (45% shorter windup, at most every 2.2 s), and a champion
   kicks 90% of the time up close (others 30%); a cornered kick is a Shove that pushes 1.5× as far.
+- Parry: a fencing blade with no shield up turns aside a light melee blow it faces (never a heavy blow, kick,
+  bash, shot or spell): rapier 20%, sword, gladius and sica 12%, katar and greatsword 8% (Fight Sim champions
+  ×1.25). It costs 6 energy and 30% of the blow's stance, adds 0.25 s to the attacker's recovery and opens a
+  0.7 s window for a Riposte: 40% shorter windup and 120% damage.
+- Blocks: 34% of blocked melee blows are perfect (a 0.9 s window for a riposte bash at 150% damage and more push).
 - A heavy swing (maul, greatsword, glaive, falx, Whirlwind) is committed: only a kick, a shield bash or another
   heavy blow interrupts its windup; quick counters (Counter jab, Sweeping riposte, Haft jab, Shaft sweep) do not.
 - Blows build stance; a broken stance staggers for about a second and the target takes 15% more.

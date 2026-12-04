@@ -16,7 +16,8 @@ const sim = load('../public/engine/sim.js');
 // Re-pinned when the Fight Sim's champions began reading 70% of shots instead of all (READ_UNRATED).
 // Re-pinned for the stab lunge (rapier, spear, trident and the sword's Lunge step forward as they land).
 // Re-pinned for corner behavior (a shooter or caster pinned to the wall with no dash slides along it, shoves or fires a wall shot).
-const HASH = '140a66bbfa00ead2';
+// Re-pinned for weapon parries and the riposte that follows (fencing blades with no shield up).
+const HASH = 'f90d50e4552df3e2';
 
 test('unrated bouts match the pinned Fight Sim baseline', () => {
   const h = createHash('sha256');

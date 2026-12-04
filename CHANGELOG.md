@@ -2,6 +2,8 @@
 
 ## 2026-12-04
 
+- Blades without a shield can parry. A rapier, sword, gladius, sica, katar or greatsword sometimes turns a light blow aside in a burst of steel sparks, throws the attacker off and answers with a quick, hard Riposte. Heavy blows, kicks, bashes and shots can't be parried.
+- Blocks read better: the shield’s rim flashes toward the blow and the blocker braces into it, with a brighter flash on a perfect block.
 - Archers and casters no longer stand still when a blade pins them against the arena wall with no dash left. They slide along the wall away from the blade, fire a quick Wall shot or Wall cast, or plant a Shove kick that drives the attacker back further than a normal kick.
 
 ## 2026-12-03

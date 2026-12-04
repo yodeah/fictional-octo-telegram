@@ -28,6 +28,8 @@
   let excitement = 0;
   const bursts = new Map();
   let impacts = [];
+  // When each fighter last blocked or parried, for the braced pose.
+  const braced = new Map();
 
   const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
   const mix = (a, b, t) => a + (b - a) * t;
@@ -2008,6 +2010,7 @@
       return ['recover', shapeName, (a.t - a.windup - swing) / Math.max(.1, a.recover - .06)];
     }
     if (duel.time - f.lastHurt < .16) return ['hurt', null, 0];
+    if (duel.time - (braced.get(f.index) ?? -9) < .16) return ['brace', null, 0];
     if (f.gait > .18) return ['run', null, f.stride / 2.1];
     return ['idle', null, duel.time * .8 + f.index * .37];
   }
@@ -2240,7 +2243,17 @@
       impacts.push({ x: e.x, y: e.y, z: 1.2, size: e.perfect ? 2.4 : 1.3, turn: rand(0, 6.3), age: 0, life: .2, rgb: '255,190,80' });
       floater(who, e.perfect ? 'PERFECT' : 'BLOCK', e.perfect ? '#fff0a0' : '#ffd79a', e.perfect ? 1.15 : .7);
       rings.push({ x: e.x, y: e.y, z: 1.15, r: .15, to: e.perfect ? 1.5 : .8, age: 0, life: .22, color: '#ffe2a0' });
+      // The shield face snaps toward the blow: a bright rim across it.
+      impacts.push({ kind: 'shield', x: e.x, y: e.y, z: 1.15, dirX: e.dirX, dirY: e.dirY, size: e.perfect ? 1.25 : .95, age: 0, life: e.perfect ? .28 : .2, rgb: e.perfect ? '255,240,170' : '255,214,150' });
+      braced.set(e.who, duel.time);
       jolt(e.perfect ? .14 : .05);
+    } else if (e.type === 'parry') {
+      // Steel on steel: a white-hot cross of sparks where the blades meet.
+      spray(e.x, e.y, 1.25, 24, ['#ffffff', '#e8f4ff', '#ffe7a6'], { speed: 5.5, gravity: 6, glowing: true, size: .04, life: .32 });
+      impacts.push({ kind: 'cross', x: e.x, y: e.y, z: 1.25, dirX: e.dirX, dirY: e.dirY, size: 1.1, age: 0, life: .2, rgb: '235,245,255' });
+      floater(who, 'PARRY', '#e8f4ff', .95);
+      braced.set(e.who, duel.time);
+      jolt(.08);
     } else if (e.type === 'swing') {
       // A thrust's streak stops where its point meets the nearest rival's body.
       let reach = e.reach;
@@ -2560,6 +2573,37 @@
     }
     for (const hit of impacts) {
       const t = hit.age / hit.life;
+      if (hit.kind) {
+        // Drawn across the blow's line in screen space.
+        const ex = sx(hit.x + hit.dirX) - sx(hit.x), ey = sy(hit.y + hit.dirY) - sy(hit.y);
+        const across = Math.atan2(ey, ex) + Math.PI / 2;
+        const size = unit * hit.size * (.8 + ease(Math.min(1, t * 3)) * .3);
+        ctx.save();
+        ctx.globalAlpha = 1 - t * t;
+        ctx.translate(sx(hit.x), sy(hit.y, hit.z));
+        ctx.rotate(across);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = `rgba(${hit.rgb},1)`;
+        ctx.shadowColor = `rgba(${hit.rgb},.9)`;
+        ctx.shadowBlur = unit * .25;
+        if (hit.kind === 'shield') {
+          // A rim bowed toward the attacker.
+          ctx.lineWidth = unit * .09 * (1 - t * .6);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, size * .5, size * .22, 0, Math.PI, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.lineWidth = unit * .05 * (1 - t * .5);
+          for (const turn of [-.55, .55]) {
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(turn) * -size * .5, Math.sin(turn) * -size * .5);
+            ctx.lineTo(Math.cos(turn) * size * .5, Math.sin(turn) * size * .5);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+        continue;
+      }
       const size = unit * hit.size * (.55 + ease(Math.min(1, t * 2)) * .75);
       ctx.save();
       ctx.globalAlpha = 1 - t * t;
@@ -2900,7 +2944,7 @@
   }
 
   function reset() {
-    particles = []; floaters = []; trails = []; ghosts = []; rings = []; pools = []; impacts = []; marks = new Map(); sigCalled = new Map();
+    particles = []; floaters = []; trails = []; ghosts = []; rings = []; pools = []; impacts = []; braced.clear(); marks = new Map(); sigCalled = new Map();
     fallen.clear();
     shake = 0;
     excitement = 0;

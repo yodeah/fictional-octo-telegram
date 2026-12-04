@@ -221,6 +221,7 @@
     const who = duel.fighters[e.who]?.name;
     const by = duel.fighters[e.by]?.name;
     if (e.type === 'hit' && e.damage) log(`${by} hits ${who} for ${e.damage}${e.crowded ? ' with the shaft' : ''}${e.rear ? ' from behind' : e.critical ? ', a critical blow' : ''}.`);
+    else if (e.type === 'parry') log(`${who} parries.`);
     else if (e.type === 'block') log(`${who} ${e.perfect ? 'times a perfect block' : 'blocks'}.`);
     else if (e.type === 'swap') log(`${who} switches to the ${weapons[e.weapon].name.toLowerCase()}.`);
     else if (e.type === 'kick') log(`${who} kicks.`);
@@ -246,6 +247,7 @@
       // A beat of stillness sells a heavy contact; the killing blow plays in slow motion.
       if (e.type === 'hit') pause = Math.max(pause, e.heavy ? .08 : e.critical ? .055 : .02);
       else if (e.type === 'block' && e.perfect) pause = Math.max(pause, .07);
+      else if (e.type === 'parry') pause = Math.max(pause, .05);
       else if (e.type === 'death' && duel.winner === null) pause = Math.max(pause, .1);
       else if (e.type === 'death' && state !== 'finished') {
         pause = .14;

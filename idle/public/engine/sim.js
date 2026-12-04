@@ -618,6 +618,9 @@
       && defender.energy >= guard.energy && !hit.unblockable && duel.random() < hit.block + guard.block) {
       return blocked(duel, attacker, defender, hit);
     }
+    if (canParry(duel, attacker, defender, hit, facingBlow, busy) && duel.random() < parryChance(defender)) {
+      return parried(duel, attacker, defender, hit);
+    }
     const armor = armors[defender.kit.armor];
     const absorption = rated || hit.style === 'magic' || hit.pierce ? 1 : 1 - Math.max(0, defense(defender) - 45) / 275;
     const rear = Math.abs(angleDiff(defender.facing, Math.atan2(hit.dirY, hit.dirX))) < .9;
@@ -892,6 +895,27 @@
     if (addStance(duel, defender, hit.stance * (perfect ? .2 : .5) * sunder)) earthshaker(duel, attacker, defender, hit);
     if (perfect && attacker.action) attacker.action.recover += .35;
     return 'block';
+  }
+
+  // A fencing blade with no shield up can turn aside a light melee blow it faces: never a heavy blow,
+  // a kick, a bash or a shot. The attacker is thrown off and the parrying fighter ripostes on the next opening.
+  const PARRY = { rapier: .2, sword: .12, gladius: .12, sica: .12, katar: .08, greatsword: .08 };
+  const parryChance = f => (PARRY[f.weapon] || 0) * (f.kit.champion ? 1.25 : 1);
+  function canParry(duel, attacker, defender, hit, facingBlow, busy) {
+    return !hit.projectile && !hit.heavy && !hit.kick && !hit.bash && !hit.unblockable && !hit.dot && hit.style === 'melee'
+      && !shieldUp(defender) && styleOf(defender) === 'melee' && facingBlow && !busy && !defender.dash && !helpless(duel, defender)
+      && defender.energy >= 6 && PARRY[defender.weapon] > 0;
+  }
+  function parried(duel, attacker, defender, hit) {
+    defender.energy -= 6;
+    defender.parries = (defender.parries || 0) + 1;
+    defender.parryFoe = attacker.index;
+    defender.parryUntil = duel.time + .7;
+    if (!defender.action) defender.readyAt = Math.min(defender.readyAt, duel.time + .05);
+    if (attacker.action) attacker.action.recover += .25;
+    addStance(duel, defender, hit.stance * .3);
+    emit(duel, 'parry', { who: defender.index, by: attacker.index, x: (attacker.x + defender.x) / 2, y: (attacker.y + defender.y) / 2, dirX: hit.dirX, dirY: hit.dirY });
+    return 'parry';
   }
 
   // A blow lands on every enemy it covers, once each.
@@ -1215,6 +1239,17 @@
     // A block opens a quick bash, even while recovering.
     if (!f.training && canBash(duel, f, d) && (f.riposte || duel.random() < .08)) return startAttack(duel, f, rival, 'bash');
     if (free && d < 1.75 && !rival.dead && pathClear(f, rival, 0) && closeMove(duel, f, rival, d)) return;
+    // A parry opens a riposte: a quicker, harder blow while the attacker is still thrown off.
+    if (free && f.parryUntil > duel.time && f.parryFoe === rival.index && weapon.style === 'melee'
+      && d <= weapon.reach + (weapon.lunge || 0) + radius * .3 && f.energy >= weapon.energy * .45) {
+      f.parryUntil = 0;
+      startAttack(duel, f, rival);
+      f.action.windup *= .6;
+      f.action.power = 1.2;
+      f.action.name = 'Riposte';
+      emit(duel, 'technique', { who: f.index, name: 'Riposte', weapon: f.weapon });
+      return;
+    }
 
     if (weapon.style !== 'melee') {
       const meleeRival = styleOf(rival) === 'melee';

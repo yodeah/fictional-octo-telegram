@@ -11,7 +11,7 @@
   const LIMIT = 1400;     // cached frames
   // Champions get extra in-between frames for smoother motion.
   const extraFrames = { idle: 2, run: 2, windup: 2, active: 2, recover: 2, stun: 2, dead: 2, dash: 1 };
-  const frames = { idle: 4, run: 8, dash: 2, windup: 4, active: 3, recover: 3, hurt: 1, stun: 6, dead: 6 };
+  const frames = { idle: 4, run: 8, dash: 2, windup: 4, active: 3, recover: 3, hurt: 1, brace: 1, stun: 6, dead: 6 };
   const ink = '#0a0710';
   const looks = [
     { main: '#c3283a', deep: '#6d1230', light: '#ff6a52', trim: '#ffc54d', skin: '#f0b186', shade: '#a8604f',
@@ -88,6 +88,8 @@
       p.pitch = Math.min(p.pitch, .5); p.yaw += wave * .12;
     } else if (anim === 'dash') { p.lean = .55; p.crouch = .22; p.stride = 1 - t * .5; p.sway = .9; p.yaw = 1.3; p.pitch = .1; }
     else if (anim === 'hurt') { p.lean = -.28; p.crouch = .08; p.yaw += .5; p.sway = .3; }
+    // Braced behind a block or parry: weight forward and down, guard pushed out into the blow.
+    else if (anim === 'brace') { p.lean = .22; p.crouch = .16; p.out += .1; p.pitch += .12; p.sway = .02; }
     else if (anim === 'stun') {
       // Stance broken: buckled onto the back knee, weapon arm hanging so the blade drags, guard
       // sagging, head lolling, the body reeling around in a slow circle as it fights for balance.

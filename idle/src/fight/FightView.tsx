@@ -119,6 +119,7 @@ export const FightView = memo(function FightView({ slots, seed, map, speed = 1, 
         // A beat of stillness sells a heavy contact; the killing blow plays in slow motion.
         if (e.type === 'hit') pause = Math.max(pause, e.heavy ? .08 : e.critical ? .055 : .02);
         else if (e.type === 'block' && e.perfect) pause = Math.max(pause, .07);
+        else if (e.type === 'parry') pause = Math.max(pause, .05);
         else if (e.type === 'death' && duel!.winner !== null && settle < 0) { pause = .14; slow = 1.1; settle = SETTLE; }
       }
       duel!.events.length = 0;
