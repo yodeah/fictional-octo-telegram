@@ -232,6 +232,11 @@ The same build is resolved two different ways.
   With `?still` in the URL (before the `#`) every clip renders the moment 0.18 s after its effect
   synchronously, freezes and sets `data-frozen` on its host, for comparing the art across weapons.
 - Enemies with `slayer` set are skipped by bots.
+- Boons (`rules/boons.ts`): `withBoons(slots, seed)` adds `entry.boon` per side, drawn from the bout's seed. Gloam
+  attacks, raids (`raid.ts`), Gloam practice bouts (`odds.ts`) and Pit cards (`pit.ts`) call it before the bout, so the
+  stored or shown slots replay with the same boons. `sim.js` reads `f.boon` (`createFighter`), announces it with a `boon`
+  event at creation and applies it in `strike()` (`boonOnHit`), `startDash()` and the fighter's start. A lineup without
+  boons is unchanged, so the Fight Sim hash holds. Watch and the Pit card name them with `boonsOf()`.
 
 ## Determinism
 

@@ -385,6 +385,22 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
 - Damage rises 2.5% a second after 45 s. A bout with no winner at 150 s is a draw.
 - The live hunt and Watch a kill are for show; they never change the save.
 
+### Boons (`boons.ts`, `boons` in `engine/data.js`)
+
+Before every Gloam attack (1v1 and 2v2), raid and Cinder Pit bout each side draws one boon from the bout's
+seed (`hash(seed:boon:team)`, six equally likely); teammates share it. Gloam practice bouts draw from their
+own seeds. Hunts, the Tollkeeper and the Fight Sim have none. Against no boon each adds about 8–11
+points of win rate at level 30.
+
+| Boon | Effect |
+| --- | --- |
+| Ember Stride | The first clean blow within 1.6 s of a dash, roll or blink burns the foe for 40% of its damage over 3 s |
+| Storm Chain | Every third clean blow arcs lightning for 35% of its damage to the nearest other foe (else the same one) |
+| Blood Thirst | Heals 12% of the damage of each clean blow |
+| Ash Ward | Starts behind a ward of 8% of max life that lasts until broken |
+| Red Fury | +20% damage while below half life |
+| Swift Shade | +1 dash, roll or blink charge |
+
 ### Techniques
 
 Trained stats unlock techniques automatically. Charms improve combat ratings. The Shade screen links

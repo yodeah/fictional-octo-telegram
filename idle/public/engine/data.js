@@ -217,7 +217,18 @@
   };
   const arena = maps.temple;
 
-  const data = { switchCost, weapons, shields, armors, spells, moves, kits, maps, arena };
+  // Boons: before a Gloam attack, a raid or a Pit bout each side draws one blessing for that bout
+  // (idle/src/rules/boons.ts draws it; a lineup entry carries it as `boon`). The Fight Sim has none.
+  const boons = {
+    ember: { name: 'Ember Stride', color: '#ff8a3a', burnShare: .4, burnSecs: 3, window: 1.6 },
+    storm: { name: 'Storm Chain', color: '#9fd8ff', every: 3, bonus: .35 },
+    leech: { name: 'Blood Thirst', color: '#ff5a6e', share: .12 },
+    ward: { name: 'Ash Ward', color: '#d9d2c4', share: .08 },
+    fury: { name: 'Red Fury', color: '#ff4a3a', below: .5, bonus: .2 },
+    swift: { name: 'Swift Shade', color: '#a8e8d8', charges: 1 }
+  };
+
+  const data = { switchCost, weapons, shields, armors, spells, moves, kits, maps, arena, boons };
   if (typeof module !== 'undefined') module.exports = data;
   else root.HadesData = data;
 })(this);

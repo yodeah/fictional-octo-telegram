@@ -9,6 +9,7 @@ import { fighterFrom, lineup, type LineupSlot, type SimFighter } from './build.t
 import { itemName, tierForLevel } from './gear.ts';
 import { hash, Rng } from './rng.ts';
 import { note, type Shade } from './shade.ts';
+import { withBoons } from './boons.ts';
 
 export const PIT_MAP = 'forge';
 export const HOUSE_CUT = .1;
@@ -87,7 +88,8 @@ export function pitCard(shade: Shade, n = pitRecord(shade).n, around = shade.lev
     if (score < bestScore) { best = [a, b]; bestScore = score; }
   }
   const [a, b] = best!;
-  return { n, seed: hash(`${shade.seed}:pit:${n}:bout`) >>> 0, fighters: [a, b], slots: lineup(a.sim, b.sim) };
+  const seed = hash(`${shade.seed}:pit:${n}:bout`) >>> 0;
+  return { n, seed, fighters: [a, b], slots: withBoons(lineup(a.sim, b.sim), seed) };
 }
 
 export const gearLine = (f: PitFighter) => [f.weapon, f.shield, f.armor].filter((k): k is string => !!k).map(itemName).join(' · ');

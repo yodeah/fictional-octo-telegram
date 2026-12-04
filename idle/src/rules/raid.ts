@@ -9,6 +9,7 @@ import { lineup, shadeFighter, type LineupSlot } from './build.ts';
 import { combatLevel } from './combat.ts';
 import { enemyById } from './enemies.ts';
 import { boutResult, type SimApi } from './pit.ts';
+import { withBoons } from './boons.ts';
 import { botFighter, botProtected, botPurse, DEFENCE_INFAMY, failedAttack, goldTaken, inRange, marked, pkState, shadeProtected } from './pk.ts';
 import { hash } from './rng.ts';
 import { note, type Shade } from './shade.ts';
@@ -116,7 +117,7 @@ export function catchUpWithRaids(shade: Shade, bots: Bot[], now: number, sim: Si
     if (pick >= pickChance(shade, view, c.at, pk.robbed[c.bot.id] ?? 0)) continue;
     const seed = hash(`${shade.seed}:raid:${c.bot.id}:${c.day}:${c.i}`) >>> 0;
     const map = (shade.hunt && enemyById(shade.hunt)?.zone) ?? view.hunting.zone;
-    const slots = lineup(botFighter(view), shadeFighter(shade));
+    const slots = withBoons(lineup(botFighter(view), shadeFighter(shade)), seed);
     const { winner, margin } = boutResult(sim, slots, seed, map);
     raids.push({ ...applyRaid(shade, c.bot, view, winner, c.at, seed, map, slots), margin });
   }

@@ -10,6 +10,7 @@ import type { Game } from '../state/store.ts';
 import { fmt } from './format.ts';
 import { Icon } from './icons.tsx';
 import { Watch } from './Watch.tsx';
+import { boonsOf, type Boon } from '../rules/boons.ts';
 
 const simApi = async (): Promise<SimApi> => (await loadHades()).Sim as unknown as SimApi;
 
@@ -98,13 +99,13 @@ export function Pit({ game, say, onFreeBoutEnd }: {
     <section className="stack pit">
       <div className="card pit-hero">
         <h2><Icon name="pit" /> The Cinder Pit</h2>
-        <p>Two of the damned are chained in the Molten Forge. Back one, stake your obols and watch them fight it out. The odds come from {TRIALS} trial bouts; the house keeps {Math.round(HOUSE_CUT * 100)}%.</p>
+        <p>Two of the damned are chained in the Molten Forge. Back one, stake your obols and watch them fight it out. The odds come from {TRIALS} trial bouts; the house keeps {Math.round(HOUSE_CUT * 100)}%. Each fighter has drawn a boon for the bout, and the odds count it.</p>
       </div>
       <div className="card">
         <div className="row"><h2>Bout {rec.n + 1}</h2><span className="muted">{odds ? 'Odds set' : 'Reading the embers…'}</span></div>
         <div className="pit-pair">
           {card.fighters.map((f, i) => (
-            <Side key={f.name} f={f} i={i as 0 | 1} odds={odds?.[i]} on={side === i} pick={() => setSide(i as 0 | 1)} />
+            <Side key={f.name} f={f} i={i as 0 | 1} odds={odds?.[i]} on={side === i} pick={() => setSide(i as 0 | 1)} boon={boonsOf(card.slots)[i]} />
           ))}
         </div>
         <div className="stake">
@@ -153,12 +154,13 @@ function verdictOf(done: Settlement, card: PitCard): string {
   return done.returned ? `${winner} wins! You collect ${fmt(done.returned)} obols.` : `${winner} wins. Your ${fmt(done.wager.stake)} obols burn.`;
 }
 
-function Side({ f, i, odds, on, pick }: { f: PitFighter; i: 0 | 1; odds?: number; on: boolean; pick: () => void }) {
+function Side({ f, i, odds, on, pick, boon }: { f: PitFighter; i: 0 | 1; odds?: number; on: boolean; pick: () => void; boon: Boon | null }) {
   return (
     <button className={`pit-side team${i}${on ? ' on' : ''}`} onClick={pick} aria-pressed={on}>
       <strong>{f.name}</strong>
       <small>Lv {f.level} · CL {f.cl} · {f.build}</small>
       <small>{gearLine(f)}</small>
+      {boon && <small className="boon" style={{ color: boon.color }} title={boon.text}>Boon: {boon.name}</small>}
       <span className="odds">{odds === undefined ? '…' : odds ? `× ${odds.toFixed(2)}` : 'No bets'}</span>
     </button>
   );

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { FightView, type BoutEnd } from '../fight/FightView.tsx';
 import type { LineupSlot } from '../rules/build.ts';
+import { boonsOf } from '../rules/boons.ts';
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const speeds = [1, 2, .5];
@@ -44,6 +45,8 @@ export function Watch({ title, slots, map, verdict, note, onClose, again = true,
   }, []);
 
   const glances = end ? end.fighters.map(f => f.glances) : [];
+  const boons = boonsOf(slots);
+  const sideName = (team: number) => slots.filter(s => s.team === team).map(s => s.name).join(' & ');
   return (
     <dialog ref={dialog} className="modal watch" onCancel={e => { e.preventDefault(); onClose(); }} aria-label={title}>
       <div className="card">
@@ -56,6 +59,9 @@ export function Watch({ title, slots, map, verdict, note, onClose, again = true,
           </div>
         </div>
         <p className="rotate-hint fine">Turn your phone sideways for a wider view.</p>
+        {(boons[0] || boons[1]) && <p className="boons fine">
+          {boons.map((b, team) => b && <span key={team} title={b.text}>{sideName(team)}: <b style={{ color: b.color }}>{b.name}</b> <span className="muted">({b.text})</span></span>)}
+        </p>}
         <FightView key={bout.n} slots={slots} seed={bout.seed} map={map} speed={speeds[speed]} onEnd={finished} skip={skip} />
         <div className="watch-foot">
           {end ? (

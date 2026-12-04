@@ -47,6 +47,8 @@ export interface SimEntry {
   armor: string;
   appearance?: { skin: string; hair: Appearance['hair']; color: string; gender: Appearance['gender']; bare: boolean; unarmed: boolean; helm?: string };
   spells?: string[];
+  /** The side's blessing for this bout (rules/boons.ts), when it has one. */
+  boon?: string;
   stats: SimStats;
   /** Dash, roll or blink charges; the Fight Sim's own kits leave it out and keep 2. */
   charges?: number;

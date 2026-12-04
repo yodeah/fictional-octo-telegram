@@ -3,7 +3,7 @@
 // react to is pushed to duel.events. A seed makes a bout repeatable.
 (function (root) {
   const D = typeof module !== 'undefined' ? require('./data.js') : root.HadesData;
-  const { weapons, shields, armors, spells, moves, kits, maps, switchCost } = D;
+  const { weapons, shields, armors, spells, moves, kits, maps, switchCost, boons } = D;
   // The floor of the bout being stepped: set by step(), read by everything below.
   let arena = maps.temple;
 
@@ -52,11 +52,14 @@
     // Teams start on opposite sides; teammates stand a little apart.
     const x = team ? 6 : -6, y = size > 1 ? (slot - (size - 1) / 2) * 3.2 : 0;
     const hp = stats ? Math.round(stats.hp) : kit.hp, mana = stats ? stats.mana : 70;
+    const boon = boons[kit.boon] ? kit.boon : null;
+    const charges = (kit.charges ?? move.charges) + (boon === 'swift' ? boons.swift.charges : 0);
     return {
+      boon, boonCount: 0, emberUntil: 0,
       index, team, name, kitKey, kit, weapon: kit.weapon, holding: 'weapon', swapReady: 1.2, shots: 0, x, y, vx: 0, vy: 0, facing: team ? Math.PI : 0,
       target: null, retargetAt: 0,
-      hp, maxHP: hp, mana, maxMana: mana + 30, energy: 100, stance: 0, ward: 0, wardUntil: 0,
-      shieldHits: shields[kit.shield].durability, move: kit.move, charges: kit.charges ?? move.charges, maxCharges: kit.charges ?? move.charges, rechargeAt: 0,
+      hp, maxHP: hp, mana, maxMana: mana + 30, energy: 100, stance: 0, ward: boon === 'ward' ? Math.round(hp * boons.ward.share) : 0, wardUntil: boon === 'ward' ? Infinity : 0, wardColor: boon === 'ward' ? boons.ward.color : undefined,
+      shieldHits: shields[kit.shield].durability, move: kit.move, charges, maxCharges: charges, rechargeAt: 0,
       zones: { tip: 0, shaft: 0, close: 0, far: 0, body: 0 }, dashes: 0,
       action: null, dash: null, readyAt: .5 + index * .12, stunnedUntil: 0, frozenUntil: 0, chilledUntil: 0,
       hastedUntil: 0, safeUntil: 0, detour: 0, fleetUntil: 0, hinderedUntil: 0, pinnedUntil: 0, counterUntil: 0, riposte: false, lastStanceHit: -9, lastHurt: -9,
@@ -79,11 +82,14 @@
   function createBattle(lineup, seed = Date.now(), map = 'temple') {
     const size = team => lineup.filter(l => l.team === team).length;
     const slots = [0, 0];
-    return {
+    const duel = {
       time: 0, seed, random: seeded(seed), winner: null, events: [], projectiles: [], nextId: 1,
       map: maps[map] ? map : 'temple', arena: maps[map] || maps.temple,
       fighters: lineup.map((l, i) => createFighter(i, l.entry, l.name, l.team, slots[l.team]++, size(l.team)))
     };
+    // Each side's boon is named as the bout opens.
+    for (const f of duel.fighters) if (f.boon) emit(duel, 'boon', { who: f.index, key: f.boon, name: boons[f.boon].name, color: boons[f.boon].color });
+    return duel;
   }
 
   const emit = (duel, type, data) => duel.events.push({ type, time: duel.time, ...data });
@@ -268,6 +274,7 @@
     }
     // Getting away leaves a short burst of speed to open the gap.
     if (purpose === 'escape') f.fleetUntil = duel.time + 1.1;
+    if (f.boon === 'ember') f.emberUntil = duel.time + boons.ember.window;
     if (f.move === 'blink') {
       f.x += dx * move.distance; f.y += dy * move.distance;
       constrain(f);
@@ -637,6 +644,7 @@
         * (armors[attacker.kit.armor].style === hit.style ? armors[attacker.kit.armor].power : 1)
         * (critical ? 1.28 : 1) * (defender.stunnedUntil > duel.time ? 1.15 : 1) * frenzy(duel)));
     if (glance) attacker.glances++;
+    if (attacker.boon === 'fury' && attacker.hp < attacker.maxHP * boons.fury.below) damage = Math.round(damage * (1 + boons.fury.bonus));
     let warded = Math.min(defender.ward, damage);
     defender.ward -= warded;
     if (defender.training?.wardUntil > duel.time && damage > warded) {
@@ -677,6 +685,7 @@
     for (const data of announce) sigEvent(duel, attacker, defender, sig, data);
     // A killing blow is already a death: only Reap still feeds on it.
     if (sig && damage && !glance && (defender.hp > 0 || sig.kind === 'reap')) sigOnHit(duel, attacker, defender, hit, sig, damage, critical);
+    if (attacker.boon && damage && !glance) boonOnHit(duel, attacker, defender, hit, damage);
     if (defender.dead) return 'kill';
     secondWind(duel, defender);
     if (hit.winded) defender.energy = Math.max(0, defender.energy - hit.winded);
@@ -822,6 +831,38 @@
       attacker.dealt += bolt;
       const [dirX, dirY] = unit(to.x - attacker.x, to.y - attacker.y);
       emit(duel, 'hit', { who: to.index, by: attacker.index, damage: bolt, style: 'magic', color: sig.color, x: to.x, y: to.y, dirX, dirY });
+      if (to.hp <= 0) slay(duel, attacker, to, { dirX, dirY, style: 'magic' });
+    }
+  }
+
+  // ---- Boons: one blessing per side for the bout (data.js boons) ----
+  function boonOnHit(duel, attacker, defender, hit, damage) {
+    const key = attacker.boon, boon = boons[key];
+    const call = (to, data) => emit(duel, 'signature', { who: attacker.index, target: to.index, kind: data.kind, name: boon.name, color: boon.color, x: to.x, y: to.y, boon: true, ...data });
+    if (key === 'leech') {
+      const healed = Math.min(Math.round(damage * boon.share), attacker.maxHP - attacker.hp);
+      if (healed > 0 && !attacker.dead) {
+        attacker.hp += healed;
+        emit(duel, 'heal', { who: attacker.index, amount: healed, name: boon.name });
+      }
+    } else if (defender.dead) {
+      return;
+    } else if (key === 'ember' && attacker.emberUntil > duel.time) {
+      attacker.emberUntil = 0;
+      defender.dots ||= [];
+      const ticks = Math.round(boon.burnSecs / DOT_TICK);
+      defender.dots.push({ by: attacker.index, kind: 'burn', perTick: damage * boon.burnShare / ticks, ticks, next: duel.time + DOT_TICK, color: boon.color, heal: 0, carry: 0 });
+      call(defender, { kind: 'burn' });
+    } else if (key === 'storm' && ++attacker.boonCount % boon.every === 0) {
+      const others = enemiesOf(duel, attacker).filter(o => !o.dead && o !== defender);
+      const to = others.length ? others.reduce((a, b) => dist(a, defender) < dist(b, defender) ? a : b) : defender;
+      const bolt = Math.min(to.hp, Math.max(1, Math.round(damage * boon.bonus)));
+      call(to, { kind: 'arc', fromX: defender.x, fromY: defender.y });
+      to.hp -= bolt;
+      to.lastHurt = duel.time;
+      attacker.dealt += bolt;
+      const [dirX, dirY] = unit(to.x - attacker.x, to.y - attacker.y);
+      emit(duel, 'hit', { who: to.index, by: attacker.index, damage: bolt, style: 'magic', color: boon.color, x: to.x, y: to.y, dirX, dirY });
       if (to.hp <= 0) slay(duel, attacker, to, { dirX, dirY, style: 'magic' });
     }
   }

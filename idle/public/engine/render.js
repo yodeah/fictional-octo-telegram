@@ -2247,6 +2247,11 @@
       impacts.push({ kind: 'shield', x: e.x, y: e.y, z: 1.15, dirX: e.dirX, dirY: e.dirY, size: e.perfect ? 1.25 : .95, age: 0, life: e.perfect ? .28 : .2, rgb: e.perfect ? '255,240,170' : '255,214,150' });
       braced.set(e.who, duel.time);
       jolt(e.perfect ? .14 : .05);
+    } else if (e.type === 'boon') {
+      // The side's blessing for this bout, named over the fighter as the bell rings.
+      floater(who, e.name.toUpperCase(), e.color, .8, 'BOON');
+      rings.push({ x: who.x, y: who.y, z: .05, r: .3, to: 1.6, age: 0, life: .6, color: e.color });
+      spray(who.x, who.y, .3, 24, [e.color, '#ffffff'], { speed: 1.2, up: 3, gravity: -.6, glowing: true, size: .06, life: .9 });
     } else if (e.type === 'parry') {
       // Steel on steel: a white-hot cross of sparks where the blades meet.
       spray(e.x, e.y, 1.25, 24, ['#ffffff', '#e8f4ff', '#ffe7a6'], { speed: 5.5, gravity: 6, glowing: true, size: .04, life: .32 });

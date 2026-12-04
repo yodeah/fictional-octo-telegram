@@ -292,6 +292,8 @@ body.locked { overflow: hidden; }
 .pit-side.team0 strong { color: #ff9a7a; }
 .pit-side.team1 strong { color: #7fd0ff; }
 .pit-side small { font-size: 11px; }
+.pit-side .boon { font-weight: 600; }
+.watch .boons { display: grid; gap: 2px; margin: 4px 0; }
 .pit-side .odds { font: 800 20px var(--serif); color: var(--gold-hi); margin-top: 4px; }
 .pit-side:active { transform: scale(.97); }
 .pit-side.on { border-color: var(--gold-hi); box-shadow: 0 0 0 1px var(--gold-hi) inset, 0 0 18px #ff8a3a44; }

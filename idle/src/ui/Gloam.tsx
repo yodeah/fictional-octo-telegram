@@ -16,6 +16,7 @@ import {
   swornOf, LADDER_SIZE, type LadderKind
 } from '../rules/ladder.ts';
 import { runBout, type SimApi } from '../rules/pit.ts';
+import { withBoons } from '../rules/boons.ts';
 import {
   attackSeed, botFighter, botLoadout, botMarked, botProtected, botPurse, bracket, cantAttack, deposit, factor, goldTaken, inRange,
   marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, withdraw, energyIn, ENERGY_COST, ENERGY_HOURS, ENERGY_MAX, claimDailyEnergy, type AttackResult
@@ -80,9 +81,9 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
     try {
       const sim = (await loadHades()).Sim as unknown as SimApi;
       const seed = attackSeed(shade), map = v.hunting.zone;
-      const slots = mode === '2v2'
+      const slots = withBoons(mode === '2v2'
         ? lineup2v2(shadeFighter(shade), companion!, botFighter(v), swornFor(bot.name, v.level, shade.seed))
-        : lineup(shadeFighter(shade), botFighter(v));
+        : lineup(shadeFighter(shade), botFighter(v)), seed);
       const winner = runBout(sim, slots, seed, map);
       const rank = ladderRankOf(bots, Date.now(), bot.id);
       let out: AttackResult | string = '';

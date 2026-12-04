@@ -222,6 +222,7 @@
     const by = duel.fighters[e.by]?.name;
     if (e.type === 'hit' && e.damage) log(`${by} hits ${who} for ${e.damage}${e.crowded ? ' with the shaft' : ''}${e.rear ? ' from behind' : e.critical ? ', a critical blow' : ''}.`);
     else if (e.type === 'parry') log(`${who} parries.`);
+    else if (e.type === 'boon') log(`${who} is blessed with ${e.name}.`);
     else if (e.type === 'block') log(`${who} ${e.perfect ? 'times a perfect block' : 'blocks'}.`);
     else if (e.type === 'swap') log(`${who} switches to the ${weapons[e.weapon].name.toLowerCase()}.`);
     else if (e.type === 'kick') log(`${who} kicks.`);
