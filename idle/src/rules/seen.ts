@@ -6,7 +6,7 @@ import { errandReady, errands } from './errands.ts';
 import { gatheringBlocked } from './gathering.ts';
 import { forgeBlocked } from './trades.ts';
 import { item } from './gear.ts';
-import { forgeChapterReady } from './locations.ts';
+import { readyStoryKey } from './story.ts';
 import { PROTECT_CL } from './pk.ts';
 import { questReady } from './quests.ts';
 import type { Shade } from './shade.ts';
@@ -16,7 +16,8 @@ export interface Seen {
   items: Record<string, number>;
   /** The quest chapter whose finished state you have seen. */
   quest?: number;
-  forgeChapter?: boolean;
+  /** The ready story step (`chapter:step`) you have seen on Hunt. */
+  story?: string;
   /** The start time of the Pack-blocked mining job you have seen. */
   cart?: number;
   /** The start time of the Pack-blocked fishing job you have seen. */
@@ -75,7 +76,7 @@ export function news(shade: Shade) {
   return {
     workshop: !!seen && ((!!cart && seen.cart !== cart.started) || (!!creel && seen.creel !== creel.started) || (!!anvil && seen.forge !== anvil.started)),
     quests: !!seen && readyErrands(shade).some(id => !seen.errands?.includes(id)),
-    hunt: !!seen && ((questDone(shade) && seen.quest !== (shade.crossingChapter ?? 0)) || (forgeChapterReady(shade) && !seen.forgeChapter)),
+    hunt: !!seen && ((questDone(shade) && seen.quest !== (shade.crossingChapter ?? 0)) || (!!readyStoryKey(shade) && seen.story !== readyStoryKey(shade))),
     pack: newItems(shade).length > 0,
     gloam: !!seen && gloamOpen(shade) && !seen.gloam
   };
@@ -93,7 +94,8 @@ export function look(shade: Shade, tab: string): Seen | null {
   if (!cart) delete next.cart;
   else if (tab === 'workshop') next.cart = cart.started;
   if (tab === 'hunt' && questDone(shade)) next.quest = shade.crossingChapter ?? 0;
-  if (tab === 'hunt' && forgeChapterReady(shade)) next.forgeChapter = true;
+  const story = readyStoryKey(shade);
+  if (tab === 'hunt' && story) next.story = story;
   const creel = blockedCreel(shade);
   if (!creel) delete next.creel;
   else if (tab === 'workshop') next.creel = creel.started;

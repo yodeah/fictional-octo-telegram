@@ -74,7 +74,10 @@ export interface Shade {
   otherShops?: Partial<Record<Exclude<LocationId, 'temple'>, ShopState>>;
   location?: LocationId;
   deepestLocation?: Exclude<LocationId, 'temple'>;
+  /** Kills toward the first step of The Last Ember, from before the story had steps. */
   forgeKills?: number;
+  /** Story chapters past The Last Crossing (`story.ts`). */
+  story?: Partial<Record<import('./story.ts').ChapterId, import('./story.ts').Progress>>;
   log: { at: number; kind: LogKind; text: string; itemKey?: string }[];
   kills: number;
   earned: number;

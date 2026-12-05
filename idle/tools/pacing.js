@@ -20,7 +20,8 @@ import { combatLevel } from '../src/rules/combat.ts';
 import { MAX_STAT } from '../src/rules/curve.ts';
 import { enemies } from '../src/rules/enemies.ts';
 import { item, requirement, slotOf, value } from '../src/rules/gear.ts';
-import { claimForgeChapter, forgeChapterReady, locationOf, locationOpen } from '../src/rules/locations.ts';
+import { locationOf, locationOpen } from '../src/rules/locations.ts';
+import { bossOf, chapters, claimStep, currentStep, stepReady, winDuel } from '../src/rules/story.ts';
 import { claimCrossing, questReady } from '../src/rules/quests.ts';
 import { newShade, slotsUsed } from '../src/rules/shade.ts';
 import { buy, buyLantern, sell, sutlers } from '../src/rules/shop.ts';
@@ -128,7 +129,12 @@ function play(p) {
     }
     // Skill quests, in the order they open.
     for (const q of apprenticeships) if (q.skill !== 'slayer' && !skillOpen(shade, q.skill) && q.offered(shade) && q.ready(shade) && wants(q.skill)) claimApprenticeship(shade, q.skill, now);
-    if (locationOf(shade) === 'forge' && forgeChapterReady(shade)) claimForgeChapter(shade, now);
+    // Story chapters past the Crossing: a boss duel counts as won once the shade hunts enemies of the boss's level.
+    for (const c of chapters) {
+      const step = currentStep(shade, c);
+      if (step?.goal.kind === 'duel' && (enemies.find(e => e.id === shade.hunt)?.level ?? 0) >= bossOf(step.goal).level) winDuel(shade, c.id);
+      if (stepReady(shade, c) && locationOf(shade) === c.zone) claimStep(shade, c.id, c.zone, now);
+    }
   };
   // A trade is wanted if the profile works it, or something it works needs it first.
   const chain = ['mining', 'smithing', 'fishing', 'cooking'], key = { mine: 'mining', smith: 'smithing', fish: 'fishing', cook: 'cooking' };
@@ -147,7 +153,8 @@ function play(p) {
     if (slotsUsed(shade.pack) >= 20) {
       for (const k of Object.keys(shade.pack)) {
         if (!k.startsWith('scrap.')) continue;
-        const keepN = Number(k.slice(6)) === skillLevel(shade.smithingXp) ? 400 : 0;
+        const story = chapters.map(c => currentStep(shade, c)?.goal).find(g => g?.kind === 'deliver' && g.item === k);
+        const keepN = Math.max(Number(k.slice(6)) === skillLevel(shade.smithingXp) ? 400 : 0, story ? story.qty : 0);
         stat.sold += sell(shade, k, Math.max(0, shade.pack[k] - keepN));
       }
     }

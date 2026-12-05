@@ -4,7 +4,8 @@ import { enemies, enemyById, type Enemy, type LocationId } from './enemies.ts';
 import { errandDone, errandOffered, errandReady, errands } from './errands.ts';
 import { QUICK_KILLS, shadeHunt, WORTH_MOVING } from './farm.ts';
 import { item, MAX_TIER, requirement, styleStat, tiers, type StatKey } from './gear.ts';
-import { forgeChapter, forgeChapterReady, locationOpen } from './locations.ts';
+import { locationOpen } from './locations.ts';
+import { activeChapter, currentStep, stepGoal, stepReady } from './story.ts';
 import { crossing, questReady } from './quests.ts';
 import type { Shade } from './shade.ts';
 import { apprenticeships, skillOpen } from './skillUnlocks.ts';
@@ -69,12 +70,12 @@ export interface QuestStep {
 export function nextQuest(shade: Shade): QuestStep | null {
   const chapter = shade.crossingChapter ?? 0, story = crossing[chapter];
   const training = shade.apprenticeship ? apprenticeships.filter(q => q.offered(shade) && !skillOpen(shade, q.skill)) : [];
-  const ember = locationOpen(shade, 'forge') && !locationOpen(shade, 'garden');
+  const deeper = activeChapter(shade), deeperStep = deeper && currentStep(shade, deeper);
 
   const learn = training.find(q => q.ready(shade));
   if (learn) return { title: learn.title, text: 'Ready to turn in.', ready: true, at: 'quests' };
   if (story && questReady(shade, chapter)) return { title: story.title, text: 'Ready to claim.', ready: true, at: 'temple' };
-  if (ember && forgeChapterReady(shade)) return { title: forgeChapter.title, text: 'The brazier is ready to light.', ready: true, at: 'forge' };
+  if (deeper && deeperStep && stepReady(shade, deeper)) return { title: deeperStep.title, text: 'Ready to claim.', ready: true, at: deeper.zone };
   const errand = errands.find(e => errandReady(shade, e));
   if (errand) return { title: errand.title, text: 'Ready to turn in.', ready: true, at: 'quests' };
 
@@ -83,7 +84,7 @@ export function nextQuest(shade: Shade): QuestStep | null {
       : chapter === 1 ? 'Deliver a bronze buckler.' : 'Beat the Tollkeeper in a duel.';
     return { title: story.title, text, ready: false, at: 'temple' };
   }
-  if (ember) return { title: forgeChapter.title, text: `Defeat enemies in the Molten Forge: ${shade.forgeKills ?? 0} / ${forgeChapter.kills}.`, ready: false, at: 'forge' };
+  if (deeper && deeperStep) return { title: deeperStep.title, text: stepGoal(shade, deeper), ready: false, at: deeper.zone };
   if (training[0]) return { title: training[0].title, text: training[0].objective, ready: false, at: 'quests' };
   const open = errands.find(e => !errandDone(shade, e.id) && errandOffered(shade, e));
   return open ? { title: open.title, text: 'Open in the Quest Journal.', ready: false, at: 'quests' } : null;

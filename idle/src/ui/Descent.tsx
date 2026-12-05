@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { zones } from '../rules/enemies.ts';
 import { travel } from '../rules/farm.ts';
-import { claimForgeChapter, forgeChapter, forgeChapterReady, locationGate, locationOf, locationOpen } from '../rules/locations.ts';
+import { locationGate, locationOf } from '../rules/locations.ts';
 import { sutlers } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
-import { illustration } from './GuideArt.ts';
 import { stageArt } from './LocationArt.ts';
 
 type Props = { game: Game; say: (message: string | null) => void };
@@ -48,30 +47,4 @@ export function Descent({ game, say }: Props) {
       })}
     </ul>
   </section>;
-}
-
-export function LastEmber({ game, say }: Props) {
-  const { shade } = game;
-  const [justLit, setJustLit] = useState(false);
-  if (locationOpen(shade, 'garden')) return <details className="card ember-chapter" open={justLit}>
-    <summary>{forgeChapter.title} · Complete</summary>
-    <img className="ember-complete-art" src={illustration('last-ember')} alt="The bronze brazier glows in the dark." width="768" height="480" />
-    <p>{forgeChapter.completed}</p>
-  </details>;
-  const ready = forgeChapterReady(shade);
-  return <div className="card quest-card ember-chapter">
-    <div className="quest-art">
-      <img src={illustration('last-ember-active')} alt="Cold ash fills a bronze brazier." width="768" height="480" />
-      <div className="quest-caption"><h2>{forgeChapter.title}</h2></div>
-    </div>
-    <div className="quest-body">
-      <p className="quest-story">{forgeChapter.story}</p>
-      <p>Defeat enemies in the Molten Forge. <b>{shade.forgeKills ?? 0} / {forgeChapter.kills}</b></p>
-      <button className="primary" disabled={!ready} onClick={() => {
-        const error = game.act(claimForgeChapter);
-        if (!error) setJustLit(true);
-        say(error ?? 'The Elysian Garden opens.');
-      }}>Light the brazier</button>
-    </div>
-  </div>;
 }

@@ -9,12 +9,12 @@ import { apprenticeships, skillNames, type SkillId } from '../rules/skillUnlocks
 import { ores } from '../rules/ores.ts';
 import { breakChance, FORGE_BATCH, forgeSeconds, METAL_COST, MINING_INTERVAL } from '../rules/trades.ts';
 import { armors, CODEX_STEP, helms, HOOD_BONUS, itemName, MAX_PLUS, MAX_TIER, offhandSpell, PLUS_POWER, shields, tiers } from '../rules/gear.ts';
-import { forgeChapter } from '../rules/locations.ts';
+import { chapterDone, chapters } from '../rules/story.ts';
 import { MAX_SLAYER, SKIP_COST, slayerWares } from '../rules/slayer.ts';
 import { FISHING_INTERVAL, FOOD_HEAL } from '../rules/supplies.ts';
 import { guideArt, illustration, openErrandArt, spellbookArt } from './GuideArt.ts';
 import { EnemyPortrait } from './HuntScene.tsx';
-import { GlimpseScene } from './Glimpse.tsx';
+import { GlimpseScene, glimpseTitles, type GlimpseId } from './Glimpse.tsx';
 import { ItemArt, uniqueSource } from './ItemView.tsx';
 import { rarityNames, uniques } from '../rules/uniques.ts';
 import { masterworks } from '../rules/masterworks.ts';
@@ -68,8 +68,8 @@ export function Encyclopedia() {
     { art: guideArt.duel, title: 'Boons', text: 'Before every Gloam attack, raid and Cinder Pit bout, each side draws one boon for that bout. Ember Stride: the first blow after a dash, roll or blink sets the foe burning. Storm Chain: every third clean blow throws lightning at the nearest foe. Blood Thirst: clean blows heal you for 12% of their damage. Ash Ward: a ward that absorbs 8% of your life opens the bout. Red Fury: 20% more damage below half life. Swift Shade: one more dash, roll or blink. The boon is named over each fighter as the bout opens and under the arena when you watch. Pit cards show both boons before you bet, and the odds count them. The Gloam’s practice bouts draw boons at random. Hunts, the Tollkeeper and the Fight Sim have none.' },
     { art: temple, title: 'Following the best hunt', text: 'Turn on Move to a better safe hunt on the Hunt screen and your gladiator checks after each level, switching to the safe enemy in the same location that pays the most XP, if it pays clearly more. It also works while you are away. It never travels, leaves a risky hunt or abandons a Slayer task. For a new shade, the first Spend all as button also sets how later points are spent; change it on the Shade screen.' },
     { art: temple, title: 'What next', text: 'The What next card on Hunt names up to three steps: a safe hunt that pays more XP (or the next enemy still too strong), the next weapon metal and the stat it needs, and the quest to work on or turn in. Its buttons take you there.' },
-    { art: arrival, title: 'Glimpses of the living', text: 'Claim the Ferry Bell at the end of The Last Crossing and the river shows you the living world for a breath. A glimpse you have seen is kept in the Encyclopedia to read again.' },
-    { art: forge, title: 'Travel through the descent', text: `Begin at the Drowned Temple. Finish The Last Crossing to open the Molten Forge. Defeat ${forgeChapter.kills} enemies in the Forge, then light the brazier for The Last Ember to open the Elysian Garden. Choose a destination on Hunt. Travel ends your current hunt and secures its loot. You can return to any open location.` },
+    { art: arrival, title: 'Glimpses of the living', text: 'Claim the Ferry Bell at the end of The Last Crossing and the river shows you the living world for a breath. Finishing The Last Ember in the Forge and The Open Gate in the Garden each shows another glimpse, each closer than the last. A glimpse you have seen is kept in the Encyclopedia to read again.' },
+    { art: forge, title: 'Travel through the descent', text: `Begin at the Drowned Temple. Finish The Last Crossing to open the Molten Forge. In the Forge, The Last Ember asks for kills, a delivery of Grave-steel scrap and a duel with the Slag Marshal before its brazier opens the Elysian Garden. In the Garden, The Open Gate asks the same of you, ending in a duel with the Gatekeeper. Each chapter shows on Hunt in its own location and ends with a glimpse of the living world. Choose a destination on Hunt. Travel ends your current hunt and secures its loot. You can return to any open location.` },
     { art: guideArt.sutler, title: 'Local sutlers and restocks', text: 'Eudora of the Steps stocks bronze blades and shields at the Drowned Temple and restocks at 00:00 UTC. The Iron Widow stocks iron gear and heavy weapons at the Molten Forge and restocks at 08:00 UTC. Ione the Gravekeeper stocks grave-steel gear, staves and charms at the Elysian Garden and restocks at 16:00 UTC. Each keeps a separate stock. On Hunt, the arrival scene links to the merchant in your current location.' },
     { art: illustration('mining'), title: 'Mining', text: `Claim Sound the landing after your first three kills to unlock Mining in the Workshop. Choose a seam and a piece goes straight to your Pack every ${MINING_INTERVAL / 1000} seconds, including while you’re away. Each piece earns 5 × the seam’s tier in XP. Each rank opens the next seam. Mining pauses while the Pack has no room.` },
     { art: illustration('smithing'), title: 'Smithing', text: `Collect four pieces of bronze, then claim The Anvil’s Due in Quests. Choose a metal and pattern in the Workshop. A standard recipe uses ${METAL_COST} pieces of that metal and awards 20 × its tier in Smithing XP. Quest patterns use ${METAL_COST * 2}. Each Smithing rank opens the next metal for forging. Check the finished item’s combat stat requirement before equipping it.` },
@@ -92,14 +92,21 @@ export function Encyclopedia() {
   const needle = query.trim().toLowerCase();
   const matches = (s: string) => s.toLowerCase().includes(needle);
   // Only a shade that has seen it, so the story isn't told ahead of time.
-  const glimpsed = (shade?.crossingChapter ?? 0) >= crossing.length && matches('Your glimpses The first glimpse living memory');
+  const glimpses = ([['crossing', (shade?.crossingChapter ?? 0) >= crossing.length], ['ember', !!shade && chapterDone(shade, 'ember')], ['gate', !!shade && chapterDone(shade, 'gate')]] as [GlimpseId, boolean][])
+    .filter(([, seen]) => seen).map(([id]) => id);
+  const glimpsed = glimpses.length > 0 && matches('Your glimpses living memory ' + glimpses.map(id => glimpseTitles[id]).join(' '));
   const topics = entries.filter(e => matches(e.title + ' ' + e.text) || (e === headwear && hatStats.some(h => matches(h.name + ' ' + h.detail))));
   const seams = ores.filter(o => matches(`Mining ore ${o.name} ${o.lore} ${itemName(`scrap.${o.tier}`)} ${tiers[o.tier].name}`));
   const questList: { id: string; title: string; detail: string }[] = [
     { id: 'landing-active', title: 'Sound the landing', detail: 'Defeat three enemies in idle hunts. Claim the reward on Hunt to unlock Mining.' },
     { id: 'repair', title: 'A patch for the hull', detail: 'Deliver a bronze buckler from your Pack. Completing this chapter prepares The Gaoler’s Summons.' },
     { id: 'tollkeeper', title: 'The other ferryman', detail: 'Defeat the Tollkeeper in the Drowned Temple and claim the Ferry Bell to open the Molten Forge.' },
-    { id: 'last-ember-active', title: forgeChapter.title, detail: `Defeat ${forgeChapter.kills} enemies in the Molten Forge, then light its brazier on Hunt to open the Elysian Garden.` },
+    ...chapters.flatMap(c => c.steps.map((st, i) => ({
+      id: c.id === 'ember' ? ['last-ember-active', 'ore-3', 'infernal-gate'][i] : ['infernal-gate', 'ore-4', 'infernal-gate'][i],
+      title: `${c.title} ${i + 1}: ${st.title}`,
+      detail: `${st.goal.kind === 'kills' ? `Defeat ${st.goal.count} enemies in the ${c.zone === 'forge' ? 'Molten Forge' : 'Elysian Garden'}.`
+        : st.goal.kind === 'deliver' ? `Deliver ${st.goal.qty} ${itemName(st.goal.item)}.` : `Beat ${st.goal.name} in a watched duel.`} Reward: ${st.reward} obols.${i === c.steps.length - 1 ? ` ${c.opens}` : ''}`
+    }))),
     ...apprenticeships.map(q => ({ id: `learn-${q.skill}`, title: q.title, detail: `${q.objective} Unlocks ${skillNames[q.skill]}.` })),
     ...errands.map(e => ({ id: openErrandArt(e.id, e.art), title: e.title, detail: `${e.afterDays ? `Offered after your ${e.afterDays === 2 ? 'second' : e.afterDays} day. ` : ''}Needs ${[...(e.level ? [`level ${e.level}`] : []), ...(Object.keys(e.needs) as SkillId[]).map(k => `${skillNames[k]} ${e.needs[k]}`)].join(', ')}. Reward: ${e.unlocks ?? itemName((e.weapon ?? e.reward)!)}.` }))
   ].filter(q => matches(q.title + ' ' + q.detail));
@@ -112,10 +119,10 @@ export function Encyclopedia() {
     <label>Search the encyclopedia <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Try Smithing, Marrowstone or Bone Archer" /></label>
     {glimpsed && <section className="guide-section" aria-labelledby="guide-glimpses">
       <h2 id="guide-glimpses">Your glimpses</h2>
-      <details className="card guide-index">
-        <summary>The first glimpse</summary>
-        <GlimpseScene name={shade!.name} />
-      </details>
+      {glimpses.map(id => <details className="card guide-index" key={id}>
+        <summary>{glimpseTitles[id]}</summary>
+        <GlimpseScene name={shade!.name} id={id} />
+      </details>)}
     </section>}
     {topics.length > 0 && <section className="guide-section" aria-labelledby="guide-topics">
       <h2 id="guide-topics">Mechanics</h2>
@@ -144,7 +151,7 @@ export function Encyclopedia() {
       <details className="card guide-index" key={needle} open={!!needle}>
         <summary>Story, apprenticeships and side quests</summary>
         <p>New shades learn trades through Quests and the ferry story. Side quests appear as you learn the required skills.</p>
-        <ul className="guide-spellbooks">{questList.map(q => <li key={q.id}>
+        <ul className="guide-spellbooks">{questList.map(q => <li key={q.title}>
           <img src={illustration(q.id)} alt="" loading="lazy" width="66" height="66" />
           <div><strong>{q.title}</strong><p>{q.detail}</p></div>
         </li>)}</ul>

@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { enemyById } from '../src/rules/enemies.ts';
 import { catchUp, startHunt, takeTask, travel } from '../src/rules/farm.ts';
-import { claimForgeChapter, forgeChapter, locationOf, locationOpen, restoreLocation } from '../src/rules/locations.ts';
+import { locationOf, locationOpen, restoreLocation } from '../src/rules/locations.ts';
+import { chapterDone, claimStep, progress, winDuel } from '../src/rules/story.ts';
 import { claimCrossing } from '../src/rules/quests.ts';
 import { newShade } from '../src/rules/shade.ts';
 import { buy, restock, STOCK, stockFor, untilReset, utcDay } from '../src/rules/shop.ts';
@@ -27,7 +28,7 @@ test('the story opens each destination and travel switches the local hunt', () =
   assert.equal(shade.run, null);
   assert.equal(shade.pack['axe@1'], 1);
   assert.match(travel(shade, 'garden', midnight)!, /Last Ember/);
-  assert.match(claimForgeChapter(shade, midnight)!, /not ready/);
+  assert.match(claimStep(shade, 'ember', 'forge', midnight)!, /not ready/);
 
   Object.assign(shade, { level: 50, stats: { a: 70, d: 70, s: 70, m: 1, r: 1 } });
   shade.equip.weapon = 'sword@5';
@@ -36,9 +37,16 @@ test('the story opens each destination and travel switches the local hunt', () =
   assert.equal(enemyById(shade.task!.enemy)!.zone, 'forge');
   assert.equal(startHunt(shade, forgeEnemy, midnight), null);
   catchUp(shade, midnight + hour);
-  assert.equal(shade.forgeKills, forgeChapter.kills);
-  assert.equal(claimForgeChapter(shade, midnight + hour), null);
-  assert.ok(claimForgeChapter(shade, midnight + hour));
+  assert.equal(progress(shade, 'ember').count, 10);
+  assert.equal(claimStep(shade, 'ember', 'forge', midnight + hour), null);
+  shade.pack['scrap.3'] = 12;
+  assert.equal(claimStep(shade, 'ember', 'forge', midnight + hour), null);
+  assert.equal(shade.pack['scrap.3'], 2);
+  assert.match(claimStep(shade, 'ember', 'forge', midnight + hour)!, /not ready/);
+  assert.equal(winDuel(shade, 'ember'), null);
+  assert.equal(claimStep(shade, 'ember', 'forge', midnight + hour), null);
+  assert.ok(chapterDone(shade, 'ember'));
+  assert.ok(claimStep(shade, 'ember', 'forge', midnight + hour));
   assert.equal(travel(shade, 'garden', midnight + hour), null);
   assert.equal(locationOf(shade), 'garden');
   assert.equal(shade.hunt, null);

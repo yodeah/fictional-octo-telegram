@@ -1,5 +1,10 @@
 # Ash & Obol update log
 
+## 2026-12-05
+
+- The story goes on past The Last Crossing. In the Molten Forge, The Last Ember now has three steps: stoke the brazier with ten kills, bring the Iron Widow ten Grave-steel scrap, and beat the Slag Marshal in a watched duel. Lighting the brazier opens the Elysian Garden and shows a second glimpse of the living world.
+- A new chapter in the Elysian Garden, The Open Gate: clear the terraces, bring ten Obsidian shards for the gate’s hinges, and beat the Gatekeeper. It ends with a third glimpse, closer than any before. Each step pays obols, the current step always shows on Hunt, and a lost boss duel can be fought again. Reread every glimpse in the Encyclopedia.
+
 ## 2026-12-04
 
 - Boons: before every Gloam attack, raid and Cinder Pit bout, each side draws a blessing for that fight: Ember Stride, Storm Chain, Blood Thirst, Ash Ward, Red Fury or Swift Shade. The boon is named over each fighter as the bout opens and under the arena while you watch. Pit cards show both fighters’ boons before you bet, and the odds count them. The Encyclopedia has a Boons page.

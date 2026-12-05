@@ -181,8 +181,12 @@ The same build is resolved two different ways.
 ## Travel and trade
 
 - `rules/locations.ts` tracks the shade’s current place and story access. The Last Crossing opens the
-  Forge. Ten Forge hunt kills make The Last Ember ready to claim, which opens the Garden. Older saves
+  Forge. The Last Ember's final step opens the Garden. Older saves
   keep access to their active hunt and any already assigned Slayer task.
+- `rules/story.ts` holds the chapters past the Crossing (The Last Ember, The Open Gate) and their progress in the
+  optional `shade.story`. `farm.ts` calls `storyKill()` per hunt kill; `ui/Story.tsx` shows the current step on
+  Hunt, runs boss duels through `Watch` with `challenge()`'s seed and shows `ui/Glimpse.tsx`'s scene at the end.
+  Progress for a save without `story` is derived: `forgeKills` for The Last Ember, done if the Garden is open.
 - Hunt lists local enemies and `startHunt()` enforces the location. Travel ends the hunt and banks its
   loot as `stopHunt()` does. New Slayer tasks use local enemies. Existing tasks stay assigned on travel.
 - `rules/shop.ts` defines local catalogs and clocks. Temple inventory keeps the older `shade.shop`
@@ -272,7 +276,7 @@ unrated sim on purpose, run `node tools/hades-balance.js` and update the hash.
 
 ## Pacing tool
 
-`idle/tools/pacing.js` runs 26 scripted players (a casual or hyperactive blade, archer, mage, tank, one-stat and two-stat builds, miner-and-smith only, fisher only, a player who returns every 30 days, a weekend-only player, bare-handed AFK, reckless) through 90 idle days on the real rules, with no sim bouts. `node tools/pacing.js` in `idle/` prints each one's level at day 7, 30 and 90, obols, kills, trade ranks, falls and when it reached levels 25, 50 and 100. `--profile <text>` shows one profile week by week, `--days` shortens the run and `--crafts` sets how many pieces a smith forges per visit (12). Run it before and after a change to XP, hunt, shop or trade numbers. It skips the Gloam, the Pit, Slayer and the quests past the Forge's Last Ember, and assumes the Tollkeeper duel is won at CL 15. `tests/pacing.test.ts` keeps it working.
+`idle/tools/pacing.js` runs 26 scripted players (a casual or hyperactive blade, archer, mage, tank, one-stat and two-stat builds, miner-and-smith only, fisher only, a player who returns every 30 days, a weekend-only player, bare-handed AFK, reckless) through 90 idle days on the real rules, with no sim bouts. `node tools/pacing.js` in `idle/` prints each one's level at day 7, 30 and 90, obols, kills, trade ranks, falls and when it reached levels 25, 50 and 100. `--profile <text>` shows one profile week by week, `--days` shortens the run and `--crafts` sets how many pieces a smith forges per visit (12). Run it before and after a change to XP, hunt, shop or trade numbers. It skips the Gloam, the Pit and Slayer. It assumes the Tollkeeper duel is won at the profile's `duelCL` and a chapter boss once the profile hunts enemies of the boss's level, and it keeps a delivery's scrap when selling. `tests/pacing.test.ts` keeps it working.
 
 ## Build, offline and deploy
 

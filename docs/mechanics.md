@@ -241,8 +241,22 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
 3. The other ferryman: beat the Tollkeeper in a watched duel. 150 obols, the Ferry Bell, opens the
    Molten Forge, and shows the first glimpse of the living (reread in the Encyclopedia).
 
-**The Last Ember** (`locations.ts`): 10 Forge kills, then light the brazier to open the Elysian
-Garden. Travel ends the hunt and banks what it won.
+**Story chapters** (`story.ts`, card on Hunt in the chapter's location). Each step is claimed on its card for
+obols; kills count only while that step is current. A boss duel is a watched bout against the named enemy's
+fighter; each challenge uses the step's seed plus the number of earlier tries, so a lost duel can be won later.
+At level 35–40 a sample shade beats the Slag Marshal about half the time; the Gatekeeper about half the time
+at level 60–66 (a staff does worse against him). Travel ends the hunt and banks what it won.
+
+| Chapter | Step | Goal | Reward |
+| --- | --- | --- | --- |
+| The Last Ember (Forge) | Ten souls to stoke it | 10 Forge hunt kills (older saves keep `forgeKills`) | 200 |
+| | Metal that remembers | deliver 10 Grave-steel scrap | 300 |
+| | The Slag Marshal | beat the Forge Thrall (L37) as the Slag Marshal | 400, opens the Elysian Garden, second glimpse |
+| The Open Gate (Garden) | Paths that lead back | 15 Garden hunt kills | 500 |
+| | Wedges for the hinges | deliver 10 Obsidian shards | 600 |
+| | The Gatekeeper | beat the Grave Warden (L66) as the Gatekeeper | 800, third glimpse |
+
+A shade whose Garden was already open counts The Last Ember as done.
 
 **Apprenticeships** (`skillUnlocks.ts`):
 

@@ -28,6 +28,7 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Synthesized sound for swings, hits, blocks, dashes and deaths, with a mute button. **(playtest 2026-11-30)** The game is silent; for a gory arena that is the single biggest gap in feel, and it is what makes a 15–20 year old watch a second kill. Add a crowd roar on a stagger or kill and a short death sting | 5 | 12k | 4.2 | `gpt-6.2-sol` medium |
 | Profile seeded cold and warm 2v2 bouts on phones. Warm a few common champion poses before the bout, cap the sprite cache by pixel area, and scale ambient effects to the device budget | 4 | 10k | 4.0 | `gpt-6.2-sol` medium |
 | Map hazards: a fighter knocked against the forge pit's edge is burned for a few points, with a flash | 3 | 8k | 3.8 | `gpt-6.2-sol` medium |
+| Paint the second and third glimpses (a dusk street behind the arena, a hillside grave at dawn with an obol on the stone) and the Slag Marshal and Gatekeeper steps; the story cards reuse the brazier, ore and Garden paintings today | 3 | 8k | 3.8 | `gpt-6.2-sol` medium |
 | Floor spike traps that knockback can push fighters into | 4 | 15k | 2.7 | `gpt-6.2-sol` high |
 | Paint a compact route map linking the Drowned Temple, Molten Forge and Elysian Garden. Reuse the three existing stage paintings as chapter previews | 3 | 11k | 2.7 | `gpt-6.2-sol` medium |
 | Earned scars and trophies on the shade's sprite from bosses and kill milestones | 2 | 8k | 2.5 | `gpt-6.2-sol` medium |
@@ -73,7 +74,6 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Memory fragments: rare zone drops that are Encyclopedia pages of the shade's life; a full set gives a charm | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | A bestiary. **(playtest 2026-11-30)** Nothing rewards a 30–40 year old completionist after the story ends. Give each enemy an Encyclopedia page with your kill count, first kill date and a line of lore, and small permanent bonuses at 100 and 1,000 kills (+1% XP against it, a title). The kill counts already exist | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | Combos between second attacks: a shield hook, leg wrap or hamstring sets up a follow-up the AI chains (a free chop, a lunge), with a combo callout | 4 | 14k | 2.9 | `claude-sonnet-5-5` |
-| Continue the story past The Last Crossing. **(playtest 2026-11-30)** The only story chapter is three steps long and was finished about 10 minutes in, after which only trade quests remain. Add one chapter per zone (Molten Forge, Elysian Garden) of 3–4 steps each that mix hunt counts, a trade delivery and a watched boss duel, so Hunt always shows a story step. Each chapter should end closer to the living world. Replaces "More quest chains with story steps" | 5 | 20k | 2.5 | `claude-opus-5-5` |
 | Champion-level AI for every class (or a wits stat): the champions now dodge so well that they beat the generic shooters and mages 95–100% | 3 | 12k | 2.5 | `claude-opus-5-5` |
 | Pin one unfinished quest. Show its current objective and progress on Hunt and the relevant trade screen | 3 | 12k | 2.5 | `claude-sonnet-5-5` |
 | Show each item's stats (damage, speed, defense, mobility) as a tooltip or line in the Fight Sim's loadout row | 2 | 8k | 2.5 | `claude-sonnet-5-5` |
@@ -83,7 +83,6 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Feats (achievements) with titles shown on the highscores | 3 | 15k | 2.0 | `claude-sonnet-5-5` |
 | Seasonal Infamy board that resets monthly | 2 | 10k | 2.0 | `claude-sonnet-5-5` |
 | A revamped Pack: a paper-doll view of your own shade wearing its equipped weapon, shield, armor and charm, built out from the existing ChampionPreview, with swaps previewed on the figure before you commit | 4 | 20k | 2.0 | `claude-opus-5-5` |
-| Zone bosses and Glimpses: a named watched boss closes each zone and unlocks a short scene of the living world. **(playtest 2026-11-30)** The highest-impact idea for long-term retention: it turns the premise into the reason to level. The first Glimpse is in (claiming the Ferry Bell). Add "Boss presentation" above, then build the rest on the story chapters | 5 | 25k | 2.0 | `claude-opus-5-5` |
 | Longer skill curves past rank 8 (Slayer past 20) with unlocks along the way, and slower early ranks | 3 | 15k | 2.0 | `claude-opus-5-5` |
 | Let food be eaten in watched duels and the Gloam, as a bout resource in the sim | 3 | 18k | 1.7 | `claude-opus-5-5` |
 | Events: a Blood Moon weekend with double PK gold in the Gloam, or a Coliseum tournament | 4 | 25k | 1.6 | `claude-opus-5-5` |

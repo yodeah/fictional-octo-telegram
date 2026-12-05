@@ -7,7 +7,8 @@ import { dropTable, enemies, enemyById, enemyCombatant, goldPerKill, xpPerKill, 
 import { gather } from './gathering.ts';
 import { forgeWork } from './trades.ts';
 import { HOOD_BONUS, itemName, sellPrice, slotOf, socketed, stacks } from './gear.ts';
-import { forgeChapter, locationGate, locationInfo, locationOf, locationOpen } from './locations.ts';
+import { locationGate, locationInfo, locationOf, locationOpen } from './locations.ts';
+import { storyKill } from './story.ts';
 import { Rng } from './rng.ts';
 import { rarityOf, uniqueOf } from './uniques.ts';
 import { salvageable, scrapOf } from './salvage.ts';
@@ -286,9 +287,7 @@ export function advance(shade: Shade, seconds: number, now: number, report = emp
     const purse = shade.purse, held = Object.keys(shade.pack).length;
     shade.kills++;
     report.kills++;
-    if (enemy.zone === 'forge' && !locationOpen(shade, 'garden')) {
-      shade.forgeKills = Math.min(forgeChapter.kills, (shade.forgeKills ?? 0) + 1);
-    }
+    storyKill(shade, enemy.zone);
     const gold = Math.max(1, Math.round(info.goldKill * rng.range(.5, 1.5)));
     shade.purse += gold;
     shade.earned += gold;

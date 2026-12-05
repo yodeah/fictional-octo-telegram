@@ -14,7 +14,8 @@ import { Watch } from './Watch.tsx';
 import { EnemyPortrait, HuntScene } from './HuntScene.tsx';
 import { NextSteps } from './NextSteps.tsx';
 import { Crossing } from './Crossing.tsx';
-import { Descent, LastEmber } from './Descent.tsx';
+import { Descent } from './Descent.tsx';
+import { StoryChapter } from './Story.tsx';
 import { RationPicker } from './Hearth.tsx';
 import { onTask, slayerAllows } from '../rules/slayer.ts';
 import { ItemArt, ItemLink, mostValuableDrop } from './ItemView.tsx';
@@ -48,7 +49,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
       {current ? <Current key={current.id} game={game} enemy={current} inspect={() => setInspected(current)} /> : ashore ? <Shore shade={shade} now={game.now} /> : null}
       <NextSteps game={game} say={say} go={go} />
       <Descent game={game} say={say} />
-      {here === 'forge' && <LastEmber game={game} say={say} />}
+      {here !== 'temple' && <StoryChapter game={game} say={say} zone={here} />}
       <div className="card zone">
         <h2>Hunt in the {zone.name}</h2>
         {!current && !ashore && <p className="muted">Pick an enemy. Your hunt keeps going for up to {shade.lantern ? 48 : 24} hours while you’re away.</p>}
