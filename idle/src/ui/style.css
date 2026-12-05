@@ -642,6 +642,18 @@ dialog.enemy-profile::backdrop { background: #041014d9; }
 .pack-loadout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .pack-loadout li { padding: 7px; min-height: 81px; border-radius: 5px; background: #19151c; border: 1px dashed #70594a; }
 .pack-slot-name { color: var(--gold-hi); font-size: 12px; }
+/* Paper doll: worn gear on one side of the figure, held gear on the other; stacked under it on phones. */
+.paper-doll { grid-template-columns: minmax(150px, .8fr) minmax(0, 1.4fr) minmax(150px, .8fr); align-items: start; }
+.paper-doll .doll-side { grid-template-columns: minmax(0, 1fr); }
+.paper-doll .doll-figure { display: grid; gap: 8px; min-width: 0; }
+.pack-loadout li.trying { border-style: solid; border-color: var(--gold-hi); box-shadow: inset 0 0 0 1px var(--gold-hi); }
+.trial { padding: 8px 10px; border: 1px solid #886743; border-radius: 8px; background: #1d171c; }
+.trial p { margin: 0 0 4px; }
+.trial .item-actions { margin-top: 6px; }
+@media (max-width: 760px) {
+  .paper-doll { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .paper-doll .doll-figure { grid-column: 1 / -1; grid-row: 1; }
+}
 .pack-slot-item { display: grid; justify-items: start; gap: 5px; }
 .pack-slot-item .item-art { width: 32px; }
 .item-draggable { cursor: grab; user-select: none; }

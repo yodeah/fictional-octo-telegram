@@ -175,6 +175,8 @@ The same build is resolved two different ways.
   Pack and Sutler open the same item detail view through their own hash routes. Hunt estimates try a swap on
   copied equipment and inventory using `equip()` and the same `huntInfo()` as Hunt. Drag-and-drop and
   the Pack buttons pass the real swap through `game.act()`.
+  The Pack's paper doll (`ui/Pack.tsx`) previews a Try on, or the item being dragged, by running `equip()` on a
+  `structuredClone` of the shade and drawing `shadeFighter()` of the copy; only Wear it or a drop changes the save.
 - Hunt journal entries for kept gear and charms record an optional `itemKey`. Entries from older
   saves still display their text. The journal and away report link their highlight to the Pack item page.
 

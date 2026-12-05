@@ -12,11 +12,27 @@ import { buy, buyLantern, LANTERN_LEVEL, LANTERN_PRICE, lethePrice, sell, stockF
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
 import { ItemLink, killsGain, LETHE, suggestions, type ItemSource } from './ItemView.tsx';
+import type { Shade } from '../rules/shade.ts';
 import { usePackDrag } from './PackDrag.ts';
 import { sutlerArt } from './LocationArt.ts';
 import { workshopHref } from './workshopRoutes.ts';
 
 const slots = { weapon: 'Weapon', reserve: 'Secondary', shield: 'Offhand', head: 'Head', armor: 'Armor', charm: 'Charm' } satisfies Record<EquipSlot, string>;
+// The paper doll: body slots on one side of the figure, what the hands hold on the other.
+const dollSides: EquipSlot[][] = [['head', 'armor', 'charm'], ['weapon', 'reserve', 'shield']];
+
+interface Trial { key: string; as?: 'reserve' }
+/** The shade as it would be wearing the trial item, or an error why it cannot. */
+function tryOn(shade: Shade, trial: Trial): { shade: Shade; error: null } | { shade: null; error: string } {
+  const copy = structuredClone(shade);
+  const error = equip(copy, trial.key, trial.as);
+  return error ? { shade: null, error } : { shade: copy, error: null };
+}
+/** What the trial item would replace, by slot. */
+const replaced = (shade: Shade, trial: Trial) => {
+  const slot = trial.as ?? slotOf(trial.key);
+  return slot ? shade.equip[slot as EquipSlot] ?? null : null;
+};
 const order = { weapon: 0, shield: 1, head: 2, armor: 3, charm: 4, scrap: 5, supply: 6 };
 type Category = keyof typeof order;
 type Props = { game: Game; say: (m: string | null) => void };
@@ -54,6 +70,7 @@ function Suggestions({ game, keys, source }: { game: Game; keys: string[]; sourc
 export function Pack({ game, say }: Props) {
   const { shade } = game;
   const [filter, setFilter] = useState<Category | 'all'>('all');
+  const [trial, setTrial] = useState<Trial | null>(null);
   const drag = usePackDrag((move, to) => {
     say(game.act(s => {
       if (move.from === 'pack') return equip(s, move.key, to === 'reserve' ? 'reserve' : undefined);
@@ -70,27 +87,49 @@ export function Pack({ game, say }: Props) {
   // Keep the arrival badge for this Pack visit, even after the tab acknowledges it.
   const fresh = useRef(new Set<string>()).current;
   for (const key of newItems(shade)) fresh.add(key);
+  // While an item from the Pack is dragged, the figure wears it; otherwise whatever is being tried on.
+  const dragged: Trial | null = drag.active?.move.from === 'pack' ? { key: drag.active.move.key } : null;
+  const shown: Trial | null = dragged ?? (trial && shade.pack[trial.key] ? trial : null);
+  const trialKey = JSON.stringify([shown, shade.equip, shade.stats, shade.hunt, shade.level]);
+  const fitting = useMemo(() => shown ? tryOn(shade, shown) : null, [trialKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const gain = useMemo(() => shown && !shown.as ? killsGain(shade, [shown.key])[shown.key] : null, [trialKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const figure = fitting?.shade ?? shade;
+  const slotList = (side: EquipSlot[]) => side.map(slot => {
+    const key = shade.equip[slot] ?? null;
+    const held = drag.active?.move.from === 'pack' ? drag.active.move.slot : null;
+    const target = held === slot || slot === 'reserve' && held === 'weapon';
+    const changing = !!fitting?.shade && (shown!.as ?? slotOf(shown!.key)) === slot;
+    return <li key={slot} data-pack-drop={slot} className={[target && 'drop-ready', changing && 'trying'].filter(Boolean).join(' ') || undefined}>
+      <div className="pack-slot-name">{slots[slot]}</div>
+      {key ? <div className="pack-slot-item">
+        <ItemLink source="pack" itemKey={key} onPointerDown={e => drag.start(e, { from: 'equipped', key, slot })} />
+        <button aria-label={`Remove ${slots[slot].toLowerCase()}`} onClick={() => say(game.act(s => unequip(s, slot)))}>Remove</button>
+        {slot === 'reserve' && <button aria-label="Swap main and secondary weapons" onClick={() => say(game.act(swapWeapons))}>Swap</button>}
+      </div> : <p className="muted">{slot === 'reserve' ? 'Empty · drawn when it suits the fight' : 'Empty'}</p>}
+    </li>;
+  });
   return (
     <section className={`stack${drag.active ? ' pack-dragging' : ''}`}>
       <div className="card">
         <div className="row"><h2>Equipped gear</h2><small>Drag an item to its matching slot.</small></div>
-        <div className="loadout-layout">
-          <ChampionPreview name={shade.name} entry={shadeFighter(shade).entry} inspect />
-          <ul className="pack-loadout" aria-label="Equipped gear">
-            {(Object.keys(slots) as EquipSlot[]).map(slot => {
-              const key = shade.equip[slot] ?? null;
-              const held = drag.active?.move.from === 'pack' ? drag.active.move.slot : null;
-              const target = held === slot || slot === 'reserve' && held === 'weapon';
-              return <li key={slot} data-pack-drop={slot} className={target ? 'drop-ready' : undefined}>
-                <div className="pack-slot-name">{slots[slot]}</div>
-                {key ? <div className="pack-slot-item">
-                  <ItemLink source="pack" itemKey={key} onPointerDown={e => drag.start(e, { from: 'equipped', key, slot })} />
-                  <button aria-label={`Remove ${slots[slot].toLowerCase()}`} onClick={() => say(game.act(s => unequip(s, slot)))}>Remove</button>
-                  {slot === 'reserve' && <button aria-label="Swap main and secondary weapons" onClick={() => say(game.act(swapWeapons))}>Swap</button>}
-                </div> : <p className="muted">{slot === 'reserve' ? 'Empty · drawn when it suits the fight' : 'Empty'}</p>}
-              </li>;
-            })}
-          </ul>
+        <div className="loadout-layout paper-doll">
+          <ul className="pack-loadout doll-side" aria-label="Worn gear">{slotList(dollSides[0])}</ul>
+          <div className="doll-figure">
+            <ChampionPreview name={shade.name} entry={shadeFighter(figure).entry} inspect />
+            {shown && <div className="trial" role="status">
+              {fitting?.error ? <p className="warn">{fitting.error}</p> : <>
+                <p><b>Trying on {itemName(shown.key)}</b>{shown.as === 'reserve' && ' as your secondary'}
+                  {replaced(shade, shown) ? <> in place of {itemName(replaced(shade, shown)!)}</> : null}</p>
+                {gain !== null && gain !== undefined && <p className={gain > 0 ? 'item-gain' : gain < 0 ? 'warn' : 'muted'}>
+                  {gain > 0 ? `+${gain}% kills/hr on your hunt` : gain < 0 ? `${gain}% kills/hr on your hunt` : 'No change to your hunt'}</p>}
+              </>}
+              {!dragged && <div className="item-actions">
+                {!fitting?.error && <button className="primary" onClick={() => { say(game.act(s => equip(s, shown.key, shown.as))); setTrial(null); }}>Wear it</button>}
+                <button onClick={() => setTrial(null)}>Back</button>
+              </div>}
+            </div>}
+          </div>
+          <ul className="pack-loadout doll-side" aria-label="Held gear">{slotList(dollSides[1])}</ul>
         </div>
       </div>
       <div className={`card item-panel${drag.active?.move.from === 'equipped' ? ' drop-ready' : ''}`} data-pack-drop="pack">
@@ -139,6 +178,10 @@ export function Pack({ game, say }: Props) {
                 <div className="item-actions">
                   {slot && <button data-tutor={slot === 'weapon' ? 'equip' : undefined} disabled={!qualified}
                     onClick={() => say(game.act(s => equip(s, key)))}>Equip</button>}
+                  {slot && qualified && <button aria-pressed={trial?.key === key} onClick={() => {
+                    setTrial(trial?.key === key ? null : { key });
+                    if (trial?.key !== key) document.querySelector('.paper-doll')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                  }}>Try on</button>}
                   {slot === 'weapon' && <button disabled={!qualified} onClick={() => say(game.act(s => equip(s, key, 'reserve')))}>As secondary</button>}
                   {!socketed(key) && <button onClick={() => game.act(s => { sell(s, key); })}>Sell · {fmt(sellPrice(key))}</button>}
                 </div>

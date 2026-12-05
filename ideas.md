@@ -74,7 +74,6 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Memory fragments: rare zone drops that are Encyclopedia pages of the shade's life; a full set gives a charm | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | A bestiary. **(playtest 2026-11-30)** Nothing rewards a 30–40 year old completionist after the story ends. Give each enemy an Encyclopedia page with your kill count, first kill date and a line of lore, and small permanent bonuses at 100 and 1,000 kills (+1% XP against it, a title). The kill counts already exist | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | Combos between second attacks: a shield hook, leg wrap or hamstring sets up a follow-up the AI chains (a free chop, a lunge), with a combo callout | 4 | 14k | 2.9 | `claude-sonnet-5-5` |
-| Champion-level AI for every class (or a wits stat): the champions now dodge so well that they beat the generic shooters and mages 95–100% | 3 | 12k | 2.5 | `claude-opus-5-5` |
 | Pin one unfinished quest. Show its current objective and progress on Hunt and the relevant trade screen | 3 | 12k | 2.5 | `claude-sonnet-5-5` |
 | Show each item's stats (damage, speed, defense, mobility) as a tooltip or line in the Fight Sim's loadout row | 2 | 8k | 2.5 | `claude-sonnet-5-5` |
 | Bounties: put obols on a marked shade's head; bots claim them too | 3 | 12k | 2.5 | `claude-sonnet-5-5` |
@@ -82,7 +81,6 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Find why some 1v1 loadouts (a sword or war hammer main) still run past 150 s now and then | 2 | 10k | 2.0 | `claude-sonnet-5-5` |
 | Feats (achievements) with titles shown on the highscores | 3 | 15k | 2.0 | `claude-sonnet-5-5` |
 | Seasonal Infamy board that resets monthly | 2 | 10k | 2.0 | `claude-sonnet-5-5` |
-| A revamped Pack: a paper-doll view of your own shade wearing its equipped weapon, shield, armor and charm, built out from the existing ChampionPreview, with swaps previewed on the figure before you commit | 4 | 20k | 2.0 | `claude-opus-5-5` |
 | Longer skill curves past rank 8 (Slayer past 20) with unlocks along the way, and slower early ranks | 3 | 15k | 2.0 | `claude-opus-5-5` |
 | Let food be eaten in watched duels and the Gloam, as a bout resource in the sim | 3 | 18k | 1.7 | `claude-opus-5-5` |
 | Events: a Blood Moon weekend with double PK gold in the Gloam, or a Coliseum tournament | 4 | 25k | 1.6 | `claude-opus-5-5` |
