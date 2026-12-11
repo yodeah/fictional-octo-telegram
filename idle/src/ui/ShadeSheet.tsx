@@ -17,7 +17,7 @@ import { techniquesHref } from './Techniques.tsx';
 const statHelp: Record<StatKey, string> = {
   a: 'Accuracy with every weapon and spell.',
   s: 'Damage with blades, axes and hammers.',
-  d: 'Evasion, armor and staying power.',
+  d: 'Evasion, armor and quicker rests between hunt kills.',
   r: 'Damage with bows, slings and crossbows.',
   m: 'Spell damage, mana capacity and spellbook access.'
 };

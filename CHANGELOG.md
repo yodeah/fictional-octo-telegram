@@ -2,6 +2,7 @@
 
 ## 2026-12-11
 
+- Defence pays on hunts: every point of Defence heals your shade 2% faster between kills, and the Hunt rows show the shorter rests. Resting without Defence is a little slower than before, so a Blade or Tank shade now earns as much XP on safe hunts as a build with no Defence.
 - Story goals count shards, slivers and flakes in the plural: The Open Gate now asks for “10 Obsidian shards” on Hunt and in the Encyclopedia.
 
 ## 2026-12-05

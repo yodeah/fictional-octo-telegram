@@ -17,7 +17,7 @@ import { pendingFood, rationHeal } from './supplies.ts';
 import { addItem, combatOf, equip, fits, note, removeItem, spendByPreset, type Shade } from './shade.ts';
 
 export const LOOT_SECONDS = 3;
-export const REST_RATE = .03;          // share of max HP healed per second between fights
+export const REST_RATE = .024;         // share of max HP healed per second between fights
 export const DANGER = .75;             // an enemy that takes more than this per kill is a risky hunt
 export const FALL_FULL = 1;            // a kill that takes all your life falls 25% of the time, and past it the chance keeps rising
 export const FALL_MAX = .9;
@@ -63,7 +63,7 @@ export function huntInfo(self: Combatant, enemy: Enemy, foe: Combatant = enemyCo
   const wounds = dps(foe, me) * (me.sig?.foeDps ?? 1) * fight;
   const healed = (aids.heal ?? 0) + (me.sig?.leech ?? 0) * foe.hp;
   const hurt = wounds - Math.min(healed, wounds);
-  const recovery = hurt / (REST_RATE * me.hp);
+  const recovery = hurt / (REST_RATE * (me.mend ?? 1) * me.hp);
   const rest = aids.quick ? Math.min(recovery, QUICK_REST) : recovery;
   const cycle = ttk + LOOT_SECONDS + rest;
   const hurtShare = hurt / me.hp;

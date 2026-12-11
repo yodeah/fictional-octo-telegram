@@ -27,7 +27,12 @@ export interface Combatant {
   alt?: Combatant;
   /** The held weapon's signature effect (rules/signatures.ts), as the hunt counts it. */
   sig?: HuntSignature;
+  /** How much faster than a stat-less shade this fighter heals between hunt kills (Defence). */
+  mend?: number;
 }
+
+/** Each point of Defence heals this much faster between hunt kills. */
+export const DEF_MEND = .02;
 
 /** Seconds an idle kill loses when the shade draws the secondary weapon. */
 export const SWAP_SECONDS = .6;
@@ -80,6 +85,7 @@ export function combatant(level: number, baseStats: Stats, loadout: Loadout, hp 
     ...(alt ? { alt } : null),
     ...(sig ? { sig } : null),
     hp,
+    mend: 1 + DEF_MEND * stats.d,
     style,
     ar: attackRating(stats, wTier, weapon?.def.magicAttack) * (1 + (bound?.accuracy ?? 0) + gemBonus(weapon).accuracy),
     ...(loadout.charm === HOOD ? { hood: true } : null),

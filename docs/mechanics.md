@@ -36,7 +36,8 @@ points (`shade.ts`).
 
 ## Hunting (`farm.ts`, `enemies.ts`)
 
-- A kill cycle is fight + 3 s looting + rest (3% of life a second).
+- A kill cycle is fight + 3 s looting + rest. Resting heals 2.4% of life a second, 2% faster for
+  each point of Defence (`DEF_MEND` in `combat.ts`): 30 Defence rests 1.6× as fast, 60 Defence 2.2×.
 - The first 10 lifetime kills, against the Restless Shade only, take at most 4 s fighting and 1 s
   resting. What counts as dangerous is unchanged.
 - A new shade's first kill always drops a bronze sword.

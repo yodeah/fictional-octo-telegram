@@ -75,3 +75,19 @@ test('risky kills pay a premium so the risk is worth taking', () => {
   const safe = Math.max(...enemies.map(e => huntInfo(combatOf(s), e)).filter(i => !i.dangerous).map(i => i.xpPerHour));
   assert.ok(huntInfo(combatOf(s), riskyFor(s)).xpPerHour > safe * 1.2);
 });
+
+test('Defence heals faster between hunt kills, so a Blade build keeps up with a glass cannon on safe hunts', async () => {
+  const { combatant, DEF_MEND } = await import('../src/rules/combat.ts');
+  const { huntInfo, REST_RATE } = await import('../src/rules/farm.ts');
+  const { enemies } = await import('../src/rules/enemies.ts');
+  const gear = { weapon: 'sword@3', shield: 'round@3', armor: 'leather@3', charm: null };
+  const glass = combatant(40, { a: 25, s: 25, d: 1, r: 1, m: 1 }, gear);
+  const blade = combatant(40, { a: 17, s: 17, d: 15, r: 1, m: 1 }, gear);
+  assert.equal(blade.mend, 1 + DEF_MEND * 15);
+  const foe = enemies.find(e => e.id === 'cultist')!;
+  const info = huntInfo(blade, foe);
+  assert.ok(Math.abs(info.rest - info.hurt / (REST_RATE * blade.mend! * blade.hp)) < 1e-9);
+  const best = (me: typeof glass) => Math.max(...enemies.filter(e => !e.slayer && e.level <= 50)
+    .map(e => huntInfo(me, e)).filter(h => !h.risky).map(h => h.xpPerHour));
+  assert.ok(best(blade) >= best(glass), `Blade ${best(blade)} XP/h vs glass cannon ${best(glass)}`);
+});
