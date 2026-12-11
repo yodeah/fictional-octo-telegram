@@ -1,5 +1,9 @@
 # Ash & Obol update log
 
+## 2026-12-11
+
+- Story goals count shards, slivers and flakes in the plural: The Open Gate now asks for “10 Obsidian shards” on Hunt and in the Encyclopedia.
+
 ## 2026-12-05
 
 - The Pack is a paper doll: your shade stands between what it wears (head, armor, charm) and what it holds (weapon, secondary, offhand). Tap Try on under any item to see your shade wearing it, with the slot it replaces highlighted and the change to your hunt’s kills per hour, then Wear it or go Back. Dragging an item shows it on your shade before you drop it.

@@ -3,7 +3,7 @@
 // living world, each a little closer than the last. Progress lives in `shade.story`.
 
 import { enemyById, type Enemy, type LocationId } from './enemies.ts';
-import { itemName } from './gear.ts';
+import { itemCount } from './gear.ts';
 import { note, removeItem, type Shade } from './shade.ts';
 
 export type ChapterId = 'ember' | 'gate';
@@ -108,7 +108,7 @@ export function stepGoal(shade: Shade, c: Chapter): string {
   const [have, need] = stepCount(shade, c);
   const where = c.zone === 'forge' ? 'the Molten Forge' : 'the Elysian Garden';
   if (step.goal.kind === 'kills') return `Defeat enemies in ${where}: ${have} / ${need}.`;
-  if (step.goal.kind === 'deliver') return `Deliver ${itemName(step.goal.item)}: ${have} / ${need}.`;
+  if (step.goal.kind === 'deliver') return `Deliver ${itemCount(step.goal.item, need)}: ${have} / ${need}.`;
   return have ? `${step.goal.name} is beaten.` : `Beat ${step.goal.name} in a duel.`;
 }
 

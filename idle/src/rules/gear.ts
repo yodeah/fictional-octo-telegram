@@ -300,6 +300,12 @@ export function itemName(key: string): string {
   return `${tiers[it.tier]!.name} ${name}${it.kind === 'weapon' && it.plus ? ` +${it.plus}` : ''}${it.kind === 'weapon' && it.enchant ? ` (${enchants[it.enchant].name})` : ''}${it.kind === 'weapon' && it.sockets ? ` [${[...it.gems.map(g => gems[g].name), ...(it.sockets > it.gems.length ? [`${it.sockets - it.gems.length} open`] : [])].join(', ')}]` : ''}`;
 }
 
+/** A count and an item name, as in "10 Obsidian shards". Scrap, slag and silt are uncountable and stay as they are. */
+export function itemCount(key: string, qty: number): string {
+  const name = itemName(key);
+  return `${qty} ${qty !== 1 && item(key)?.kind === 'scrap' && /(shard|sliver|flake)$/.test(name) ? `${name}s` : name}`;
+}
+
 /** The key of the same weapon at another reinforcement level. */
 export function withPlus(fullKey: string, plus: number) {
   const [key, sockets] = fullKey.split('!');

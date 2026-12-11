@@ -8,6 +8,7 @@ import {
   activeChapter, chapterDone, chapterOffered, chapters, claimStep, currentStep, progress, readyStoryKey, challenge, stepGoal, stepReady, storyKill, winDuel
 } from '../src/rules/story.ts';
 import { enemyById } from '../src/rules/enemies.ts';
+import { itemCount } from '../src/rules/gear.ts';
 
 const now = Date.UTC(2026, 11, 5);
 
@@ -50,7 +51,7 @@ test('a chapter runs from kills to delivery to duel, and the Garden gate ends th
   const purse = shade.purse;
   assert.equal(claimStep(shade, 'ember', 'forge', now), null);
   assert.equal(shade.purse, purse + ember.steps[0].reward);
-  assert.match(stepGoal(shade, ember), /Grave-steel scrap: 0 \/ 10/);
+  assert.match(stepGoal(shade, ember), /Deliver 10 Grave-steel scrap: 0 \/ 10/);
   // Kills no longer count once the step asks for something else.
   storyKill(shade, 'forge');
   assert.equal(progress(shade, 'ember').count, 0);
@@ -80,4 +81,11 @@ test('a chapter runs from kills to delivery to duel, and the Garden gate ends th
   assert.ok(chapterDone(shade, 'gate'));
   assert.equal(activeChapter(shade), null);
   assert.equal(currentStep(shade, gate), null);
+});
+
+test('story goals count countable scrap in the plural and leave mass nouns alone', () => {
+  assert.equal(itemCount('scrap.4', 10), '10 Obsidian shards');
+  assert.equal(itemCount('scrap.4', 1), '1 Obsidian shard');
+  assert.equal(itemCount('scrap.3', 10), '10 Grave-steel scrap');
+  assert.equal(itemCount('scrap.8', 5), '5 Lantern-gold flakes');
 });

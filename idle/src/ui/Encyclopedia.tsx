@@ -8,7 +8,7 @@ import { crossing } from '../rules/quests.ts';
 import { apprenticeships, skillNames, type SkillId } from '../rules/skillUnlocks.ts';
 import { ores } from '../rules/ores.ts';
 import { breakChance, FORGE_BATCH, forgeSeconds, METAL_COST, MINING_INTERVAL } from '../rules/trades.ts';
-import { armors, CODEX_STEP, helms, HOOD_BONUS, itemName, MAX_PLUS, MAX_TIER, offhandSpell, PLUS_POWER, shields, tiers } from '../rules/gear.ts';
+import { armors, CODEX_STEP, helms, HOOD_BONUS, itemCount, itemName, MAX_PLUS, MAX_TIER, offhandSpell, PLUS_POWER, shields, tiers } from '../rules/gear.ts';
 import { chapterDone, chapters } from '../rules/story.ts';
 import { chapterArt } from './Story.tsx';
 import { MAX_SLAYER, SKIP_COST, slayerWares } from '../rules/slayer.ts';
@@ -106,7 +106,7 @@ export function Encyclopedia() {
       art: chapterArt[c.id][i].src,
       title: `${c.title} ${i + 1}: ${st.title}`,
       detail: `${st.goal.kind === 'kills' ? `Defeat ${st.goal.count} enemies in the ${c.zone === 'forge' ? 'Molten Forge' : 'Elysian Garden'}.`
-        : st.goal.kind === 'deliver' ? `Deliver ${st.goal.qty} ${itemName(st.goal.item)}.` : `Beat ${st.goal.name} in a watched duel.`} Reward: ${st.reward} obols.${i === c.steps.length - 1 ? ` ${c.opens}` : ''}`
+        : st.goal.kind === 'deliver' ? `Deliver ${itemCount(st.goal.item, st.goal.qty)}.` : `Beat ${st.goal.name} in a watched duel.`} Reward: ${st.reward} obols.${i === c.steps.length - 1 ? ` ${c.opens}` : ''}`
     }))),
     ...apprenticeships.map(q => ({ art: illustration(`learn-${q.skill}`), title: q.title, detail: `${q.objective} Unlocks ${skillNames[q.skill]}.` })),
     ...errands.map(e => ({ art: illustration(openErrandArt(e.id, e.art)), title: e.title, detail: `${e.afterDays ? `Offered after your ${e.afterDays === 2 ? 'second' : e.afterDays} day. ` : ''}Needs ${[...(e.level ? [`level ${e.level}`] : []), ...(Object.keys(e.needs) as SkillId[]).map(k => `${skillNames[k]} ${e.needs[k]}`)].join(', ')}. Reward: ${e.unlocks ?? itemName((e.weapon ?? e.reward)!)}.` }))

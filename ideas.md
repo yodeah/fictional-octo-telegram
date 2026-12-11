@@ -49,7 +49,6 @@ explanations say what was seen, so the impact can be judged without replaying.
 
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
-| Plural item names in story goals: the Encyclopedia and Hunt cards read "Deliver 10 Obsidian shard" and "Deliver 10 Grave-steel scrap"; give scrap and shards a plural form for counts above one | 1 | 1k | 10.0 | `claude-haiku-5-5` |
 | Make Defence pay on hunts. **(build review 2026-12-03)** Rest time scales with damage taken, so killing faster beats taking less: at level 40 a no-Defence sword build gets 94 safe kills an hour, the Blade preset 82 (risky), Tank 77 and a Defence build 61. Let Defence speed resting or cut the risky-hunt fall chance, so Blade and Tank match a glass cannon on safe hunts | 4 | 6k | 6.7 | `claude-sonnet-5-5` |
 | Forge status on Hunt: a one-line "Forging 4/10 Bronze sword, 2 m left" chip with a link to the anvil, and a reorder button that swaps the two orders | 2 | 3k | 6.7 | `claude-sonnet-5-5` |
 | Levelling is too fast. **(pacing tool, 90 days)** Every attentive build reaches level 100 by day 70 (level 25 on day 3, level 50 on day 11), and even a daily check-in reaches it by day 73. Slow the late curve so the 90-day player is still climbing | 4 | 8k | 5.0 | `claude-sonnet-5-5` |
