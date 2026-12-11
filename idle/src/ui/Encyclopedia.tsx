@@ -10,6 +10,7 @@ import { ores } from '../rules/ores.ts';
 import { breakChance, FORGE_BATCH, forgeSeconds, METAL_COST, MINING_INTERVAL } from '../rules/trades.ts';
 import { armors, CODEX_STEP, helms, HOOD_BONUS, itemName, MAX_PLUS, MAX_TIER, offhandSpell, PLUS_POWER, shields, tiers } from '../rules/gear.ts';
 import { chapterDone, chapters } from '../rules/story.ts';
+import { chapterArt } from './Story.tsx';
 import { MAX_SLAYER, SKIP_COST, slayerWares } from '../rules/slayer.ts';
 import { FISHING_INTERVAL, FOOD_HEAL } from '../rules/supplies.ts';
 import { guideArt, illustration, openErrandArt, spellbookArt } from './GuideArt.ts';
@@ -97,18 +98,18 @@ export function Encyclopedia() {
   const glimpsed = glimpses.length > 0 && matches('Your glimpses living memory ' + glimpses.map(id => glimpseTitles[id]).join(' '));
   const topics = entries.filter(e => matches(e.title + ' ' + e.text) || (e === headwear && hatStats.some(h => matches(h.name + ' ' + h.detail))));
   const seams = ores.filter(o => matches(`Mining ore ${o.name} ${o.lore} ${itemName(`scrap.${o.tier}`)} ${tiers[o.tier].name}`));
-  const questList: { id: string; title: string; detail: string }[] = [
-    { id: 'landing-active', title: 'Sound the landing', detail: 'Defeat three enemies in idle hunts. Claim the reward on Hunt to unlock Mining.' },
-    { id: 'repair', title: 'A patch for the hull', detail: 'Deliver a bronze buckler from your Pack. Completing this chapter prepares The Gaoler’s Summons.' },
-    { id: 'tollkeeper', title: 'The other ferryman', detail: 'Defeat the Tollkeeper in the Drowned Temple and claim the Ferry Bell to open the Molten Forge.' },
+  const questList: { art: string; title: string; detail: string }[] = [
+    { art: illustration('landing-active'), title: 'Sound the landing', detail: 'Defeat three enemies in idle hunts. Claim the reward on Hunt to unlock Mining.' },
+    { art: illustration('repair'), title: 'A patch for the hull', detail: 'Deliver a bronze buckler from your Pack. Completing this chapter prepares The Gaoler’s Summons.' },
+    { art: illustration('tollkeeper'), title: 'The other ferryman', detail: 'Defeat the Tollkeeper in the Drowned Temple and claim the Ferry Bell to open the Molten Forge.' },
     ...chapters.flatMap(c => c.steps.map((st, i) => ({
-      id: c.id === 'ember' ? ['last-ember-active', 'ore-3', 'infernal-gate'][i] : ['infernal-gate', 'ore-4', 'infernal-gate'][i],
+      art: chapterArt[c.id][i].src,
       title: `${c.title} ${i + 1}: ${st.title}`,
       detail: `${st.goal.kind === 'kills' ? `Defeat ${st.goal.count} enemies in the ${c.zone === 'forge' ? 'Molten Forge' : 'Elysian Garden'}.`
         : st.goal.kind === 'deliver' ? `Deliver ${st.goal.qty} ${itemName(st.goal.item)}.` : `Beat ${st.goal.name} in a watched duel.`} Reward: ${st.reward} obols.${i === c.steps.length - 1 ? ` ${c.opens}` : ''}`
     }))),
-    ...apprenticeships.map(q => ({ id: `learn-${q.skill}`, title: q.title, detail: `${q.objective} Unlocks ${skillNames[q.skill]}.` })),
-    ...errands.map(e => ({ id: openErrandArt(e.id, e.art), title: e.title, detail: `${e.afterDays ? `Offered after your ${e.afterDays === 2 ? 'second' : e.afterDays} day. ` : ''}Needs ${[...(e.level ? [`level ${e.level}`] : []), ...(Object.keys(e.needs) as SkillId[]).map(k => `${skillNames[k]} ${e.needs[k]}`)].join(', ')}. Reward: ${e.unlocks ?? itemName((e.weapon ?? e.reward)!)}.` }))
+    ...apprenticeships.map(q => ({ art: illustration(`learn-${q.skill}`), title: q.title, detail: `${q.objective} Unlocks ${skillNames[q.skill]}.` })),
+    ...errands.map(e => ({ art: illustration(openErrandArt(e.id, e.art)), title: e.title, detail: `${e.afterDays ? `Offered after your ${e.afterDays === 2 ? 'second' : e.afterDays} day. ` : ''}Needs ${[...(e.level ? [`level ${e.level}`] : []), ...(Object.keys(e.needs) as SkillId[]).map(k => `${skillNames[k]} ${e.needs[k]}`)].join(', ')}. Reward: ${e.unlocks ?? itemName((e.weapon ?? e.reward)!)}.` }))
   ].filter(q => matches(q.title + ' ' + q.detail));
   const stages = zones.map(z => ({ ...z, foes: enemies.filter(e => e.zone === z.id && (matches(z.name + ' ' + z.blurb) || matches(e.name + ' ' + weapons[e.weapon].name))) })).filter(z => z.foes.length);
   return <main className="grind stack guide"><nav className="row"><a href="#">← Menu</a><a href="#grind">Return to Hunt</a></nav>
@@ -152,7 +153,7 @@ export function Encyclopedia() {
         <summary>Story, apprenticeships and side quests</summary>
         <p>New shades learn trades through Quests and the ferry story. Side quests appear as you learn the required skills.</p>
         <ul className="guide-spellbooks">{questList.map(q => <li key={q.title}>
-          <img src={illustration(q.id)} alt="" loading="lazy" width="66" height="66" />
+          <img src={q.art} alt="" loading="lazy" width="66" height="66" />
           <div><strong>{q.title}</strong><p>{q.detail}</p></div>
         </li>)}</ul>
       </details>

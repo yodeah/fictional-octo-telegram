@@ -16,7 +16,8 @@ import { Watch } from './Watch.tsx';
 
 type Props = { game: Game; say: (message: string | null) => void; zone: LocationId };
 
-const art: Record<Chapter['id'], { src: string; alt: string }[]> = {
+/** The picture for each step of a chapter, shared with the Encyclopedia's quest list. */
+export const chapterArt: Record<Chapter['id'], { src: string; alt: string }[]> = {
   ember: [
     { src: illustration('last-ember-active'), alt: 'Cold ash fills a bronze brazier.' },
     { src: illustration('ore-3'), alt: 'Pale grave-steel ore in the rock.' },
@@ -52,7 +53,7 @@ export function StoryChapter({ game, say, zone }: Props) {
   const ready = stepReady(shade, chapter);
   const [have, need] = stepCount(shade, chapter);
   const goal = step.goal;
-  const picture = art[chapter.id][n];
+  const picture = chapterArt[chapter.id][n];
   return <div className="card quest-card story-chapter" data-tutor="story-card">
     <div className="quest-art">
       <img src={picture.src} alt={picture.alt} width="768" height="480" />
