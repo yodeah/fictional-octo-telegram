@@ -87,14 +87,21 @@ are kept and let the Pack run over.
 
 ### Named uniques (`uniques.ts`, `masterworks.ts`)
 
-Thirty named pieces in a fixed metal, never sold by the Sutler and never salvaged. Each has a
+130 named pieces in a fixed metal, never sold by the Sutler and never salvaged. Each has a
 rarity (Rare, Epic, Legendary), shown as a blue, purple or gold frame. Rarity also marks older gear:
 quest and Slayer weapons, one-socket weapons, the Ferry Bell and the hood are Rare; +5 and +6
 charms and three-socket weapons are Epic; Pit Champion gear is Legendary. A unique weapon has the
 timing, moves and handedness of its base weapon and its own damage (carried as power in the arena).
 Helms are unique `helms` entries. Relics are `relic.<id>` items in the charm slot that add to
-several stats; each checks one trained stat. The full list, with stats, odds and the day a player
+several stats; each checks one trained stat. The full list of the first thirty, with stats, odds and the day a player
 meets each, is in `docs/items-plan.md`.
+
+The other hundred (`docs/items-100.md`, the source of their roster) are all enemy drops, five or six per
+enemy across the three zones: 40 relics, 30 helms and 30 weapons. Rare drops are 1 in 1,800 to 5,400,
+Epic 1 in 4,500 to 10,500 and Legendary 1 in 12,000 to 20,000, so a farmed enemy gives about one to six
+uniques a day of hunting. Relics add 3 to 7 points (Rare), 6 to 10 (Epic) or 10 to 13 (Legendary), and any
+dropped relic of 8 or more points needs 50 in its stat. Helms keep style power between 1.02 and 1.10.
+`tests/uniques.test.ts` holds these budgets and the weapon damage bands.
 
 | Source | Uniques |
 | --- | --- |
@@ -116,7 +123,7 @@ meets each, is in `docs/items-plan.md`.
 
 ### Signature effects (`signatures.ts`)
 
-Each of the 16 unique weapons has one rule of its own, while it is held (main or drawn secondary).
+Each of the 46 unique weapons has one rule of its own, while it is held (main or drawn secondary).
 In rated arena bouts `sim.js` resolves it from `stats.sig`; on hunts `combat.ts` and `farm.ts` count
 it as below. Only clean (non-glancing) blows that deal damage trigger it, never kicks or bashes; a
 killing blow triggers only Reap. Bleeds and burns stop once the bout is decided.
@@ -140,6 +147,36 @@ Bleeds and burns tick every 0.5 s through armor, and a new one adds what was lef
 | Reaper's Last Harvest | Reap | heals 15% of damage dealt | heals 15% of the enemy's life a kill |
 | Charon's Due | Moored | pins the foe 1.1 s (×0.62 speed) | enemy deals ×0.93, ×1.25 obols a kill |
 | Lanternbearer's greatsword | Lantern flame | burn 35% over 3 s, healing you 60% of each tick | ×1.10 damage, heals 6% of the enemy's life a kill |
+| Flotsam cudgel | Shipwreck | Each clean hit in a row lands 8% harder, up to 40%. The chain breaks after 3 s without a hit | ×1.12 damage |
+| Brine-eaten spatha | Salt in the wound | Clean hits make the foe bleed for 20% more over 3 s | ×1.08 damage |
+| Knucklebone sling | Knucklebones | Each clean shot in a row hits 10% harder, up to 40%. The chain breaks after 3.5 s without a hit | ×1.12 damage |
+| Eel-catcher's leister | Barbed tines | Clean hits hook the foe toward you (30% more stance damage) and slow them for 1.4 s | enemy deals ×0.84 |
+| Barnacle hammer | Breakers | Every third clean hit deals 30% more and 60% more stance damage | ×1.09 damage |
+| Tribune's spatha | Drill | Every second clean hit deals 12% more and 30% more stance damage | ×1.12 damage |
+| Scourge of the Drowned | Knotted lash | Clean hits make the foe bleed for 12% more over 3 s | ×1.10 damage |
+| Pyre-tongue staff | Pyre tongue | Clean hits set the foe alight for 18% more over 3 s | ×1.10 damage |
+| Husk-breaker | Cracked crust | Clean hits crack the foe's crust and burn for 20% more over 3 s | ×1.10 damage |
+| Kiln axe | Ringing glaze | Each clean hit in a row lands 10% harder, up to 40%. The chain breaks after 3 s without a hit | ×1.12 damage |
+| Chain-hook flail | Hook and haul | Clean hits haul the foe toward you (35% more stance damage) and slow them for 1.5 s | enemy deals ×0.82 |
+| Anvil-tongue greatsword | Anvil heat | Clean hits sear the foe for 25% more over 3 s | ×1.10 damage |
+| Smoke-wisp rapier | Smoke wisp | Clean hits leave smoke in the foe's eyes: 25% less accuracy for 2.5 s | enemy deals ×0.82 |
+| Twin-fang katar | Second fang | Critical hits come 20% more often | +20% crit |
+| Soot-fletched longbow | Soot sight | A shot that misses its mark still deals 65% instead of 25% | glances deal 65% |
+| Cinder sling | Live coal | Clean shots burn for 18% more over 2.5 s | ×1.11 damage |
+| Keening wand | Keening | Clean hits fill the foe's ears with keening: 30% less accuracy for 3 s | enemy deals ×0.86 |
+| Winter-grove spear | Winter grove | Every clean hit chills the foe for 0.6 s: slower steps, slower blows | enemy deals ×0.80 |
+| Hoarfrost bow | Hoarfrost | Every clean shot chills the foe for 0.5 s: slower steps, slower blows | enemy deals ×0.89 |
+| Gravedigger's mattock | Dig | Every third clean hit deals 35% more and nearly double the stance damage | ×1.10 damage |
+| Lychgate greatsword | Grave-light | Clean hits light the foe with grave-fire for 32% more over 3 s, and the fire heals you for half of it | ×1.08 damage, heals 4% of damage |
+| Turnkey's flail | Locked in | Clean hits lock the foe in place for 0.9 s. Hunts pay 15% more obols a kill | enemy deals ×0.92, ×1.15 obols |
+| Shackle crossbow | Shackled | Clean shots shackle the foe in place for 1 s. Hunts pay 10% more obols a kill | enemy deals ×0.93, ×1.10 obols |
+| Thunderhead staff | Thunderhead | 20% of clean hits arc for another 50% as lightning, to a second foe when there is one | ×1.12 damage |
+| Squall longbow | Squall | 20% of clean shots arc for another 45% as lightning, to a second foe when there is one | ×1.10 damage |
+| Gleaner's sickle | Glean | Heals 14% of the damage it deals | heals 14% of damage |
+| Orchard-keeper's glaive | Pruning | Clean hits make the foe bleed for 30% more over 3 s | ×1.12 damage |
+| Sand-drinker | Drinks the sand | Heals 8% of the damage it deals | heals 16% of damage |
+| Dawnstring | First light | Each clean shot in a row hits 12% harder, up to 60%. The chain breaks after 3 s without a hit | ×1.14 damage |
+| Maul of the Broken Stair | The climb | Heavy blows burn for 30% more over 3 s, and the burn heals you for part of it | ×1.10 damage, heals 4% of damage |
 
 `node tools/signatures.ts [bouts]` in `idle/` measures each: hunt XP an hour with and without it
 (+4% to +16%) and against a common weapon of the same base and metal, and a mirror against the same

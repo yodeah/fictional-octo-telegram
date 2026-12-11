@@ -16,9 +16,9 @@ import { rarityOf, uniqueOf, uniques, uniqueType } from '../src/rules/uniques.ts
 const T0 = Date.UTC(2026, 11, 3, 12);
 const sprites = readFileSync(new URL('../public/engine/sprites.js', import.meta.url), 'utf8');
 
-test('thirty named uniques, each with a source, a rarity and art', () => {
-  assert.equal(uniques.length, 30);
-  assert.equal(new Set(uniques.map(u => uniqueType(u.key))).size, 30, 'no duplicates');
+test('130 named uniques, each with a source, a rarity and art', () => {
+  assert.equal(uniques.length, 130);
+  assert.equal(new Set(uniques.map(u => uniqueType(u.key))).size, 130, 'no duplicates');
   for (const u of uniques) {
     const it = item(u.key);
     assert.ok(it, u.key);
@@ -124,4 +124,25 @@ test('the Gaoler sells the hawk-eye visor and the chain link', () => {
   shade.slayerPoints = 200;
   assert.equal(buyWare(shade, 'relic.chain'), null);
   assert.equal(shade.pack['relic.chain'], 1);
+});
+
+test('unique relics and helms stay inside their rarity budgets', () => {
+  const points = { rare: [3, 7], epic: [6, 10], legendary: [10, 15] } as const;
+  for (const u of uniques) {
+    const type = uniqueType(u.key);
+    if (type.startsWith('relic.')) {
+      const def = relics[type.slice(6)];
+      const sum = Object.values(def.bonus).reduce((a, b) => a + b, 0);
+      const [lo, hi] = points[u.rarity];
+      assert.ok(sum >= lo && sum <= hi, `${u.key} adds ${sum} points`);
+      // More points ask for more training before they can be worn.
+      if (sum >= 8 && u.source.from === 'drop') assert.ok(def.need[1] >= 50, `${u.key} needs ${def.need[1]}`);
+    }
+    if (Object.hasOwn(helms, type)) {
+      const h = helms[type];
+      assert.ok(h.power >= 1.01 && h.power <= 1.1, `${type} power ${h.power}`);
+      assert.ok(h.defense <= 12 && h.evasion >= -.05 && h.evasion <= .06, type);
+      if (u.source.from === 'drop' && u.source.chance > 1 / 3000) assert.ok(h.power <= 1.07, `${type} is too strong for a common drop`);
+    }
+  }
 });

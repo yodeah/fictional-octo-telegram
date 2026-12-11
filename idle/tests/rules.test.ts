@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { uniqueOf } from '../src/rules/uniques.ts';
 import { fill } from './fill.ts';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -144,7 +145,9 @@ test('a full pack sells new loot to the Sutler', () => {
   assert.equal(slotsUsed(s.pack), PACK_SLOTS);
   s.hunt = 'shade';
   const r = advance(s, 24 * 3600, T0 + 24 * 3600e3);
-  assert.equal(slotsUsed(s.pack), PACK_SLOTS);
+  // Named uniques and socketed weapons are kept past a full Pack; everything else is sold.
+  const common = Object.fromEntries(Object.entries(s.pack).filter(([k]) => !uniqueOf(k) && !k.includes('!')));
+  assert.equal(slotsUsed(common), PACK_SLOTS);
   assert.ok(r.soldFor > 0);
 });
 

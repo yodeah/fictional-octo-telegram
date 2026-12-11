@@ -100,5 +100,7 @@ against the same shade without it (`tools/signatures.ts`).
 
 ## Later
 
+- A hundred more uniques, all enemy drops, were added on 2026-12-11: `docs/items-100.md`.
+
 - Set bonuses for relic and unique pairs are in `ideas.md`.
 - Armor and shield uniques need entries in `engine/data.js` and their own drawing; none yet.

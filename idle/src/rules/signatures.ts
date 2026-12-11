@@ -138,6 +138,157 @@ export const signatures: Record<string, Signature> = {
     sim: { kind: 'burn', name: 'Lantern flame', share: .35, secs: 3, heal: .6, color: '#ffd76a' },
     hunt: { power: 1.1, leech: .06 },
     summary: 'Clean hits set the foe alight for 35% more over 3 s, and the flame heals you for most of it.'
+  },
+  // The hundred (docs/items-100.md).
+  flotsam: {
+    sim: { kind: 'rattle', name: 'Shipwreck', step: .08, max: .4, window: 3 },
+    hunt: { power: 1.12 },
+    summary: 'Each clean hit in a row lands 8% harder, up to 40%. The chain breaks after 3 s without a hit.'
+  },
+  spatha: {
+    sim: { kind: 'bleed', name: 'Salt in the wound', share: .2, secs: 3 },
+    hunt: { power: 1.08 },
+    summary: 'Clean hits make the foe bleed for 20% more over 3 s.'
+  },
+  knucklebone: {
+    sim: { kind: 'rattle', name: 'Knucklebones', step: .1, max: .4, window: 3.5 },
+    hunt: { power: 1.12 },
+    summary: 'Each clean shot in a row hits 10% harder, up to 40%. The chain breaks after 3.5 s without a hit.'
+  },
+  leister: {
+    sim: { kind: 'undertow', name: 'Barbed tines', pull: .4, secs: 1.4, stance: 1.3 },
+    hunt: { foeDps: .84 },
+    summary: 'Clean hits hook the foe toward you (30% more stance damage) and slow them for 1.4 s.'
+  },
+  barnacle: {
+    sim: { kind: 'cadence', name: 'Breakers', every: 3, bonus: 1.3, stance: 1.6 },
+    hunt: { power: 1.09 },
+    summary: 'Every third clean hit deals 30% more and 60% more stance damage.'
+  },
+  tribune: {
+    sim: { kind: 'cadence', name: 'Drill', every: 2, bonus: 1.12, stance: 1.3 },
+    hunt: { power: 1.12 },
+    summary: 'Every second clean hit deals 12% more and 30% more stance damage.'
+  },
+  scourge: {
+    sim: { kind: 'bleed', name: 'Knotted lash', share: .12, secs: 3 },
+    hunt: { power: 1.1 },
+    summary: 'Clean hits make the foe bleed for 12% more over 3 s.'
+  },
+  pyretongue: {
+    sim: { kind: 'burn', name: 'Pyre tongue', share: .18, secs: 3, color: '#ff9a3a' },
+    hunt: { power: 1.1 },
+    summary: 'Clean hits set the foe alight for 18% more over 3 s.'
+  },
+  huskbreaker: {
+    sim: { kind: 'burn', name: 'Cracked crust', share: .2, secs: 3, color: '#ff7a2a' },
+    hunt: { power: 1.1 },
+    summary: 'Clean hits crack the foe’s crust and burn for 20% more over 3 s.'
+  },
+  kilnaxe: {
+    sim: { kind: 'rattle', name: 'Ringing glaze', step: .1, max: .4, window: 3 },
+    hunt: { power: 1.12 },
+    summary: 'Each clean hit in a row lands 10% harder, up to 40%. The chain breaks after 3 s without a hit.'
+  },
+  chainhook: {
+    sim: { kind: 'undertow', name: 'Hook and haul', pull: .55, secs: 1.5, stance: 1.35 },
+    hunt: { foeDps: .82 },
+    summary: 'Clean hits haul the foe toward you (35% more stance damage) and slow them for 1.5 s.'
+  },
+  anviltongue: {
+    sim: { kind: 'burn', name: 'Anvil heat', share: .25, secs: 3, color: '#ffb050' },
+    hunt: { power: 1.1 },
+    summary: 'Clean hits sear the foe for 25% more over 3 s.'
+  },
+  wisp: {
+    sim: { kind: 'smoke', name: 'Smoke wisp', accuracy: .25, secs: 2.5 },
+    hunt: { foeDps: .82 },
+    summary: 'Clean hits leave smoke in the foe’s eyes: 25% less accuracy for 2.5 s.'
+  },
+  twinfang: {
+    sim: { kind: 'whistle', name: 'Second fang', chance: .2 },
+    hunt: { crit: .2 },
+    summary: 'Critical hits come 20% more often.'
+  },
+  sootbow: {
+    sim: { kind: 'clearSight', name: 'Soot sight', chance: .65 },
+    hunt: { glance: .65 },
+    summary: 'A shot that misses its mark still deals 65% instead of 25%.'
+  },
+  cindersling: {
+    sim: { kind: 'burn', name: 'Live coal', share: .18, secs: 2.5, color: '#ff8a2a' },
+    hunt: { power: 1.11 },
+    summary: 'Clean shots burn for 18% more over 2.5 s.'
+  },
+  keening: {
+    sim: { kind: 'smoke', name: 'Keening', accuracy: .3, secs: 3 },
+    hunt: { foeDps: .86 },
+    summary: 'Clean hits fill the foe’s ears with keening: 30% less accuracy for 3 s.'
+  },
+  wintergrove: {
+    sim: { kind: 'chill', name: 'Winter grove', secs: .6 },
+    hunt: { foeDps: .8 },
+    summary: 'Every clean hit chills the foe for 0.6 s: slower steps, slower blows.'
+  },
+  hoarfrost: {
+    sim: { kind: 'chill', name: 'Hoarfrost', secs: .5 },
+    hunt: { foeDps: .89 },
+    summary: 'Every clean shot chills the foe for 0.5 s: slower steps, slower blows.'
+  },
+  mattock: {
+    sim: { kind: 'cadence', name: 'Dig', every: 3, bonus: 1.35, stance: 1.8 },
+    hunt: { power: 1.1 },
+    summary: 'Every third clean hit deals 35% more and nearly double the stance damage.'
+  },
+  lychgate: {
+    sim: { kind: 'burn', name: 'Grave-light', share: .32, secs: 3, heal: .5, color: '#b8ffc8' },
+    hunt: { power: 1.08, leech: .04 },
+    summary: 'Clean hits light the foe with grave-fire for 32% more over 3 s, and the fire heals you for half of it.'
+  },
+  turnkey: {
+    sim: { kind: 'toll', name: 'Locked in', secs: .9 },
+    hunt: { foeDps: .92, obols: 1.15 },
+    summary: 'Clean hits lock the foe in place for 0.9 s. Hunts pay 15% more obols a kill.'
+  },
+  shackle: {
+    sim: { kind: 'toll', name: 'Shackled', secs: 1 },
+    hunt: { foeDps: .93, obols: 1.1 },
+    summary: 'Clean shots shackle the foe in place for 1 s. Hunts pay 10% more obols a kill.'
+  },
+  thunderhead: {
+    sim: { kind: 'arc', name: 'Thunderhead', chance: .2, bonus: .5, color: '#d0e0ff' },
+    hunt: { power: 1.12 },
+    summary: '20% of clean hits arc for another 50% as lightning, to a second foe when there is one.'
+  },
+  squall: {
+    sim: { kind: 'arc', name: 'Squall', chance: .2, bonus: .45, color: '#c8e8ff' },
+    hunt: { power: 1.1 },
+    summary: '20% of clean shots arc for another 45% as lightning, to a second foe when there is one.'
+  },
+  gleaner: {
+    sim: { kind: 'reap', name: 'Glean', share: .14 },
+    hunt: { leech: .14 },
+    summary: 'Heals 14% of the damage it deals.'
+  },
+  orchard: {
+    sim: { kind: 'bleed', name: 'Pruning', share: .3, secs: 3 },
+    hunt: { power: 1.12 },
+    summary: 'Clean hits make the foe bleed for 30% more over 3 s.'
+  },
+  sanddrinker: {
+    sim: { kind: 'reap', name: 'Drinks the sand', share: .08 },
+    hunt: { leech: .16 },
+    summary: 'Heals 8% of the damage it deals.'
+  },
+  dawnstring: {
+    sim: { kind: 'rattle', name: 'First light', step: .12, max: .6, window: 3 },
+    hunt: { power: 1.14 },
+    summary: 'Each clean shot in a row hits 12% harder, up to 60%. The chain breaks after 3 s without a hit.'
+  },
+  brokenstair: {
+    sim: { kind: 'burn', name: 'The climb', share: .3, secs: 3, heavyOnly: true, heal: .4, color: '#ffe0a0' },
+    hunt: { power: 1.1, leech: .04 },
+    summary: 'Heavy blows burn for 30% more over 3 s, and the burn heals you for part of it.'
   }
 };
 

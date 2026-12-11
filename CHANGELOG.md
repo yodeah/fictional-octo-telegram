@@ -2,6 +2,7 @@
 
 ## 2026-12-11
 
+- A hundred new named uniques drop across the Drowned Temple, the Molten Forge and the Elysian Garden: 40 relics, 30 helms and 30 weapons, five or six for every enemy from the first Restless Shade to the Pit Champions. Each has its own painting, lore and Rare, Epic or Legendary frame. The helms show on your shade in the arena, and every new weapon swings like its base weapon with its own arena look and signature, from the Flotsam cudgel’s shipwreck chain to the Dawnstring’s string of morning light. Each enemy’s Hunt row lists its drops and odds.
 - Defence pays on hunts: every point of Defence heals your shade 2% faster between kills, and the Hunt rows show the shorter rests. Resting without Defence is a little slower than before, so a Blade or Tank shade now earns as much XP on safe hunts as a build with no Defence.
 - Story goals count shards, slivers and flakes in the plural: The Open Gate now asks for “10 Obsidian shards” on Hunt and in the Encyclopedia.
 
