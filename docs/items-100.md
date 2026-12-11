@@ -167,8 +167,9 @@ Tick a box in the commit that finishes it. Each step leaves the game playable.
 - [x] 3. Arena drawings: 30 `questGear` weapons (flails share `flailOf`) and 30 `hats` in `engine/sprites.js`.
 - [x] 4. Inventory art: `tools/item-art.mjs`, 100 JPGs rendered.
 - [x] 5. Balance pass: drop chances cut (see above), relic and helm budgets tested, signature bands pass.
-- [ ] 6. Art polish pass: first pass done (contact sheet reviewed; flails, sling and katar enlarged).
-      Still worth a second look, item by item at Pack size: see the list below.
+- [x] 6. Art polish pass, arena drawings: every new weapon and helm reviewed front, side and rear at
+      100 px per unit and in a live hunt at 390 px; eighteen redrawn (see the notes). Inventory paintings are
+      being replaced by ChatGPT-generated images, so `tools/item-art.mjs` was left alone.
 - [x] 7. Docs: `docs/mechanics.md`, Encyclopedia text, `CHANGELOG.md`.
 - [x] 8. Verified in preview, committed, pushed and deployed (see the commit for this file).
 
@@ -180,18 +181,18 @@ Tick a box in the commit that finishes it. Each step leaves the game playable.
 - Arena sprites: check in the browser on `fight.html` with `HadesSprites.get(spec, facing, anim, null, t)`;
   a spec needs `team, kit, weapon (the base), weaponLook (the unique), weaponTier, armor, shield, cracks,
   appearance: { helm }`. `sprite.x/y/w/h` are in arena units (scale by ~50 px to view).
-- Art polish candidates, weakest first: `relic.wristwrap` (reads as a notepad; wrap it round a
-  wrist shape), `thunderveil` (cloud reads as a muffin), `brokenstair` (stair steps are hard to see at
-  Pack size), `coralmitre` (branches look like scratches), `relic.diploma`, `relic.kilnbrick`,
-  `smokehood` (smoke puffs read as bubbles). Arena drawings were checked for errors in 1,200 poses and
-  at a contact-sheet scale only; Sprite Preview at 390 px with a hunt of each zone would be the real test.
+- Arena polish (step 6) redrew flotsam, barnacle, scourge, chainhook, turnkey, kilnaxe, anviltongue, wisp,
+  sootbow, squall and the helms optio, coralmitre, barnaclegalea, smokehood, wardenhood, headsmanhood, ringhelm,
+  thunderveil. Lessons: lay weapon heads out with `flatAcross(aim, side)` as the base hammer, axe and maul do,
+  or they go edge-on; detail under ~.03 units vanishes at arena distance; translucent smoke must go in
+  `late` (after the ink outline, guarded with `!masking` inside `kept` gear) or it gets an outline and reads as
+  bubbles; `championGear.longbow` takes a `tint` ({ timber, edge, tip }) for recoloured bows; hats get `skin`.
+- Inventory paintings: the user is generating them with ChatGPT. The old candidates (relic.wristwrap, thunderveil,
+  brokenstair, coralmitre, smokehood, relic.diploma, relic.kilnbrick) are covered by that.
 - Ideas that would build on this batch are in `ideas.md` (set bonuses, a unique Collection page).
 
 ## Follow-up prompt
 
-> Read `docs/items-100.md` and `AGENTS.md`. Finish step 6 of the hundred uniques: polish the inventory
-> paintings listed under "Art polish candidates" with `idle/tools/item-art.mjs`, then review every new
-> helm and weapon sprite in Sprite Preview and a live hunt at 390 px and at desktop width, fixing any that
-> read poorly at arena distance. Keep the style of the first thirty. Run `npm test`, `npm run typecheck`,
-> build and play the preview, commit with a CHANGELOG line, push and deploy as AGENTS.md says, and tick
-> the box in `docs/items-100.md`.
+> All eight steps are done. When the ChatGPT-generated inventory images arrive, drop them in
+> `idle/src/ui/art/items/` as 384 px JPGs named `<type>.jpg` (relics `relic.<id>.jpg`), check them on
+> the Pack and item pages at 375 px and desktop, and ship as AGENTS.md says.
