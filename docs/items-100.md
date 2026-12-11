@@ -168,8 +168,7 @@ Tick a box in the commit that finishes it. Each step leaves the game playable.
 - [x] 4. Inventory art: `tools/item-art.mjs`, 100 JPGs rendered.
 - [x] 5. Balance pass: drop chances cut (see above), relic and helm budgets tested, signature bands pass.
 - [x] 6. Art polish pass, arena drawings: every new weapon and helm reviewed front, side and rear at
-      100 px per unit and in a live hunt at 390 px; eighteen redrawn (see the notes). Inventory paintings are
-      being replaced by ChatGPT-generated images, so `tools/item-art.mjs` was left alone.
+      100 px per unit and in a live hunt at 390 px; eighteen redrawn (see the notes).
 - [x] 7. Docs: `docs/mechanics.md`, Encyclopedia text, `CHANGELOG.md`.
 - [x] 8. Verified in preview, committed, pushed and deployed (see the commit for this file).
 
@@ -187,12 +186,9 @@ Tick a box in the commit that finishes it. Each step leaves the game playable.
   or they go edge-on; detail under ~.03 units vanishes at arena distance; translucent smoke must go in
   `late` (after the ink outline, guarded with `!masking` inside `kept` gear) or it gets an outline and reads as
   bubbles; `championGear.longbow` takes a `tint` ({ timber, edge, tip }) for recoloured bows; hats get `skin`.
-- Inventory paintings: the user is generating them with ChatGPT. The old candidates (relic.wristwrap, thunderveil,
-  brokenstair, coralmitre, smokehood, relic.diploma, relic.kilnbrick) are covered by that.
+- Seven inventory paintings use built-in ImageGen with Blender Varro’s three-quarter sprite as a style
+  reference: `brokenstair`, `coralmitre`, `smokehood`, `thunderveil`, `relic.diploma`, `relic.kilnbrick`,
+  and `relic.wristwrap`. `ItemView` prefers these 384 px `*-2.5d.jpg` files in `idle/src/ui/art/items/`.
+  The prompt called for a high three-quarter view, strong upper-left light, painted matte materials,
+  a subtle halo on charcoal and a centered silhouette that reads at 32 px.
 - Ideas that would build on this batch are in `ideas.md` (set bonuses, a unique Collection page).
-
-## Follow-up prompt
-
-> All eight steps are done. When the ChatGPT-generated inventory images arrive, drop them in
-> `idle/src/ui/art/items/` as 384 px JPGs named `<type>.jpg` (relics `relic.<id>.jpg`), check them on
-> the Pack and item pages at 375 px and desktop, and ship as AGENTS.md says.

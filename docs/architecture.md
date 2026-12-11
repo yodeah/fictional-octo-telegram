@@ -223,9 +223,10 @@ The same build is resolved two different ways.
   `rules/uniques.ts` is pure data: rarity, lore and source for each, `uniqueDrops()` for
   `dropTable()`, and `rarityOf()` for the UI. `rules/masterworks.ts` crafts four of them in one action.
   A unique weapon's arena look is `questGear[type]` in `sprites.js`; a unique helm is `hats[type]`.
-  Inventory art is generated SVG rendered to `ui/art/items/<type>.jpg` (the hundred added on 2026-12-11 by
-  `tools/item-art.mjs`, which needs headless Chrome and `sips`); `ItemView` doesn't tint it at
-  the unique's own metal. `tests/uniques.test.ts` checks each has a source, art and an arena drawing.
+  The hundred inventory paintings added on 2026-12-11 use SVG rendered to `ui/art/items/<type>.jpg`
+  by `tools/item-art.mjs` (headless Chrome and `sips`). `ItemView` prefers `*-2.5d.jpg` paintings
+  where present and keeps their original colors at the unique's own metal. `tests/uniques.test.ts`
+  checks each has a source, art and an arena drawing.
 - Signature effects (`rules/signatures.ts`): each unique weapon type has a `sim` half and a `hunt` half.
   `combatant()` sets `Combatant.sig` from the held weapon and `swing()`/`huntInfo()` apply it (`executeMul`
   for the Headsman). `fighterFrom()` puts the `sim` half in `stats.sig` and the secondary's in
