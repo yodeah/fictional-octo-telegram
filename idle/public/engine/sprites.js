@@ -8,10 +8,11 @@
   const Z = .80;          // apparent height of one unit
   const SIZE = 1.38;      // fighters are painted a little larger than their collision circle
   const DIRECTIONS = 16;
+  const strideLength = 2.1;
   const LIMIT = 1400;     // cached frames
   // Champions get extra in-between frames for smoother motion.
-  const extraFrames = { idle: 2, run: 2, windup: 2, active: 2, recover: 2, stun: 2, dead: 2, dash: 1 };
-  const frames = { idle: 4, run: 8, dash: 2, windup: 4, active: 3, recover: 3, hurt: 6, brace: 1, stun: 6, dead: 6 };
+  const extraFrames = { idle: 2, windup: 2, active: 2, recover: 2, stun: 2, dead: 2, dash: 1 };
+  const frames = { idle: 4, run: 32, dash: 2, windup: 4, active: 3, recover: 3, hurt: 6, brace: 1, stun: 6, dead: 6 };
   const ink = '#0a0710';
   const looks = [
     { main: '#c3283a', deep: '#6d1230', light: '#ff6a52', trim: '#ffc54d', skin: '#f0b186', shade: '#a8604f',
@@ -83,8 +84,13 @@
       if (fine) { p.breath = wave; p.pitch += wave * .05; p.yaw += Math.cos(t * Math.PI * 2) * .04; p.crouch = .06 - wave * .015; }
     }
     else if (anim === 'run') {
-      p.stride = wave; p.bob = Math.abs(Math.cos(t * Math.PI * 2)) * .09; p.lean = .24; p.sway = .42 + Math.sin(t * Math.PI * 4) * .1;
-      if (fine) p.swing = wave;
+      const travel = (shape || 0) * Math.PI * 2 / DIRECTIONS;
+      p.stride = wave * Math.cos(travel);
+      p.bob = Math.abs(wave) * .06;
+      p.lean = .06 + .18 * Math.cos(travel);
+      p.side = .055 * Math.sin(travel);
+      p.sway = .42 + Math.sin(t * Math.PI * 4) * .1;
+      if (fine) p.swing = p.stride;
       p.pitch = Math.min(p.pitch, .5); p.yaw += wave * .12;
     } else if (anim === 'dash') { p.lean = .55; p.crouch = .22; p.stride = 1 - t * .5; p.sway = .9; p.yaw = 1.3; p.pitch = .1; }
     else if (anim === 'hurt') {
@@ -282,6 +288,17 @@
       // Shoulders counter-rotate against the stride.
       shoulderL: P(shift + lean * .76 - p.swing * .06, fine ? -.34 : -.36, chestZ + .1 + p.breath * .012), shoulderR: P(shift + lean * .76 + p.swing * .06, fine ? .34 : .36, chestZ + .1 + p.breath * .012)
     };
+    if (anim === 'run') {
+      // Move the supporting foot backwards by the distance the root travels.
+      // The other foot swings forward and clears the floor until the next plant.
+      const travel = (shape || 0) * Math.PI * 2 / DIRECTIONS;
+      const step = (.25 - Math.abs(t - .5)) * strideLength / SIZE;
+      const forward = step * Math.cos(travel), lateral = step * Math.sin(travel);
+      const stance = .19 + .24 * Math.abs(Math.sin(travel));
+      const lift = .18 * Math.sin(t * Math.PI * 2);
+      j.footL = P(.09 + forward, -stance + lateral, Math.max(0, lift));
+      j.footR = P(-.09 - forward, stance - lateral, Math.max(0, -lift));
+    }
     if (wide) varroStance(j, p, P, vector, lean, shift, chestZ);
     const reach = .22 + p.out + p.lunge * .4;
     const handZ = p.high - p.crouch + p.bob;
@@ -4120,5 +4137,5 @@
 
   const stats = () => ({ cached: cache.size, baked, averageMs: baked ? bakeTime / baked : 0 });
 
-  root.HadesSprites = { get, setResolution, stats, looks, frames, DIRECTIONS };
+  root.HadesSprites = { get, setResolution, stats, looks, frames, DIRECTIONS, strideLength };
 })(this);

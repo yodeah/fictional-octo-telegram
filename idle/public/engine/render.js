@@ -2016,7 +2016,13 @@
       return ['hurt', hit?.time === f.lastHurt ? hit.direction : null, age / .16];
     }
     if (duel.time - (braced.get(f.index) ?? -9) < .16) return ['brace', null, 0];
-    if (f.gait > .18) return ['run', null, f.stride / 2.1];
+    if (f.gait > .18) {
+      // Match the baked facing so feet track travel even when strafing or backing up.
+      const turn = Math.PI * 2 / Sprites.DIRECTIONS;
+      const travel = Math.round(Math.atan2(f.vy, f.vx) / turn);
+      const facing = Math.round(f.facing / turn);
+      return ['run', ((travel - facing) % Sprites.DIRECTIONS + Sprites.DIRECTIONS) % Sprites.DIRECTIONS, f.stride / Sprites.strideLength];
+    }
     return ['idle', null, duel.time * .8 + f.index * .37];
   }
 

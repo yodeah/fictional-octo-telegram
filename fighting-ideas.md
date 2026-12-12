@@ -22,6 +22,6 @@ Rows marked **(gap audit 2026-12-03)** come from reading `data.js`, `sim.js`, `s
 | Armor tier looks. **(gap audit 2026-12-03)** The renderer has one look per armor type (`armorLooks` in `sprites.js`: plate, robes, scale, mantle, pelt, cuirass, segmentata) so Bronze and Obsidian plate draw alike. Add rivets, tint and trim by metal | 3 | 8k | 3.8 | `gpt-6.2-astra` medium |
 | Distinct looks for the 13 enemies that still share a kit body (see the plan's enemy table), in zone batches of four | 4 | 12k per batch | 3.3 | `gpt-6.2-astra` high |
 | Weapon trails by metal: a bronze streak, a grave-steel pale line, an obsidian ember | 2 | 6k | 3.3 | `gpt-6.2-sol` low |
-| Footwork: pivot on a turn, backpedal when retreating, side-step while circling. Fighters currently face-and-slide | 3 | 10k | 3.0 | `gpt-6.2-astra` medium |
+| Pivot on a planted foot during sharp turns between running directions | 3 | 10k | 3.0 | `gpt-6.2-astra` medium |
 | Enemy-specific moves: banshee wail that hinders, husk ember burst, gaoler chain pull, lurker trident drag. Each enemy still fights with its kit's moves | 4 | 20k | 2.0 | `claude-opus-5-5` |
 | Beast enemies with their own bodies and moves (also on [ideas.md](ideas.md)); needs the enemy look pass first | 4 | 60k | 0.7 | `gpt-6.2-astra` high |
