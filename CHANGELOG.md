@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- Arena kicks, thrusts, bashes and swings reach their contact pose as the hit flashes, then follow through.
 - Play Sun & Tide in Fight Sim to see the Sun khopesh hook a rival in and the Tide lance sweep them back out. Buy or forge both blades, the light Sunscale harness and the spell-resistant Tideguard coat. All four have matching Pack art and arena models.
 
 ## 2026-12-11

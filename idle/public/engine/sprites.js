@@ -101,7 +101,14 @@
     else {
       // Champions coil deeper, snap through faster and settle back with a small overshoot.
       const settle = fine ? u => 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2 : ease;
-      const key = (rest, coil, follow) => anim === 'windup' ? mix(rest, coil, ease(t))
+      // Contact is possible on the very first active tick. Bring the strike forward
+      // during the last windup pose, then carry it through the impact.
+      const contact = { arc: .54, hook: .43, slam: .74, kick: 1, bash: .94, thrust: .94,
+        'thrust-mid': .94, 'thrust-jab': .94, disengage: .94 }[shape];
+      const drive = contact && anim === 'windup' && t === 1 ? contact * .35
+        : contact && anim === 'active' ? mix(contact, 1, ease(t)) : 0;
+      const key = (rest, coil, follow) => drive ? mix(coil, follow, drive)
+        : anim === 'windup' ? mix(rest, coil, ease(contact ? Math.min(1, t * 1.35) : t))
         : anim === 'active' ? mix(coil, follow, ease(Math.min(1, t * (fine ? 1.6 : 1.3)))) : mix(follow, rest, settle(t));
       p.crouch = key(.04, fine ? .17 : .12, .16);
       // A thrust's reach look (render.js thrustReach): how far the arm and body go through.
@@ -147,8 +154,8 @@
         p.charge = anim === 'windup' ? t : anim === 'active' ? 1 : 1 - t;
       } else if (shape === 'kick') {
         // Knee chambers up, the heel drives out, the body leans back over the standing leg.
-        p.chamber = anim === 'windup' ? ease(t) : anim === 'active' ? 1 - ease(t) * .6 : .4 * (1 - ease(t));
-        p.kick = anim === 'active' ? ease(Math.min(1, t * 1.4)) : anim === 'recover' ? 1 - ease(t) : 0;
+        p.chamber = key(0, 1, .4);
+        p.kick = anim === 'recover' ? 1 - ease(t) : drive;
         p.lean = key(.06, -.1, -.26); p.lunge = key(0, -.06, .18); p.out = key(p.out, .16, .1); p.high = key(p.high, 1.12, 1.18);
         p.yaw = key(p.yaw, .9, 1.1); p.sway = key(.06, .12, .3); p.crouch = key(.04, .02, 0);
       } else if (shape === 'bash') {
