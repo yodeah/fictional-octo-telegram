@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- Dashes now build into a stride and settle on landing. Rolls dip lower with a short dust trail, and lighter afterimages keep the fighters visible as they cross.
 - Arena fighters plant alternating feet as they advance, backpedal and circle, with steps paced to the distance travelled.
 - Fighters now lean with the blow, bend their knees and take a recovery step after a hit. Heavy hits and kicks push them further off balance.
 - Arena kicks, thrusts, bashes and swings reach their contact pose as the hit flashes, then follow through.

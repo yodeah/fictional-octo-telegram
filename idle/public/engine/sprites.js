@@ -11,8 +11,8 @@
   const strideLength = 2.1;
   const LIMIT = 1400;     // cached frames
   // Champions get extra in-between frames for smoother motion.
-  const extraFrames = { idle: 2, windup: 2, active: 2, recover: 2, stun: 2, dead: 2, dash: 1 };
-  const frames = { idle: 4, run: 32, dash: 2, windup: 4, active: 3, recover: 3, hurt: 6, brace: 1, stun: 6, dead: 6 };
+  const extraFrames = { idle: 2, windup: 2, active: 2, recover: 2, stun: 2, dead: 2, dash: 4 };
+  const frames = { idle: 4, run: 32, dash: 9, windup: 4, active: 3, recover: 3, hurt: 6, brace: 1, stun: 6, dead: 6 };
   const ink = '#0a0710';
   const looks = [
     { main: '#c3283a', deep: '#6d1230', light: '#ff6a52', trim: '#ffc54d', skin: '#f0b186', shade: '#a8604f',
@@ -92,7 +92,19 @@
       p.sway = .42 + Math.sin(t * Math.PI * 4) * .1;
       if (fine) p.swing = p.stride;
       p.pitch = Math.min(p.pitch, .5); p.yaw += wave * .12;
-    } else if (anim === 'dash') { p.lean = .55; p.crouch = .22; p.stride = 1 - t * .5; p.sway = .9; p.yaw = 1.3; p.pitch = .1; }
+    } else if (anim === 'dash') {
+      // Gather, drive off the trailing foot, then unfold into the landing.
+      const low = Math.sin(Math.PI * t), roll = shape === 'roll';
+      const drive = Math.sin(Math.PI * Math.sqrt(t));
+      p.lean = .15 + drive * (roll ? .52 : .4);
+      p.crouch = .08 + low * (roll ? .48 : .19);
+      p.stride = Math.sin((t - .22) * Math.PI * 2) * (roll ? .48 : .78) * low;
+      p.bob = -.035 * Math.cos(t * Math.PI * 2);
+      p.swing = p.stride;
+      p.sway = .24 + low * .6;
+      p.yaw += .68 * low;
+      p.pitch = mix(p.pitch, roll ? -.25 : .1, low);
+    }
     else if (anim === 'hurt') {
       // Sectors 1–8 are normal impacts, 9–16 heavy. Unspecified hits recoil backwards.
       const angle = ((shape || 5) - 1) * Math.PI / 4;

@@ -1999,7 +1999,7 @@
     if (fall) return ['dead', null, fall.age / .6];
     if (f.frozenUntil > duel.time) return ['idle', null, 0];
     if (f.stunnedUntil > duel.time) return ['stun', null, duel.time * 1.1];
-    if (f.dash) return ['dash', null, 1 - (f.dash.until - duel.time) / moves[f.dash.kind].time];
+    if (f.dash) return ['dash', f.dash.kind, 1 - (f.dash.until - duel.time) / moves[f.dash.kind].time];
     const a = f.action;
     if (a) {
       let shapeName = a.kind === 'bash' ? 'bash' : a.clip || a.shape;
@@ -2308,8 +2308,8 @@
       floater(who, 'DASH-STRIKE', looks[who.team].trim, .75);
       rings.push({ x: who.x, y: who.y, z: .05, r: .3, to: 1.5, age: 0, life: .28, color: looks[who.team].trim });
     } else if (e.type === 'dash' || e.type === 'roll') {
-      ghosts.push({ who: e.who, left: moves[e.type].time + .05, next: 0, shots: [] });
-      spray(e.from.x, e.from.y, .15, 12, ['#a8e8d8', '#e9fff8'], { dirX: -Math.cos(e.angle), dirY: -Math.sin(e.angle), speed: 2, up: .8, gravity: 1, size: .1, life: .35 });
+      ghosts.push({ who: e.who, left: moves[e.type].time, roll: e.type === 'roll', next: 0, shots: [] });
+      spray(e.from.x, e.from.y, .15, 12, e.type === 'roll' ? ['#d29e68', '#ffdda3'] : ['#a8e8d8', '#e9fff8'], { dirX: -Math.cos(e.angle), dirY: -Math.sin(e.angle), speed: 2, up: .8, gravity: 1, size: .1, life: .35 });
     } else if (e.type === 'blink') {
       for (const p of [e.from, e.to]) {
         spray(p.x, p.y, .9, 26, ['#cdb4ff', '#8fe9ff', '#fff'], { speed: 2.6, up: 2, gravity: -1, glowing: true, size: .07, life: .45 });
@@ -2876,7 +2876,7 @@
         draw: () => {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = .5 * (1 - shot.age / .22);
+          ctx.globalAlpha = (g.roll ? .16 : .28) * (1 - shot.age / .22);
           blit(shot.sprite, shot.x, shot.y);
           ctx.restore();
         }
