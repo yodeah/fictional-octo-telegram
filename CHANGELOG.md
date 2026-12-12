@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- Damage numbers and status messages stack above health bars, with smaller text for long calls. Overlapping fighters keep separate health bars.
 - Dashes now build into a stride and settle on landing. Rolls dip lower with a short dust trail, and lighter afterimages keep the fighters visible as they cross.
 - Arena fighters plant alternating feet as they advance, backpedal and circle, with steps paced to the distance travelled.
 - Fighters now lean with the blow, bend their knees and take a recovery step after a hit. Heavy hits and kicks push them further off balance.

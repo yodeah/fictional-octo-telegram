@@ -2211,11 +2211,7 @@
   // Floating text. size is relative to a normal callout; big ones live a little longer. Text on the
   // same fighter a moment apart stacks upward instead of printing over the last one.
   function floater(who, text, color, size = 1, tag = '') {
-    let z = 2.8;
-    for (const f of floaters) {
-      if (f.who === who && f.age < .4) z = Math.max(z, f.z + f.age * .9 + .42 * (f.size * .8 + size * (tag ? .95 : .2)));
-    }
-    floaters.push({ who, x: who.x + rand(-.3, .3), y: who.y, z, text, tag, color, size, age: 0, life: .85 + Math.min(.45, size * .15) });
+    floaters.push({ x: who.x, y: who.y, text, tag, color, size, age: 0, life: .85 + Math.min(.45, size * .15) });
   }
 
   // A hit number grows with the damage: a 3 is a small tick, a 60 critical fills the air.
@@ -2374,11 +2370,7 @@
     // Reap's name rides on its heal number instead.
     if (e.kind !== 'reap' && (sigCalled.get(callKey) ?? -9) < clock - 2.6) {
       sigCalled.set(callKey, clock);
-      const over = target;
-      floater(over, e.name.toUpperCase(), color, .7);
-      // Lifted clear of the damage number it usually arrives with, which pops larger as it appears.
-      const call = floaters[floaters.length - 1];
-      if (floaters.some(f => f !== call && f.who === over && f.age < .2)) call.z += .4;
+      floater(target, e.name.toUpperCase(), color, .7);
     }
     const x = e.x, y = e.y;
     switch (e.kind) {
@@ -2768,10 +2760,31 @@
     ctx.restore();
   }
 
-  function labelFighter(f) {
+  // Lay out bars first, then move callouts above occupied rectangles in camera space.
+  function labelLayout() {
+    const { a, e, f } = ctx.getTransform();
+    const left = (4 * dpr - e) / a, right = ((width - 4) * dpr - e) / a;
+    const top = (4 * dpr - f) / a;
+    const used = [];
+    return (cx, y, w, h) => {
+      const x = clamp(cx, left + w / 2, right - w / 2);
+      for (;;) {
+        const overlap = used.find(b => Math.abs(b.x - x) < (w + b.w) / 2 && y < b.y + b.h && y + h > b.y);
+        if (!overlap) break;
+        y = overlap.y - h - 1;
+      }
+      if (y < top) return null;
+      used.push({ x, y, w, h });
+      return { x, y };
+    };
+  }
+
+  function labelFighter(f, place, ceiling) {
     if (f.dead) return;
-    const x = sx(f.x), y = sy(f.y, 3.15);
     const w = unit * 1.5, h = Math.max(4, unit * .12);
+    const pos = place(sx(f.x), ceiling(f), w + 6, h + 8 + Math.max(3, unit * .07));
+    if (!pos) return;
+    const { x, y } = pos;
     ctx.fillStyle = ink;
     ctx.fillRect(x - w / 2 - 2, y - 2, w + 4, h + 4);
     ctx.fillStyle = '#3a1620';
@@ -2913,7 +2926,16 @@
     ctx.restore();
     look.motes();
 
-    duel.fighters.forEach(labelFighter);
+    const place = labelLayout();
+    // Clear the taller silhouette when two fighters are shoulder to shoulder.
+    const ceiling = point => {
+      let y = point.y;
+      for (const other of duel.fighters) {
+        if (!other.dead && Math.abs(other.x - point.x) < 1.8) y = Math.min(y, other.y);
+      }
+      return sy(y, 3.98);
+    };
+    for (const f of duel.fighters) labelFighter(f, place, ceiling);
     if (debug) {
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 1;
@@ -2939,12 +2961,19 @@
     }
     ctx.textAlign = 'center';
     ctx.lineJoin = 'round';
-    for (const f of floaters) {
-      const pop = 1 + Math.max(0, .14 - f.age) * 3;
-      const size = Math.max(9, unit * .42 * f.size) * pop;
-      const x = sx(f.x), y = sy(f.y, f.z + f.age * .9);
-      ctx.globalAlpha = clamp((f.life - f.age) * 3, 0, 1);
+    // Give fresh hits priority when the camera leaves little headroom.
+    const calls = floaters.slice().reverse().sort((a, b) => Number(/^\d+$/.test(b.text)) - Number(/^\d+$/.test(a.text)));
+    for (const f of calls) {
+      const pop = 1 + Math.max(0, .12 - f.age) * 1.6;
+      const limit = /^\d+$/.test(f.text) ? 32 : 19;
+      const size = clamp(unit * .42 * f.size * pop * z, 12, limit) / z;
       ctx.font = `900 ${size}px "Trebuchet MS", "Avenir Next", sans-serif`;
+      const w = Math.max(ctx.measureText(f.text).width, ctx.measureText(f.tag).width * .5) + size * .4;
+      const h = size * (f.tag ? 1.95 : 1.36);
+      const pos = place(sx(f.x), ceiling(f) - (f.age * .72 + .1) * unit - h, w, h);
+      if (!pos) continue;
+      const x = pos.x, y = pos.y + size;
+      ctx.globalAlpha = clamp((f.life - f.age) * 3, 0, 1);
       ctx.strokeStyle = ink;
       ctx.lineWidth = size * .24;
       ctx.strokeText(f.text, x, y);
