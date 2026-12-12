@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- Fighters now lean with the blow, bend their knees and take a recovery step after a hit. Heavy hits and kicks push them further off balance.
 - Arena kicks, thrusts, bashes and swings reach their contact pose as the hit flashes, then follow through.
 - Play Sun & Tide in Fight Sim to see the Sun khopesh hook a rival in and the Tide lance sweep them back out. Buy or forge both blades, the light Sunscale harness and the spell-resistant Tideguard coat. All four have matching Pack art and arena models.
 

@@ -11,7 +11,7 @@
   const LIMIT = 1400;     // cached frames
   // Champions get extra in-between frames for smoother motion.
   const extraFrames = { idle: 2, run: 2, windup: 2, active: 2, recover: 2, stun: 2, dead: 2, dash: 1 };
-  const frames = { idle: 4, run: 8, dash: 2, windup: 4, active: 3, recover: 3, hurt: 1, brace: 1, stun: 6, dead: 6 };
+  const frames = { idle: 4, run: 8, dash: 2, windup: 4, active: 3, recover: 3, hurt: 6, brace: 1, stun: 6, dead: 6 };
   const ink = '#0a0710';
   const looks = [
     { main: '#c3283a', deep: '#6d1230', light: '#ff6a52', trim: '#ffc54d', skin: '#f0b186', shade: '#a8604f',
@@ -87,7 +87,18 @@
       if (fine) p.swing = wave;
       p.pitch = Math.min(p.pitch, .5); p.yaw += wave * .12;
     } else if (anim === 'dash') { p.lean = .55; p.crouch = .22; p.stride = 1 - t * .5; p.sway = .9; p.yaw = 1.3; p.pitch = .1; }
-    else if (anim === 'hurt') { p.lean = -.28; p.crouch = .08; p.yaw += .5; p.sway = .3; }
+    else if (anim === 'hurt') {
+      // Sectors 1–8 are normal impacts, 9–16 heavy. Unspecified hits recoil backwards.
+      const angle = ((shape || 5) - 1) * Math.PI / 4;
+      const force = (shape > 8 ? 1.3 : 1) * (t < .2 ? .6 + t * 2 : 1 - ease((t - .2) / .8));
+      const catchStep = Math.sin(Math.PI * t);
+      p.lean += Math.cos(angle) * .32 * force;
+      p.side = Math.sin(angle) * .17 * force;
+      p.crouch = .14 * catchStep;
+      p.stride = Math.cos(angle) * .42 * catchStep;
+      p.yaw += .5 * force;
+      p.sway += .25 * force;
+    }
     // Braced behind a block or parry: weight forward and down, guard pushed out into the blow.
     else if (anim === 'brace') { p.lean = .22; p.crouch = .16; p.out += .1; p.pitch += .12; p.sway = .02; }
     else if (anim === 'stun') {
@@ -241,6 +252,7 @@
     if (fine) p.high += .1;
     const c = Math.cos(facing), sn = Math.sin(facing);
     const P = (forward, right, up) => {
+      if (p.side) right += p.side * up;
       let x = (forward * c - right * sn) * SIZE, y = (forward * sn + right * c) * SIZE, z = up * SIZE;
       if (p.fall) {
         // Topple backward, away from the blow.

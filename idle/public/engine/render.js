@@ -30,6 +30,7 @@
   let impacts = [];
   // When each fighter last blocked or parried, for the braced pose.
   const braced = new Map();
+  const reactions = new WeakMap();
 
   const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
   const mix = (a, b, t) => a + (b - a) * t;
@@ -2009,7 +2010,11 @@
       if (a.t < a.windup + swing) return ['active', shapeName, (a.t - a.windup) / swing];
       return ['recover', shapeName, (a.t - a.windup - swing) / Math.max(.1, a.recover - .06)];
     }
-    if (duel.time - f.lastHurt < .16) return ['hurt', null, 0];
+    const age = duel.time - f.lastHurt;
+    if (age < .16) {
+      const hit = reactions.get(f);
+      return ['hurt', hit?.time === f.lastHurt ? hit.direction : null, age / .16];
+    }
     if (duel.time - (braced.get(f.index) ?? -9) < .16) return ['brace', null, 0];
     if (f.gait > .18) return ['run', null, f.stride / 2.1];
     return ['idle', null, duel.time * .8 + f.index * .37];
@@ -2220,6 +2225,10 @@
     // Small blows alone never stack into a full cheer; only a death holds it.
     excitement = e.type === 'death' ? thrill : Math.min(.9, excitement + thrill);
     if (e.type === 'hit') {
+      // Quantize the incoming impulse in local space to keep the sprite cache bounded.
+      const angle = Math.atan2(e.dirY, e.dirX) - who.facing;
+      const sector = (Math.round(angle * 4 / Math.PI) + 8) % 8;
+      reactions.set(who, { time: duel.time, direction: 1 + sector + (e.heavy || e.kick ? 8 : 0) });
       // A glance (a rated blow that missed its roll) reads grey and draws little blood.
       const rgb = e.color || (e.critical ? '#ffd23f' : e.glance ? '#b8c4c8' : '#fff4e6');
       if (e.damage) {
