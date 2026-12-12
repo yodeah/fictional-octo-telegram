@@ -67,7 +67,7 @@
   // pitch lifts the weapon, out is the hand's distance in front.
   function posture(weapon, anim, shape, t, fine = false) {
     const p = { yaw: .62, pitch: .42, out: .28, high: 1.0, lunge: 0, charge: 0, lean: .06, crouch: 0, stride: 0, bob: 0, sway: .06, fall: 0, kneel: 0, loll: 0, droop: 0, chamber: 0, kick: 0, choke: 0, breath: 0, swing: 0 };
-    if (weapon === 'spear' || weapon === 'trident') { p.yaw = .3; p.pitch = .16; }
+    if (['spear', 'trident', 'tidelance'].includes(weapon)) { p.yaw = .3; p.pitch = .16; }
     if (weapon === 'pilum') { p.yaw = .38; p.pitch = .22; p.high = 1.08; }
     if (weapon === 'sling') { p.yaw = .5; p.pitch = 0; p.high = .9; }
     if (['glaive', 'maul', 'greatsword', 'mace', 'axe', 'flail', 'falx', 'hammer'].includes(weapon)) { p.yaw = .5; p.pitch = .7; p.high = 1.05; }
@@ -138,7 +138,7 @@
         p.yaw = key(p.yaw, .16, jab ? .6 : 0); p.pitch = key(p.pitch, .05, jab ? .25 : 0); p.out = key(p.out, -.26, .92 * reachOf);
         p.lunge = key(0, -.22, .48 * reachOf); p.lean = key(.06, -.16, .44 * Math.max(.3, reachOf)); p.sway = key(.06, .1, .6 * Math.max(.4, reachOf));
         // A spear or trident up close slides back through the hands, the butt out behind.
-        if (weapon === 'spear' || weapon === 'trident') p.choke = key(0, 0, (1 - reachOf) * 1.1);
+        if (['spear', 'trident', 'tidelance'].includes(weapon)) p.choke = key(0, 0, (1 - reachOf) * 1.1);
       } else if (shape === 'slam') {
         p.yaw = key(p.yaw, .12, 0); p.pitch = key(p.pitch, 2.3, -.8); p.high = key(p.high, 1.65, .8); p.out = key(p.out, .05, .6);
         p.lunge = key(0, -.18, .42); p.lean = key(.06, -.3, .55); p.crouch = key(.04, 0, .3);
@@ -466,7 +466,7 @@
     }
   }
 
-  const weaponLength = { rapier: 1.59, longbow: 1.2, heavycrossbow: 1.0, katar: .75, glaive: 1.95, sling: .7, hammer: 1.15, falx: 1.4, flail: 1.05, trident: 2.0, gladius: .95, pilum: 1.25, recurve: .9, sica: .95, sword: 1.2, greatsword: 1.75, spear: 1.85, axe: 1.15, mace: 1.05, maul: 1.4, staff: 1.15, crossbow: .85, bow: .85 };
+  const weaponLength = { khopesh: 1.32, tidelance: 1.87, rapier: 1.59, longbow: 1.2, heavycrossbow: 1.0, katar: .75, glaive: 1.95, sling: .7, hammer: 1.15, falx: 1.4, flail: 1.05, trident: 2.0, gladius: .95, pilum: 1.25, recurve: .9, sica: .95, sword: 1.2, greatsword: 1.75, spear: 1.85, axe: 1.15, mace: 1.05, maul: 1.4, staff: 1.15, crossbow: .85, bow: .85 };
 
   // A flail for questGear: a grip, a chain that swings out with the fling, and its own head at the end.
   function flailOf(al, side, charge, wood, chain, head) {
@@ -1496,7 +1496,7 @@
   // Lengths in bow units (the aim vector's length): brace height, full draw to the cheek, arrow.
   const CANT = .75, BRACE = .2, FULL_DRAW = .7, ARROW = .82;
   // Position of the support hand along the held weapon, measured from the main hand.
-  const supportGrips = { glaive: .26, maul: .34, greatsword: -.24, spear: .26, trident: .26,
+  const supportGrips = { tidelance: .26, glaive: .26, maul: .34, greatsword: -.24, spear: .26, trident: .26,
     falx: .26, longbow: BRACE, heavycrossbow: .44, crossbow: .42, bow: .42, recurve: BRACE };
   const CAM = [0, Z / Math.hypot(Z, K), K / Math.hypot(Z, K)];   // toward the camera
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -1546,6 +1546,51 @@
     fine(bottoms, hem, .02);
   }
   const armorLooks = {
+    sunscale: {
+      body: '#8e3223',
+      torso({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        for (let z = hipZ + .18; z < chestZ + .16; z += .13) {
+          for (const x of [-.28, -.14, 0, .14, .28]) {
+            poly([surface(x-.07,z+.13), surface(x+.07,z+.13), surface(x+.07,z), surface(x,z-.065),
+              surface(x-.07,z)], x === 0 ? '#ffdb68' : '#da7629', .015);
+          }
+        }
+        for (const s of [-1, 1]) fine([surface(s*.34,chestZ+.16), surface(0,chestZ-.06)], '#ffe198', .055);
+        disc(surface(0,chestZ-.06), .105, '#f8b13b');
+        disc(surface(0,chestZ-.06), .057, '#b32b1d', false);
+        g.restore();
+      },
+      shoulder(S, tE) {
+        limbShell(S, tE*.54, 1.52, 1.16, '#ab3922', .017);
+        limbShell(S, tE*.36, 1.58, 1.4, '#ffc454', .016);
+      }
+    },
+    tideguard: {
+      body: '#123453',
+      torso({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        for (let z = hipZ + .17; z < chestZ + .18; z += .16) {
+          const chevron = [surface(-.38,z+.17), surface(0,z), surface(.38,z+.17)];
+          fine(chevron, '#188589', .105);
+          fine(chevron, '#aaffef', .029);
+        }
+        poly([surface(0,chestZ+.16), surface(.115,chestZ), surface(0,chestZ-.2), surface(-.115,chestZ)], '#d2f6ff', .02);
+        g.restore();
+      },
+      shoulder(S, tE) {
+        limbShell(S, tE*.78, 1.53, 1.17, '#176671', .02);
+        limbShell(S, tE*.52, 1.64, 1.36, '#a2e8e7', .018);
+        limbShell(S, tE*.38, 1.66, 1.44, '#227989', .014);
+      },
+      hips({ P, lean, hipZ }) {
+        for (const s of [-1,1]) {
+          const at = (x,z) => P(lean*.3, s*x, hipZ+z);
+          poly([at(.1,.09), at(.31,.09), at(.42,-.49), at(.19,-.64)], '#145164', .018);
+          fine([at(.4,-.42), at(.19,-.56)], '#6bede2', .043);
+        }
+      }
+    },
     plate: {
       body: '#71808d',
       torso({ surface, chestZ, hipZ, clipToTorso }) {
@@ -2000,6 +2045,32 @@
   }
 
   const championGear = {
+    khopesh(al, aim, side) {
+      const W = flatAcross(aim, side);
+      const at = (x, y) => add(al(x), W.map(v => -v * y));
+      taper(al(-.22), al(.19), .075, .065, '#87352a');
+      disc(al(-.22), .077, '#ffc45a');
+      poly([at(.14,-.07), at(.64,-.07), at(.78,.1), at(1,.15), at(1.19,.1), at(1.32,-.06),
+        at(1.3,.14), at(1.17,.29), at(.95,.36), at(.73,.32), at(.51,.09), at(.14,.07)], '#ed992d', .021);
+      fine([at(.19,.035), at(.57,.04), at(.76,.24), at(.96,.28), at(1.16,.22), at(1.29,.06)], '#994427', .044);
+      fine([at(.54,.09), at(.74,.31), at(.95,.35), at(1.17,.28), at(1.29,.14), at(1.32,-.05)], '#fff7b2', .038);
+      taper(at(.12,-.17), at(.16,.17), .052, .042, '#ffdb75');
+      disc(at(.14,0), .097, '#ffce55');
+      disc(at(.14,0), .052, '#c2351d', false);
+    },
+    tidelance(al, aim, side) {
+      const W = flatAcross(aim, side);
+      const at = (x, y) => add(al(x), W.map(v => v * y));
+      taper(al(-.62), al(1.44), .066, .053, '#164858');
+      fine([al(-.55), al(1.34)], '#66c4bc', .017);
+      for (const x of [-.6, -.15, .41, 1.16]) taper(al(x), al(x+.08), .08, .08, '#ffce73');
+      for (const s of [-1, 1]) {
+        poly([at(1.37,0), at(1.13,s*.23), at(1.44,s*.12), at(1.87,0)], s < 0 ? '#dfffff' : '#38bfb9', .017);
+        fine([at(1.26,s*.16), at(1.44,s*.09), at(1.77,0)], '#187c92', .023);
+      }
+      disc(al(1.36), .078, '#facc74');
+      disc(al(1.36), .042, '#dfffff', false);
+    },
     rapier(al, aim, side, look, charge, ornate) {
       const brass = ornate ? '#ffd777' : '#bc874e';
       const up = upOf(aim, side);
@@ -2887,15 +2958,16 @@
 
     // The spare weapon and Cassian's quiver ride on the back or hip.
     part(P(-.42, 0, 1.1), () => {
-      if (a?.unarmed || (a && sameWeaponArt(spec))) return;
-      if (handBow(spec.spare)) {
+      if (a?.unarmed) return;
+      const single = sameWeaponArt(spec);
+      if (!single && handBow(spec.spare)) {
         // Strapped flat across the back, strung but empty, upper limb over the left shoulder, so
         // from behind it shows its full profile; the quiver crosses over it.
         const aim = vector(0, .9, .42);
         kept(() => weapon(spec.spare, add(P(lean * .5 - .36, -.02, chestZ - .1), aim.map(v => -v * BRACE)), aim, vector(-1, 0, 0), look,
           { draw: BRACE, charge: -1, stowed: true }, spec.spareTier, spec.spareLook));
       }
-      if (!varro) {
+      if (!varro && [spec.weapon, spec.spare].some(key => handBow(key) || key === 'bow')) {
         const top = P(lean * .6 - .34, .2, chestZ + .16), bottom = P(-.32, -.14, hipZ);
         // Arrows fan out of the mouth, each with a two-colored fletching.
         for (let i = 0; i < 6; i++) {
@@ -2910,6 +2982,7 @@
         for (const t of [.06, .86]) taper(lerp(top, bottom, t), lerp(top, bottom, t + .06), .17, .15, c.bronze);
         disc(lerp(top, bottom, .5), .03, c.bronze, false);
       }
+      if (single) return;
       if (spec.spare === 'pilum') {
         // Two javelins crossed low on the back, points over the shoulders.
         for (const s of [-1, 1]) {
@@ -2922,11 +2995,11 @@
         weapon(spec.spare, grip, vector(-.12, -.66, -.72).map(v => v * .72), vector(0, .7, -.7), look, 0, spec.spareTier, spec.spareLook);
       }
     });
-    if ((!a || !sameWeaponArt(spec)) && spec.spare === 'sling') {
+    if (!sameWeaponArt(spec) && spec.spare === 'sling') {
       // Tucked under the belt on the right hip, pouch hanging.
       part(P(.04, .3, hipZ), () => weapon('sling', P(lean * .3 + .1, .3, hipZ + .1), vector(1, 0, 0), vector(0, 1, 0), look, null), .02);
     }
-    if ((!a || !sameWeaponArt(spec)) && stowedAtHip.includes(spec.spare)) {
+    if (!sameWeaponArt(spec) && stowedAtHip.includes(spec.spare)) {
       // Sheathed at the left hip, hilt forward.
       part(P(.02, -.3, hipZ), () => {
         const mouth = P(lean * .3 + .08, -.3, hipZ + .06);

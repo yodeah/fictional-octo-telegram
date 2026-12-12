@@ -101,6 +101,8 @@ public/fight.html ── <script> tags ─────────────�
    sprite cache. The overlay reports FPS, draw time and sprite bakes. Desktop phone emulation
    is a layout check.
 
+[Sun & Tide](../idle/public/fight.html?preset=sun-tide&seed=36) pairs the Sun khopesh and Sunscale harness against the Tide lance and Tideguard coat. Both moves use existing arena decisions (`reachEdge` and `crowded`). The weapons and armor use `championGear` and `armorLooks` in `sprites.js`. Regenerate the four inventory paintings with `node tools/item-art.mjs khopesh sunscale tidelance tideguard` in `idle/`.
+
 The Fight Sim’s [armory exhibition](../idle/public/fight.html?preset=armory&seed=7) fields the rapier, longbow, heavy crossbow, kite shield and wizard’s codex. The rig draws the weapon in hand and the spare with their own finish. Rapier thrusts alternate between a straight point and a disengage, with a sweeping riposte against a winding opponent. Both new ranged weapons occupy both hands. The codex has zero shield durability, so it can never block or bash.
 
 In the RPG, all five are ordinary `rules/gear.ts` entries, so the local sutlers and the Workshop offer them. The codex is a `shield` with `magicDamage`: it requires Magic, adds spell damage in `rules/combat.ts` and, through `SimStats.power`, in rated arena bouts. `offhandSpell` raises the bonus with the item’s metal. The unrated sim has no metals and applies the bronze bonus from `engine/data.js`.

@@ -198,12 +198,20 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
 - Two-handed weapons take no offhand. Bows, crossbows and slings allow only a buckler. Magic weapons
   allow a buckler or codex.
 - The codex adds 15% spell damage in bronze and 2 points per metal; no armor, no block or bash.
-- Armor has its own resistances, evasion and a bonus to one style. Every sutler sells all 18 in
+- Sun & Tide gear costs 4 scrap per piece at the Workshop. Both melee weapons allow shields.
+  The Sun khopesh deals 15 in hunts (0.32 s windup, 0.38 s recovery). At the edge of reach,
+  Sun snare hooks for 11 arena damage with −1.2 push. The Tide lance deals 16 in hunts
+  (0.37 s windup, 0.41 s recovery). Inside 1.75 against melee, Undertow interrupts for 9
+  arena damage with 1.7 push. Each move has a 3 s cooldown. Sunscale gives ×1.05 arena
+  mobility and Tideguard ×0.96.
+- Armor has its own resistances, evasion and a bonus to one style. Every sutler sells all 20 in
   its metal. Armor rating is the base × (0.6 + 0.1 × tier); resistance is less damage taken from
   that style; arena speed is `mobility` in `data.js`.
 
 | Armor | Style | Style power | Base armor | Evasion | Melee | Ranged | Magic |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sunscale harness | melee | +7% | 4 | +8% | -2% | -9% | -3% |
+| Tideguard coat | melee | +2% | 8 | -3% | -4% | -6% | +14% |
 | River scale coat | melee | +4% | 9 | -2% | +6% | +2% | -10% |
 | Cinder mantle | magic | +7% | 5 | +4% | -8% | -6% | +12% |
 | Plate | melee | +6% | 12 | +0% | +2% | +12% | -10% |
@@ -404,17 +412,17 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
   determines whether the shade dashes, rolls or blinks. Enemies have one charge; archers and casters
   from level 30 have two. Pit Champions Varro and Cassian get two and three respectively. Fight Sim kits
   start with two.
-- Range bands on melee blows, by distance between bodies. Long weapons (rapier, spear, trident, glaive,
+- Range bands on melee blows, by distance between bodies. Long weapons (rapier, Tide lance, spear, trident, glaive,
   greatsword, falx, the sword's Lunge): shaft (under 55% of reach) 85% damage, 80% stance, 0.1 s longer
   recovery and no trident slow; tip (80% or more) 120% damage, 115% stance. Short weapons (gladius, sica, katar,
   Low stab, Spike, Haft jab): close (under 70%) 105% damage and stance; far (92% or more) 94%. Others are flat.
   Long weapons give ground under 60% of reach and aim for 88% of it; short ones close to 70%.
-- Lunge: a rapier, spear or trident thrust steps the fighter 0.25 forward over 0.08 s as it lands (the sword's
-  Lunge 0.3), never into the rival's body, so the tip reaches 2.7 (rapier), 3.05 (spear), 3.1 (trident) and
+- Lunge: a rapier, Tide lance, spear or trident thrust steps the fighter 0.25 forward over 0.08 s as it lands (the sword's
+  Lunge 0.3), never into the rival's body, so the tip reaches 2.7 (rapier), 2.97 (Tide lance), 3.05 (spear), 3.1 (trident) and
   3.05 (Lunge) against the sword's 2.0. A lunging fighter attacks from up to reach + lunge and stands off by it.
 - Arena weapon damage differs from the Pack's number for melee weapons, tuned so every melee weapon wins
   38–63% on average against equal-level builds in the level-30 test (`idle/tools/arena-balance.ts`): spear 15, axe 25, mace 16,
-  hammer 17, flail 18, maul 48, greatsword 39, falx 31, glaive 39, rapier 9, trained katar 10, gladius 11, sica 11
+  Sun khopesh 14, Tide lance 17, hammer 17, flail 18, maul 48, greatsword 39, falx 31, glaive 39, rapier 9, trained katar 10, gladius 11, sica 11
   (sword 13 and trident 14 as in the Pack). The idle hunt and the shop use the Pack's numbers.
 - Ranged weapons are tuned the same way against every weapon and spellbook (every one wins 43–67% at equal
   level): longbow 30 (Full draw 39), heavy crossbow 45 (Siege bolt 48), repeating bow 17 (Volley 13 an

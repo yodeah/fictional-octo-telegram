@@ -27,7 +27,7 @@
   const champions = [['murmillo', 'Original Varro'], ['new-varro', 'New Varro'], ['sagittarius', 'Sagittarius']];
   const gearOf = key => ({ kit: key, rig: 'original', weapon: kits[key].weapon, reserve: kits[key].reserve, shield: kits[key].shield, armor: kits[key].armor, weaponTier: 1 });
   // Leather stands for the champion's own outfit; the others are worn over it.
-  const armorChoices = ['leather', 'segmentata', 'cuirass', 'pelt', 'scale', 'mantle', 'mail', 'linothorax', 'bonemail', 'hide', 'cloak', 'gambeson', 'shroud', 'vestment', 'rimerobe', 'habit'].filter(key => armors[key]);
+  const armorChoices = ['leather', 'sunscale', 'tideguard', 'segmentata', 'cuirass', 'pelt', 'scale', 'mantle', 'mail', 'linothorax', 'bonemail', 'hide', 'cloak', 'gambeson', 'shroud', 'vestment', 'rimerobe', 'habit'].filter(key => armors[key]);
   // Every fighter who can take the floor. A 1v1 bout uses the first two; 2v2 adds a second pair.
   // Each visit shuffles their loadouts (see shuffleRoster); these are the champions' own gear.
   const roster = [
@@ -196,7 +196,7 @@
       set($('stance' + i), 100 * (1 - f.stance / Sim.stanceLimit(f)));
       const { kit } = f;
       const stowed = f.weapon === kit.weapon ? kit.reserve : kit.weapon;
-      text($('gear' + i), [`${weapons[f.weapon].name} (spare: ${weapons[stowed].name})`,
+      text($('gear' + i), [stowed === f.weapon ? weapons[f.weapon].name : `${weapons[f.weapon].name} (spare: ${weapons[stowed].name})`,
         kit.shield !== 'none' && (weapons[f.weapon].twoHanded || kit.shield === 'codex' && weapons[f.weapon].style === 'ranged' ? 'Offhand stowed'
           : kit.shield === 'codex' ? 'Wizard’s codex · +15% spell damage' : f.shieldHits ? shields[kit.shield].name : 'Shield broken'),
         armors[kit.armor].name, moves[kit.move].name].filter(Boolean).join(' · '));
@@ -355,6 +355,10 @@
     }).catch(() => {
       note.textContent = 'Blender Varro could not load. Reload the page to retry.';
     });
+  } else if (preset === 'sun-tide') {
+    mode = '1v1';
+    Object.assign(roster[0], { weapon: 'khopesh', reserve: 'khopesh', shield: 'none', armor: 'sunscale' });
+    Object.assign(roster[1], { weapon: 'tidelance', reserve: 'tidelance', shield: 'none', armor: 'tideguard' });
   } else if (preset === 'armory') {
     mode = '2v2';
     Object.assign(roster[0], gearOf('murmillo'), { weapon: 'rapier', reserve: 'rapier', shield: 'kite', weaponTier: 4 });

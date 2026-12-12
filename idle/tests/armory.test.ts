@@ -10,7 +10,7 @@ import { recipes } from '../src/rules/trades.ts';
 
 const sim = createRequire(import.meta.url)('../public/engine/sim.js');
 const T0 = Date.UTC(2026, 10, 30, 12);
-const arms = ['rapier', 'longbow', 'heavycrossbow', 'kite', 'codex'];
+const arms = ['rapier', 'longbow', 'heavycrossbow', 'kite', 'codex', 'khopesh', 'tidelance', 'sunscale', 'tideguard'];
 const stats = { a: 40, s: 40, d: 40, r: 40, m: 40 };
 
 test('the Sutler sells and the Workshop forges the new arms', () => {
@@ -66,11 +66,28 @@ test('a codex of a higher metal adds more spell damage', () => {
 });
 
 test('every new weapon finishes a rated bout', () => {
-  for (const weapon of ['rapier@1', 'longbow@4', 'heavycrossbow@4']) {
+  for (const weapon of ['rapier@1', 'longbow@4', 'heavycrossbow@4', 'khopesh@1', 'tidelance@4']) {
     const mine = fighterFrom('A', 40, stats, { weapon, shield: weapon === 'rapier@1' ? 'kite@1' : null, armor: null, charm: null });
     const foe = fighterFrom('B', 40, stats, { weapon: 'sword@1', shield: 'round@1', armor: null, charm: null });
     const duel = sim.createBattle(lineup(mine, foe), 7);
     for (let i = 0; i < 60 * 600 && duel.winner === null; i++) sim.step(duel, 1 / 60);
     assert.notEqual(duel.winner, null, weapon);
   }
+});
+
+test('Sun & Tide showcases both distance moves in a single duel', () => {
+  const slots = ['khopesh', 'tidelance'].map((weapon, team) => ({
+    team, name: team ? 'Cassian' : 'Varro',
+    entry: { kit: team ? 'sagittarius' : 'murmillo', weapon, reserve: weapon,
+      armor: team ? 'tideguard' : 'sunscale', shield: 'none' }
+  }));
+  const duel = sim.createBattle(slots, 36, 'temple');
+  const moves = new Set<string>();
+  for (let i = 0; i < 60 * 90 && duel.winner === null; i++) {
+    sim.step(duel, 1 / 60);
+    for (const e of duel.events) if (e.type === 'technique') moves.add(e.name);
+    duel.events.length = 0;
+  }
+  assert.ok(moves.has('Undertow') && moves.has('Sun snare'));
+  assert.notEqual(duel.winner, null);
 });

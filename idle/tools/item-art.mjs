@@ -449,7 +449,45 @@ const relicsArt = {
 };
 
 // ---------- render ----------
+function exhibitionArmor(sun) {
+  const edge = sun ? M.gold() : M.ice();
+  const base = sun ? M.red() : mat('#408799','#1c5269','#0d263b');
+  const panel = sun ? M.bronze() : mat('#57dad0','#22838d','#15475e');
+  let art = path('M76 95 L145 62 Q192 106 239 62 L308 95 L264 204 L290 321 L192 349 L94 321 L120 204Z', base);
+  for (let y = 302; y > 115; y -= 36) {
+    if (sun) {
+      for (let i = -2; i <= 2; i++) art += g(path('M-16 -23 H16 V5 L0 21 L-16 5Z', i ? panel : edge)
+        + line([[-11,1],[0,12],[11,1]], '#ffda7c', 3), 'translate(' + (192+i*32) + ' ' + y + ')');
+    } else art += g(path('M106 -40 L192 -4 L278 -40 L271 0 L192 34 L113 0Z',panel)
+      + line([[115,-7],[192,26],[269,-7]], '#aaeff1', 5), 'translate(0 ' + y + ')');
+  }
+  for (const flip of ['', 'translate(384 0) scale(-1 1)']) art += g(
+    path('M144 56 Q47 44 31 155 L99 183 L139 104Z', base)
+    + path('M147 57 Q74 32 42 122 L109 149Z', edge)
+    + path('M134 62 Q77 55 54 116 L101 133Z', panel)
+    + circ(92,100,10,edge) + sheen(84,78,16), flip);
+  return art + path('M135 54 Q192 105 249 54 L257 88 L192 152 L127 88Z', edge)
+    + path('M146 56 Q192 84 238 56 Q192 147 146 56Z',M.dark())
+    + (sun ? circ(192,146,34,edge) + circ(192,146,21,M.red()) : path('M192 98 L221 142 L192 204 L163 142Z',edge))
+    + sheen(183,139,14) + path('M108 258 L192 274 L276 258 L279 285 L192 305 L105 285Z',M.dark())
+    + poly([[167,268],[217,268],[217,303],[167,303]],edge) + circ(192,285,11,base);
+}
+const exhibitionArt = {
+  sunscale: ['#ff8324', () => exhibitionArmor(true)],
+  tideguard: ['#22d4d9', () => exhibitionArmor(false)],
+  khopesh: ['#ffa238', () => diag(grip(-175,-93,13,M.red()) + pommel(-177,17,M.gold())
+    + path('M-95 -16 L14 -16 Q103 91 173 -39 Q157 109 40 66 L-10 18 L-95 16Z',M.gold())
+    + path('M-83 -6 L10 -6 Q92 85 160 -5 Q102 104 0 6 L-83 6Z',M.copper(),{w:2})
+    + path('M-88 -42 L-72 0 L-88 42 L-105 0Z',M.gold()) + circ(-88,0,22,M.gold()) + circ(-88,0,13,M.red()) + sheen(113,44))],
+  tidelance: ['#40caca', () => diag(shaft(-196,94,10,M.sea()) + grip(-134,-36,12,M.dark(),'#419f9f')
+    + [-188,-144,-39,50].map(x => shaft(x,x+15,14,M.gold())).join('')
+    + path('M90 0 L50 -49 L127 -26 L205 0 L127 26 L50 49Z',M.ice())
+    + path('M91 0 L181 0 L123 18 L74 33Z',M.sea(),{w:2})
+    + line([[73,-32],[119,-17],[176,-4]],'#298291',5) + circ(94,0,16,M.gold()) + circ(94,0,9,M.ice()) + sheen(126,-17))],
+};
+
 const all = [
+  ...Object.entries(exhibitionArt),
   ...Object.entries(weaponsArt).map(([k, v]) => [k, v]),
   ...Object.entries(helmsArt).map(([k, v]) => [k, v]),
   ...Object.entries(relicsArt).map(([k, v]) => [`relic.${k}`, v])

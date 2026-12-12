@@ -40,6 +40,8 @@ export const weapons: Record<string, WeaponDef> = {
   cinderstaff: { name: 'Cinder staff', style: 'magic', damage: 8, windup: .42, recover: .42, factor: 1.6, magicNeeded: 9, magicAttack: 2, magicDamage: 10 },
   katar: { name: 'Katar', style: 'melee', damage: 11, windup: .20, recover: .27, factor: 1 },
   glaive: { name: 'Crescent glaive', style: 'melee', damage: 23, windup: .49, recover: .49, twoHanded: true, factor: 1.35 },
+  khopesh: { name: 'Sun khopesh', style: 'melee', damage: 15, windup: .32, recover: .38, factor: 1.15 },
+  tidelance: { name: 'Tide lance', style: 'melee', damage: 16, windup: .37, recover: .41, factor: 1.2 },
   // Quest and Slayer weapons (rules/errands.ts, rules/slayer.ts). Never sold by the Sutler.
   cleaver: { name: 'Boilerman’s cleaver', style: 'melee', damage: 21, windup: .40, recover: .44, factor: 1.2, base: 'axe' },
   widow: { name: 'Widow’s edge', style: 'melee', damage: 15, windup: .30, recover: .34, factor: 1.25, base: 'sword' },
@@ -120,6 +122,8 @@ export const CODEX_STEP = 2;
 export const offhandSpell = (def: ShieldDef, tier: number) => def.magicDamage ? def.magicDamage + CODEX_STEP * (tier - 1) : 0;
 
 export const armors: Record<string, ArmorDef> = {
+  sunscale: { name: 'Sunscale harness', style: 'melee', power: 1.07, defense: 4, evasion: .08, factor: 1.2, taken: { melee: 1.02, ranged: 1.09, magic: 1.03 } },
+  tideguard: { name: 'Tideguard coat', style: 'melee', power: 1.02, defense: 8, evasion: -.03, factor: 1.3, taken: { melee: 1.04, ranged: 1.06, magic: .86 } },
   scale: { name: 'River scale coat', style: 'melee', power: 1.04, defense: 9, evasion: -.02, factor: 1.2, taken: { melee: .94, ranged: .98, magic: 1.10 } },
   mantle: { name: 'Cinder mantle', style: 'magic', power: 1.07, defense: 5, evasion: .04, factor: 1.25, taken: { melee: 1.08, ranged: 1.06, magic: .88 } },
   plate: { name: 'Plate', style: 'melee', power: 1.06, defense: 12, evasion: 0, factor: 1.4, taken: { melee: .98, ranged: .88, magic: 1.1 } },

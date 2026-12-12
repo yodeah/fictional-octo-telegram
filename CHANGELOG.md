@@ -1,5 +1,9 @@
 # Ash & Obol update log
 
+## 2026-12-12
+
+- Play Sun & Tide in Fight Sim to see the Sun khopesh hook a rival in and the Tide lance sweep them back out. Buy or forge both blades, the light Sunscale harness and the spell-resistant Tideguard coat. All four have matching Pack art and arena models.
+
 ## 2026-12-11
 
 - Seven uniques have new three-quarter inventory paintings in the Pack, Hunt drops and item pages. The Maul of the Broken Stair shows its marble steps, the Augur’s coral mitre has raised coral branches, and the Smoke-hunter’s hood and Thunder veil have distinct silhouettes. The Discharge tablet, Kiln brick shard and Champion’s wrist-wrap show the depth of their bronze, fired clay and linen.

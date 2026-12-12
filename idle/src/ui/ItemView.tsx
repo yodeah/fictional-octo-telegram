@@ -67,6 +67,7 @@ export function uniqueSource(u: Unique): string {
 
 // These pieces use the garment or crest color the player sees in the arena at every tier.
 const arenaPalette = new Set([
+  'khopesh', 'tidelance', 'sunscale', 'tideguard',
   'tower', 'scutum', 'round', 'mail', 'linothorax', 'bonemail', 'hide', 'cloak', 'gambeson',
   'shroud', 'vestment', 'rimerobe', 'habit', 'robes', 'pelt'
 ]);

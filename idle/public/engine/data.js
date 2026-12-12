@@ -5,6 +5,8 @@
   // shape: arc (sweep), thrust (narrow lunge), slam (circle where the weapon lands), bolt (projectile).
   // lunge: a long thrust steps the fighter this far forward as it lands, so its tip reaches reach + lunge.
   const weapons = {
+    khopesh: { name: 'Sun khopesh', style: 'melee', shape: 'arc', reach: 2.05, spread: 1.38, damage: 14, energy: 15, windup: .32, recover: .38, stance: 31, block: .23 },
+    tidelance: { name: 'Tide lance', style: 'melee', range: 'long', shape: 'thrust', lunge: .25, reach: 2.72, spread: .48, damage: 17, energy: 16, windup: .37, recover: .41, stance: 32, block: .28 },
     rapier: { name: 'Rapier', style: 'melee', range: 'long', shape: 'thrust', lunge: .25, reach: 2.45, spread: .42, damage: 9, energy: 10, windup: .23, recover: .29, stance: 17, block: .20 },
     longbow: { name: 'Longbow', style: 'ranged', shape: 'bolt', reach: 10.4, speed: 20, damage: 30, energy: 12, windup: .52, recover: .42, stance: 19, block: .30, twoHanded: true },
     heavycrossbow: { name: 'Heavy crossbow', style: 'ranged', shape: 'bolt', reach: 9.8, speed: 21, damage: 45, energy: 15, windup: .69, recover: .74, stance: 38, push: 1.4, block: .24, twoHanded: true },
@@ -42,6 +44,8 @@
   // backhand cut, spin a full turn that hits all round. push below zero drags the rival in;
   // guardBreak keeps a shield down that long; pierce ignores armor; lob flies over pillars.
   const techniques = {
+    khopesh: { name: 'Sun snare', use: 'reachEdge', shape: 'hook', reach: 2.36, spread: 1.12, damage: 11, energy: 13, windup: .27, recover: .33, stance: 23, block: .14, push: -1.2, cooldown: 3 },
+    tidelance: { name: 'Undertow', use: 'crowded', shape: 'arc', reach: 1.9, spread: 1.95, damage: 9, energy: 14, windup: .26, recover: .36, stance: 29, push: 1.7, interrupt: true, cooldown: 3 },
     rapier: { name: 'Sweeping riposte', use: 'winding', shape: 'hook', reach: 2.15, spread: 1.1, damage: 12, energy: 13, windup: .17, recover: .35, stance: 20, interrupt: true, cooldown: 2.8 },
     longbow: { name: 'Full draw', use: 'clear', shape: 'bolt', damage: 39, energy: 16, windup: .74, recover: .46, speed: 24, stance: 25, cooldown: 4 },
     heavycrossbow: { name: 'Siege bolt', use: 'shielded', shape: 'bolt', damage: 48, energy: 19, windup: .85, recover: .80, speed: 23, stance: 44, block: .1, push: 1.7, breaks: true, cooldown: 5 },
@@ -99,6 +103,8 @@
   // The triangle is damage taken, by the attacker's style. Gentler than in the 2D battler, because
   // distance already favors one side in most pairings.
   const armors = {
+    sunscale: { name: 'Sunscale harness', style: 'melee', power: 1.07, defense: 4, mobility: 1.05, taken: { melee: 1.02, ranged: 1.09, magic: 1.03 } },
+    tideguard: { name: 'Tideguard coat', style: 'melee', power: 1.02, defense: 8, mobility: .96, taken: { melee: 1.04, ranged: 1.06, magic: .86 } },
     scale: { name: 'River scale coat', style: 'melee', power: 1.04, defense: 9, mobility: .94, taken: { melee: .94, ranged: .98, magic: 1.10 } },
     mantle: { name: 'Cinder mantle', style: 'magic', power: 1.07, defense: 5, mobility: 1.01, taken: { melee: 1.08, ranged: 1.06, magic: .88 } },
     plate: { name: 'Plate', style: 'melee', power: 1.06, defense: 12, mobility: .95, taken: { melee: .98, ranged: .88, magic: 1.1 } },
