@@ -21,7 +21,7 @@
   // Lingering signature marks by fighter index (until a duel time): undertow, moored, smoke. The name
   // of a signature is called out at most once every few seconds per fighter.
   let marks = new Map(), sigCalled = new Map(), dripAt = 0;
-  let shake = 0, clock = 0;
+  let shake = 0, shakeX = 0, shakeY = 0, clock = 0;
   const fallen = new Map();
   const shown = [];
   let vignette, fallArt, mistArt, shaftArt, shadeArt;
@@ -2841,7 +2841,12 @@
     ctx.fillStyle = '#050f17';
     ctx.fillRect(0, 0, width, height);
     const z = pose?.zoom ?? camera.zoom;
-    const jx = rand(-shake, shake) * unit * .5, jy = rand(-shake, shake) * unit * .5;
+    // A paused frame or hit stop must keep the previous camera transform.
+    if (dt > 0) {
+      shakeX = rand(-shake, shake);
+      shakeY = rand(-shake, shake);
+    }
+    const jx = shakeX * unit * .5, jy = shakeY * unit * .5;
     ctx.setTransform(dpr * z, 0, 0, dpr * z,
       dpr * (width / 2 - camera.x * unit * z + jx), dpr * (height / 2 + unit * .55 * z - camera.y * unit * z + jy));
     ctx.drawImage(floor, bounds.x * unit, bounds.y * unit, bounds.w * unit, bounds.h * unit);
@@ -2995,7 +3000,7 @@
   function reset() {
     particles = []; floaters = []; trails = []; ghosts = []; rings = []; pools = []; impacts = []; braced.clear(); marks = new Map(); sigCalled = new Map();
     fallen.clear();
-    shake = 0;
+    shake = shakeX = shakeY = 0;
     excitement = 0;
     Object.assign(camera, { x: 0, y: 0, zoom: 1 });
     if (decalCtx) decalCtx.clearRect(bounds.x, bounds.y, bounds.w, bounds.h);

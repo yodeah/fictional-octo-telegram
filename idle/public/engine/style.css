@@ -76,6 +76,10 @@ a { color: #bbed99; margin-left: auto; }
 html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
 body { overflow-x: clip; }
 @media (pointer: coarse) { select, input { font-size: 16px; } }
+@media (max-width: 760px), (pointer: coarse) {
+  .controls :is(button, select), .slot select { min-height: 44px; min-width: 44px; }
+  .controls label:has(input) { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; }
+}
 
 /* A desktop browser shows the same arena size as a 390px phone. */
 main.sprite-preview { width: 100%; min-width: 0; max-width: 390px; padding: 8px 6px 20px; }
