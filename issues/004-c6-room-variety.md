@@ -3,7 +3,7 @@ title: Catacombs C6 · Hades-style room pool
 status: open
 depends_on: [3, 87]
 priority: 100
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: docs/catacombs-build.md
 ---
 Do stage C6 from [the build guide](../docs/catacombs-build.md) and nothing beyond it. Read the whole
