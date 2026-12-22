@@ -11,25 +11,40 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 | --- | --- | --- | --- |
 | C1 Creatures drawn | done | `8156f7a` | Three creatures, the boss and the elite look are in Sprite Preview. See the notes below |
 | C2 Packs in the sim | done | `2c6429b` | `fight.html?preset=pack&seed=7` plays to a Cassian win. See the notes below |
-| C3 Run rules and balance tool | not started | | |
+| C3 Run rules and balance tool | done | `23e9bb7` | `node tools/catacombs.ts` plays whole runs. No screen uses the rules yet. See the notes below |
 | C4 Playable practice mode | not started | | First version the player can test |
 | C5 Spectacle and boss | not started | | |
 | C6 Room variety | not started | | |
 | C7 Lanternfall: Energy and rewards | not started | | |
 | C8 Playtest and tune | not started | | |
 
-**Next:** C3. **Left broken or unfinished:** nothing.
+**Next:** C4. **Left broken or unfinished:** nothing.
 
-**From C2:**
+**From C3:**
+
+- A run starts at `room: 0` in phase `doors`, so the first screen can be its doors (all fights). `enterDoor()` on a
+  font heals and stays in `doors`. A run's `maxHp` is the champion's `entry.stats.hp`; pass `practice: true` as
+  the fifth argument of `startRun()`.
+- The bout on screen must be `roomBattle(run, champion)` with its `waves`, `seed` and `map`, stepped at 1/60 s.
+  `finishRoom()` then runs it again without drawing and records the result, so call it when the watched bout
+  ends (or on Skip).
+- `sampleShade()`'s blade carries a sword and round shield, not the gladius C4 step 3 names for Varro. The
+  balance was tuned on the path gear; if you change a champion's gear, rerun the tool.
+- Balance at levels 10–90 is in `catacombs.md`. Numbers to doubt: a bow takes 1.3× creature damage, and III
+  moves ten points on a few percent. Fights are short of the design: rooms 13–17 s, the boss 24–33 s at
+  level 30. Left for C5 and C8.
+- The elite trait Frenzied is a boss phase above full life, so it emits a `phase` event named `Frenzied` when
+  the elite arrives. The C5 renderer must expect `phase` from elites.
+- The 45 s damage ramp was left as it is; no engine file changed in C3.
+- `catacombs-balance.test.ts` adds about 35 s to `npm test`.
+- Another session may hold port 8164. The `ash-preview-badges` entry in `.claude/launch.json` starts a second
+  preview.
+
+**From C2** (the pack preset only, not runs):
 
 - `wave` in a phase counts from 1 (`options.waves[wave - 1]`). A `thin` wave waits for a lone enemy to die.
-- Size is collision only, and `elite` is only the look: a room builder sets both, plus the elite's life.
-- The pack preset is not balanced. Its champion has 520 life and two blessings. Over 60 seeds at those numbers the
-  murmillo never won and Cassian won about a quarter to a half. The Gate Hound is what stops the murmillo: in a
-  60-seed duel at full life and no blessings it beat them 32 times. Packs alone hardly hurt either champion.
-- Damage still rises 2.5% a second after 45 s (`frenzy` in `sim.js`), counted from the start of the bout. A long
-  room or boss fight speeds up with it. Decide in C3 whether waves should reset it.
-- Old and new sim were compared on 4000 rated bouts with boons, signatures and milestones: identical.
+- Size is collision only, and `elite` is only the look: `roomBattle()` sets both, and the elite's life.
+- The pack preset is not balanced: its champion has 520 life and two blessings.
 - For C5: creatures still show the team ring and dash pips, nothing draws `spawn` or `phase`, the camera keeps
   dead creatures in frame, and the preset filled the sprite cache (1400 kept, 1639 baked in one bout).
 
@@ -52,9 +67,9 @@ Give this to the user, ready to paste, whenever you stop. Rewrite the bracketed 
 
 > Continue building the Catacombs in `/Users/anemeth/Documents/ChatGPT/gladiator 3d manager` on branch
 > `claude/idle-rpg-6210f4`. Read `AGENTS.md`, `docs/architecture.md`, `docs/catacombs.md` and
-> `docs/catacombs-build.md` in full, then do **stage C3** from the build guide and nothing beyond it.
-> **State: C2 is done in `2c6429b`. Packs, waves, blessings and boss phases work in the sim and play at
-> `fight.html?preset=pack&seed=7`; there are no run rules yet. Read the C1 and C2 notes under Status.**
+> `docs/catacombs-build.md` in full, then do **stage C4** from the build guide and nothing beyond it.
+> **State: C3 is done in `23e9bb7`. The run rules are in `rules/catacombs.ts`, balanced and tested; no screen
+> uses them yet. C4 is the first playable version, so deploy it. Read the C1, C2 and C3 notes under Status.**
 > Follow the rules in the build guide. When the stage is done, or when about 70% of your context is
 > used, follow "Handing over" in the build guide and give me the prompt for the next agent.
 
