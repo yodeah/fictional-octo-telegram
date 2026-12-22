@@ -3,7 +3,7 @@ title: Catacombs C6d · Bosses for dungeons II and III
 status: open
 depends_on: [87, 89]
 priority: 100
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: docs/catacombs-build.md
 ---
 Do stage C6d from [the build guide](../docs/catacombs-build.md) and nothing beyond it. Read the whole

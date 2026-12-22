@@ -3,7 +3,7 @@ title: Floor spike traps
 status: open
 depends_on: [89]
 priority: 2.7
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: ideas.md
 ---
 Floor spike traps that knockback can push fighters into

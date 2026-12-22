@@ -3,7 +3,7 @@ title: Forge pit edge burns fighters
 status: open
 depends_on: [89]
 priority: 3.8
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: ideas.md
 ---
 Map hazards: a fighter knocked against the forge pit's edge is burned for a few points, with a flash
