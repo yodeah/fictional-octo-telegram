@@ -1893,7 +1893,9 @@
       mist: '150,235,225', shaft: ['255,235,205', '190,245,230'],
       shafts: [[-7.4, 2.2, 10.5, -.42, 0], [-3.2, 1.1, 9, -.36, 2.1], [3.9, 2.7, 11, -.4, 4.2], [8.6, 1.3, 9.5, -.34, 1.3]],
       shades: { top: '#9ef5e0', mid: '#3f9fb0', end: 'rgba(40,80,140,0)', arm: '#6ccfcb', hand: '#aef8e6', face: '#0a1c2c', eye: 'rgba(190,255,235,.35)', pupil: '#f2fffa', mouth: '#bfffee', glow: '90,230,220' },
-      braziers: [[-8.6, -4.9, '90,220,255'], [8.6, -4.9, '90,220,255'], [-8.9, 4.7, '120,255,190'], [8.9, 4.7, '120,255,190']],
+      flameCore: '#e6fff6',
+      braziers: [[-8.6, -4.9, '90,220,255', '20,118,178', '66,208,236'], [8.6, -4.9, '90,220,255', '20,118,178', '66,208,236'],
+        [-8.9, 4.7, '120,255,190', '16,130,100', '76,224,166'], [8.9, 4.7, '120,255,190', '16,130,100', '76,224,166']],
       back() {
         drawShimmer('150,255,230');
         drawCrackPulse('90,255,210');
@@ -1975,7 +1977,9 @@
       mist: '255,246,220', shaft: ['255,240,190', '255,220,160'],
       shafts: [[-7.4, 2.2, 10.5, -.42, 0], [-3.2, 1.1, 9, -.36, 2.1], [3.9, 2.7, 11, -.4, 4.2], [8.6, 1.3, 9.5, -.34, 1.3]],
       shades: { top: '#fff6d2', mid: '#c4b07a', end: 'rgba(160,140,90,0)', arm: '#f0dca0', hand: '#fffae0', face: '#3a3a52', eye: 'rgba(255,250,210,.4)', pupil: '#ffffff', mouth: '#fff4d8', glow: '255,236,170' },
-      braziers: [[-8.6, -4.9, '255,215,130'], [8.6, -4.9, '255,215,130'], [-8.9, 4.7, '255,235,170'], [8.9, 4.7, '255,235,170']],
+      washLight: true, flameCore: '#fff3b4',
+      braziers: [[-8.6, -4.9, '255,140,40', '212,70,18', '255,160,34'], [8.6, -4.9, '255,140,40', '212,70,18', '255,160,34'],
+        [-8.9, 4.7, '255,160,55', '222,88,18', '255,176,46'], [8.9, 4.7, '255,160,55', '222,88,18', '255,176,46']],
       back() {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -2833,28 +2837,44 @@
     ctx.fill();
   }
 
-  function brazier(x, y, hue) {
-    const px = sx(x), py = sy(y);
+  // A brazier's colors are its light and, for a flame with a body, its outer and inner fire. On a
+  // pale floor additive fire washes out to white, so those are painted solid over a hot core. The
+  // forge gives only its light and burns additively against its dark stone.
+  function brazier(x, y, hue, outer, inner) {
+    const px = sx(x), py = sy(y), t = theme();
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    // Light spilling on the floor around the stand.
+    // Light spilling on the floor around the stand: added to dark stone, a warm wash on pale stone.
+    ctx.globalCompositeOperation = t.washLight ? 'source-over' : 'lighter';
     ctx.translate(px, py);
     ctx.scale(1, K);
-    glow(0, 0, unit * 2.7, hue, .2 + Math.sin(clock * 7 + x) * .03);
+    glow(0, 0, unit * 2.7, hue, (t.washLight ? .34 : .2) + Math.sin(clock * 7 + x) * .03);
     ctx.restore();
     ctx.drawImage(brazierSprite, px - unit, py - unit * 1.6, unit * 2, unit * 2);
     const top = py - unit * 1.08;
     const wave = k => Math.sin(clock * (7 + k * 2) + x * 3 + k * 2);
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    glow(px, top - unit * .4, unit * 1.2, hue, .5);
-    tongue(px, top, unit * .36, unit * (.95 + wave(0) * .12), unit * wave(1) * .1, `rgba(${hue},.8)`);
-    tongue(px - unit * .18, top, unit * .16, unit * (.62 + wave(2) * .14), -unit * (.08 + wave(0) * .05), `rgba(${hue},.65)`);
-    tongue(px + unit * .2, top, unit * .15, unit * (.55 + wave(3) * .14), unit * (.07 + wave(2) * .05), `rgba(${hue},.65)`);
-    tongue(px, top, unit * .19, unit * (.55 + wave(3) * .08), unit * wave(2) * .06, 'rgba(235,255,250,.9)');
+    ctx.globalCompositeOperation = outer && t.washLight ? 'source-over' : 'lighter';
+    glow(px, top - unit * .4, unit * 1.2, hue, outer ? .4 : .5);
+    const edge = () => {
+      if (!outer) return;
+      ctx.strokeStyle = `rgba(${outer.split(',').map(v => Math.round(v * .5))},.8)`;
+      ctx.lineWidth = unit * .045;
+      ctx.stroke();
+    };
+    if (outer) ctx.globalCompositeOperation = 'source-over';
+    const body = outer ? `rgb(${outer})` : `rgba(${hue},.8)`, side = outer ? body : `rgba(${hue},.65)`;
+    tongue(px - unit * .18, top, unit * .16, unit * (.62 + wave(2) * .14), -unit * (.08 + wave(0) * .05), side);
+    edge();
+    tongue(px + unit * .2, top, unit * .15, unit * (.55 + wave(3) * .14), unit * (.07 + wave(2) * .05), side);
+    edge();
+    tongue(px, top, unit * .36, unit * (.95 + wave(0) * .12), unit * wave(1) * .1, body);
+    edge();
+    if (outer) tongue(px, top, unit * .25, unit * (.72 + wave(2) * .09), unit * wave(3) * .07, `rgb(${inner})`);
+    tongue(px, top, unit * (outer ? .13 : .19), unit * (outer ? .42 : .55) + unit * wave(3) * .08, unit * wave(2) * .06,
+      outer ? t.flameCore : 'rgba(235,255,250,.9)');
     for (let i = 0; i < 3; i++) {
       const rise = (clock * .7 + i / 3 + x) % 1;
-      glow(px + unit * Math.sin(rise * 7 + i) * .25, top - unit * (.6 + rise * 1.1), unit * .1, hue, 1 - rise);
+      glow(px + unit * Math.sin(rise * 7 + i) * .25, top - unit * (.6 + rise * 1.1), unit * .1, inner ?? hue, 1 - rise);
     }
     ctx.restore();
   }
@@ -2985,8 +3005,8 @@
         }
       });
     }
-    for (const [x, y, hue] of look.braziers) {
-      items.push({ y, draw: () => brazier(x, y, hue) });
+    for (const [x, y, ...colors] of look.braziers) {
+      items.push({ y, draw: () => brazier(x, y, ...colors) });
     }
     for (const g of ghosts) for (const shot of g.shots) {
       items.push({
