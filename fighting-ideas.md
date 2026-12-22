@@ -13,6 +13,7 @@ Rows marked **(gap audit 2026-12-03)** come from reading `data.js`, `sim.js`, `s
 
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
+| Solid fire on the garden’s middle column. `sacredFlame()` still adds its light to the pale marble, so it washes to a white-yellow blob beside the new brazier flames. Paint it with a colored body and hot core, as `brazier()` does | 2 | 1k | 20.0 | `claude-sonnet-5-6` |
 | Impacts that show the wound. **(visual review 2026-12-22)** The white ring in `onEvent` sits on the struck torso and hides the contact, and every weapon gets the same ring. Use a thin slash along the cut, a point for thrusts and a low dust burst for blunt blows | 4 | 6k | 6.7 | `gpt-6.2-astra` medium |
 | Bodies that lie on the sand. **(visual review 2026-12-22)** The shadow in `footing()` stays a small oval at the feet when a fighter falls, the blood pools there too, and the held weapon can stand upright. Stretch the shadow under the body, pool blood under the torso and drop the weapon flat | 4 | 6k | 6.7 | `gpt-6.2-astra` medium |
 | Blood with direction. **(visual review 2026-12-22)** Every stain is a smooth oval and every drop a circle, so a long bout looks polka-dotted. Stretch drops along their flight, use a few ragged splat shapes, add smears under rolls and slides and darken old stains | 4 | 7k | 5.7 | `gpt-6.2-astra` medium |
