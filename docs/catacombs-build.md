@@ -18,11 +18,20 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 | C6 Room pool | done | see `issues/004` | Seven floors a setting, mirrored and dressed. See the notes below |
 | C6a Doors on the map | done | see `issues/088` | Doors and stair on the fight floor, no card screen. See the notes below |
 | C6b Traps | done | see `issues/089` | Five traps that hurt both sides. See the notes below |
-| C6d Bosses of II and III | not started | | Next |
-| C7 Lanternfall: Energy and rewards | not started | | |
+| C6d Bosses of II and III | done | see `issues/090` | The Bellows Keeper and the Pale Warden. See the notes below |
+| C7 Lanternfall: Energy and rewards | not started | | Next |
 | C8 Playtest and tune | not started | | |
 
-**Next:** C6d. **Left broken or unfinished:** nothing. Step 9's iPhone frame rate is still to be read.
+**Next:** C7. **Left broken or unfinished:** nothing. Step 9's iPhone frame rate is still to be read.
+
+**From C6d:**
+
+- The kits are `bellows-keeper` and `pale-warden` in `data.js`, their spells `keeperSpells` and `wardenSpells`;
+  phases and per-style `aid` are `BOSSES` in `rules/catacombs.ts`. `tests/boss-rooms.test.ts` covers them.
+- Balance and boss fight lengths are in `catacombs.md`; a few figures sit just outside. Left for C8.
+- The design's "Gate Hound fire leaves burning floor after Unchained" is still not built. `addPool()` in `sim.js`
+  is what it would use.
+- A weapon key that matches a Fight Sim weapon silently replaces it (`hide()`); `sim-identity.test.ts` catches it.
 
 **From C6b:**
 

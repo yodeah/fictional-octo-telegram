@@ -279,7 +279,7 @@
 
   function startDash(duel, f, angle, purpose) {
     const move = moves[f.move];
-    if (f.charges < 1 || f.energy < move.energy || f.dash || helpless(duel, f)) return false;
+    if (f.charges < 1 || f.energy < move.energy || f.dash || f.rootUntil > duel.time || helpless(duel, f)) return false;
     if (f.charges === f.maxCharges) f.rechargeAt = duel.time + move.recharge * f.recharge;
     f.charges--;
     f.dashes++;
@@ -591,9 +591,16 @@
   }
 
   // ---- Floor warnings and boss spells (the catacombs) ----
-  // A warning marks floor that is about to hurt: a circle { x, y, r } or lanes { x, y, angles, reach, half }.
-  // It strikes at `at` and is gone at `until`. team is who made it and is safe from it (null: nobody is).
+  // A warning marks floor that is about to hurt: a circle { x, y, r }, several of one size { spots, r },
+  // lanes { x, y, angles, reach, half } or a cone { x, y, cone, spread, reach }. It strikes at `at` and is
+  // gone at `until`. team is who made it and is safe from it (null: nobody is). A `lasting` one is a
+  // burning pool: it is there to be walked round.
   function inWarning(w, x, y, pad = 0) {
+    if (w.spots) return w.spots.some(p => Math.hypot(x - p.x, y - p.y) < w.r + pad);
+    if (w.cone !== undefined) {
+      const d = Math.hypot(x - w.x, y - w.y);
+      return d < .8 + pad || d < w.reach + pad && Math.abs(angleDiff(Math.atan2(y - w.y, x - w.x), w.cone)) < w.spread / 2 + pad / d;
+    }
     if (!w.angles) return Math.hypot(x - w.x, y - w.y) < w.r + pad;
     return w.angles.some(angle => {
       const c = Math.cos(angle), s = Math.sin(angle);
@@ -605,6 +612,8 @@
   // How often a fighter notices a warning under it: champions mostly, creatures seldom.
   const HEED = { champion: .8, creature: .3 };
   const HEED_PAD = .25, WARY_PAD = .9;
+  // Seconds a fighter gives themselves to get out of a pool that is already burning.
+  const LINGER = .8;
   // A fighter's answer to the warnings around it, rolled once for each. Null when it carries on as usual;
   // otherwise { x, y } is the heading to walk (none: stand clear and wait), with the distance to safety
   // and the seconds left. Spells and traps both mark the floor this way.
@@ -618,10 +627,14 @@
     if (!known.length) return null;
     const safe = (x, y, pad) => !known.some(w => inWarning(w, x, y, pad));
     // Fire takes its time to arrive; anything else lands all at once.
-    const left = Math.max(.05, Math.min(...known.map(w => w.at + (w.speed ? Math.hypot(f.x - w.x, f.y - w.y) / w.speed : 0) - duel.time)));
+    const left = Math.max(.05, Math.min(...known.map(w => w.lasting ? LINGER : w.at + (w.speed ? Math.hypot(f.x - w.x, f.y - w.y) / w.speed : 0) - duel.time)));
     // Already out: keep from stepping back in.
     // Beside a trap there is no need to stop fighting: hold the ground and don't walk in.
-    if (safe(f.x, f.y, HEED_PAD)) return safe(f.x, f.y, WARY_PAD) ? null : { x: 0, y: 0, distance: 0, left, hold: known.every(w => w.trap !== undefined) };
+    if (safe(f.x, f.y, HEED_PAD)) {
+      // A pool stays for seconds, so nobody stands and waits beside one (see skirt).
+      const coming = known.filter(w => !w.lasting);
+      return !coming.some(w => inWarning(w, f.x, f.y, WARY_PAD)) ? null : { x: 0, y: 0, distance: 0, left, hold: coming.every(w => w.trap !== undefined) };
+    }
     const r = radius * f.size;
     for (let distance = .4; distance <= 9; distance += .4) {
       let best = null, bestScore = -Infinity;
@@ -637,17 +650,31 @@
     return null;
   }
 
+  // A walk that would take a fighter into a pool they have noticed turns along its rim instead.
+  function skirt(duel, f, x, y) {
+    for (const w of duel.warnings) {
+      if (!w.lasting || w.team === f.team || !w.seen[f.index] || !inWarning(w, f.x + x * .6, f.y + y * .6, HEED_PAD)) continue;
+      const [ox, oy] = unit(f.x - w.x, f.y - w.y);
+      const side = -oy * x + ox * y < 0 ? -1 : 1, size = Math.hypot(x, y);
+      return [-oy * side * size, ox * side * size];
+    }
+    return [x, y];
+  }
+
   // Seconds before a boss's first spell, and between one spell and the next.
   const CAST_FIRST = 2, CAST_GAP = 2.2;
   const feared = (duel, f) => f.fearUntil > duel.time;
   const FEAR_IMMUNE = 8;
+
+  // Spells thrown along a line of sight.
+  const AIMED = ['fan', 'chain', 'cone'];
 
   // Picks among the spells that fit the distance: the one unused longest. False leaves the boss to its bite.
   function tryCast(duel, f, rival, d) {
     if (duel.time < f.nextCast || rising(duel, rival)) return false;
     const ready = f.kit.casts.filter(c => duel.time >= (f.castReady[c.key] || 0) && d >= c.min && d <= c.max
       // A howl no rival can be scared by is not worth the breath, nor fire into a pillar.
-      && !(c.fear && rival.fearSafeUntil > duel.time + c.windup) && (c.shape !== 'fan' || lineOfSight(f, rival, .3)));
+      && !((c.fear || c.root) && rival.fearSafeUntil > duel.time + c.windup) && (!AIMED.includes(c.shape) || lineOfSight(f, rival, .3)));
     if (!ready.length) return false;
     const spell = ready.reduce((a, b) => (f.castLast[b.key] ?? -1) < (f.castLast[a.key] ?? -1) ? b : a);
     startCast(duel, f, rival, spell);
@@ -665,16 +692,31 @@
     f.nextCast = duel.time + spell.windup + spell.recover + (spell.gap ?? CAST_GAP) / (f.haste || 1);
     const at = duel.time + spell.windup;
     const warning = { id: action.id, who: f.index, team: f.team, cast: spell.key, from: duel.time, at, until: at, seen: {}, action };
-    if (spell.shape === 'ring') Object.assign(warning, action.mark = { x: f.x, y: f.y, r: spell.r });
-    else if (spell.shape === 'leap') {
-      // Where the rival stands now, pulled onto floor the boss fits on.
-      const spot = { x: rival.x, y: rival.y };
-      constrain(spot, radius * f.size);
-      Object.assign(warning, action.mark = { ...spot, r: spell.r });
-    } else {
+    // Floor near a point, pulled onto ground a fighter fits on.
+    const floor = (x, y, r = radius) => { const spot = { x, y }; constrain(spot, r); return spot; };
+    // The rival's spot and more scattered round it, no two on top of each other.
+    const scatter = (count, near, far) => {
+      const spots = [floor(rival.x, rival.y)];
+      const turn = duel.random() * Math.PI * 2;
+      for (let i = 1; i < count; i++) {
+        const angle = turn + i / (count - 1) * Math.PI * 2, d = near + duel.random() * (far - near);
+        spots.push(floor(rival.x + Math.cos(angle) * d, rival.y + Math.sin(angle) * d));
+      }
+      return spots;
+    };
+    const mark = shape => Object.assign(warning, action.mark = shape);
+    if (spell.shape === 'ring') mark({ x: f.x, y: f.y, r: spell.r });
+    // Where the rival stands now, pulled onto floor the boss fits on.
+    else if (spell.shape === 'leap') mark({ ...floor(rival.x, rival.y, radius * f.size), r: spell.r });
+    else if (spell.shape === 'lob') mark({ spots: scatter(f.throws || 1, 2.4, 3.2), r: spell.r });
+    else if (spell.shape === 'spots') mark({ spots: scatter(spell.count, 2.2, 4), r: spell.r });
+    else if (spell.shape === 'cone') mark({ x: f.x, y: f.y, cone: f.facing, spread: spell.spread, reach: spell.reach });
+    else if (spell.shape === 'line' || spell.shape === 'chain') mark({ x: f.x, y: f.y, angles: [f.facing], reach: spell.reach, half: spell.half });
+    else {
       const angles = Array.from({ length: spell.count }, (_, i) => f.facing + (i - (spell.count - 1) / 2) * spell.spread);
       action.angles = angles;
-      Object.assign(warning, { x: f.x, y: f.y, angles, reach: spell.reach, speed: spell.speed, half: .3, until: at + spell.reach / spell.speed });
+      // Shots that follow leave their lanes at once, so the marks don't outlast the throw.
+      Object.assign(warning, { x: f.x, y: f.y, angles, reach: spell.homing ? 4 : spell.reach, speed: spell.speed, half: .3, until: at + (spell.homing ? .2 : spell.reach / spell.speed) });
     }
     (duel.warnings ||= []).push(warning);
     emit(duel, 'warn', { who: f.index, cast: spell.key, name: spell.name });
@@ -686,20 +728,74 @@
       for (const angle of action.angles) duel.projectiles.push({
         id: duel.nextId++, owner: f.index, x: f.x + Math.cos(angle) * .9, y: f.y + Math.sin(angle) * .9,
         vx: Math.cos(angle) * spell.speed, vy: Math.sin(angle) * spell.speed, life: spell.reach / spell.speed, flight: spell.reach / spell.speed,
-        cast: spell, weapon: action.weapon, rating: f.stats ? rating(f) : null, passed: angle !== action.angles[1], homing: 0,
+        cast: spell, weapon: action.weapon, rating: f.stats ? rating(f) : null, passed: angle !== action.angles[1], homing: spell.homing || 0,
         target: other(duel, f).index
       });
       emit(duel, 'burst', { who: f.index, cast: spell.key });
       return;
     }
     const w = action.mark;
-    emit(duel, 'burst', { who: f.index, cast: spell.key, x: w.x, y: w.y, r: w.r });
+    emit(duel, 'burst', { who: f.index, cast: spell.key, ...w });
     for (const rival of enemiesOf(duel, f)) {
       if (rival.dead || rival.safeUntil > duel.time || !inWarning(w, rival.x, rival.y, radius * rival.size * .5)) continue;
-      const [dirX, dirY] = unit(rival.x - w.x, rival.y - w.y);
-      strike(duel, f, rival, { damage: spell.damage, style: spell.style, stance: spell.stance, block: 0, unblockable: true, sure: true, push: spell.fear ? .1 : 1.4, dirX, dirY });
-      if (spell.fear && !rival.dead) scare(duel, f, rival, spell.fear);
+      // Away from the middle of whatever caught them.
+      const from = w.spots ? w.spots.reduce((a, b) => dist(a, rival) < dist(b, rival) ? a : b) : w;
+      const [dirX, dirY] = unit(rival.x - from.x, rival.y - from.y);
+      strike(duel, f, rival, { damage: spell.damage, style: spell.style, stance: spell.stance, block: 0, unblockable: true, sure: true, push: spell.push ?? (spell.fear ? .1 : 1.4), dirX, dirY });
+      if (rival.dead) continue;
+      if (spell.fear) scare(duel, f, rival, spell.fear);
+      if (spell.root) hold(duel, f, rival, spell.root);
+      if (spell.pull) pull(duel, f, rival);
     }
+    if (spell.pool) for (const spot of w.spots) addPool(duel, f, spot, spell.pool);
+  }
+
+  // Held to the spot: the fighter can strike but not walk or dash. It shares fear's wait, so neither chains.
+  function hold(duel, from, f, seconds) {
+    if (f.fearSafeUntil > duel.time) return;
+    f.rootUntil = duel.time + seconds;
+    f.fearSafeUntil = f.rootUntil + FEAR_IMMUNE;
+    f.dash = null;
+    f.vx = f.vy = 0;
+    emit(duel, 'root', { who: f.index, by: from.index });
+  }
+
+  // Dragged to the caster's feet. Knockback eases out over about a tenth of its speed.
+  function pull(duel, by, f) {
+    const [dirX, dirY] = unit(by.x - f.x, by.y - f.y);
+    const travel = Math.max(0, dist(by, f) - radius * (by.size + f.size) - .6);
+    f.action = null;
+    f.dash = null;
+    f.rootUntil = 0;
+    f.slamming = 0;
+    f.vx = dirX * travel * 10.8;
+    f.vy = dirY * travel * 10.8;
+    emit(duel, 'pull', { who: f.index, by: by.index });
+  }
+
+  // Molten metal left on the floor. It is a trap of its own kind (see Traps) that burns everyone on the
+  // other side who stands in it, once a tick, until it cools.
+  function addPool(duel, by, spot, def) {
+    duel.traps ||= [];
+    let trap = duel.traps.find(t => t.kind === 'pool' && t.state === 'idle');
+    if (!trap) duel.traps.push(trap = { kind: 'pool', trigger: 'pool' });
+    Object.assign(trap, def, { x: spot.x, y: spot.y, team: by.team, next: duel.time + def.tick });
+    setTrap(duel, trap, 'striking', def.seconds);
+    (duel.warnings ||= []).push({ id: duel.nextId++, trap: duel.traps.indexOf(trap), team: by.team, lasting: true, from: duel.time, at: duel.time, until: trap.until, seen: {}, x: spot.x, y: spot.y, r: def.r });
+  }
+
+  // A boss that has had enough of being crowded is suddenly somewhere else.
+  const BLINK_REST = 6, BLINK_NEAR = 2.4;
+  function blink(duel, f) {
+    const from = { x: f.x, y: f.y };
+    const spots = Array.from({ length: 4 }, () => { spawnPoint(duel, f); return { x: f.x, y: f.y }; });
+    const foes = enemiesOf(duel, f).filter(o => !o.dead);
+    const clear = p => Math.min(...foes.map(o => dist(o, p)));
+    Object.assign(f, spots.reduce((a, b) => clear(b) > clear(a) ? b : a), { vx: 0, vy: 0, action: null, dash: null });
+    f.blinkAt = duel.time + BLINK_REST;
+    f.safeUntil = duel.time + .2;
+    f.nextCast = Math.min(f.nextCast, duel.time + .4);
+    emit(duel, 'vanish', { who: f.index, fromX: from.x, fromY: from.y, x: f.x, y: f.y });
   }
 
   // Flight: the fighter runs from whoever scared them and cannot attack. It can't chain.
@@ -1449,6 +1545,7 @@
     const d = dist(f, rival);
     if (tryEvade(duel, f, rival)) return;
     if (f.dash) return;
+    if (f.blinks && d < BLINK_NEAR && duel.time >= (f.blinkAt || 0) && f.action?.kind !== 'cast') return blink(duel, f);
     const free = !f.action && f.readyAt <= duel.time;
     if (free && f.kit.casts && tryCast(duel, f, rival, d)) return;
     // Trained Bash takes priority while the block's counter window is open.
@@ -1652,7 +1749,7 @@
       const before = a.t;
       a.t += dt;
       if (before < a.windup && a.t >= a.windup) release(duel, f, a);
-      if (a.lunge && a.t >= a.windup && a.lunged < a.lunge) lungeStep(duel, f, a, rival, dt);
+      if (a.lunge && a.t >= a.windup && a.lunged < a.lunge && !(f.rootUntil > duel.time)) lungeStep(duel, f, a, rival, dt);
       if (a.t >= a.windup && a.t < a.windup + a.active && !['bolt', 'self'].includes(a.shape)) meleeContact(duel, f, a);
       if (f.action === a && a.t >= a.windup + a.active + a.recover) {
         f.action = null;
@@ -1683,8 +1780,11 @@
           const way = bestHeading(duel, f, duel.fighters[f.fearFrom], 2);
           [sx, sy] = [Math.cos(way), Math.sin(way)];
           f.facing = way;
-        } else if (!flee) [sx, sy] = steer(duel, f, rival);
-        let factor = kit.speed * mobility(duel, f);
+        } else if (!flee) {
+          [sx, sy] = steer(duel, f, rival);
+          if (duel.warnings?.length) [sx, sy] = skirt(duel, f, sx, sy);
+        }
+        let factor = f.rootUntil > duel.time ? 0 : kit.speed * mobility(duel, f);
         const now = f.action;
         // A spell is cast standing still.
         if (now) factor *= now.kind === 'cast' ? 0 : now.shape === 'bolt' || now.shape === 'self' ? .34 : now.t < now.windup ? .55 : .15;
@@ -1738,6 +1838,13 @@
         if (f.phased.has(i) || f.hp >= f.maxHP * phase.below) return;
         f.phased.add(i);
         if (phase.haste) f.haste = phase.haste;
+        if (phase.throws) f.throws = phase.throws;
+        if (phase.blink) f.blinks = true;
+        // Vents that start up by themselves; they are the boss's own and spare its side.
+        (phase.traps || []).forEach((def, k) => {
+          const trap = placeTrap(duel, def);
+          if (trap) (duel.traps ||= []).push(Object.assign(trap, { team: f.team, next: duel.time + 1 + k * 1.5 }));
+        });
         const wave = duel.waves?.[phase.wave - 1];
         if (wave) wave.called = true;
         emit(duel, 'phase', { who: f.index, phase: i, name: phase.name });
@@ -1861,7 +1968,7 @@
     const mark = trapMark(trap);
     // The champion's side is read first, so a fall on the same strike as the last creature is a fall.
     for (const f of duel.fighters) {
-      if (f.dead || f.safeUntil > duel.time || !inWarning(mark, f.x, f.y, radius * f.size * .3)) continue;
+      if (f.dead || f.team === trap.team || f.safeUntil > duel.time || !inWarning(mark, f.x, f.y, radius * f.size * .3)) continue;
       trapDamage(duel, trap, f);
     }
   }
@@ -1881,6 +1988,15 @@
     for (const trap of duel.traps) {
       if (duel.winner !== null) {
         if (trap.state !== 'idle') setTrap(duel, trap, 'idle');
+      } else if (trap.trigger === 'pool') {
+        if (trap.state === 'idle') continue;
+        if (duel.time >= trap.until - 1e-9) { setTrap(duel, trap, 'idle'); continue; }
+        if (duel.time < trap.next) continue;
+        trap.next += trap.tick;
+        for (const f of duel.fighters) {
+          if (f.dead || f.leap || f.team === trap.team || f.safeUntil > duel.time || !inWarning(trapMark(trap), f.x, f.y)) continue;
+          trapDamage(duel, trap, f);
+        }
       } else if (trap.state === 'idle') {
         if (trap.trigger === 'knock' || duel.time < trap.next) continue;
         if (trap.trigger === 'step' && !duel.fighters.some(f => onFoot(duel, f) && Math.hypot(f.x - trap.x, f.y - trap.y) < trap.r * .75)) continue;
@@ -1891,7 +2007,7 @@
           trap.x = f.x; trap.y = f.y;
         }
         setTrap(duel, trap, 'warning', trap.warn);
-        (duel.warnings ||= []).push({ id: duel.nextId++, trap: duel.traps.indexOf(trap), team: null, from: duel.time, at: trap.until, until: trap.until, seen: {}, ...trapMark(trap) });
+        (duel.warnings ||= []).push({ id: duel.nextId++, trap: duel.traps.indexOf(trap), team: trap.team ?? null, from: duel.time, at: trap.until, until: trap.until, seen: {}, ...trapMark(trap) });
       } else if (duel.time >= trap.until - 1e-9) {
         if (trap.state === 'warning') springTrap(duel, trap);
         else if (trap.state === 'striking') setTrap(duel, trap, 'resting', trap.rest);

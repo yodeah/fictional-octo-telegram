@@ -2,17 +2,18 @@
 
 import { useState } from 'react';
 import type { SimFighter } from '../../rules/build.ts';
-import { DUNGEONS, type Run } from '../../rules/catacombs.ts';
+import { CREATURES, DUNGEONS, type Run } from '../../rules/catacombs.ts';
 import { FighterPortrait } from '../FighterPortrait.tsx';
 import { HeldBoons } from './bits.tsx';
 import { Path } from './Doors.tsx';
 
 function nearMiss(run: Run): string {
-  if (run.end === 'cleared') return `The Gate Hound is down. Through the bars, for a moment, there is daylight. ${Math.round(run.hp / run.maxHp * 100)}% life left.`;
-  if (run.bossLeft !== undefined) return `The Gate Hound had ${Math.max(1, Math.round(run.bossLeft * 100))}% life left.`;
+  const boss = CREATURES[DUNGEONS[run.dungeon].boss].name;
+  if (run.end === 'cleared') return `The ${boss} is down. Through the bars, for a moment, there is daylight. ${Math.round(run.hp / run.maxHp * 100)}% life left.`;
+  if (run.bossLeft !== undefined) return `The ${boss} had ${Math.max(1, Math.round(run.bossLeft * 100))}% life left.`;
   const short = run.length - run.room;
-  if (run.end === 'fell') return `The Gate Hound waited ${short} room${short > 1 ? 's' : ''} further down.`;
-  return run.room ? `You walked out ${short} room${short > 1 ? 's' : ''} short of the Gate Hound.` : 'You turned back at the top of the stair.';
+  if (run.end === 'fell') return `The ${boss} waited ${short} room${short > 1 ? 's' : ''} further down.`;
+  return run.room ? `You walked out ${short} room${short > 1 ? 's' : ''} short of the ${boss}.` : 'You turned back at the top of the stair.';
 }
 
 export function Result({ run, champion, onAgain, onExit }: { run: Run; champion: SimFighter; onAgain: () => void; onExit: () => void }) {

@@ -243,7 +243,9 @@
     fangs: { name: 'Fangs', style: 'melee', shape: 'thrust', lunge: .25, reach: 1.55, spread: .55, damage: 10, energy: 11, windup: .30, recover: .45, stance: 18, block: .15 },
     spit: { name: 'Cold spit', style: 'ranged', shape: 'bolt', reach: 7.5, speed: 8, damage: 12, energy: 7, windup: .60, recover: .60, stance: 14, block: .30 },
     fists: { name: 'Grave fists', style: 'melee', shape: 'slam', reach: 1.6, radius: 1.4, damage: 26, energy: 26, windup: .85, recover: .75, stance: 52, block: .30, heavy: true, breaks: true },
-    maw: { name: 'Maw', style: 'melee', shape: 'arc', reach: 2.3, spread: 1.7, damage: 24, energy: 20, windup: .55, recover: .60, stance: 46, block: .25, heavy: true }
+    maw: { name: 'Maw', style: 'melee', shape: 'arc', reach: 2.3, spread: 1.7, damage: 24, energy: 20, windup: .55, recover: .60, stance: 46, block: .25, heavy: true },
+    'forge-hammer': { name: 'Forge hammer', style: 'melee', shape: 'slam', reach: 1.9, radius: 1.5, damage: 30, energy: 22, windup: .66, recover: .6, stance: 50, block: .3, heavy: true, breaks: true },
+    crook: { name: 'Lantern staff', style: 'melee', shape: 'arc', reach: 2.3, spread: 1.6, damage: 20, energy: 17, windup: .55, recover: .60, stance: 34, block: .3 }
   });
   // A boss's spells (kit.casts). Each is offered when its rival stands from min to max away, warns on the
   // floor for windup seconds and is then ready again after cooldown. r is the radius of a ring or landing
@@ -253,6 +255,22 @@
     { key: 'fire', name: 'Three-Head Fire', shape: 'fan', min: 2.8, max: 11, cooldown: 6, windup: 1, recover: .6, count: 3, spread: .36, speed: 9, reach: 11, damage: 29, stance: 14, style: 'magic' },
     { key: 'leap', name: 'Gate Leap', shape: 'leap', min: 3, max: 30, cooldown: 9, windup: 1.15, air: .45, recover: .7, r: 2, damage: 45, stance: 40, style: 'melee' }
   ];
+  // Slag Toss lobs iron onto a circle (three of them once the phase says so) that goes on burning:
+  // champion and creature are the share of maximum life it takes every tick. Stoke is one long lane of
+  // fire. Hot Chain drags whoever it catches to the boss.
+  const keeperSpells = [
+    { key: 'slag', name: 'Slag Toss', shape: 'lob', min: 0, max: 30, cooldown: 5.5, windup: 1.1, recover: .6, r: 1.35, damage: 22, stance: 14, push: .4, style: 'magic',
+      pool: { name: 'Slag pool', r: 1.35, seconds: 5, tick: .6, champion: .025, creature: .025 } },
+    { key: 'stoke', name: 'Stoke', shape: 'line', min: 0, max: 12, cooldown: 7, windup: 1.2, recover: .6, reach: 13, half: .95, damage: 34, stance: 18, push: 1, style: 'magic' },
+    { key: 'chain', name: 'Hot Chain', shape: 'chain', min: 2.3, max: 9, cooldown: 6.5, windup: .9, recover: .45, reach: 9.5, half: .55, damage: 12, stance: 0, push: 0, pull: true, style: 'melee' }
+  ];
+  // Grave Light's bolts turn after their target (homing, radians a second). Judgement marks several
+  // circles. Cold Gaze is a cone that holds whoever it catches to the spot for root seconds.
+  const wardenSpells = [
+    { key: 'light', name: 'Grave Light', shape: 'fan', min: 2.2, max: 30, cooldown: 7, windup: .9, recover: .6, count: 3, spread: .7, speed: 3.6, reach: 12, homing: 1.7, damage: 18, stance: 10, style: 'magic' },
+    { key: 'judge', name: 'Judgement', shape: 'spots', min: 0, max: 30, cooldown: 8, windup: 1.2, recover: .7, count: 4, r: 1.35, damage: 34, stance: 24, push: .4, style: 'magic' },
+    { key: 'gaze', name: 'Cold Gaze', shape: 'cone', min: 0, max: 5, cooldown: 10, windup: 1, recover: .4, reach: 6, spread: 1.25, damage: 12, stance: 0, push: 0, root: 1, style: 'magic' }
+  ];
   hide(armors, { beast: { name: 'Hide', style: 'none', power: 1, defense: 8, mobility: 1, taken: { melee: 1, ranged: 1, magic: 1 } } });
   // The reserve is the same weapon, so a creature never swaps. monster names its drawing (monsters.js).
   const creature = (key, name, weapon, speed, hp, charges) =>
@@ -261,7 +279,10 @@
     'ash-hound': creature('ash-hound', 'Ash Hound', 'fangs', 4.4, 46, 1),
     'grave-wisp': creature('grave-wisp', 'Grave Wisp', 'spit', 3.0, 52, 0),
     'tomb-brute': creature('tomb-brute', 'Tomb Brute', 'fists', 2.5, 105, 0),
-    'gate-hound': { ...creature('gate-hound', 'Gate Hound', 'maw', 3.4, 320, 0), casts: gateSpells }
+    // roar is the pose a boss takes as it is introduced, title the line under its name.
+    'gate-hound': { ...creature('gate-hound', 'Gate Hound', 'maw', 3.4, 320, 0), casts: gateSpells, roar: 'howl', title: 'Warden of the last gate' },
+    'bellows-keeper': { ...creature('bellows-keeper', 'Bellows Keeper', 'forge-hammer', 3.4, 320, 0), casts: keeperSpells, roar: 'stoke', title: 'Stoker of the furnace gate' },
+    'pale-warden': { ...creature('pale-warden', 'Pale Warden', 'crook', 3.1, 320, 0), casts: wardenSpells, roar: 'judge', title: 'Keeper of the pale gate' }
   });
 
   // ---- Catacomb rooms (docs/catacombs.md, "Room layouts") ----

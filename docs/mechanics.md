@@ -471,12 +471,26 @@ Used by the catacombs and the Fight Sim's `?preset=pack`.
 | Grave Wisp | 3.0 | 52 | 0 | Cold spit: bolt at speed 8, 7.5, 12, 0.60 / 0.60 s |
 | Tomb Brute | 2.5 | 105 | 0 | Grave fists: heavy slam of radius 1.4, 1.6, 26, 0.85 / 0.75 s |
 | Gate Hound | 3.4 | 320 | 0 | Maw: heavy sweep, 2.3, 24, 0.55 / 0.60 s. Three spells, below |
+| Bellows Keeper | 3.4 | 320 | 0 | Forge hammer: heavy slam of radius 1.5, 1.9, 30, 0.66 / 0.60 s. Three spells, below |
+| Pale Warden | 3.1 | 320 | 0 | Lantern staff: sweep, 2.3, 20, 0.55 / 0.60 s. Three spells, below |
 
 | Gate Hound spell | Used at distance | Warning, then | Cooldown | Damage | What it does |
 | --- | --- | --- | --- | --- | --- |
 | Dread Howl | up to 4.2 | 1.25 s | 11 s | 13 | Ring of radius 4. Whoever it hurts flees for 1.2 s |
 | Three-Head Fire | 2.8 to 11 | 1 s | 6 s | 29 each | Three fireballs 0.36 rad apart, speed 9, reach 11 |
 | Gate Leap | 3 and more | 1.15 s | 9 s | 45 | Lands on a circle of radius 2 where the champion stood; in the air for the last 0.45 s |
+
+| Bellows Keeper spell | Used at distance | Warning, then | Cooldown | Damage | What it does |
+| --- | --- | --- | --- | --- | --- |
+| Slag Toss | any | 1.1 s | 5.5 s | 22 | Molten iron onto a circle of radius 1.35, which burns on for 5 s: 2.5% of max life every 0.6 s, past armor |
+| Stoke | up to 12 | 1.2 s | 7 s | 34 | A lane of fire 1.9 wide and 13 long, through where the champion stood |
+| Hot Chain | 2.3 to 9 | 0.9 s | 6.5 s | 12 | A lane 1.1 wide. Whoever it hurts is dragged to the boss |
+
+| Pale Warden spell | Used at distance | Warning, then | Cooldown | Damage | What it does |
+| --- | --- | --- | --- | --- | --- |
+| Grave Light | 2.2 and more | 0.9 s | 7 s | 18 each | Three bolts 0.7 rad apart, speed 3.6, reach 12, turning after their target at 1.7 rad/s. Tall stone stops them |
+| Judgement | any | 1.2 s | 8 s | 34 | Four circles of radius 1.35: one where the champion stood, three scattered 2.2 to 4 from it |
+| Cold Gaze | up to 5 | 1 s | 10 s | 12 | A cone 1.25 rad wide, 6 long. Whoever it hurts is rooted for 1 s |
 
 - Of the spells that fit the distance the boss casts the one unused longest, else it bites. The first comes no
   sooner than 2 s into the bout, the next 2.2 s after a spell ends (at once after a howl). Cooldowns and that
@@ -487,12 +501,15 @@ Used by the catacombs and the Fight Sim's `?preset=pack`.
   being raised, and walks out, dashing when walking is too slow. Noticing is not always enough, fire least of all.
 - A feared fighter runs from the caster and can't attack, cast, block or parry. It can't be feared again for 8 s
   after the fear ends.
+- A rooted fighter can strike but not walk, dash or lunge. Fear and root share that 8 s wait, so neither follows the other.
+- A burning pool spares the boss's side. A champion who notices one gets out and walks round it.
+  Burning floor is not left by the Gate Hound's fire.
 - A leaping boss can't be hit. A boss that dies mid-cast casts nothing.
 - They never swap, kick, bash or parry. Their hide protects like 8 armor and takes every style in full.
 - A wave enters once its team is down to one, or to none if only one stood there. Arrivals appear at least 3 units
   from the other side, clear of obstacles, and cannot act or be hit for 0.5 s. No side wins while a wave is left.
-- A boss phase fires once when life drops under its mark, and may call a wave or quicken the boss (walk and attacks).
-  A boss that dies calls nobody.
+- A boss phase fires once when life drops under its mark. It may call a wave, quicken the boss (walk and attacks),
+  start vents, throw more pools or let the boss blink away. A boss that dies calls nobody.
 - A larger fighter (elite 1.35, boss 1.85) is wider for blows, shots, crowding and walls.
 - A fighter can start below full life, and can hold several blessings (boons with their own numbers).
 
@@ -519,6 +536,8 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
 | Tomb Brute | 0.45 | 0.37 |
 | Elite (1.35× size) | 0.85 | 0.54 |
 | Gate Hound (1.85× size) | 3.40 | 0.53 |
+| Bellows Keeper (1.85× size) | 5.00 | 0.72 |
+| Pale Warden (1.85× size) | 4.00 | 0.47 |
 
 - Life and damage multiply a stock enemy of the champion's level, then the dungeon's scale, which climbs from
   0.85× in room 1 to 1.15× at the boss. Damage is then 0.65× against a blade, 1.3× against a bow and 1.05×
@@ -533,7 +552,13 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
   one twice running and mirrors each draw half the time. The boss has a gate room of its own. Low walls and
   pits stop walking but not shots; plinths, columns and hearths stop both.
 - Elite traits: Burning (blows burn for 40% over 3 s), Shielded (ward of 25% life), Frenzied (20% faster).
-- The boss calls two hounds at 60% life and is 25% faster from 30%.
+- Each dungeon has its own boss, with its own damage against each style on top of the above:
+
+| Boss | Dungeon | Blade / bow / staff | At 60% life | At 30% life |
+| --- | --- | --- | --- | --- |
+| Gate Hound | I | 1 / 1 / 1 | The Pack Answers: two hounds | Unchained: 25% faster |
+| Bellows Keeper | II | 0.88 / 1.45 / 1.35 | The Vents Wake: two flame vents on the room's trap spots, which spare him | White Heat: Slag Toss throws three |
+| Pale Warden | III | 1 / 0.8 / 1 | The Lights Gather: two Grave Wisps | Unmoored: vanishes to open floor when the champion comes within 2.4, at most every 6 s |
 - Life carries between rooms. A cleared room heals 15%. A room lasting 150 s is a fall.
 - A boon follows a won room 30% of the time, +15 points for each room without one. Pick 1 of 3; rarity
   70 / 24 / 6, from an elite 45 / 40 / 15. A held boon comes back one rarity higher; Epic is not offered again.
@@ -541,16 +566,17 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
   the obols. Walking out by the stair, between rooms, keeps everything.
 - Doors are on the arena floor, at the room's far side: one in the middle, two at the sides or all three. They stand
   barred through the fight. After the win and any boon the grates rise (0.6 s) and each shows its sign: blades
-  (fight), crown (elite), basin (font), coins (hoard), three heads (boss). The first tap or keyboard focus on a door
+  (fight), crown (elite), basin (font), coins (hoard), and for the boss
+  three heads, a hammer or a lantern. The first tap or keyboard focus on a door
   shows its creatures and what it gives, the second tap or Enter goes; the champion walks there (at most 1.2 s),
   through, and the next room opens. The stair on the near side walks out the same way. A run's first doors are on a
   bare stair landing; a font is a room of its own with the basin and its doors. With reduced motion the doors are
   open at once and nobody walks.
 - A watched room plays at 1×, 1.5× or 2× (remembered apart from the save) and can be skipped in practice. It runs
-  1.8× faster until the first blow lands. The champion walks in (0.45 s), and the Gate
-  Hound gets a 2 s introduction. None of this changes the bout.
+  1.8× faster until the first blow lands. The champion walks in (0.45 s), and the boss
+  gets a 2 s introduction. None of this changes the bout.
 - In a bout with creatures (also `?preset=pack`) ordinary hits don't pause; a kill pauses 0.07 s and the last one
-  plays in slow motion, longer for the Gate Hound. Hits on one target within 0.2 s show as one number.
+  plays in slow motion, longer for a boss. Hits on one target within 0.2 s show as one number.
 
 | Boon | Common | Rare | Epic |
 | --- | --- | --- | --- |
@@ -567,7 +593,8 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
 | Red Fury (under half life) | +20% | +30% | +42% |
 | Swift Shade (dashes) | +1 | +1, 15% faster recharge | +2 |
 
-**Traps** (`TRAPS` in `rules/catacombs.ts`; run by `engine/sim.js`). Room 1 and the boss room have none; every other
+**Traps** (`TRAPS` in `rules/catacombs.ts`; run by `engine/sim.js`). Room 1 and the boss room have none (but see the Bellows
+Keeper's vents and pools); every other
 fought room has one or two different ones (half each), on spots rolled from the run's seed.
 
 | Trap | Dungeons | Goes off | Warning, strike, rest | Champion / creature, share of max life |

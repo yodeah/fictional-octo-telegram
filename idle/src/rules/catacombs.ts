@@ -12,7 +12,8 @@ import type { Path } from './shade.ts';
 
 export type DungeonId = 1 | 2 | 3;
 export type RoomKind = 'fight' | 'elite' | 'font' | 'hoard' | 'boss';
-export type CreatureId = 'ash-hound' | 'grave-wisp' | 'tomb-brute' | 'gate-hound';
+export type BossId = 'gate-hound' | 'bellows-keeper' | 'pale-warden';
+export type CreatureId = 'ash-hound' | 'grave-wisp' | 'tomb-brute' | BossId;
 export type Trait = 'burning' | 'shielded' | 'frenzied';
 export type BoonId = 'heavy' | 'stone' | 'breath' | 'mending' | 'bane' | 'favor' |
   'ember' | 'storm' | 'leech' | 'ward' | 'fury' | 'swift';
@@ -44,7 +45,7 @@ export interface Run {
   xp: number; gold: number;
   /** For the screens: creatures slain, seconds of fighting and the rooms entered, in order. */
   kills: number; time: number; path: RoomKind[];
-  /** After a fall in the boss room: the share of life the Gate Hound had left. */
+  /** After a fall in the boss room: the share of life the boss had left. */
   bossLeft?: number;
   /** A practice run pays nothing, so it offers no obol boon. */
   practice?: boolean;
@@ -74,14 +75,16 @@ export interface Trap extends TrapDef { kind: TrapKind; spot: number }
 
 export interface Dungeon {
   name: string; rooms: [number, number]; scale: number; map: string; traps: TrapKind[];
+  /** Who waits in the last room. */
+  boss: BossId;
   /** A whole run's XP as a share of the level, and its obols in kills' worth. */
   xp: number; gold: number;
 }
 
 export const DUNGEONS: Record<DungeonId, Dungeon> = {
-  1: { name: 'The Flooded Stair', rooms: [5, 7], scale: .74, map: 'temple', traps: ['spike', 'masonry'], xp: .4, gold: 12 },
-  2: { name: 'The Furnace Galleries', rooms: [8, 11], scale: .92, map: 'forge', traps: ['spike', 'vent', 'pit'], xp: .6, gold: 25 },
-  3: { name: 'The Pale Descent', rooms: [12, 15], scale: 1.13, map: 'garden', traps: ['spike', 'bolt'], xp: .8, gold: 45 }
+  1: { name: 'The Flooded Stair', rooms: [5, 7], scale: .74, map: 'temple', boss: 'gate-hound', traps: ['spike', 'masonry'], xp: .4, gold: 12 },
+  2: { name: 'The Furnace Galleries', rooms: [8, 11], scale: .92, map: 'forge', boss: 'bellows-keeper', traps: ['spike', 'vent', 'pit'], xp: .6, gold: 25 },
+  3: { name: 'The Pale Descent', rooms: [12, 15], scale: 1.13, map: 'garden', boss: 'pale-warden', traps: ['spike', 'bolt'], xp: .8, gold: 45 }
 };
 
 /** life and damage multiply a stock enemy of the champion's level, then the dungeon's scale. */
@@ -90,6 +93,8 @@ export const CREATURES: Record<CreatureId | 'elite', { name: string; life: numbe
   'grave-wisp': { name: 'Grave Wisp', life: .24, damage: .26 },
   'tomb-brute': { name: 'Tomb Brute', life: .45, damage: .37 },
   'gate-hound': { name: 'Gate Hound', life: 3.4, damage: .53 },
+  'bellows-keeper': { name: 'Bellows Keeper', life: 5, damage: .72 },
+  'pale-warden': { name: 'Pale Warden', life: 4, damage: .47 },
   // Any of the first three as an elite takes these instead.
   elite: { name: 'Elite', life: .85, damage: .54 }
 };
@@ -117,14 +122,49 @@ export const RANKS = ['Common', 'Rare', 'Epic'] as const;
 export const ROOM_LIMIT = 150;
 const STEP = 1 / 60;
 
-export const BOSS_PHASES = [
-  { below: .6, name: 'The Pack Answers', wave: 1 },
-  { below: .3, name: 'Unchained', haste: 1.25 }
-];
+export interface Phase {
+  below: number; name: string;
+  /** Calls the boss's creatures. */
+  wave?: number;
+  haste?: number;
+  /** Slag Toss throws this many. */
+  throws?: number;
+  /** Blinks away when rushed. */
+  blink?: boolean;
+  /** Vents that start up on the room's trapSpots and spare the boss. */
+  traps?: Trap[];
+}
+
+export interface Boss {
+  phases: Phase[]; call: CreatureId[];
+  /** The boss's damage against each champion style, on top of AID: its spells are dodged differently. */
+  aid: Record<Style, number>;
+}
+
+export const BOSSES: Record<BossId, Boss> = {
+  'gate-hound': {
+    phases: [{ below: .6, name: 'The Pack Answers', wave: 1 }, { below: .3, name: 'Unchained', haste: 1.25 }],
+    call: ['ash-hound', 'ash-hound'],
+    aid: { melee: 1, ranged: 1, magic: 1 }
+  },
+  'bellows-keeper': {
+    phases: [
+      { below: .6, name: 'The Vents Wake', traps: [{ kind: 'vent', ...TRAPS.vent, spot: 0 }, { kind: 'vent', ...TRAPS.vent, spot: 1 }] },
+      { below: .3, name: 'White Heat', throws: 3 }
+    ],
+    call: [],
+    aid: { melee: .88, ranged: 1.45, magic: 1.35 }
+  },
+  'pale-warden': {
+    phases: [{ below: .6, name: 'The Lights Gather', wave: 1 }, { below: .3, name: 'Unmoored', blink: true }],
+    call: ['grave-wisp', 'grave-wisp'],
+    aid: { melee: 1, ranged: .8, magic: 1 }
+  }
+};
+const isBoss = (id: CreatureId): id is BossId => id in BOSSES;
 /** The rooms of engine/data.js each dungeon draws from; the first is the arena of that name. */
 export const ROOM_POOL = ['', '-open', '-wall', '-colonnade', '-hall', '-ring', '-split'];
 export const roomPool = (dungeon: DungeonId) => ROOM_POOL.map(shape => DUNGEONS[dungeon].map + shape);
-const BOSS_CALL: CreatureId[] = ['ash-hound', 'ash-hound'];
 const WAVES: CreatureId[][] = [
   ['ash-hound', 'ash-hound'], ['ash-hound', 'ash-hound', 'ash-hound'], ['ash-hound', 'grave-wisp'], ['tomb-brute']
 ];
@@ -242,7 +282,10 @@ function makeDoor(run: Run, rng: Rng, kind: RoomKind, n: number): Door {
   const door = (waves: CreatureId[][], elite?: Door['elite']): Door =>
     ({ kind, waves, creatures: waves.flat(), layout, ...(elite ? { elite } : null) });
   if (kind === 'font') return door([]);
-  if (kind === 'boss') return door([['gate-hound'], [...BOSS_CALL]]);
+  if (kind === 'boss') {
+    const { boss } = DUNGEONS[run.dungeon], { call } = BOSSES[boss];
+    return door(call.length ? [[boss], [...call]] : [[boss]]);
+  }
   if (kind === 'hoard') return door([[...rng.pick(HOARD)]]);
   if (kind === 'elite') {
     const creature = rng.pick<CreatureId>(['ash-hound', 'grave-wisp', 'tomb-brute']);
@@ -333,18 +376,19 @@ export interface CreatureEntry {
   size?: number;
   elite?: boolean;
   blessings?: Record<string, Record<string, unknown>>;
-  phases?: { below: number; name: string; wave?: number; haste?: number }[];
+  phases?: Phase[];
 }
 
-function creatureSlot(run: Run, id: CreatureId, elite: Trait | null, aid: number): LineupSlot {
+function creatureSlot(run: Run, id: CreatureId, elite: Trait | null, style: Style): LineupSlot {
+  const aid = AID[style] * lowLevel(run.level, style);
   const d = DUNGEONS[run.dungeon];
   const deep = run.length > 1 ? (run.room - 1) / (run.length - 1) : 1;
   const scale = d.scale * (DEPTH[0] + (DEPTH[1] - DEPTH[0]) * deep);
   const n = CREATURES[elite ? 'elite' : id];
   const base = stock(run.level);
-  const boss = id === 'gate-hound';
+  const boss = isBoss(id);
   const bane = boss || elite ? 1 - boonValue(run, 'bane') : 1;
-  const power = base.power.melee * n.damage * scale * aid * (1 - boonValue(run, 'stone'));
+  const power = base.power.melee * n.damage * scale * aid * (boss ? BOSSES[id as BossId].aid[style] : 1) * (1 - boonValue(run, 'stone'));
   const entry: CreatureEntry = {
     kit: id,
     stats: {
@@ -352,7 +396,7 @@ function creatureSlot(run: Run, id: CreatureId, elite: Trait | null, aid: number
       ar: base.ar, dr: base.dr, d: base.d, armor: base.armor, shield: 0,
       power: { melee: power, ranged: power, magic: power }, stance: { ...base.stance }
     },
-    ...(boss ? { size: BOSS_SIZE, phases: BOSS_PHASES } : null),
+    ...(isBoss(id) ? { size: BOSS_SIZE, phases: BOSSES[id].phases } : null),
     ...(elite ? { size: ELITE_SIZE, elite: true } : null)
   };
   if (elite) TRAITS[elite](entry);
@@ -404,12 +448,11 @@ function armed(run: Run, door: Door): Trap[] {
 export function roomBattle(run: Run, champion: SimFighter): RoomBattle {
   const door = run.door!;
   const style = weapons[champion.entry.weapon]?.style ?? 'melee';
-  const aid = AID[style] * lowLevel(run.level, style);
   let elite = door.elite ?? null;
   const [first, ...rest] = door.waves.map(wave => wave.map(id => {
     const trait = elite?.creature === id ? elite.trait : null;
     if (trait) elite = null;
-    return creatureSlot(run, id, trait, aid);
+    return creatureSlot(run, id, trait, style);
   }));
   return {
     slots: [championSlot(run, champion), ...first],
@@ -436,7 +479,7 @@ export interface RoomResult {
   kills: number;
   /** A boon is waiting to be picked. */
   boon: boolean;
-  /** On a fall in the boss room: the share of life the Gate Hound had left. */
+  /** On a fall in the boss room: the share of life the boss had left. */
   bossLeft?: number;
 }
 

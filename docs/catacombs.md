@@ -248,6 +248,17 @@ pool (stage C6).
 - **Creature damage differs by champion.** A bow takes the most (1.3×) because creatures rarely reach it, a blade
   the least (0.65×). Low levels are eased, the bow most.
 
+- **With the three bosses (stage C6d),** 100 runs each, levels 10 / 30 / 60 / 90:
+
+| Clear rate | Blade | Bow | Staff | Target |
+| --- | --- | --- | --- | --- |
+| II | 77 / 58 / 54 / 54% | 54 / 73 / 61 / 57% | 38 / 53 / 52 / 59% | 40–65% |
+| III | 60 / 42 / 35 / 33% | 46 / 31 / 29 / 26% | 43 / 34 / 30 / 31% | 25–50% |
+
+  Outside the targets: II for a blade at level 10, a bow at level 30 and a staff at level 10. The median Keeper or
+  Warden fight is 55–66 s for a blade, but 34–47 s for a bow and 37–47 s for a staff, some just under the 40 s
+  wanted. Left for C8. I is unchanged by C6d.
+
 **Drawing cost.** A creature frame takes 3–4 ms to paint once with software drawing, then comes from the cache.
 Six fighters needed 281–409 cached frames of the 1,400 allowed. Speed on a real phone is **not measured**;
 stage C5 checks it.

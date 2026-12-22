@@ -15,14 +15,19 @@
   const subject = document.querySelector('#subject'), elite = document.querySelector('#elite'), play = document.querySelector('#play');
   const creatureProgress = { windup: 1, run: .2, dash: .5, brace: 0, hurt: .1, stun: .3, dead: 1 };
   const seconds = { idle: 1.6, run: .7, windup: .85, active: .3, recover: .75, dash: .4, brace: 1, hurt: .5, stun: 1.2, dead: .9 };
-  // The boss's spells, each shown with its own pose.
+  // A boss's spells, each shown with its own pose.
   const spell = document.querySelector('#spell');
-  const casts = window.HadesData.kits['gate-hound'].casts;
-  for (const cast of casts) spell.add(new Option(cast.name, cast.key));
+  const castsOf = name => window.HadesData.kits[name]?.casts;
   const spellNotes = {
     howl: 'A ring around the boss. Whoever is caught in it flees. Shown with Windup, Contact and Recovery.',
     fire: 'Three fireballs along marked lanes. Shown with Windup, Contact and Recovery.',
-    leap: 'A jump onto a marked circle. Windup is the crouch, Dash is the flight.'
+    leap: 'A jump onto a marked circle. Windup is the crouch, Dash is the flight.',
+    slag: 'Molten iron lobbed onto a marked circle, which goes on burning. Shown with Windup, Contact and Recovery.',
+    stoke: 'A lane of fire across the floor. Shown with Windup, Contact and Recovery.',
+    chain: 'A thrown chain that drags whoever it catches to him. Shown with Windup, Contact and Recovery.',
+    light: 'Three slow soul lights that turn after their target. Shown with Windup, Contact and Recovery.',
+    judge: 'Pillars of light on marked circles. Shown with Windup, Contact and Recovery.',
+    gaze: 'A cone that holds whoever it catches to the spot. Shown with Windup, Contact and Recovery.'
   };
   const starting = pose => (subject.value ? creatureProgress[pose] : undefined) ?? progress[pose];
   // Compare the two armory finishes at the same facing, pose and moment.
@@ -64,7 +69,7 @@
     label.previousElementSibling.textContent = 'Murmillo';
     label.textContent = name;
     canvas.setAttribute('aria-label', `The murmillo on the left and the ${name} on the right posing on the Drowned Temple arena floor`);
-    const cast = subject.value === 'gate-hound' ? casts.find(c => c.key === spell.value) : null;
+    const cast = castsOf(subject.value)?.find(c => c.key === spell.value);
     gear.textContent = cast ? `${cast.name}, ${cast.windup} s warning. ${spellNotes[cast.key]}` : elite.checked ? 'Elite: larger, rimmed in gold, crowned with fire.' : '';
     // Only the creature takes the spell's pose; a leap is drawn with the ordinary ones.
     const shapes = cast && cast.key !== 'leap' ? { 1: cast.key } : undefined;
@@ -101,14 +106,16 @@
   function stage() {
     const creature = subject.value;
     for (const item of document.querySelectorAll('[data-for]')) item.hidden = (item.dataset.for === 'creature') !== Boolean(creature);
-    spell.closest('label').hidden = creature !== 'gate-hound';
+    const casts = castsOf(creature);
+    spell.closest('label').hidden = !casts;
+    spell.replaceChildren(new Option('None', ''), ...(casts ?? []).map(c => new Option(c.name, c.key)));
     if (!creature) {
       play.checked = false;
       if (!Object.hasOwn(progress, anim)) pick('idle');
       return equip();
     }
     // The boss has no elite form.
-    elite.disabled = creature === 'gate-hound';
+    elite.disabled = !!casts;
     if (elite.disabled) elite.checked = false;
     duel = Sim.createBattle(rigs.map((_, i) => ({ entry: 'murmillo', team: i })), 7);
     const beast = duel.fighters[1];

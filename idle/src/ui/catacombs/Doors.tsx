@@ -4,12 +4,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadHades, type Duel, type Point, type Renderer } from '../../fight/FightView.tsx';
 import {
-  BOON_CHANCE, BOONS, CREATURES, DRY_STEP, FONT_HEAL, HEAL, boonValue, doorsFor,
-  type CreatureId, type Door, type Run, type Trait
+  BOON_CHANCE, BOONS, CREATURES, DRY_STEP, DUNGEONS, FONT_HEAL, HEAL, boonValue, doorsFor,
+  type CreatureId, type Door, type RoomKind, type Run, type Trait
 } from '../../rules/catacombs.ts';
 import { CreaturePortrait } from './bits.tsx';
 
-const titles = { fight: 'Fight', elite: 'Elite', font: 'Font', hoard: 'Hoard', boss: 'The Gate Hound' };
+export const roomTitle = (run: Run, kind: RoomKind) => kind === 'boss' ? `The ${CREATURES[DUNGEONS[run.dungeon].boss].name}`
+  : { fight: 'Fight', elite: 'Elite', font: 'Font', hoard: 'Hoard' }[kind];
 const traits: Record<Trait, string> = { burning: 'its blows set you burning', shielded: 'it opens with a ward', frenzied: 'it is 20% faster' };
 const pct = (x: number) => Math.round(x * 100);
 /** Seconds the grates take to rise. */
@@ -47,7 +48,7 @@ export function Path({ run }: { run: Run }) {
     <ol className="run-path" aria-label={`${run.path.length} of ${run.length} rooms entered`}>
       {Array.from({ length: run.length }, (_, i) => {
         const kind = run.path[i] ?? (i === run.length - 1 ? 'boss' : undefined);
-        return <li key={i} className={`${kind ? `at-${kind}` : ''} ${i < run.path.length ? 'done' : ''}`} title={kind ? titles[kind] : 'Unknown'} />;
+        return <li key={i} className={`${kind ? `at-${kind}` : ''} ${i < run.path.length ? 'done' : ''}`} title={kind ? roomTitle(run, kind) : 'Unknown'} />;
       })}
     </ol>
   );
@@ -136,7 +137,7 @@ export function useDoors({ run, arrives, onEnter, onLeave }: Props) {
     if (run.phase === 'fight') return null;
     const r = room.current, hero = duel.fighters[0] as Walker;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const way = { kinds, open: 0, chosen, rest: true };
+    const way = { kinds, boss: DUNGEONS[run.dungeon].boss, open: 0, chosen, rest: true };
     if (!r.duel) stand(duel);
     r.duel = duel;
     r.render = render;
@@ -216,7 +217,7 @@ export function useDoors({ run, arrives, onEnter, onLeave }: Props) {
   const label = (i: number) => {
     if (i === stair) return 'Stair up: walk out and keep everything';
     const door = doors[i], who = crowd(door).map(c => named(door, c)).join(', ');
-    return `Door ${i + 1} of ${stair}: ${titles[door.kind]}.${who ? ` ${who}.` : ''}${door.elite ? ` Elite: ${traits[door.elite.trait]}.` : ''} ${gives(run, door)}`;
+    return `Door ${i + 1} of ${stair}: ${roomTitle(run, door.kind)}.${who ? ` ${who}.` : ''}${door.elite ? ` Elite: ${traits[door.elite.trait]}.` : ''} ${gives(run, door)}`;
   };
 
   const overlay = run.phase === 'doors' && (
@@ -233,7 +234,7 @@ export function useDoors({ run, arrives, onEnter, onLeave }: Props) {
   const strip = run.phase === 'doors' && (
     <div className={`door-strip ${door?.kind ?? ''}`} role="status">
       {door ? <>
-        <strong>{titles[door.kind]}</strong>
+        <strong>{roomTitle(run, door.kind)}</strong>
         {door.creatures.length > 0 ? (
           <span className="door-creatures">
             {crowd(door).map(c => (

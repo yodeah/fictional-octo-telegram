@@ -4131,12 +4131,13 @@
     return { image, x: box.left, y: box.top, w: w / res, h: h / res };
   }
 
+  const SPELL_POSES = ['howl', 'fire', 'slag', 'stoke', 'chain', 'light', 'judge', 'gaze'];
   // spec: { team, kit, rig?, armor, weapon, spare, shield, cracks, frozen }, or { monster, elite?, frozen } for a creature.
   function get(spec, facing, anim, shape, progress) {
     if (spec.shield && weapons[spec.weapon]?.twoHanded) spec = { ...spec, shield: null, cracks: 0 };
     // A creature has no gear, and its feet do not strafe, so it needs far fewer frames than a fighter.
-    // Its one shape of its own is the howl, for a whirlwind attack.
-    if (spec.monster) { spec = { team: 1, monster: spec.monster, elite: spec.elite, frozen: spec.frozen }; shape = shape === 'howl' || shape === 'fire' ? shape : null; }
+    // Its only shapes of its own are a boss's spells.
+    if (spec.monster) { spec = { team: 1, monster: spec.monster, elite: spec.elite, frozen: spec.frozen }; shape = SPELL_POSES.includes(shape) ? shape : null; }
     const direction = ((Math.round(facing / (Math.PI * 2) * DIRECTIONS) % DIRECTIONS) + DIRECTIONS) % DIRECTIONS;
     const count = spec.monster && anim === 'run' ? 10 : frames[anim] + (isChampion(spec.kit) ? extraFrames[anim] || 0 : 0);
     const looping = anim === 'idle' || anim === 'run' || anim === 'stun';

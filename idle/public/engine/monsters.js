@@ -437,4 +437,324 @@
 
     return { points: [...points, skull], pad: .5 * size, draw: paint, look: { rim: '#c9ffd0' }, crown: add(Q(-.2, 0, 1.0), [0, 0, .5 * (1 - dead) + .15]) };
   });
+
+  // How far into a spell's pose: rising through the windup, held on contact, let go in recovery.
+  const spelled = (shape, key, anim, t) => shape !== key ? 0 : anim === 'windup' ? ease(t) : anim === 'active' ? 1 : anim === 'recover' ? 1 - ease(t) : 0;
+  const flame = (at, wide, tall, sway, colors = ['#e2531c', '#ff9a2e', '#fff0b0']) => colors.forEach((color, i) => {
+    const k = 1 - i * .3;
+    poly([add(at, [-wide * k, 0, 0]), add(at, [-wide * .7 * k, 0, tall * .5 * k]), add(at, [sway, 0, tall * k]), add(at, [wide * .6 * k, 0, tall * .45 * k]), add(at, [wide * k, 0, 0])], color, i === 0);
+  });
+
+  // The Bellows Keeper: a smith whose belly is the furnace itself, with the bellows strapped to his back, a
+  // hammer in one hand and a chain with a hook in the other. Joints are [front, side, up].
+  creature('bellows-keeper', (facing, anim, t, grow, shape) => {
+    const slag = spelled(shape, 'slag', anim, t), stoke = spelled(shape, 'stoke', anim, t), chain = spelled(shape, 'chain', anim, t);
+    const casting = shape === 'slag' || shape === 'stoke' || shape === 'chain', thrown = casting && anim !== 'windup';
+    if (casting) anim = 'idle';
+    const size = 1.34 * grow, P = space(facing, size), { part, paint } = painter(), cyc = t * TAU, sf = Math.sin(facing), cf = Math.cos(facing);
+    const dead = anim === 'dead' ? ease(Math.min(1, t)) : 0, run = anim === 'run', stride = Math.sin(cyc);
+    const wind = anim === 'windup' ? ease(t) : 0, blow = anim === 'active' ? Math.min(1, .5 + t) : anim === 'recover' ? 1 - ease(t) : 0;
+    const hurt = anim === 'hurt' ? 1 - t : 0, stun = anim === 'stun' ? 1 : 0, brace = anim === 'brace' ? 1 : 0, rush = anim === 'dash' ? 1 : 0;
+    const breath = anim === 'idle' ? stride * .03 : run ? Math.abs(stride) * .06 : 0;
+    const sway = run ? stride * .07 : stun ? stride * .12 : 0;
+    const lean = blow * .34 - wind * .16 - hurt * .3 + rush * .3 + stoke * .14 - chain * (thrown ? -.16 : .1);
+    const drop = dead * .62 + stun * .16 + blow * .08;
+    const skin = '#8e5a4c', soot = '#4a3138', iron = '#5b5560', steel = '#8d8794', dark = '#2c2630', leather = '#6b4229', brass = '#c08a38', glow = '255,130,40';
+    const fuel = (1 - dead) * (1 + stoke * .9 + wind * .25 - stun * .4);
+    const hip = P(lean * .3, sway * .4, .82 - drop * .6 + breath * .4);
+    const chest = P(.04 + lean, sway, 1.46 - drop + breath);
+    const points = [];
+
+    for (const side of [-1, 1]) {
+      const pace = run ? stride * side : 0, up = run ? Math.max(0, Math.cos(cyc) * side) * .15 : 0;
+      const top = add(hip, P(0, side * .3, -.05)), foot = P(.06 + pace * .3 + dead * .45, side * (.42 + dead * .12), .09 + up);
+      const knee = add(lerp(top, foot, .5), P(.16, side * .08, .03));
+      points.push(foot);
+      part(lerp(top, foot, .6), () => {
+        fused([[top, knee, .44 * size, .32 * size, soot], [knee, foot, .3 * size, .26 * size, dark]]);
+        block(add(foot, P(.08, 0, 0)), P(0, .17, 0), P(.24, 0, 0), P(0, 0, .09), chunk, iron);
+        stroke([add(knee, P(.08, -.12, -.08)), add(knee, P(.1, .12, -.08))], .06 * size, brass);
+      }, -.05);
+    }
+
+    // The bellows: leather folds between two boards, pumped hard when he stokes.
+    const swell = .2 + stoke * (.14 + .1 * Math.sin(t * TAU * 3)) + (anim === 'idle' ? stride * .04 : run ? Math.abs(stride) * .05 : 0) - dead * .1;
+    const back = add(chest, P(-.56, 0, .12));
+    part(add(back, P(-.1, 0, 0)), () => {
+      const layer = (i, wide, color) => block(add(back, P(-.07 - i * swell * .42, 0, 0)), P(0, wide, 0), P(.02, 0, .46 - i * .03), P(.05, 0, 0), headstone, color);
+      for (let i = 3; i >= 0; i--) layer(i, i % 3 ? .34 : .46, i % 3 ? (i % 2 ? leather : '#4f2f1f') : '#8a5a34');
+      // A chimney over the shoulder, spitting sparks.
+      const foot = add(back, P(-.06, -.3, .36)), lip = add(back, P(-.14, -.34, .86));
+      taper(foot, lip, .2 * size, .2 * size, iron);
+      taper(add(lip, [0, 0, -.06 * size]), lip, .28 * size, .28 * size, steel);
+      if (fuel > .2) {
+        flame(add(lip, [0, 0, .02 * size]), .09 * size, (.2 + stoke * .5) * size, Math.sin(cyc * 2) * .08 * size);
+        for (let i = 0; i < 4; i++) shine(add(lip, [Math.sin(cyc + i * 2) * .14 * size, 0, (.2 + ((t + i / 4) % 1) * .6) * size]), .07 * size, `rgba(${glow},.8)`);
+      }
+      points.push(add(lip, [0, 0, (.3 + stoke * .5) * size]));
+    }, -.06);
+
+    // The furnace belly: an iron drum, hooped and riveted, with a barred door on the fire.
+    const belly = lerp(hip, chest, .42);
+    part(belly, () => {
+      fused([[hip, belly, .84 * size, 1.14 * size, iron], [belly, chest, 1.14 * size, .9 * size, iron]]);
+      fused([[add(chest, P(0, -.34, .08)), add(chest, P(0, .34, .08)), .62 * size, .62 * size, skin]]);
+      for (const [h, w] of [[.12, .46], [.8, .52]]) {
+        const c = lerp(hip, chest, h);
+        const hoop = Array.from({ length: 9 }, (_, i) => { const a = (i / 8 - .5) * 2.7; return add(c, P(Math.cos(a) * w, Math.sin(a) * w, 0)); })
+          .filter(v => v[1] - c[1] > -.1 * size);
+        if (hoop.length > 1) { stroke(hoop, .1 * size, ink); stroke(hoop, .065 * size, brass); for (const v of hoop) disc(v, .024 * size, '#ffe2a0', false); }
+      }
+      // Leather straps cross his shoulders.
+      for (const side of [-1, 1]) stroke([add(chest, P(.26, side * .34, .28)), add(chest, P(.44, -side * .06, -.08))], .09 * size, leather);
+    });
+    if (sf > -.5) {
+      const near = Math.sign(cf) || 1, turn = Math.abs(cf);
+      const c = add(belly, P(.54 - turn * .1, near * turn * .24, .02)), wide = (.34 - turn * .1) * size, tall = .34;
+      const at = (u, v) => [c[0] + u * wide, c[1], c[2] + v * tall * size];
+      part(c, () => {
+        const door = Array.from({ length: 12 }, (_, i) => at(Math.cos(i / 12 * TAU) * 1.12, Math.sin(i / 12 * TAU) * 1.08));
+        poly(door, dark);
+        poly(Array.from({ length: 12 }, (_, i) => at(Math.cos(i / 12 * TAU) * .84, Math.sin(i / 12 * TAU) * .8)), fuel > .15 ? '#7a1f0e' : '#171216', false);
+        if (fuel > .15) {
+          flame(at(0, -.72), .52 * wide, (.6 + .2 * fuel) * size * .7, Math.sin(cyc) * .05 * size);
+          shine(at(0, 0), (.55 + .3 * fuel) * size * (1 - turn * .4), `rgba(${glow},${Math.min(.95, .55 * fuel) * (1 - turn * .5)})`);
+        }
+        for (const u of [-.5, 0, .5]) { stroke([at(u, .84), at(u, -.84)], .075 * size, ink); stroke([at(u, .82), at(u, -.82)], .035 * size, steel); }
+        stroke([at(-1.05, .05), at(1.05, .05)], .06 * size, ink);
+      }, .26);
+    }
+
+    // The arms. The right holds the hammer, the left the chain.
+    const arm = (side, hand, draw, bias = 0) => {
+      const shoulder = add(chest, P(-.04, side * .6, .14));
+      const span = hand.map((v, i) => v - shoulder[i]), full = Math.hypot(...span), most = 1.2 * size;
+      if (full > most) hand = add(shoulder, scale(span, most / full));
+      const elbow = bend(shoulder, hand, add(lerp(shoulder, hand, .5), P(-.35, side * .9, -.1)), .6 * size, .64 * size);
+      points.push(shoulder, elbow, hand);
+      part(lerp(shoulder, elbow, .6), () => {
+        fused([[shoulder, elbow, .46 * size, .34 * size, skin]]);
+        disc(add(shoulder, P(0, side * .04, .08)), .24 * size, iron);
+        stroke([add(shoulder, P(.18, side * .1, .14)), add(shoulder, P(-.14, side * .14, .18))], .045 * size, brass);
+      }, .03);
+      part(lerp(elbow, hand, .6), () => {
+        fused([[elbow, hand, .32 * size, .24 * size, skin]]);
+        taper(lerp(elbow, hand, .4), lerp(elbow, hand, .85), .3 * size, .27 * size, leather);
+        disc(hand, .15 * size, soot);
+      }, .08);
+      draw(hand, bias);
+    };
+    const swing = run ? -stride : 0;
+    const rest = P(.36 + swing * .34, -.82, .78 - drop * .7);
+    let right = rest, head = P(.6 + swing * .34, -.9, .16);
+    if (anim === 'windup') { right = lerp(rest, P(-.1, -.42, 2.34), wind); head = lerp(head, P(-.72, -.3, 2.74), wind); }
+    if (anim === 'active' || anim === 'recover') { right = lerp(rest, P(1.04, -.34, .66), blow); head = lerp(head, P(1.66, -.26, .18), blow); }
+    if (dead) { right = lerp(rest, P(.5, -1.0, .16), dead); head = lerp(head, P(1.15, -1.05, .12), dead); }
+    arm(-1, right, hand => {
+      const along = head.map((v, i) => v - hand[i]), d = unit(along);
+      const butt = add(hand, scale(d, -.3 * size));
+      points.push(head, butt);
+      part(lerp(hand, head, .5), () => { taper(butt, head, .1 * size, .12 * size, '#5a3b26'); }, .1);
+      part(head, () => {
+        const face = block(head, P(0, .24, 0), P(.2, 0, 0), P(0, 0, .2), chunk, steel);
+        stroke([face(-.6, -.5), face(.6, .5)], .025 * size, iron);
+        if (fuel > .15) shine(head, .38 * size, `rgba(${glow},${.25 + wind * .4})`);
+      }, .14);
+    });
+
+    // The left hand: chain coiled at rest, whirled overhead and flung for Hot Chain, a ladle of iron for Slag Toss.
+    const hang = P(.34 - swing * .34, .86, .8 - drop * .7);
+    let left = hang;
+    if (chain) left = lerp(hang, thrown ? P(1.16, .26, 1.34) : P(-.06, .62, 2.2), chain);
+    if (slag) left = lerp(hang, thrown ? P(.96, .42, 2.1) : P(-.6, .8, .7), slag);
+    if (stoke) left = lerp(hang, P(.1, 1.14, 1.7), stoke);
+    if (brace) left = P(.72, .4, 1.3);
+    arm(1, left, hand => {
+      if (slag && !thrown) {
+        const bowl = add(hand, P(-.16, .06, -.22));
+        part(bowl, () => {
+          stroke([hand, bowl], .07 * size, iron);
+          block(bowl, P(0, .2, 0), P(.2, 0, 0), P(0, 0, .13), chunk, dark);
+          disc(add(bowl, P(0, 0, .15)), .15 * size, '#ff8a1e');
+          disc(add(bowl, P(.02, 0, .17)), .08 * size, '#ffe59a', false);
+          shine(add(bowl, P(0, 0, .2)), (.3 + slag * .3) * size, `rgba(${glow},.95)`);
+        }, .2);
+        return;
+      }
+      // Links, then the hook. Whirled, it circles over his head; thrown, it runs straight out.
+      const whirl = chain && !thrown ? chain : 0, fling = chain && thrown ? chain : 0;
+      const turn = t * TAU * 1.5;
+      const tip = fling ? lerp(hang, P(2.1, .1, 1.1), fling)
+        : whirl ? add(hand, P(Math.cos(turn) * .9 * whirl, Math.sin(turn) * .9 * whirl, .2 - (1 - whirl) * .8))
+          : add(hand, P(.16 + rush * -.5, .1, -.62));
+      points.push(tip);
+      part(lerp(hand, tip, .5), () => {
+        const slack = fling || whirl ? 0 : .16;
+        for (let i = 0; i <= 9; i++) {
+          const u = i / 9, v = add(lerp(hand, tip, u), [0, 0, -Math.sin(u * Math.PI) * slack * size]);
+          disc(v, (i % 2 ? .05 : .064) * size, i % 2 ? steel : iron);
+        }
+        stroke([tip, add(tip, P(.12, 0, -.06)), add(tip, P(.06, 0, -.18)), add(tip, P(-.07, 0, -.1))], .07 * size, ink);
+        stroke([tip, add(tip, P(.12, 0, -.06)), add(tip, P(.06, 0, -.18)), add(tip, P(-.07, 0, -.1))], .038 * size, '#ff9a3a');
+        shine(tip, (.2 + (whirl || fling) * .25) * size, `rgba(${glow},.85)`);
+      }, .12);
+    });
+
+    // The head: an iron mask with a slit of fire, over a beard burnt to wire.
+    const skull = add(chest, P(.3 + blow * .1 - hurt * .18 + stoke * .08, sway * .5, .58 - dead * .28 - stun * .14));
+    const H = (a, b, c) => add(skull, P(a, b, c));
+    part(skull, () => {
+      fused([[add(chest, P(.08, 0, .24)), skull, .42 * size, .34 * size, skin]]);
+      disc(skull, .25 * size, skin);
+      if (sf > -.45) {
+        poly([H(.16, -.19, -.08), H(.34, -.08, -.3), H(.3, 0, -.46), H(.34, .08, -.3), H(.16, .19, -.08)], '#241c22');
+        const visor = block(H(.2, 0, .04), P(0, .2, 0), P(.02, 0, .17), P(.09, 0, 0), headstone, iron);
+        if (fuel > .15) { stroke([visor(-.66, .16), visor(.66, .16)], .06 * size, ink); stroke([visor(-.58, .16), visor(.58, .16)], .032 * size, '#ffb02e'); shine(visor(0, .16), .2 * size, `rgba(${glow},.9)`); }
+        for (const u of [-.3, 0, .3]) stroke([visor(u, -.2), visor(u, -.7)], .025 * size, ink);
+      }
+      disc(H(-.02, 0, .17), .2 * size, dark);
+      stroke([H(-.2, 0, .1), H(-.02, 0, .34), H(.2, 0, .24)], .05 * size, brass);
+    }, .24);
+
+    if (fuel > .15) shine(belly, .9 * size, `rgba(${glow},${.14 + stoke * .2})`);
+    points.push(add(skull, [0, 0, .4 * size]), P(-1.0, 0, 1.6), P(.7, .6, 0), P(-.6, -.6, 0));
+    return { points, pad: .45 * size, draw: paint, look: { rim: '#ffb35a' }, crown: add(skull, [0, 0, .5 * size]) };
+  });
+
+  // The Pale Warden: a tall hooded keeper with no face, the keys of the last gate at his belt and a lantern on
+  // his staff. He stands a hand above the ground.
+  creature('pale-warden', (facing, anim, t, grow, shape) => {
+    const light = spelled(shape, 'light', anim, t), judge = spelled(shape, 'judge', anim, t), gaze = spelled(shape, 'gaze', anim, t);
+    if (shape === 'light' || shape === 'judge' || shape === 'gaze') anim = 'idle';
+    const size = 1.4 * grow, P = space(facing, size), { part, paint } = painter(), cyc = t * TAU, sf = Math.sin(facing), cf = Math.cos(facing);
+    const dead = anim === 'dead' ? ease(Math.min(1, t)) : 0, run = anim === 'run', stride = Math.sin(cyc);
+    const wind = anim === 'windup' ? ease(t) : 0, blow = anim === 'active' ? Math.min(1, .5 + t) : anim === 'recover' ? 1 - ease(t) : 0;
+    const hurt = anim === 'hurt' ? 1 - t : 0, stun = anim === 'stun' ? 1 : 0, brace = anim === 'brace' ? 1 : 0, rush = anim === 'dash' ? 1 : run ? .4 : 0;
+    const float = anim === 'idle' || run ? stride * .045 : 0;
+    const sway = run ? stride * .05 : stun ? stride * .14 : 0;
+    const lean = blow * .3 - wind * .14 - hurt * .28 + rush * .22 + gaze * .2 - judge * .08;
+    const drop = dead * 1.5 + stun * .2;
+    const robe = '#4a4778', deep = '#2c2a4c', pale = '#d9d3c0', gold = '#d8ae52', bone = '#e8e2cc', glow = '255,232,160', cold = '190,235,255';
+    const fire = (1 - dead) * (1 + judge * .8 + light * .6 - stun * .4);
+    const base = P(lean * .1 - rush * .12, sway * .3, Math.max(.02, .2 + float - dead * .2));
+    const waist = P(lean * .55, sway * .7, Math.max(.16, 1.12 + float - drop * .7));
+    const chest = P(lean, sway, Math.max(.3, 1.86 + float - drop));
+    const points = [];
+
+    // Pale light pools under the hem, where feet would be.
+    part(P(0, 0, 0), () => { if (dead < .7) shine(P(0, 0, .08), .7 * size, `rgba(${cold},${.45 * (1 - dead)})`); }, -.5);
+
+    // The robe: a long bell with a ragged hem, folds and a gilt edge down the front.
+    const ring = (c, r, n, lift) => Array.from({ length: n }, (_, i) => {
+      const a = i / n * TAU;
+      return add(c, [Math.cos(a) * r * size, Math.sin(a) * r * size, lift(a, i)]);
+    });
+    part(waist, () => {
+      const spread = .66 + dead * .34;
+      fused([[base, waist, spread * 1.7 * size, .56 * size, robe], [waist, chest, .56 * size, .82 * size, robe]]);
+      for (const p of ring(base, spread, 16, (a, i) => (i % 2 ? -.14 : .02) * size * (1 - dead) + Math.sin(cyc + a * 3) * .025 * size)) {
+        if (p[1] - base[1] > -.2 * size) taper(add(lerp(base, waist, .22), [(p[0] - base[0]) * .7, (p[1] - base[1]) * .7, 0]), p, .24 * size, .03 * size, p[0] < base[0] ? robe : deep, false);
+      }
+      for (const b of [-.3, -.1, .14, .34]) stroke([add(waist, P(.2, b * .5, -.1)), add(base, P(.5 - Math.abs(b) * .5, b * 1.3, .04))], .045 * size, deep);
+      if (sf > -.4) {
+        const turn = cf * .12;
+        const front = [add(chest, P(.34, -.03, -.05)), add(waist, P(.28 - turn, 0, 0)), add(base, P(.6 - turn, 0, .04))];
+        stroke(front, .16 * size, ink); stroke(front, .11 * size, pale); stroke(front, .035 * size, gold);
+      }
+    });
+    // Belt and keys.
+    part(add(waist, P(.25, .2, -.05)), () => {
+      const belt = ring(waist, .3, 14, () => 0).filter(p => p[1] - waist[1] > -.12 * size).sort((a, b) => a[0] - b[0]);
+      if (belt.length > 1) { stroke(belt, .12 * size, ink); stroke(belt, .075 * size, gold); }
+      const hook = add(waist, P(.26, .24, -.04)), swing = Math.sin(cyc) * .06 + rush * -.2;
+      for (let k = 0; k < 3; k++) {
+        const end = add(hook, P(swing + (k - 1) * .02, (k - 1) * .11, -.34 - (k % 2) * .1));
+        stroke([hook, end], .05 * size, ink); stroke([hook, end], .025 * size, gold);
+        disc(end, .045 * size, gold); disc(end, .018 * size, ink, false);
+      }
+    }, .14);
+
+    // A mantle over the shoulders.
+    part(add(chest, P(0, 0, .12)), () => {
+      fused([[add(chest, P(-.02, -.42, .06)), add(chest, P(-.02, .42, .06)), .46 * size, .46 * size, deep]]);
+      const hem = [add(chest, P(-.02, -.62, -.1)), add(chest, P(.3, -.28, -.16)), add(chest, P(.36, 0, -.28)), add(chest, P(.3, .28, -.16)), add(chest, P(-.02, .62, -.1))];
+      stroke(hem, .1 * size, ink); stroke(hem, .06 * size, gold);
+    }, .1);
+
+    // Arms: wide sleeves and bone hands.
+    const arm = (side, hand) => {
+      const shoulder = add(chest, P(-.04, side * .48, .02));
+      const span = hand.map((v, i) => v - shoulder[i]), full = Math.hypot(...span), most = 1.1 * size;
+      if (full > most) hand = add(shoulder, scale(span, most / full));
+      const elbow = bend(shoulder, hand, add(lerp(shoulder, hand, .5), P(-.3, side * .8, -.3)), .56 * size, .6 * size);
+      points.push(shoulder, elbow, hand);
+      part(lerp(shoulder, hand, .55), () => {
+        fused([[shoulder, elbow, .34 * size, .3 * size, robe], [elbow, lerp(elbow, hand, .78), .28 * size, .46 * size, robe]]);
+        const cuff = lerp(elbow, hand, .76);
+        stroke([add(cuff, [-.19 * size, 0, .05 * size]), add(cuff, [0, 0, -.14 * size]), add(cuff, [.19 * size, 0, .05 * size])], .055 * size, gold);
+        disc(hand, .1 * size, bone);
+        for (const s of [-.07, 0, .07]) taper(hand, add(hand, P(.13, s, -.08 + gaze * .14)), .045 * size, .012 * size, bone);
+      }, .08);
+      return hand;
+    };
+    // The staff and its lantern, in the right hand.
+    const rest = P(.34, -.72, 1.34 - drop * .7);
+    let right = rest, top = P(.42, -.86, 3.06 - drop), foot = P(.24, -.62, .08);
+    const pose = (k, hand, tip, butt) => { right = lerp(right, hand, k); top = lerp(top, tip, k); foot = lerp(foot, butt, k); };
+    if (anim === 'windup') pose(wind, P(-.16, -.7, 1.72), P(-.86, -.82, 2.86), P(.5, -.6, .7));
+    if (anim === 'active' || anim === 'recover') pose(blow, P(.8, -.3, 1.3), P(1.86, -.1, 1.1), P(-.5, -.6, 1.48));
+    if (light) pose(light, P(.74, -.36, 1.62), P(1.34, -.3, 2.62), P(-.04, -.46, .5));
+    if (judge) pose(judge, P(.28, -.34, 2.32), P(.3, -.3, 3.86), P(.24, -.4, .8));
+    if (brace) pose(1, P(.64, -.2, 1.5), P(.6, .52, 2.5), P(.7, -.9, .4));
+    if (dead) pose(dead, P(.4, -.9, .14), P(1.6, -1.0, .14), P(-.7, -.8, .08));
+    right = arm(-1, right);
+    points.push(top, foot, add(top, [0, 0, .5 * size]));
+    part(lerp(foot, top, .5), () => {
+      taper(foot, top, .09 * size, .09 * size, '#6e5a3a');
+      for (const u of [.2, .72]) taper(lerp(foot, top, u), lerp(foot, top, u + .05), .13 * size, .13 * size, gold);
+    }, .12);
+    part(top, () => {
+      const L = (u, v) => [top[0] + u * size, top[1], top[2] + v * size];
+      poly([L(-.19, -.02), L(.19, -.02), L(.24, .34), L(.13, .44), L(-.13, .44), L(-.24, .34)], fire > .15 ? '#8a6a2a' : '#1d1a26');
+      if (fire > .15) {
+        flame(L(0, .04), .12 * size, (.3 + judge * .16 + light * .12) * size, Math.sin(cyc) * .05 * size, ['#e0a93a', '#ffe28a', '#ffffff']);
+        shine(L(0, .2), (.55 + .35 * Math.max(judge, light)) * size, `rgba(${glow},${Math.min(.95, .7 * fire)})`);
+      }
+      for (const u of [-.2, 0, .2]) stroke([L(u, -.02), L(u * 1.2, .36)], .032 * size, ink);
+      stroke([L(-.24, 0), L(.24, 0)], .08 * size, gold);
+      poly([L(-.26, .38), L(0, .6), L(.26, .38)], gold);
+      disc(L(0, .62), .05 * size, gold);
+    }, .16);
+    // The left hand, open: thrust forward for Cold Gaze, lifted with the staff for Judgement.
+    let left = P(.42, .66, 1.14 - drop * .8);
+    if (gaze) left = lerp(left, P(1.1, .34, 1.86), gaze);
+    if (judge) left = lerp(left, P(.2, .78, 2.5), judge);
+    if (anim === 'windup' || anim === 'active') left = lerp(left, P(.6, -.2, 1.5), wind || blow);
+    left = arm(1, left);
+    if (light + judge > 0) part(left, () => shine(left, (.2 + .2 * Math.max(light, judge)) * size, `rgba(${glow},.9)`), .2);
+
+    // The hood, peaked and empty but for two cold lights.
+    const skull = add(chest, P(.14 + gaze * .22 + blow * .1 - hurt * .2, sway * .5, .5 - dead * .2 - stun * .14));
+    const H = (a, b, c) => add(skull, P(a, b, c));
+    part(skull, () => {
+      fused([[add(chest, P(0, 0, .2)), skull, .56 * size, .56 * size, deep], [skull, H(-.2, 0, .1), .58 * size, .42 * size, robe]]);
+      poly([H(-.2, -.2, .14), H(-.42, 0, .44 - hurt * .2), H(-.2, .2, .14), H(.02, 0, .26)], robe);
+      if (sf > -.5) {
+        const near = Math.sign(cf) || 1, turn = Math.abs(cf);
+        const c = H(.22 - turn * .08, near * turn * .1, -.02);
+        const F = (u, v) => [c[0] + u * size * (1 - turn * .35), c[1], c[2] + v * size];
+        const mouth = [F(-.17, -.16), F(-.2, .06), F(-.11, .2), F(0, .25), F(.11, .2), F(.2, .06), F(.17, -.16), F(0, -.24)];
+        poly(mouth, '#0b0a18');
+        stroke([...mouth.slice(0, 7)], .065 * size, gold);
+        if (dead < .7) for (const s of [-1, 1]) {
+          if (turn > .9 && s !== near) continue;
+          shine(F(s * .075, .02), (.14 + gaze * .2) * size, `rgba(${cold},1)`);
+          disc(F(s * .075, .02), (.028 + gaze * .012) * size, '#f2feff', false);
+        }
+      }
+    }, .3);
+
+    points.push(add(skull, [0, 0, .5 * size]), P(-.9, .6, 0), P(.9, -.6, 0), P(-.6, -.7, 0), P(.6, .7, 0));
+    return { points, pad: .5 * size, draw: paint, look: { rim: '#fff0b8' }, crown: add(skull, [0, 0, .6 * size]) };
+  });
 })(this);

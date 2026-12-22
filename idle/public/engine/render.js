@@ -44,6 +44,11 @@
   // Catacomb bouts (any creature in them): the last rival each fighter struck, the wards and furies
   // already seen, where the boss's chains drag, and when its howl last rang.
   let inPack = false;
+  // Boss spells that leave something to see for a moment: flames along a lane, pillars of light, a
+  // taut chain, a cold fan.
+  let casts = [];
+  // Each boss's own color, for its rings and calls.
+  const bossColors = { 'gate-hound': '#c88aff', 'bellows-keeper': '#ff9a3a', 'pale-warden': '#ffe8a0' };
   const struck = new Map(), warded = new Set(), furious = new Set(), chainEnds = new Map(), risen = new Set();
 
   const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
@@ -2364,10 +2369,10 @@
 
   // ---- Creatures ----
 
-  const isBoss = f => f.kit.monster === 'gate-hound';
+  const isBoss = f => !!f.kit.casts;
   const isPack = duel => duel.fighters.some(f => f.kit.monster);
   // How tall each creature stands, for its life bar and the numbers over it.
-  const heights = { 'ash-hound': 1.75, 'grave-wisp': 2.35, 'tomb-brute': 3.1, 'gate-hound': 3.7 };
+  const heights = { 'ash-hound': 1.75, 'grave-wisp': 2.35, 'tomb-brute': 3.1, 'gate-hound': 3.7, 'bellows-keeper': 4.1, 'pale-warden': 4.7 };
   const headroom = f => f.kit.monster ? heights[f.kit.monster] * (f.kit.elite ? 1.35 : 1) : 3.7;
   // 0 as a creature starts to climb out of the floor, 1 once it is up.
   const emerged = (duel, f) => f.spawnUntil > duel.time ? 1 - (f.spawnUntil - duel.time) / .5 : 1;
@@ -2590,7 +2595,26 @@
     const { x, y, r, state } = trap;
     const since = duel.time - (trap.from ?? 0);
     const share = state === 'warning' ? clamp(since / trap.warn, 0, 1) : 0;
-    if (trap.kind === 'spike') {
+    if (trap.kind === 'pool') {
+      if (state !== 'striking') return;
+      // Molten iron, crusting over as it cools.
+      const spread = Math.min(1, since / .2), cool = clamp((trap.until - duel.time) / .9, 0, 1);
+      const rim = Array.from({ length: 22 }, (_, i) => {
+        const a = i / 22 * Math.PI * 2, k = r * spread * (.93 + .09 * Math.sin(i * 2.7 + x));
+        return [x + Math.cos(a) * k, y + Math.sin(a) * k];
+      });
+      ctx.save();
+      ctx.globalAlpha = .35 + .65 * cool;
+      floorShape(rim, '#8a2408', '#2a0c08', 4);
+      floorShape(circle(x, y, r * .74 * spread), '#e05a10');
+      floorShape(circle(x + .1, y - .08, r * .42 * spread), '#ffb02e');
+      for (let i = 0; i < 4; i++) {
+        const a = i * 1.9 + x, d = r * (.2 + (i % 3) * .2), bubble = reducedMotion ? .6 : (clock * 1.6 + i * .31) % 1;
+        floorShape(circle(x + Math.cos(a) * d, y + Math.sin(a) * d, .06 + bubble * .13), '#ffe08a', '#c2410c', 1.5);
+      }
+      ember(x, y, 0, r * 1.8, '255,110,30', .45);
+      ctx.restore();
+    } else if (trap.kind === 'spike') {
       const half = r * .68, sunk = state === 'warning' || state === 'striking';
       floorShape(square(x, y, half + .1), '#17141a', ink, 2);
       floorShape(square(x, y, sunk ? half - .1 : half), sunk ? '#4a2420' : '#6a6670', sunk ? '#ff9a3a' : '#a39dab', 2);
@@ -2708,7 +2732,7 @@
   function trapWound(duel, e, who) {
     const trap = duel.traps?.[e.trap];
     if (!trap) return;
-    const fire = trap.kind === 'vent' || trap.kind === 'pit';
+    const fire = trap.kind === 'vent' || trap.kind === 'pit' || trap.kind === 'pool';
     floater(who, e.damage ? String(e.damage) : 'WARDED', '#ffc46a', e.damage ? damageSize(e.damage) : .9, trap.name.toUpperCase());
     if (!e.damage) return;
     reactions.set(who, { time: duel.time, direction: 1 });
@@ -2725,7 +2749,9 @@
   function warningMark(w, time) {
     const t = clamp((time - w.from) / (w.at - w.from), 0, 1);
     // A trap's mark is amber, whatever set it off.
-    const rgb = w.trap !== undefined ? '255,190,50' : w.cast === 'howl' ? '205,130,255' : w.cast === 'fire' ? '255,150,40' : '255,70,60';
+    // A burning pool is drawn as itself (trapFloor).
+    if (w.lasting) return;
+    const rgb = w.trap !== undefined ? '255,190,50' : spellColors[w.cast] ?? '255,70,60';
     const paint = (points, alpha, line) => {
       groundPath(points);
       ctx.fillStyle = `rgba(${rgb},${alpha})`;
@@ -2738,9 +2764,16 @@
         ctx.stroke();
       }
     };
+    if (w.cone !== undefined) {
+      paint(sector(w.x, w.y, w.cone, w.reach, w.spread), .18, true);
+      if (t < 1) paint(sector(w.x, w.y, w.cone, w.reach * t, w.spread), .3, false);
+      return;
+    }
     if (!w.angles) {
-      paint(circle(w.x, w.y, w.r), .2, true);
-      if (t < 1) paint(circle(w.x, w.y, w.r * t), .32, false);
+      for (const spot of w.spots ?? [w]) {
+        paint(circle(spot.x, spot.y, w.r), .2, true);
+        if (t < 1) paint(circle(spot.x, spot.y, w.r * t), .32, false);
+      }
       return;
     }
     for (const angle of w.angles) {
@@ -2748,6 +2781,109 @@
       const lane = length => [at(.8, -w.half), at(length, -w.half), at(length, w.half), at(.8, w.half)];
       paint(lane(w.reach), .16, true);
       paint(lane(.8 + (w.reach - .8) * t), .34, false);
+      // Stoke: the vents down its lane, lighting one after another.
+      if (w.cast !== 'stoke') continue;
+      for (let along = 1.8, k = 0; along < w.reach; along += 1.7, k++) {
+        const [x, y] = at(along, 0), lit = t * w.reach > along;
+        if (!onFloor(x, y)) continue;
+        floorShape(circle(x, y, .55), '#1b1213', '#8a7468', 2);
+        ctx.strokeStyle = lit ? '#ffb04a' : '#6e5c56';
+        ctx.lineWidth = Math.max(2, unit * .08);
+        for (let i = -1; i <= 1; i++) {
+          ctx.beginPath();
+          ctx.moveTo(sx(x + i * .2), sy(y - .34));
+          ctx.lineTo(sx(x + i * .2), sy(y + .34));
+          ctx.stroke();
+        }
+        if (lit) ember(x, y, 0, .8, '255,120,40', .55);
+      }
+    }
+  }
+
+  const spellColors = { howl: '205,130,255', fire: '255,150,40', slag: '255,130,30', stoke: '255,110,30', chain: '255,190,80', light: '190,235,255', judge: '255,232,150', gaze: '140,215,255' };
+  const onFloor = (x, y) => Math.hypot(x / arena.a, y / arena.b) < 1;
+
+  // Molten iron on its way down to each marked circle, over the last part of the windup.
+  function lobs(duel, items) {
+    for (const w of duel.warnings ?? []) {
+      if (w.cast !== 'slag' || w.lasting) continue;
+      const by = duel.fighters[w.who], u = (duel.time - (w.at - .5)) / .5;
+      if (u < 0 || u >= 1) continue;
+      for (const spot of w.spots) {
+        const x = mix(by.x, spot.x, u), y = mix(by.y, spot.y, u), z = 2.6 * (1 - u) + Math.sin(u * Math.PI) * 2.6;
+        items.push({ y, draw: () => {
+          for (let i = 3; i >= 0; i--) {
+            const v = Math.max(0, u - i * .05);
+            ember(mix(by.x, spot.x, v), mix(by.y, spot.y, v), 2.6 * (1 - v) + Math.sin(v * Math.PI) * 2.6, .6 - i * .1, '255,130,30', .9 - i * .2);
+          }
+          orb([x, y, z], .26, '#ff8a1e');
+          orb([x - .05, y, z + .06], .12, '#fff0b0', false);
+        } });
+      }
+    }
+  }
+
+  // What a spell leaves to see once it has gone off.
+  function drawCasts(duel, dt, items) {
+    casts = casts.filter(c => (c.age += dt) < c.life);
+    for (const c of casts) {
+      const fade = 1 - c.age / c.life;
+      if (c.kind === 'stoke') {
+        for (let along = 1.2; along < c.reach; along += .85) {
+          const x = c.x + Math.cos(c.angle) * along, y = c.y + Math.sin(c.angle) * along;
+          if (onFloor(x, y)) items.push({ y, draw: () => {
+            const up = Math.min(1, c.age / .08) * fade;
+            for (let i = 0; i < 7; i++) ember(x + (reducedMotion ? 0 : Math.sin(clock * 19 + i * 2 + along) * .18), y, i * .36 * up, .95 - i * .09, i < 2 ? '255,235,150' : i < 5 ? '255,140,40' : '225,60,20', .8 * fade);
+          } });
+        }
+      } else if (c.kind === 'judge') {
+        for (const spot of c.spots) items.push({ y: spot.y + .3, draw: () => {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (const [wide, color] of [[.8, 'rgba(255,214,120,.16)'], [.46, 'rgba(255,230,160,.26)'], [.14, 'rgba(255,255,240,.6)']]) {
+            const half = c.r * wide * (.55 + .45 * fade) * unit;
+            ctx.globalAlpha = Math.min(1, fade * 1.6);
+            ctx.fillStyle = color;
+            ctx.fillRect(sx(spot.x) - half, sy(spot.y, 9), half * 2, sy(spot.y) - sy(spot.y, 9));
+            ctx.beginPath();
+            ctx.ellipse(sx(spot.x), sy(spot.y), half, half * K, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        } });
+      } else if (c.kind === 'gaze') {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const k of [1, .72, .46]) {
+          groundPath(sector(c.x, c.y, c.angle, c.reach * k * Math.min(1, c.age / .12 + .3), c.spread));
+          ctx.fillStyle = `rgba(150,220,255,${.2 * fade})`;
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (c.kind === 'chain') {
+        const by = duel.fighters[c.who], to = duel.fighters[c.target];
+        // Thrown out to the end of its lane, or taut on whoever it caught.
+        const end = to ? { x: to.x, y: to.y } : { x: by.x + Math.cos(c.angle) * c.reach * fade, y: by.y + Math.sin(c.angle) * c.reach * fade };
+        items.push({ y: Math.max(by.y, end.y) + .01, draw: () => {
+          const links = Math.max(6, Math.round(Math.hypot(end.x - by.x, end.y - by.y) * 4));
+          for (let k = 0; k <= links; k++) {
+            const u = k / links, x = mix(by.x, end.x, u), y = mix(by.y, end.y, u), z = mix(1.9, 1.1, u);
+            orb([x, y, z], k % 2 ? .1 : .13, k % 2 ? '#c9c2cc' : '#7a7280');
+          }
+          ember(end.x, end.y, 1.1, .7, '255,150,50', .8);
+        } });
+      }
+    }
+  }
+
+  // Held by the Cold Gaze: a ring of frost and shards round the feet.
+  function rootMark(duel, f) {
+    if (f.dead || !(f.rootUntil > duel.time)) return;
+    ember(f.x, f.y, .1, 1.2, '150,215,255', .6);
+    floorShape(circle(f.x, f.y, .8), 'rgba(170,225,255,.22)', '#cfefff', 2);
+    for (let i = 0; i < 7; i++) {
+      const a = i * .9 + .3, x = f.x + Math.cos(a) * .62, y = f.y + Math.sin(a) * .5;
+      shape([[x - .12, y, 0], [x + Math.cos(a) * .1, y, .5 + (i % 3) * .16], [x + .12, y, 0]], '#d8f2ff');
     }
   }
 
@@ -2913,15 +3049,15 @@
       rings.push({ x: e.x, y: e.y, z: .05, r: 1.5, to: .4, age: 0, life: .35, color: '#a9ffdc' });
       spray(e.x, e.y, .05, 16, ['#8f8470', '#b7ab93', '#5d5648'], { speed: 1.6, up: 1.2, gravity: 2, size: .12, life: .6 });
     } else if (e.type === 'phase') {
-      const boss = isBoss(who);
+      const boss = isBoss(who), color = bossColors[who.kit.monster];
       floater(who, e.name.toUpperCase(), boss ? '#ff8a7a' : '#ffd75e', boss ? 1.7 : .9);
-      rings.push({ x: who.x, y: who.y, z: .05, r: .4, to: boss ? 4 : 1.6, age: 0, life: .5, color: boss ? '#ff6a5a' : '#ffd75e' });
+      rings.push({ x: who.x, y: who.y, z: .05, r: .4, to: boss ? 4 : 1.6, age: 0, life: .5, color: boss ? color : '#ffd75e' });
       if (e.name === 'Unchained') {
         // The chains snap: links fly from where they lay.
         for (const end of chainEnds.get(e.who) ?? []) spray((who.x + end.x) / 2, (who.y + end.y) / 2, .8, 16, ['#e8c46a', '#c9d6dc', '#8d6a2e'], { speed: 4.5, up: 3.5, size: .11, life: .9 });
         spray(who.x, who.y, 1.6, 30, ['#ffe9a8', '#ff6a4a', '#fff'], { speed: 5, gravity: 4, glowing: true, size: .07, life: .5 });
         jolt(.45);
-      } else if (boss) howl(who, 3.5);
+      } else if (boss) howl(who, 3.5, color);
     } else if (e.type === 'warn') {
       floater(who, e.name.toUpperCase(), '#ffd9a8', 1.1);
     } else if (e.type === 'trap') {
@@ -2930,9 +3066,40 @@
       trapWound(duel, e, who);
     } else if (e.type === 'fear') {
       floater(who, 'FEARED', '#e9dcff', 1);
+    } else if (e.type === 'root') {
+      floater(who, 'ROOTED', '#cfefff', 1);
+      spray(who.x, who.y, .3, 26, ['#e8f8ff', '#9fd8ff', '#ffffff'], { speed: 2.2, up: 1.6, glowing: true, size: .07, life: .6 });
+    } else if (e.type === 'pull') {
+      const chain = casts.findLast(c => c.kind === 'chain' && c.who === e.by);
+      if (chain) Object.assign(chain, { target: e.who, age: 0, life: .45 });
+      floater(who, 'DRAGGED', '#ffd27a', 1);
+      spray(who.x, who.y, .2, 18, ['#8f8470', '#b7ab93', '#ffb04a'], { speed: 2.5, up: 2, size: .1, life: .5 });
+      jolt(.2);
+    } else if (e.type === 'vanish') {
+      for (const [x, y] of [[e.fromX, e.fromY], [e.x, e.y]]) {
+        rings.push({ x, y, z: .05, r: 1.8, to: .3, age: 0, life: .35, color: '#ffe8a0' });
+        spray(x, y, 1.6, 30, ['#ffe8a0', '#cfefff', '#ffffff'], { speed: 2.6, up: 2.4, gravity: -.5, glowing: true, size: .08, life: .6 });
+      }
+      floater(who, 'BLINK', '#ffe8a0', .9);
     } else if (e.type === 'burst') {
       if (e.cast === 'howl') howl(who, e.r);
-      else if (e.cast === 'fire') {
+      else if (e.cast === 'slag') {
+        for (const spot of e.spots) spray(spot.x, spot.y, .2, 34, ['#ffb02e', '#ff6a1f', '#fff3c0', '#7a2408'], { speed: 4, up: 3.5, size: .11, life: .6, glowing: true });
+        jolt(.3);
+      } else if (e.cast === 'stoke') {
+        casts.push({ kind: 'stoke', x: e.x, y: e.y, angle: e.angles[0], reach: e.reach, age: 0, life: .65 });
+        jolt(.45);
+      } else if (e.cast === 'chain') {
+        casts.push({ kind: 'chain', who: e.who, angle: e.angles[0], reach: e.reach, age: 0, life: .3 });
+      } else if (e.cast === 'judge') {
+        casts.push({ kind: 'judge', spots: e.spots, r: e.r, age: 0, life: .55 });
+        for (const spot of e.spots) spray(spot.x, spot.y, .2, 18, ['#ffe8a0', '#ffffff'], { speed: 3, up: 4, gravity: 2, glowing: true, size: .08, life: .5 });
+        jolt(.35);
+      } else if (e.cast === 'gaze') {
+        casts.push({ kind: 'gaze', x: e.x, y: e.y, angle: e.cone, spread: e.spread, reach: e.reach, age: 0, life: .5 });
+      } else if (e.cast === 'light') {
+        spray(who.x, who.y, 2.6, 22, ['#cfefff', '#ffffff', '#ffe8a0'], { speed: 2.5, gravity: 1, glowing: true, size: .08, life: .45 });
+      } else if (e.cast === 'fire') {
         spray(who.x, who.y, 1.6, 26, ['#ffb02e', '#ff6a1f', '#fff3c0'], { speed: 3, gravity: 2, glowing: true, size: .08, life: .4 });
         jolt(.2);
       } else {
@@ -3128,10 +3295,10 @@
     }
   }
 
-  // The boss's howl: rings that show how far it throws you back.
-  function howl(who, reach) {
-    for (let i = 0; i < 3; i++) rings.push({ x: who.x, y: who.y, z: .05, r: .6, to: reach + .3, age: -i * .09, life: .5, color: i === 1 ? '#ffffff' : '#c88aff' });
-    spray(who.x, who.y, .2, 30, ['#c88aff', '#e6d0ff'], { speed: 6, up: .8, gravity: 1, glowing: true, size: .08, life: .45 });
+  // The boss's howl: rings that show how far it throws you back. The other bosses roar in their own colors.
+  function howl(who, reach, color = '#c88aff') {
+    for (let i = 0; i < 3; i++) rings.push({ x: who.x, y: who.y, z: .05, r: .6, to: reach + .3, age: -i * .09, life: .5, color: i === 1 ? '#ffffff' : color });
+    spray(who.x, who.y, .2, 30, [color, '#e6d0ff'], { speed: 6, up: .8, gravity: 1, glowing: true, size: .08, life: .45 });
     jolt(.3);
   }
 
@@ -3496,6 +3663,16 @@
       shape([[p.x - dx * .14 + dy * .07, p.y - dy * .14 - dx * .07, z], [p.x + dx * .14, p.y + dy * .14, z], [p.x - dx * .14 - dy * .07, p.y - dy * .14 + dx * .07, z]], '#e8f3f8');
       return;
     }
+    if (p.cast?.key === 'light') {
+      // One of the Warden's soul lights, slow and trailing.
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 4; i >= 0; i--) glow(sx(p.x - dx * i * .32), sy(p.y - dy * i * .32, 1.3), unit * (.7 - i * .11), '170,225,255', .85 - i * .14);
+      ctx.restore();
+      orb([p.x, p.y, 1.3], .19, '#cfefff');
+      orb([p.x + dx * .04, p.y + dy * .04, 1.3], .09, '#ffffff', false);
+      return;
+    }
     if (p.cast) {
       // One of the Gate Hound's three fireballs.
       ctx.save();
@@ -3691,10 +3868,13 @@
     ctx.fillStyle = '#ffd9c8';
     ctx.fillText(f.name, x, y - 8);
     ctx.textAlign = 'right';
-    ctx.fillText(f.haste ? 'Unchained' : 'Chained', x + w, y - 8);
+    // The hound's chains are its state; the others show the last change they went through.
+    const last = f.kit.monster === 'gate-hound' ? (f.haste ? 'Unchained' : 'Chained') : f.kit.phases?.findLast((_, i) => f.phased?.has(i))?.name;
+    if (last) ctx.fillText(last, x + w, y - 8);
     ctx.fillStyle = '#3a1620';
     ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = f.haste ? '#ff5a3a' : '#b06adf';
+    const tints = { 'gate-hound': '#b06adf', 'bellows-keeper': '#e07a22', 'pale-warden': '#d8ae52' };
+    ctx.fillStyle = f.phased?.size > 1 ? '#ff5a3a' : tints[f.kit.monster];
     ctx.fillRect(x, y, w * Math.max(0, f.hp) / f.maxHP, h);
     ctx.fillStyle = '#ffe9a8';
     for (const mark of f.kit.phases ?? []) ctx.fillRect(x + w * mark.below - 1, y - 2, 2, h + 4);
@@ -3711,11 +3891,14 @@
     ctx.fillRect(0, y - size * 1.3, width, size * 2.2);
     ctx.textAlign = 'center';
     ctx.font = `900 ${size}px Georgia, serif`;
+    // A long name shrinks to fit a narrow screen.
+    const wide = ctx.measureText(f.name.toUpperCase()).width;
+    if (wide > width - 24) ctx.font = `900 ${size * (width - 24) / wide}px Georgia, serif`;
     ctx.fillStyle = '#ffd9a8';
     ctx.fillText(f.name.toUpperCase(), width / 2, y);
     ctx.font = `700 ${Math.max(13, size * .36)}px "Trebuchet MS", sans-serif`;
     ctx.fillStyle = '#d9c7ff';
-    ctx.fillText('Warden of the last gate', width / 2, y + size * .6);
+    ctx.fillText(f.kit.title ?? '', width / 2, y + size * .6);
     ctx.restore();
   }
 
@@ -3789,8 +3972,8 @@
   }
 
   // What waits behind a door: blades (fight), crown (elite), basin (font), coins (hoard), the
-  // keeper's three heads (boss).
-  function drawSign(kind, x, y, r) {
+  // keeper's three heads, hammer or lantern (boss).
+  function drawSign(kind, x, y, r, boss) {
     const color = { fight: '#d9e4ea', elite: '#ffd75e', font: '#7fffe0', hoard: '#ffc94a', boss: '#ff6a52' }[kind];
     const path = (points, fill = color) => {
       ctx.beginPath();
@@ -3826,6 +4009,19 @@
         dot(px, py, .28);
         dot(px, py, .13, '#a87818');
       }
+    } else if (boss === 'bellows-keeper') {
+      path([[-.56, -.54], [.3, -.54], [.3, -.06], [-.56, -.06]]);
+      path([[-.21, -.1], [-.03, -.1], [-.03, .64], [-.21, .64]], '#c99a52');
+      path([[.42, .58], [.2, .34], [.36, .04], [.44, .22], [.58, -.14], [.68, .34], [.58, .56]], '#ffb02e');
+    } else if (boss === 'pale-warden') {
+      // A lantern: ring, pointed cap, glass that swells and narrows, one flame.
+      ctx.beginPath();
+      ctx.arc(x, y - r * .56, r * .15, 0, Math.PI * 2);
+      ctx.stroke();
+      path([[-.46, -.24], [0, -.48], [.46, -.24]]);
+      path([[-.3, -.22], [.3, -.22], [.46, .16], [.24, .46], [-.24, .46], [-.46, .16]], '#ffe8a0');
+      path([[0, -.14], [.16, .14], [.1, .32], [-.1, .32], [-.16, .14]], '#e0661c');
+      path([[-.3, .46], [.3, .46], [.2, .62], [-.2, .62]]);
     } else {
       for (const [px, py, s] of [[-.44, .08, .7], [.44, .08, .7], [0, -.06, 1]]) {
         path([[-.3, -.14], [-.34, -.54], [-.1, -.24], [.1, -.24], [.34, -.54], [.3, -.14], [.12, .5], [-.12, .5]].map(([a, b]) => [px + a * s, py + b * s]));
@@ -3835,7 +4031,7 @@
   }
 
   // A stone arch with an iron grate that grinds up as `open` goes from 0 to 1; the sign lights with it.
-  function drawDoor(at, kind, open, chosen, seeThrough) {
+  function drawDoor(at, kind, open, chosen, seeThrough, boss) {
     const x = sx(at.x), foot = sy(at.y), w = unit * DOOR.wide / 2, tall = unit * DOOR.tall * Z, spring = foot - tall + w * .8;
     const arch = (half, lift) => {
       ctx.beginPath();
@@ -3903,7 +4099,7 @@
       ctx.save();
       ctx.globalAlpha = open;
       if (chosen) glow(x, y, r * 2.4, '255,220,140', .6);
-      drawSign(kind, x, y, r);
+      drawSign(kind, x, y, r, boss);
       ctx.restore();
     }
   }
@@ -4022,15 +4218,16 @@
     duel.fighters.forEach(telegraph);
     duel.fighters.forEach(f => footing(f, duel));
     duel.fighters.forEach(f => signatureRings(duel, f));
+    duel.fighters.forEach(f => rootMark(duel, f));
     duel.fighters.forEach(furyGlow);
 
     const hero = pack ? duel.fighters[0] : null;
     let covered = false;
     // The boss raises its heads and howls while it is introduced.
     const howling = meeting && intro > .3 && intro < .9
-      ? intro < .55 ? { anim: 'windup', shape: 'howl', progress: (intro - .3) / .25 } : { anim: 'active', shape: 'howl', progress: (intro - .55) / .35 }
+      ? intro < .55 ? { anim: 'windup', shape: boss.kit.roar, progress: (intro - .3) / .25 } : { anim: 'active', shape: boss.kit.roar, progress: (intro - .55) / .35 }
       : null;
-    if (howling && intro >= .55 && !risen.has('howl')) { risen.add('howl'); howl(boss, 4); }
+    if (howling && intro >= .55 && !risen.has('howl')) { risen.add('howl'); howl(boss, 4, bossColors[boss.kit.monster]); }
     const items = duel.fighters.map(f => ({ y: f.y, draw: () => {
       // A creature in front of the champion turns see-through, as tall stone does.
       const hiding = hero && covers(f, hero);
@@ -4039,12 +4236,12 @@
       drawFighter(duel, f, f === boss && howling ? howling : pose, rigs?.[f.index], fighterSprite);
       ctx.globalAlpha = 1;
     } }));
-    if (boss && !boss.dead && !boss.haste && emerged(duel, boss) >= 1) items.push({ y: boss.y - .02, draw: () => drawChains(boss, dt) });
+    if (boss?.kit.monster === 'gate-hound' && !boss.dead && !boss.haste && emerged(duel, boss) >= 1) items.push({ y: boss.y - .02, draw: () => drawChains(boss, dt) });
     for (const trap of duel.traps ?? []) items.push({ y: trap.y + (trap.kind === 'masonry' ? .4 : -.05), draw: () => trapAbove(duel, trap) });
     way?.doors.forEach((at, i) => items.push({
       y: at.y,
       draw: () => drawDoor(at, doors.kinds[i], doors.open, resting && doors.chosen === i,
-        !resting && duel.fighters.some(f => !f.dead && f.y < at.y && f.y > at.y - 4 && Math.abs(f.x - at.x) < 1.6))
+        !resting && duel.fighters.some(f => !f.dead && f.y < at.y && f.y > at.y - 4 && Math.abs(f.x - at.x) < 1.6), doors.boss)
     }));
     for (const piece of obstacleArt) {
       items.push({
@@ -4078,6 +4275,8 @@
       });
     }
     for (const p of duel.projectiles) items.push({ y: p.y, draw: () => drawProjectile(p, duel) });
+    lobs(duel, items);
+    drawCasts(duel, dt, items);
     items.sort((a, b) => a.y - b.y).forEach(item => item.draw());
     if (covered && shown[0]) outline(shown[0], hero.x, hero.y);
 
@@ -4189,6 +4388,7 @@
 
   function reset() {
     struck.clear(); warded.clear(); furious.clear(); chainEnds.clear(); risen.clear();
+    casts = [];
     particles = []; floaters = []; trails = []; ghosts = []; rings = []; pools = []; impacts = []; braced.clear(); marks = new Map(); sigCalled = new Map();
     fallen.clear();
     shake = shakeX = shakeY = 0;

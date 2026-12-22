@@ -7,9 +7,7 @@ import type { SimFighter } from '../../rules/build.ts';
 import { DUNGEONS, roomBattle, type CatacombSim, type Run } from '../../rules/catacombs.ts';
 import { hash } from '../../rules/rng.ts';
 import { HeldBoons, LifeBar } from './bits.tsx';
-import { Path, useDoors } from './Doors.tsx';
-
-const kinds = { fight: 'Fight', elite: 'Elite', font: 'Font', hoard: 'Hoard', boss: 'The Gate Hound' };
+import { Path, roomTitle, useDoors } from './Doors.tsx';
 
 const SPEED_KEY = 'ash-and-obol.catacombs-speed';
 const speeds = [1, 1.5, 2];
@@ -85,7 +83,7 @@ export function CatacombFight({ run, champion, canSkip = true, news, onDone, onE
     },
     onFrame: hud,
     speed, skip, staged: !!room.battle, still,
-    scenery: { doors: { kinds: onward, open: 0 } },
+    scenery: { doors: { kinds: onward, boss: DUNGEONS[run.dungeon].boss, open: 0 } },
     onEnd: () => { loadHades().then(({ Sim }) => onDone(Sim as unknown as CatacombSim)); }
   }, [room]);
 
@@ -97,7 +95,7 @@ export function CatacombFight({ run, champion, canSkip = true, news, onDone, onE
         <div className="catacomb-hud" key="fight">
           <div className="hud-line">
             <b>{champion.name}</b>
-            <span>Room {run.room} of {run.length} · {kinds[run.door!.kind]}</span>
+            <span>Room {run.room} of {run.length} · {roomTitle(run, run.door!.kind)}</span>
             <span><b ref={kills}>{run.kills}</b> slain</span>
           </div>
           <div className="bar life-bar">

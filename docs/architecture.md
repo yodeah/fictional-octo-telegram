@@ -115,10 +115,11 @@ In [Sprite Preview](http://localhost:8164/sprite-preview.html), choose Rapier, L
 
 ## Creatures
 
-`engine/monsters.js` draws the catacombs' creatures (`ash-hound`, `grave-wisp`, `tomb-brute`, `gate-hound`). Each is a
+`engine/monsters.js` draws the catacombs' creatures (`ash-hound`, `grave-wisp`, `tomb-brute` and the bosses `gate-hound`,
+`bellows-keeper`, `pale-warden`). Each is a
 function from facing, pose and moment to a body of its own, painted with the brushes `sprites.js` exports, so the
 baker, cache, ink outline and rim light are shared with the fighters. `Sprites.get({ monster, elite, frozen }, …)` ignores
-team and gear, and bakes 10 run frames instead of 32. The only attack shapes it keeps are the spell poses `howl` and `fire`. `specOf()` in `render.js` reads `monster` and
+team and gear, and bakes 10 run frames instead of 32. The only attack shapes it keeps are the spell poses (`SPELL_POSES`). `specOf()` in `render.js` reads `monster` and
 `elite` from the fighter's `kit`. An elite is baked 1.35× larger, with a gold rim and a crown of fire, so don't scale its sprite again.
 The catacombs (`#catacombs`) and `fight.html?preset=pack` put creatures in a fight; the plan is in
 [catacombs-build.md](catacombs-build.md).
@@ -134,13 +135,19 @@ fighters mid-bout: a `thin` wave when its team is down to one, a `phase` wave wh
 (`wave` counts from 1; the lineup is wave 0). Arrivals are appended to `duel.fighters`, so indexes never move and
 anything that builds per-fighter UI must handle the `spawn` event. A bout using none of these is unchanged.
 
-A kit with `casts` (only `gate-hound`; the spell numbers are in `data.js`) casts them as an action of kind `cast`.
-Each cast puts a floor warning in `duel.warnings` (a circle or lanes, `HadesSim.inWarning()`), which the renderer
+A kit with `casts` (the three bosses; the spell numbers are in `data.js`) casts them as an action of kind `cast`,
+and the renderer treats it as the boss (`title` and `roar` are for its introduction).
+Each cast puts a floor warning in `duel.warnings` (circles, lanes or a cone, `HadesSim.inWarning()`), which the renderer
 draws from that state and every fighter it would hit answers through `heed()` in `sim.js`, one roll of
 `duel.random` per warning. Traps use the same list and function, with `team: null` to hurt both
 sides and `trap` in place of a caster. `createBattle(…, { traps })` sets `duel.traps`, never the map alone; each goes
 idle, warning, striking, resting, emitting `trap` and `trapHit`, and is placed on the room's `trapSpots` or its pit.
-Their numbers are `TRAPS` in `rules/catacombs.ts`, which arms them in `roomBattle()`. The sim emits `warn`, `burst` and `fear`; a feared fighter has `fearUntil`, a leaping one `leap`.
+Their numbers are `TRAPS` in `rules/catacombs.ts`, which arms them in `roomBattle()`. The sim emits `warn`, `burst`, `fear`, `root`, `pull` and `vanish`; a feared fighter has `fearUntil`, a rooted one
+`rootUntil`, a leaping one `leap`. Slag Toss's pools are traps of kind `pool` added during the bout, their warning
+marked `lasting`. A phase can also carry `traps` to start, `throws` and `blink`; `BOSSES` in `rules/catacombs.ts`
+holds each boss's phases.
+
+Give a new creature weapon a key the Fight Sim doesn't use: `hide()` silently replaces an existing one.
 
 A creature must return every joint that can stick out in `points`, or its picture is cut off at the edge. To look at them,
 choose one under **Show** in [Sprite Preview](http://localhost:8164/sprite-preview.html), or open

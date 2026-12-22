@@ -10,7 +10,7 @@ export interface SimEvent { type: string; who?: number; by?: number; damage?: nu
 export interface SimFighterState {
   name: string; team: number; hp: number; maxHP: number; mana: number; maxMana: number; dead: boolean; dealt: number; glances: number;
   /** `monster` marks a catacomb creature. */
-  kit?: { monster?: string };
+  kit?: { monster?: string; casts?: unknown[] };
 }
 export interface Duel { time: number; winner: number | null; map: string; events: SimEvent[]; fighters: SimFighterState[] }
 export type SpritePose = 'idle' | 'run' | 'windup' | 'active' | 'recover' | 'dead';
@@ -177,7 +177,7 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
         else if (e.type === 'block' && e.perfect) pause = Math.max(pause, .07);
         else if (e.type === 'parry') pause = Math.max(pause, .05);
         else if (e.type === 'death' && duel!.winner !== null && settle < 0) {
-          const boss = duel!.fighters[e.who!].kit?.monster === 'gate-hound';
+          const boss = !!duel!.fighters[e.who!].kit?.casts;
           pause = .14; slow = boss ? 2.2 : 1.1; settle = boss ? SETTLE * 1.8 : SETTLE;
         }
         else if (e.type === 'death' && pack) pause = Math.max(pause, .07);
@@ -268,7 +268,7 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
       hades = loaded;
       if (arena.owns()) showArena(host.current, loaded.Render);
       duel = start.current(loaded.Sim);
-      if (staged && duel.fighters.some(f => f.kit?.monster === 'gate-hound')) meeting = 0;
+      if (staged && duel.fighters.some(f => f.kit?.casts)) meeting = 0;
       shown.current?.(duel);
       if (!document.hidden) frame = requestAnimationFrame(tick);
     }).catch(error => console.error(error));
