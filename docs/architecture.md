@@ -21,13 +21,13 @@ index.html → src/main.tsx → ui/App.tsx          hash routes: menu, #grind[/t
                    │               rules/*          pure TypeScript, no DOM, no React
                    │                    │ fighter lineups, and `sim` passed in
                    ▼                    ▼
-            fight/FightView.tsx ──loadHades()──▶ public/engine/  data → sim → sprites → render
+            fight/FightView.tsx ──loadHades()──▶ public/engine/  data → sim → sprites → monsters → render
                                                       ▲
 public/fight.html ── <script> tags ───────────────────┘ + main.js (Fight Sim page only)
 ```
 
 - **`public/engine/`** is plain script, copied as is by Vite. Each file sets a global
-  (`HadesData`, `HadesSim`, `HadesSprites`, `HadesRender`); `data.js` and `sim.js` also export for
+  (`HadesData`, `HadesSim`, `HadesSprites`, `HadesRender`), except `monsters.js`, which adds to `HadesSprites.monsters`; `data.js` and `sim.js` also export for
   Node, which is how tests and `tools/` run bouts. It has its own `package.json` marking it CommonJS.
 - **Scenery is painted once** by `resize()` in `render.js`: the `floor` and blood (`decals`) layers
   cover 30 × 20 arena units at 1.25× screen resolution. A portrait canvas (the camera zooms to
@@ -112,6 +112,19 @@ The Fight Sim’s [armory exhibition](../idle/public/fight.html?preset=armory&se
 In the RPG, all five are ordinary `rules/gear.ts` entries, so the local sutlers and the Workshop offer them. The codex is a `shield` with `magicDamage`: it requires Magic, adds spell damage in `rules/combat.ts` and, through `SimStats.power`, in rated arena bouts. `offhandSpell` raises the bonus with the item’s metal. The unrated sim has no metals and applies the bronze bonus from `engine/data.js`.
 
 In [Sprite Preview](http://localhost:8164/sprite-preview.html), choose Rapier, Longbow or Heavy crossbow to see the field and gilded versions side by side. Choose an attack, pose and frame, then rotate the facing. Rapier carries the kite shield here. Staff carries the open codex.
+
+## Creatures
+
+`engine/monsters.js` draws the catacombs' creatures (`ash-hound`, `grave-wisp`, `tomb-brute`, `gate-hound`). Each is a
+function from facing, pose and moment to a body of its own, painted with the brushes `sprites.js` exports, so the
+baker, cache, ink outline and rim light are shared with the fighters. `Sprites.get({ monster, elite, frozen }, …)` ignores
+team, gear and attack shape, and bakes 10 run frames instead of 32. `specOf()` in `render.js` reads `monster` and
+`elite` from the fighter's `kit`. An elite is baked 1.35× larger, with a gold rim and a crown of fire, so don't scale its sprite again.
+No fight uses a creature yet; the plan is in [catacombs-build.md](catacombs-build.md).
+
+A creature must return every joint that can stick out in `points`, or its picture is cut off at the edge. To look at them,
+choose one under **Show** in [Sprite Preview](http://localhost:8164/sprite-preview.html), or open
+`tools/sprites.html?monster=tomb-brute,gate-hound&elite` for a sheet of eight facings by ten poses.
 
 ## Two combat models
 

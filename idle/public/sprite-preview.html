@@ -10,6 +10,7 @@
   <script src="./engine/data.js" defer></script>
   <script src="./engine/sim.js" defer></script>
   <script src="./engine/sprites.js" defer></script>
+  <script src="./engine/monsters.js" defer></script>
   <script src="./engine/render.js" defer></script>
   <script src="./engine/varro-frames.js" defer></script>
   <script src="./engine/sprite-preview.js" defer></script>
@@ -25,11 +26,29 @@
       <div class="rig-labels"><span>Original Varro</span><span id="comparison-label">Blender Varro</span></div>
     </div>
     <div class="preview-controls">
+      <div class="preview-fields">
+        <label>Show
+          <select id="subject">
+            <option value="">Varro’s rigs and gear</option>
+            <option value="ash-hound">Ash Hound</option>
+            <option value="grave-wisp">Grave Wisp</option>
+            <option value="tomb-brute">Tomb Brute</option>
+            <option value="gate-hound">Gate Hound (boss)</option>
+          </select>
+        </label>
+        <label class="check" data-for="creature" hidden><input id="elite" type="checkbox"> Elite</label>
+      </div>
       <div class="pose-options" role="group" aria-label="Pose">
         <button type="button" data-pose="idle" aria-pressed="true">Idle</button>
         <button type="button" data-pose="windup" aria-pressed="false">Windup</button>
         <button type="button" data-pose="active" aria-pressed="false">Contact</button>
         <button type="button" data-pose="recover" aria-pressed="false">Recovery</button>
+        <button type="button" data-pose="run" data-for="creature" aria-pressed="false" hidden>Run</button>
+        <button type="button" data-pose="dash" data-for="creature" aria-pressed="false" hidden>Dash</button>
+        <button type="button" data-pose="brace" data-for="creature" aria-pressed="false" hidden>Brace</button>
+        <button type="button" data-pose="hurt" data-for="creature" aria-pressed="false" hidden>Hurt</button>
+        <button type="button" data-pose="stun" data-for="creature" aria-pressed="false" hidden>Stunned</button>
+        <button type="button" data-pose="dead" data-for="creature" aria-pressed="false" hidden>Fallen</button>
       </div>
       <div class="preview-fields">
         <label>Facing
@@ -40,7 +59,7 @@
             <option value="10">Rear three-quarter</option>
           </select>
         </label>
-        <label>Shared loadout
+        <label data-for="champion">Shared loadout
           <select id="weapon">
             <option value="gladius">Gladius + scutum</option>
             <option value="spear">Spear + shield</option>
@@ -52,7 +71,7 @@
           </select>
         </label>
       </div>
-      <div class="preview-fields">
+      <div class="preview-fields" data-for="champion">
         <label>Right side
           <select id="comparison">
             <option value="blender">Blender Varro</option>
@@ -61,8 +80,9 @@
         </label>
       </div>
       <div class="preview-fields">
-        <label>Attack <select id="attack"></select></label>
+        <label data-for="champion">Attack <select id="attack"></select></label>
         <label>Frame <input id="pose-progress" type="range" min="0" max="99" value="0"></label>
+        <label class="check" data-for="creature" hidden><input id="play" type="checkbox"> Play</label>
       </div>
       <p id="preview-gear" role="status"></p>
     </div>

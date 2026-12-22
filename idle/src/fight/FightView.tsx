@@ -36,7 +36,7 @@ let hades: Promise<Hades> | null = null;
 
 /** Loads engine/*.js in the order the Fight Sim page uses. */
 export function loadHades(): Promise<Hades> {
-  hades ??= ['data', 'sim', 'sprites', 'render'].reduce((ready, name) => ready.then(() => new Promise<void>((resolve, reject) => {
+  hades ??= ['data', 'sim', 'sprites', 'monsters', 'render'].reduce((ready, name) => ready.then(() => new Promise<void>((resolve, reject) => {
     const script = document.createElement('script');
     script.src = `./engine/${name}.js`;
     script.onload = () => resolve();

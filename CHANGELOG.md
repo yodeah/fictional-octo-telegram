@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- Sprite Preview shows the first catacomb creatures beside the murmillo: the Ash Hound, the Grave Wisp, the Tomb Brute and the three-headed Gate Hound. Pick one under Show, turn it, step through ten poses or press Play, and tick Elite for the larger, gold-rimmed form with a burning crown. They are not in any fight yet.
 - Braziers in the Elysian Garden and Drowned Temple burn with a colored outer flame and a hot core. The garden’s casts a warm pool of light on its pale stone, and the temple’s stays cool blue-green.
 - On a phone held upright, a 2v2 bout no longer shows flat dark bands: the cave roof, night sky and water carry on past the arena.
 - On a phone held upright, the arena floor, blood, obstacles and braziers are as sharp as the fighters instead of blurring when the camera closes in.

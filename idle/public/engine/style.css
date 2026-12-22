@@ -90,6 +90,10 @@ main.sprite-preview { width: 100%; min-width: 0; max-width: 390px; padding: 8px 
 .preview-controls :is(button, select) { min-height: 44px; }
 .pose-options [aria-pressed="true"] { background: #e6b757; color: #1d1204; font-weight: 700; }
 .preview-fields label { display: grid; flex: 1 1 auto; gap: 4px; color: #9fd0c4; }
+/* Class rules set display, which would beat the hidden attribute. */
+.preview-controls [hidden] { display: none !important; }
+.preview-fields .check { display: flex; flex: 0 0 auto; align-items: center; align-self: end; gap: 8px; min-height: 44px; }
+.check input { width: 22px; height: 22px; accent-color: #e6b757; }
 .preview-controls p { margin: 0; color: #bfe0d6; }
 
 .fight-stage { position: relative; }

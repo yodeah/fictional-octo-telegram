@@ -11,6 +11,11 @@
   const gear = document.querySelector('#preview-gear');
   const buttons = [...document.querySelectorAll('[data-pose]')];
   const progress = { idle: 0, windup: .85, active: .5, recover: .55 };
+  // Creatures (monsters.js) stand beside the murmillo for size, both in the same pose.
+  const subject = document.querySelector('#subject'), elite = document.querySelector('#elite'), play = document.querySelector('#play');
+  const creatureProgress = { windup: 1, run: .2, dash: .5, brace: 0, hurt: .1, stun: .3, dead: 1 };
+  const seconds = { idle: 1.6, run: .7, windup: .85, active: .3, recover: .75, dash: .4, brace: 1, hurt: .5, stun: 1.2, dead: .9 };
+  const starting = pose => (subject.value ? creatureProgress[pose] : undefined) ?? progress[pose];
   // Compare the two armory finishes at the same facing, pose and moment.
   const armory = {
     rapier: { shield: 'kite', clips: [['thrust', 'Straight thrust'], ['disengage', 'Low disengage'], ['hook', 'Sweeping riposte']] },
@@ -44,7 +49,18 @@
     }
   }
 
+  function drawCreature() {
+    const name = subject.selectedOptions[0].text;
+    for (const f of duel.fighters) f.facing = Number(facing.value) * Math.PI * 2 / Sprites.DIRECTIONS;
+    label.previousElementSibling.textContent = 'Murmillo';
+    label.textContent = name;
+    canvas.setAttribute('aria-label', `The murmillo on the left and the ${name} on the right posing on the Drowned Temple arena floor`);
+    gear.textContent = elite.checked ? 'Elite: larger, rimmed in gold, crowned with fire.' : '';
+    Render.draw(duel, 0, { rigs, pose: { anim, zoom: 1.6, shape: null, progress: Number(slider.value) / 100 } });
+  }
+
   function draw() {
+    if (subject.value) return drawCreature();
     const direction = Number(facing.value);
     for (const fighter of duel.fighters) {
       fighter.facing = direction * Math.PI * 2 / Sprites.DIRECTIONS;
@@ -69,6 +85,44 @@
     });
   }
 
+  // Show either the champion controls or the creature controls, and stage the matching pair.
+  function stage() {
+    const creature = subject.value;
+    for (const item of document.querySelectorAll('[data-for]')) item.hidden = (item.dataset.for === 'creature') !== Boolean(creature);
+    if (!creature) {
+      play.checked = false;
+      if (!Object.hasOwn(progress, anim)) pick('idle');
+      return equip();
+    }
+    // The boss has no elite form.
+    elite.disabled = creature === 'gate-hound';
+    if (elite.disabled) elite.checked = false;
+    duel = Sim.createBattle(rigs.map((_, i) => ({ entry: 'murmillo', team: i })), 7);
+    const beast = duel.fighters[1];
+    beast.kit = { ...beast.kit, monster: creature, elite: elite.checked };
+    duel.fighters[0].x = -3.4;
+    beast.x = 2.2;
+    for (const f of duel.fighters) f.y = 1.1;
+    draw();
+  }
+
+  function pick(pose) {
+    anim = pose;
+    slider.value = Math.round(starting(pose) * 100);
+    for (const item of buttons) item.setAttribute('aria-pressed', String(item.dataset.pose === pose));
+  }
+
+  // The slider only holds whole steps, so playback keeps its own clock.
+  let last = 0, clock = 0;
+  function tick(now) {
+    if (!play.checked) return;
+    clock = (clock + Math.max(0, Math.min(.1, (now - last) / 1000)) / seconds[anim]) % 1;
+    slider.value = Math.floor(clock * 100);
+    last = now;
+    draw();
+    requestAnimationFrame(tick);
+  }
+
   function equip() {
     if (weapon.value !== 'gladius') comparison.value = 'new';
     const kit = armory[weapon.value];
@@ -87,19 +141,20 @@
 
   for (const button of buttons) {
     button.addEventListener('click', () => {
-      anim = button.dataset.pose;
-      slider.value = Math.round(progress[anim] * 100);
-      for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+      pick(button.dataset.pose);
       draw();
     });
   }
+  subject.addEventListener('change', () => { stage(); pick(anim); draw(); });
+  elite.addEventListener('change', stage);
+  play.addEventListener('change', () => { last = performance.now(); if (play.checked) requestAnimationFrame(tick); });
   attack.addEventListener('change', draw);
   slider.addEventListener('input', draw);
   facing.addEventListener('change', draw);
   comparison.addEventListener('change', draw);
   weapon.addEventListener('change', equip);
   Render.init(canvas);
-  equip();
+  stage();
   new ResizeObserver(draw).observe(canvas);
   loadFrames();
 })();

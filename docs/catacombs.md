@@ -1,7 +1,7 @@
 # The Catacombs: design
 
-A roguelike run mode for Ash & Obol, planned 2026-12-22 against `0e92ba6`. **Nothing here is in the
-game yet.** [catacombs-build.md](catacombs-build.md) is the step-by-step build guide, with the current
+A roguelike run mode for Ash & Obol, planned 2026-12-22 against `0e92ba6`. **Only the creature art is
+built so far, in Sprite Preview.** [catacombs-build.md](catacombs-build.md) is the step-by-step build guide, with the current
 status and the prompt for the next agent. When a part ships, `docs/mechanics.md` takes over its numbers.
 
 ## The mode in one paragraph
@@ -149,13 +149,13 @@ The player only watches the fights, so this section matters as much as the rules
 ![Creature poses beside the murmillo, from the prototype](catacombs/creatures.jpg)
 
 These are real frames from the game's own sprite baker, so they share its ink, shading and rim light.
-Hound, wisp and boss are already drawn in `docs/catacombs/prototype/monsters.js`.
+The finished drawings are in `idle/public/engine/monsters.js`; the pictures here show the older prototype.
 
 | Creature | Role | Attack | Life | Damage | Look |
 | --- | --- | --- | --- | --- | --- |
 | Ash Hound | swarm, comes in twos and threes | Fangs: quick, short lunge | 0.20 | 0.14 | Burnt hide, bare skull muzzle, embers behind the ribs |
 | Grave Wisp | keeps its distance | Cold spit: slow bolt | 0.24 | 0.15 | Floating skull trailing blue fire |
-| Tomb Brute | slow, heavy, easy to read | Fists: wide slam with a long windup | 0.45 | 0.21 | Hunched body of grave slabs with a lantern in its chest (**not drawn yet**) |
+| Tomb Brute | slow, heavy, easy to read | Fists: wide slam with a long windup | 0.45 | 0.21 | Hunched body of grave slabs with a green lantern in its chest; the headstone on its back reads D M |
 | Elite | any of the above, 1.35× size | the same, plus one trait | 0.85 | 0.31 | Gold rim light and a burning crown |
 | **Gate Hound** | boss, about 1.85× size | Maw: heavy bite. Howl: ring that pushes back | 2.10 | 0.43 | Three heads, broken gold collars, purple rim light |
 
