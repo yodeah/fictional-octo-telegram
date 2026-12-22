@@ -29,7 +29,7 @@ keeper that lets nobody through, but through the bars there is, for a moment, da
 | Who fights? | Home page: a character selector. Lanternfall: your shade | See "Two ways in" |
 | Cost | **2 Energy** in Lanternfall, free from the home page | Shares the Gloam's Energy (6 max, 1 back every 3 h), so a full bar is three runs or a mix of runs and raids |
 | Input during fights | None | Fights stay fully idle (`ideas.md`) |
-| MVP monsters | Ash Hound, Grave Wisp, Tomb Brute, and and a boss for each dungeon | One melee-only boss for all three was dull |
+| MVP monsters | Ash Hound, Grave Wisp, Tomb Brute, and a boss for each dungeon | One melee-only boss for all three was dull |
 
 ## Two ways in
 
