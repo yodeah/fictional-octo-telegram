@@ -1,5 +1,8 @@
 # Ash & Obol: prompts for the next stages
 
+**Next big feature:** the Catacombs run mode. Its prompt and status are in
+[catacombs-build.md](catacombs-build.md).
+
 Stages 1 and 2 are live at https://yodeah.github.io/fictional-octo-telegram/idle/: the offline grind,
 watched hunts in the arena (the sim's `stats` block, `rules/build.ts`, `FightView`), the Cinder Pit
 (stakes on random bouts), the Infamy board (bots only so far), the painted menu and a PWA that

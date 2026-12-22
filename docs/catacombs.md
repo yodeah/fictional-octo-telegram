@@ -1,0 +1,218 @@
+# The Catacombs: design
+
+A roguelike run mode for Ash & Obol, planned 2026-12-22 against `0e92ba6`. **Nothing here is in the
+game yet.** [catacombs-build.md](catacombs-build.md) is the step-by-step build guide, with the current
+status and the prompt for the next agent. When a part ships, `docs/mechanics.md` takes over its numbers.
+
+## The mode in one paragraph
+
+Your champion goes down into the catacombs under the arena and fights through 5–15 rooms on their own.
+You make the choices between fights: which of 1–3 doors to take, which of 3 boons to accept, and
+whether to walk out with your loot or risk another room. Life carries over from room to room. A boss
+waits in the last room. There are three dungeons, each harder and longer than the one before.
+
+**Why a player comes back:** a run costs Energy, lasts 2–5 minutes, never repeats, and ends either in a
+boss kill or in "one more room and I had it".
+
+**Premise.** The dead built downward, looking for a way out. Every stair ends at the same gate. The
+hound that guards it lets nobody through, but through the bars there is, for a moment, daylight.
+
+![A pack in the Drowned Temple, from the prototype](catacombs/pack.jpg)
+
+## Decisions
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| What is "the online mode"? | Lanternfall (`#grind`), the persistent game | There is no server. Everything runs in the browser |
+| Where is it? | A **Catacombs** card beside Fight Sim on the home page, and a **Catacombs** tab in Lanternfall | The card is for free testing. The tab is the real mode |
+| Who fights? | Home page: a character selector. Lanternfall: your shade | See "Two ways in" |
+| Cost | **2 Energy** in Lanternfall, free from the home page | Shares the Gloam's Energy (6 max, 1 back every 3 h), so a full bar is three runs or a mix of runs and raids |
+| Input during fights | None | Fights stay fully idle (`ideas.md`) |
+| MVP monsters | Ash Hound, Grave Wisp, Tomb Brute, and one boss, the Gate Hound | The boss guards all three dungeons and gains moves in the deeper ones |
+
+## Two ways in
+
+- **Practice** (`#catacombs`, from the home page). Pick a champion, a level (10, 30, 60 or 90) and any
+  dungeon, all unlocked. No Energy, no rewards, nothing written to the save. The champions are Varro
+  (gladius and shield), Cassian (bow) and Livia (staff), built with `sampleShade()`, plus **your shade**
+  if this device has one.
+- **Lanternfall** (`#grind/catacombs`). Your own shade and gear, 2 Energy a run, real rewards. Dungeon I
+  opens at level 5; II and III open when you clear the one before.
+
+## A run
+
+```
+choose champion → choose dungeon → ROOM → boon? → DOORS → ROOM → … → font → BOSS → result
+                                     ↑                │
+                                     └── or walk out ─┘
+```
+
+### Dungeons
+
+| | Rooms, boss included | Enemy scale | Setting |
+| --- | --- | --- | --- |
+| I · The Flooded Stair | 5–7 | 0.80 | Drowned Temple |
+| II · The Furnace Galleries | 8–11 | 0.90 | Molten Forge |
+| III · The Pale Descent | 12–15 | 0.85 | Elysian Garden |
+
+Enemies match the champion's level. Inside a dungeon the scale also climbs from 0.85× in the first room
+to 1.15× at the boss. **III's scale is lower than II's on purpose:** life carries over, so
+length is itself difficulty. The model showed that raising the scale with length makes III impossible.
+
+### Rooms and doors
+
+The dungeon's length is rolled at the start. After each room the game offers the next doors, and each
+door shows what is behind it: the room type and its creatures.
+
+| Room | What happens | Weight | Limits |
+| --- | --- | --- | --- |
+| Fight | 2 waves (3 in the second half) | 60 | Room 1 is always a plain fight |
+| Elite | A champion creature with an escort; **always gives a boon** | 18 | Not in the first third, never twice running |
+| Font | No fight. Heals 35% of life | 12 | Never twice running |
+| Hoard | One hard wave, double obols | 10 | Not in the first third |
+| Boss | The Gate Hound | — | Always the last room |
+
+- Number of doors: 1 (20%), 2 (45%), 3 (35%).
+- Doors offered together are always different types, or fights with different creatures.
+- The room before the boss is always a font, behind a single door, so every boss fight starts fair.
+- Everything comes from the run's seed, so reloading never rerolls a door, a boon or a fight.
+
+### Boons
+
+After every room you win there is a **30% chance** of a boon: pick 1 of 3.
+
+**One addition to the brief:** each room without a boon adds 15 points to the next roll, and a boon
+resets it to 30%. At a flat 30%, a run with four rolls ends with no boon at all 24% of the time, and the
+roguelike part of the mode never happens. Set `DRY_STEP` to 0 to go back to a flat 30%.
+
+| Boon | Common | Rare | Epic | Where it works |
+| --- | --- | --- | --- | --- |
+| Heavy Hand | +12% damage | +18% | +26% | rules |
+| Stone Skin | take 10% less | 15% | 20% | rules (lowers monster power) |
+| Long Breath | +15% max life, healed at once | +22% | +30% | rules |
+| Grave Mending | heal 5% more after each room | 8% | 12% | rules |
+| Giant's Bane | elites and the boss have 12% less life | 18% | 25% | rules |
+| Ferryman's Favor | +40% obols | +60% | +90% | rules |
+| Ember Stride | first blow after a dash burns for 40% | 60% | 85% | engine, exists |
+| Storm Chain | every third clean blow arcs for 35% | 50% | 70% | engine, exists |
+| Blood Thirst | heals 8% of damage dealt | 12% | 17% | engine, exists |
+| Ash Ward | start each room with a ward of 8% of life | 12% | 17% | engine, exists |
+| Red Fury | +20% damage under half life | 30% | 42% | engine, exists |
+| Swift Shade | +1 dash | +1, 15% faster recharge | +2 | engine, exists |
+
+- Rarity odds: 70 / 24 / 6. Elites roll 45 / 40 / 15.
+- The three offers are always different. A boon you already hold can come back one rarity higher and
+  replaces the old one. An Epic boon is not offered again.
+- In practice mode Ferryman's Favor is left out, because there are no obols.
+
+### Healing, losing and walking out
+
+- Each cleared room heals 15% of max life.
+- **Walk out** at any door screen: keep everything.
+- **Fall:** keep the XP and half of the obols. The Energy is spent either way.
+- A room that lasts 150 s counts as a fall. None of the modelled fights came near it.
+
+### Rewards (Lanternfall only)
+
+| | Whole run, share of XP to the next level | Obols, × `goldPerKill(level)` |
+| --- | --- | --- |
+| I | 40% | 12 |
+| II | 60% | 25 |
+| III | 80% | 45 |
+
+Half is spread over the rooms before the boss and half is paid for the boss. For comparison, 2 Energy
+spent on two Gloam wins pays 60% or more. `ideas.md` already says levelling is too fast, so don't raise
+these without running `tools/pacing.js`. First-clear trophies come after the MVP.
+
+## Making it fun to watch
+
+The player only watches the fights, so this section matters as much as the rules.
+
+1. **Many weak enemies, not a few strong ones.** The champion should win most exchanges and drop
+   something every 4–6 seconds. A room should last 15–30 s and the boss 40–70 s.
+2. **Waves overlap.** The next wave climbs out of the floor when one enemy is left, so a room has no
+   dead air. No more than 6 creatures live at once.
+3. **Entrances.** A ring of dust and light marks the spot for 0.5 s, then the creature bursts up.
+4. **Kills have weight.** A small pause on each kill, a slow-motion beat on the last one in the room, and
+   a rising kill counter. Ordinary hits don't pause in a pack, or the fight stutters.
+5. **Boons are visible.** Every trigger has its own color and effect, so a build looks different by room 8.
+6. **The boss gets an introduction.** 2 s: the camera closes in, its name appears, it howls. At 60% life
+   it calls hounds. At 30% its chains snap and it speeds up.
+7. **The champion stays readable.** Their life sits in a fixed bar at the top. Creatures get a thin bar
+   only once they're hurt. The boss has a wide bar at the bottom.
+8. **Near-misses are named.** The result screen says how close it was: "The Gate Hound had 8% life left."
+9. **Speed** 1×, 1.5× and 2×, remembered. Skip works in practice, and in Lanternfall once you have
+   cleared that dungeon.
+
+## Monsters
+
+![Creature poses beside the murmillo, from the prototype](catacombs/creatures.jpg)
+
+These are real frames from the game's own sprite baker, so they share its ink, shading and rim light.
+Hound, wisp and boss are already drawn in `docs/catacombs/prototype/monsters.js`.
+
+| Creature | Role | Attack | Life | Damage | Look |
+| --- | --- | --- | --- | --- | --- |
+| Ash Hound | swarm, comes in twos and threes | Fangs: quick, short lunge | 0.20 | 0.14 | Burnt hide, bare skull muzzle, embers behind the ribs |
+| Grave Wisp | keeps its distance | Cold spit: slow bolt | 0.24 | 0.15 | Floating skull trailing blue fire |
+| Tomb Brute | slow, heavy, easy to read | Fists: wide slam with a long windup | 0.45 | 0.21 | Hunched body of grave slabs with a lantern in its chest (**not drawn yet**) |
+| Elite | any of the above, 1.35× size | the same, plus one trait | 0.85 | 0.31 | Gold rim light and a burning crown |
+| **Gate Hound** | boss, about 1.85× size | Maw: heavy bite. Howl: ring that pushes back | 2.10 | 0.43 | Three heads, broken gold collars, purple rim light |
+
+Life and damage multiply a stock enemy of the champion's level (`enemyFighter`). The dungeon's scale
+then multiplies both. Elite traits: **Burning** (its bites burn), **Shielded** (a ward worth 25% of its life) or
+**Frenzied** (20% faster).
+
+![The boss in the Molten Forge, from the prototype](catacombs/boss.jpg)
+
+## What was measured
+
+Run on the real engine with throwaway scripts, now in `docs/catacombs/prototype/`.
+
+**Stock enemies can't be used in packs.** At level 20 a shade beats one enemy 77–90% of the time, and
+two at once 0–2% of the time. Even at half life and half damage, a pack of four wins 95% or more.
+Catacomb creatures need their own, much lower numbers.
+
+**The starting numbers give a sensible curve.** 40 seeded runs each at level 30, with stock enemies
+standing in for creatures and boons modelled as flat bonuses:
+
+| Clear rate | Blade | Bow | Staff | Target |
+| --- | --- | --- | --- | --- |
+| I | 95% | 93% | 90% | 80–95% |
+| II | 35% | 25% | 55% | 40–65% |
+| III | 45% | 45% | 83% | 25–50% |
+
+Average time spent fighting in a run is 2–4.3 minutes, with 21–28 s a room. With 40 runs, each rate can
+be off by about 15 points.
+
+- **Balance sits on a cliff.** 10% more enemy damage took III from 45% to 5–8% for blades and bows. Change numbers
+  only with the balance tool from stage C3, one at a time.
+- **Blades and bows need help.** They take hits a staff avoids. The model lowers enemy damage to 0.60×
+  against a blade and 0.80× against a bow; the staff is still ahead. Real creatures will shift this.
+- **Dungeon II is currently harder than III** for blades and bows. Stage C3 has to fix it.
+
+**Drawing cost.** A creature frame takes 3–4 ms to paint once with software drawing, then comes from the cache.
+Six fighters needed 281–409 cached frames of the 1,400 allowed. Speed on a real phone is **not measured**;
+stage C5 checks it.
+
+**What the prototype got wrong,** and the build must fix: health bars pile up far above their owners,
+the boss hides the champion, and all creatures carry the blue team ring and dash pips.
+
+## Research notes
+
+| Source | What we take from it |
+| --- | --- |
+| [Hades: chambers and paths](https://saschb2b.github.io/game-mechanics/games/hades/chamber-and-paths) (a fan analysis) | Doors show their reward before you choose. Rooms are made by hand and the game shuffles their order, creatures and rewards |
+| [Slay the Spire: map generation](https://slaythespire.wiki.gg/wiki/Map_Generation) (community wiki, marked unfinished) | A fixed skeleton with random filling: easy first floor, a guaranteed rest before the boss, set odds per room type |
+| [Slay the Spire map guide](https://kosgames.com/slay-the-spire-map-generation-guide-26769/) | No elites or rests early, and never two in a row |
+| [Hades: boons and gods](https://saschb2b.github.io/game-mechanics/games/hades/boons-and-gods) (the same fan analysis) and a [boon rarity guide](https://www.dbltap.com/posts/hades-boon-rarity-guide-to-standard-and-special-boons-01ek30qqebzt) | Pick 1 of 3, with rarities. Read as search excerpts only |
+| [Order Automatica launch notes](https://newbeings.itch.io/order-automatica/devlog/415200/launch-version-feedback-and-plans) | Players of automatic battlers complained about unclear information and too much randomness, and wanted speed controls |
+
+Supergiant's own talk on Hades level design was not readable (the Kotaku write-up is blocked), so the
+Hades points rest on fan sources. The room odds and limits above are ours, tuned for short runs.
+
+## After the MVP
+
+In rough order of value: a boss for each dungeon, first-clear trophies as named uniques, pair boons
+(holding Ember and Storm unlocks a stronger third), a cursed door (a penalty for a better boon), a
+daily shared seed with a best-run board, and ranked depths past III.

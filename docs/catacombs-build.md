@@ -1,0 +1,310 @@
+# The Catacombs: build guide
+
+For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
+[catacombs.md](catacombs.md). Read this whole file before you start.
+
+## Status
+
+**Update this block at the end of every session. It is the only place the next agent looks.**
+
+| Stage | State | Commit | Notes |
+| --- | --- | --- | --- |
+| C1 Creatures drawn | not started | | Prototype ready in `docs/catacombs/prototype/` |
+| C2 Packs in the sim | not started | | |
+| C3 Run rules and balance tool | not started | | |
+| C4 Playable practice mode | not started | | First version the player can test |
+| C5 Spectacle and boss | not started | | |
+| C6 Room variety | not started | | |
+| C7 Lanternfall: Energy and rewards | not started | | |
+| C8 Playtest and tune | not started | | |
+
+**Next:** C1. **Left broken or unfinished:** nothing.
+
+## Prompt for the next agent
+
+Give this to the user, ready to paste, whenever you stop. Rewrite the bracketed parts.
+
+> Continue building the Catacombs in `/Users/anemeth/Documents/ChatGPT/gladiator 3d manager` on branch
+> `claude/idle-rpg-6210f4`. Read `AGENTS.md`, `docs/architecture.md`, `docs/catacombs.md` and
+> `docs/catacombs-build.md` in full, then do **[stage C1]** from the build guide and nothing beyond it.
+> **[State: nothing is built yet. The creature prototype is in `docs/catacombs/prototype/`.]**
+> Follow the rules in the build guide. When the stage is done, or when about 70% of your context is
+> used, follow "Handing over" in the build guide and give me the prompt for the next agent.
+
+## Handing over
+
+Do this when the stage is finished **or** when about 70% of your context is used, whichever is first.
+Don't start another stage to use up the rest.
+
+1. Get to a working state. Finish the step you are on, or take it out. Never commit something broken.
+2. Run the checks below, commit, push and deploy.
+3. Update **Status**: state, commit hash, and what the next agent can't see from the code, such as a
+   number you doubt, a trap you hit, or a step you left out.
+4. Rewrite the bracketed parts of the prompt above. Mid-stage, name the exact step: "C4 from step 5;
+   steps 1–4 are in `abc1234`".
+5. Commit those edits, then give the user the finished prompt as your last message, along with the
+   commit hash and what to try.
+
+If your context was summarized partway through, reread this file before doing anything else.
+
+## Rules for every stage
+
+- **Checks:** in `idle/`, `npm test`, `npm run typecheck` and `npm run build`. Then play it with
+  `npm run preview` (port 8164) at 375 px and at desktop width, and look for console errors, clipped
+  text and sideways scrolling (`scrollWidth === clientWidth`). Look at a screenshot; don't only read the DOM.
+- **Commit** each working step. Stage only your own files: other sessions use this checkout. Leave
+  `.claude/`, `work/` and `Sun-and-Tide.mp4` alone.
+- **Docs in the same commit:** `CHANGELOG.md` (what a player sees), `docs/mechanics.md` (numbers) and
+  `docs/architecture.md` (structure).
+- **Deploy** from C4 on: push, run `gh workflow run pages.yml --ref swords-and-sandals`, wait for it,
+  and check that `/idle/` serves the new build. C1–C3 only need a push.
+- **Don't change the Fight Sim.** `tests/sim-identity.test.ts` must pass with its hash untouched. If it
+  fails, your change leaked: gate it. Never re-pin the hash for this feature.
+- `src/rules/` never imports the engine. No `Math.random` in `sim.js` or `rules/`.
+- Numbers live in one table each: creatures in `data.js`, everything else in `rules/catacombs.ts`.
+
+## Traps already found
+
+1. **Adding to `weapons`, `kits` or `maps` breaks things.** `sim-identity.test.ts` picks from
+   `Object.keys(kits)` and `Object.keys(maps)`, so a new key changes its hash. The Fight Sim menus,
+   shuffle and auto-rematch, `rules.test.ts`, `skills.test.ts`, `fight-lab.test.ts` and `tools/` list
+   `weapons` or `maps` too. Add creature kits, natural weapons and rooms as **non-enumerable**
+   properties: every lookup by key works and every listing skips them.
+
+   ```js
+   const hide = (table, extra) => { for (const [k, v] of Object.entries(extra)) Object.defineProperty(table, k, { value: v }); };
+   ```
+
+2. **`slay()` ends the bout** when no enemy is alive. With a wave still to come it must not.
+3. **`other()` returns `foes[0]` without checking** when there is exactly one foe, even a dead one. Test
+   a wave arriving after a single enemy has died.
+4. **A fighter holds one `boon`** and `boonOnHit()` reads one key. A run needs several.
+5. **`FightView` assumes a fixed lineup.** Its bars are built from `slots`, so creatures that arrive later
+   have none. C4 gives the mode its own view and HUD.
+6. **The renderer repaints all scenery when the map changes.** Do it behind the door transition.
+7. **`game.act()` can't delete a top-level field.** Set `shade.delve = null` to end a run.
+
+---
+
+## C1 · Creatures drawn
+
+**Outcome:** Sprite Preview shows three creatures and the boss in the game's style.
+
+1. Apply `docs/catacombs/prototype/engine.patch` (`git apply`). It adds a `monsters` table and shared
+   `brushes` to `sprites.js`, and passes `monster` through `specOf` in `render.js`. If the engine has
+   moved on, make the same edits by hand.
+2. Copy `prototype/monsters.js` to `idle/public/engine/monsters.js`. Load it right after `sprites` in
+   `loadHades()` (`FightView.tsx`), `fight.html` and `sprite-preview.html`. Vite and the service worker
+   pick up files in `public/` without any setup.
+3. Draw `tomb-brute`: a hunched body about 1.35× a champion's height, arms to the ground, shoulders and
+   back made of cracked grave slabs, a small sunken head, and a green lantern behind ribs in the chest.
+   Follow the structure of `hound()`: `space()`, `painter()`, parts with depth, `shine()` for light. It
+   needs all of these poses: `idle`, `run`, `windup` (both fists overhead), `active` (fists on the
+   ground), `recover`, `hurt`, `stun`, `dash`, `brace` and `dead`.
+4. Fix what the prototype gets wrong: a wisp seen from behind is a blank ball (add cracks and more
+   flame), and the boss's outer heads merge when it faces the camera.
+5. Add an elite look: `spec.elite` gives a gold rim and a small burning crown. Add it to the cache key.
+6. Add a creature picker to Sprite Preview: every creature, 8 facings, all poses, with the murmillo
+   beside it for size.
+
+**Done when:** every creature reads as itself at 390 px from the front, side and back, and the poses are
+clearly different. Compare with `docs/catacombs/creatures.jpg`. The user asked for good-looking
+monsters, so spend your effort here, and look at a screenshot after every change.
+
+## C2 · Packs in the sim
+
+**Outcome:** `fight.html?preset=pack&seed=7` plays one champion against waves of creatures.
+
+1. **Natural weapons** in `data.js`, non-enumerable. Starting values:
+
+   | Key | Shape | Reach | Damage | Windup / recover | Notes |
+   | --- | --- | --- | --- | --- | --- |
+   | `fangs` | thrust | 1.55 | 10 | .30 / .45 | `lunge: .25` |
+   | `spit` | bolt, ranged | 7.5 | 12 | .60 / .60 | speed 8, slow enough to see and dodge |
+   | `fists` | slam | 1.6, radius 1.4 | 26 | .85 / .75 | heavy |
+   | `maw` | arc | 2.3, spread 1.7 | 24 | .55 / .60 | heavy; `alt`: Howl, a `spin` with `push: 1.8`, used when crowded |
+
+   Copy the remaining fields (energy, stance, block) from sica, sling, maul and greatsword. Give each a
+   name: the renderer and the log use it.
+2. **Creature kits**, non-enumerable: `ash-hound` (speed 4.4), `grave-wisp` (3.0), `tomb-brute` (2.5) and
+   `gate-hound` (3.4). Main weapon and reserve are the same natural weapon, so they never swap. One
+   dash for the hound, none for the others.
+3. **Size.** `size` on an entry (default 1) sets `f.size`. Use `radius * f.size` for the target's pad in
+   `covers()`, projectile hits, `separate()` and `constrain()`. With size 1 the arithmetic must give
+   exactly the old results.
+4. **Carried life.** `startHp` on an entry sets `hp` and leaves `maxHP` alone.
+5. **Waves.** `createBattle(lineup, seed, map, options)` with
+   `options.waves: [{ slots, when: 'thin' | 'phase' }]`. In `step()`, after `stepDots()`, a `thin` wave
+   enters when at most one enemy is alive. New fighters are appended, so indexes never change. Place
+   them on the floor at least 3 units from the champion and clear of obstacles, using `duel.random()`.
+   They can't act or be hit for 0.5 s. Emit `spawn`. Hold back the win in `slay()` while a wave is left.
+6. **Blessings.** `entry.blessings: { ember: { burnShare: .6 }, … }` holds several boons with their own
+   numbers. Make `boonOnHit()`, `startDash()`, `strike()` (Red Fury) and `createFighter()` (ward, swift)
+   loop over them, falling back to the numbers in `boons`. An entry with the old single `boon` must
+   behave exactly as before.
+7. **Boss phases.** `entry.phases: [{ below: .6, name: 'The Pack Answers', wave: 1 }, { below: .3,
+   name: 'Unchained', haste: 1.25 }]`. Each fires once and emits `phase`. One huge hit may cross both.
+8. **Tests** (`tests/packs.test.ts`): the same seed gives the same bout; a wave arrives after a lone
+   enemy dies; no early winner; nothing spawns inside an obstacle on any map; `startHp` is kept; two
+   blessings both work; phases fire once; the champion dying ends the bout with waves left.
+9. Add the `pack` preset to `main.js`, and add new cards to its HUD on `spawn`.
+
+**Done when:** the tests and the untouched identity hash pass, and the preset plays to the end.
+
+This stage changes combat logic. `AGENTS.md` allows one read-only subagent for that: give it the diff and
+ask "can any of this change a bout that has no waves, blessings, size, startHp or phases?"
+
+## C3 · Run rules and balance tool
+
+**Outcome:** a whole run can be played from code, and the clear rates are in their target bands.
+
+1. `src/rules/catacombs.ts`, pure and seeded:
+
+   ```ts
+   export type RoomKind = 'fight' | 'elite' | 'font' | 'hoard' | 'boss';
+   export interface Door { kind: RoomKind; creatures: string[]; layout: string }
+   export interface Run {
+     v: 1; dungeon: DungeonId; seed: number; level: number; length: number;
+     room: number;                       // the room you are in, from 1
+     phase: 'doors' | 'fight' | 'boon' | 'over';
+     door: Door | null;                  // the room being fought
+     hp: number; maxHp: number;          // carried between rooms
+     boons: { id: BoonId; rank: 0 | 1 | 2 }[];
+     dry: number;                        // rooms since the last boon
+     xp: number; gold: number;           // banked so far
+     end?: 'cleared' | 'fell' | 'left';
+   }
+   startRun(dungeon, level, maxHp, seed): Run
+   doorsFor(run): Door[]
+   enterDoor(run, i): string | null
+   roomBattle(run, champion): { slots, waves, seed, map }
+   finishRoom(run, champion, sim): RoomResult   // runs the bout itself, as pit.ts settle() does
+   boonOffers(run): BoonOffer[]
+   takeBoon(run, i): string | null
+   leave(run): void
+   ```
+
+2. Draw every roll from `hash(\`${run.seed}:${room}:${what}\`)`, never from a stored generator. Then the
+   doors for a room are the same however often the page asks.
+3. Boons that work in the rules change the champion's or creatures' `stats` in `roomBattle()`. The others
+   become `blessings`. Long Breath raises `maxHp` and `hp` together.
+4. `tests/catacombs.test.ts`, over 500 seeds a dungeon: the length is in range; 1–3 doors; the first room
+   is a fight; the boss is last, behind a font; every limit in the design's room table holds; the three
+   offers differ; no Epic boon is offered again; `finishRoom()` gives the same result twice.
+5. `idle/tools/catacombs.ts`: clear rate, share of runs reaching the boss, seconds a room, minutes a run
+   and boons a run, for each path and dungeon. Take a level and a run count, and choose doors with a
+   simple policy (a font under 50% life, otherwise the most rewarding). Accept one path so three can run
+   at once, and keep a full run under a minute.
+6. Tune to the targets in the design at levels 10, 30, 60 and 90. Start from the numbers there. Change
+   enemy damage first, then the aid for blades and bows, then the dungeon scale. Use 200 runs before
+   believing a difference under 10 points.
+7. Add `tests/catacombs-balance.test.ts` with wide bands (±15 points on the targets, few runs) so later
+   engine changes can't break the mode unnoticed.
+
+**Done when:** all three paths are in the bands, I is easier than II and II easier than III. Write the
+final numbers into `catacombs.md`.
+
+## C4 · Playable practice mode
+
+**Outcome:** the user opens the home page, taps Catacombs, picks a champion and plays a run to the end.
+
+1. Home page (`App.tsx`): a **Catacombs** card right after Fight Sim, "Pick a champion and see how deep
+   they get.", linking to `#catacombs`, with a route for it. The four cards must look right in the
+   two-column desktop grid, where the first card spans both columns and three are left.
+2. Card art: until a painting exists, bake a scene from the engine (hounds around a champion) to
+   `ui/art/guide/catacombs.jpg`.
+3. `src/ui/catacombs/Practice.tsx`, the **character selector**: a large live portrait of each champion
+   (`FighterPortrait`), name, weapon and one line on how they fight: Varro, Cassian, Livia and "Your
+   shade" when `load()` finds a save. Below it, the level and the three dungeons with rooms and
+   difficulty, then one **Descend** button. Remember the last choice in its own localStorage key.
+4. `Run.tsx`, driven by `run.phase`. Use the same component for Lanternfall later: it takes the run and
+   callbacks, and knows nothing about the save.
+5. `CatacombFight.tsx`: the bout. Move the frame loop out of `FightView` into a shared hook rather than
+   copying it, and check that hunts and the Pit still play. HUD: the champion's life in a fixed bar on
+   top with boon icons, "Room 3 of 7", and the kill count.
+6. `Doors.tsx`: 1–3 door cards, stacked on a phone and side by side on desktop, with the room type, its
+   creatures as small portraits, and what it gives. Also the life bar, the path so far as a row of dots,
+   and **Walk out**.
+7. `BoonPick.tsx`: three cards with name, rarity color, what it does, and "Common → Rare" on an upgrade.
+8. `Result.tsx`: cleared, fallen or left; rooms, kills, time, boons held, and the near-miss line.
+   **Descend again** goes straight into a new run with the same choices.
+9. Buttons at least 44 px high. All of it works with a keyboard and with reduced motion.
+
+**Done when:** you have played a full win and a loss at 375 px and at desktop width, plus one run with
+each champion. Deploy, and tell the user this is the first version to try.
+
+## C5 · Spectacle and boss
+
+**Outcome:** the fights are fun to watch. Work down the list in the design's "Making it fun to watch".
+
+1. Renderer: draw `spawn` (ring, dust, burst) and `phase`. Creatures get no blue ring or dash pips.
+2. Creature life bars: thin, close to the body, only once hurt, never stacked far above their owner.
+3. Keep the champion visible: always outline them where a creature covers them, and fade a creature in
+   front of them as obstacles already do. Scale the shadow, telegraph and labels by `f.size`.
+4. Hit stop and slow motion by the design's rules. Limit floating numbers: merge hits on the same target
+   within 0.2 s, and shrink those from weak blows.
+5. The boss: a 2 s introduction, a wide bar with marks at 60% and 30%, Howl as a visible ring, chains that
+   snap at Unchained, and a longer death.
+6. Give each of the six engine boons its own clear effect.
+7. Door transition: the champion walks out, fade to black, scenery repaints, they walk in. Under 1.2 s.
+   Bake the common frames for the next room's creatures during the door screen, a few per frame.
+8. Speed control and Skip as designed.
+9. Measure: `?fps` on `fight.html?preset=pack`, cold and warm. Ask the user for a reading from their
+   iPhone; desktop emulation doesn't count. Target 50 fps or more with six creatures. If it misses, cut
+   particles before cutting creatures.
+
+**Done when:** you have watched a full run of each dungeon and noted what was boring. Fix the top three.
+
+## C6 · Room variety
+
+**Outcome:** rooms in one run look and play differently.
+
+1. Rooms are non-enumerable entries in `maps`, with `theme: 'temple' | 'forge' | 'garden'`. Make `theme()`
+   in `render.js` use `arena.theme ?? mapKey`. `?map=<room>` on `fight.html` then opens any of them.
+2. At least 4 layouts per setting, 12 in all, using obstacle kinds that exist: open floor, a central wall,
+   a colonnade, a narrow hall (smaller `a` and `b`), a ring around a pit. Check whether the floor
+   painting follows `a` and `b`; if not, keep them at 10.2 × 6.9 and vary the obstacles.
+3. Seeded dressing, painted into the floor once: bones, broken weapons, coffins, candles, chains, and a
+   tint per setting. Room types should be recognizable: a font has a glowing basin, a hoard has urns and
+   coins, and the boss room has the barred gate with daylight behind it.
+4. Test every layout: spawn points exist, nobody gets stuck, and no bout times out in 100 seeds.
+5. Rerun the balance tool. Obstacles favor shooters.
+
+**Done when:** a contact sheet of all 12 rooms shows no two that look the same.
+
+## C7 · Lanternfall: Energy and rewards
+
+**Outcome:** the real mode. It costs Energy and pays the shade.
+
+1. `shade.delve?: Run | null` and `shade.catacombs?: { cleared: number[]; best: number[]; runs: number }`,
+   both optional, so old saves load.
+2. `beginDelve(shade, dungeon, now)`: check level and unlocks, spend 2 Energy exactly as
+   `resolveAttack()` does (including `energyAt`), and seed from `shade.seed` and the run count. Move the
+   Energy code shared with the Gloam into `rules/energy.ts`. A run must not set the Bloodmark.
+3. Freeze the champion's build when the run starts, so changing gear halfway does nothing. The idle hunt
+   keeps going meanwhile.
+4. Save on every step of `run.phase`. On reload, a room that was being fought resolves from its seed and
+   the run goes on from there. Closing the tab can't undo a loss.
+5. Pay through `gainXp()` and `note()`. A fall halves the obols. Pay once, even if the button is tapped twice.
+6. The **Catacombs** tab: Energy and when the next point arrives, the dungeons with locks and best depth,
+   and "Resume" for an open run. Add it to `tabs`, the nav drawer, the menu shortcuts if there is room,
+   and `rules/seen.ts` for a "!" when Energy is full.
+7. The Gloam and the Encyclopedia must say that Energy is shared. Add a Catacombs page to the
+   Encyclopedia with rooms, boons, creatures and rewards, and check that the tutorial still matches.
+8. Tests: Energy spent once; not enough Energy refused; a reload in every phase; double payment refused;
+   old saves; a save code with a run in it; and the daily Energy bonus still working.
+9. Run `node tools/pacing.js` before and after with a profile that spends all its Energy here, and write
+   down how much faster it levels. If level 50 comes more than 10% sooner, lower the XP.
+
+**Done when:** a run in Lanternfall pays correctly after a win, a fall, a walk-out and a reload.
+
+## C8 · Playtest and tune
+
+1. Play 5 runs per dungeon as a new player would. Note where you got bored, confused or annoyed.
+2. Check that every boon gets picked. Use the balance tool to compare runs that favor each one, and fix
+   any that win far more or far less than the rest.
+3. Rerun balance at levels 10, 30, 60 and 90 with real shade gear as well as `sampleShade()`.
+4. Remove the Catacombs row from `ideas.md` and the beast rows from both backlogs. Add what is left from
+   "After the MVP" with scores.
+5. Delete `docs/catacombs/prototype/` and trim `catacombs.md` to what is still true.
+6. Set Status to finished, and tell the user what you would build next.

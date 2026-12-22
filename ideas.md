@@ -93,3 +93,4 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Grave-digging, a gathering skill: materials for crafting, with its own XP and highscore board | 4 | 35k | 1.1 | `claude-sonnet-5-5` |
 | The Pale Coliseum: a ladder of named NPC gladiators climbed one rung at a time (plan §6) | 4 | 40k | 1.0 | `claude-opus-5-5` |
 | The Ledger: a player market with buy and sell orders and bot market makers (plan stage 9) | 4 | 70k | 0.6 | `claude-opus-5-5` |
+| **The Catacombs**, a Hades-style run mode: 5–15 rooms, a choice of doors and boons, packs of creatures and a boss. Designed and split into eight stages in [docs/catacombs-build.md](docs/catacombs-build.md); start at its Status block | 5 | 600k over 8 stages | 0.1 | `claude-sonnet-5-6` |
