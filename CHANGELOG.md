@@ -1,5 +1,9 @@
 # Ash & Obol update log
 
+## 2026-12-22
+
+- On desktop, Fight Sim puts a dark plate behind each fighter’s name, gauges and gear, so they read over every map, the pale Elysian Garden included.
+
 ## 2026-12-12
 
 - Pausing Fight Sim on impact holds the camera steady. Playback and loadout controls have larger touch targets on phones and tablets.

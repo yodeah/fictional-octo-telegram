@@ -13,7 +13,6 @@ Rows marked **(gap audit 2026-12-03)** come from reading `data.js`, `sim.js`, `s
 
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
-| Plate behind the fighter HUD on desktop. **(visual review 2026-12-22)** Names, gauges and the gear line print straight over statues and shades, and nearly vanish on the pale Elysian Garden. Put a dark, soft-edged panel behind each card | 3 | 3k | 10.0 | `gpt-6.2-sol` low |
 | Sharp arena on phones. **(visual review 2026-12-22)** `resize()` paints the floor, blood and obstacles at 1.25× while the portrait camera zooms to 2.85×, so they are stretched about 2.3× behind crisp fighters. Paint them at the portrait zoom, as sprites already are, and check memory. Retina desktop sprites also hit the 100 px cap in `setResolution` | 4 | 5k | 8.0 | `gpt-6.2-sol` medium |
 | No black bands in portrait 2v2. **(visual review 2026-12-22)** When the phone camera pulls back to fit four fighters, the painted scenery ends and flat bands show above and below. Extend the cavern and water, or fade the edges to the map's color | 3 | 4k | 7.5 | `gpt-6.2-sol` medium |
 | Impacts that show the wound. **(visual review 2026-12-22)** The white ring in `onEvent` sits on the struck torso and hides the contact, and every weapon gets the same ring. Use a thin slash along the cut, a point for thrusts and a low dust burst for blunt blows | 4 | 6k | 6.7 | `gpt-6.2-astra` medium |

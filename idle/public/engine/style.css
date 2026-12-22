@@ -94,6 +94,14 @@ main.sprite-preview { width: 100%; min-width: 0; max-width: 390px; padding: 8px 
 
 .fight-stage { position: relative; }
 .fight-stage .hud { z-index: 1; }
+/* Where the HUD lies over the arena, each card gets a dark soft-edged plate so its text reads on any map. */
+@media (min-width: 761px) {
+  .fight-stage .hud { top: 18px; }
+  .fight-stage .hud.left { left: 14px; }
+  .fight-stage .hud.right { right: 14px; }
+  .fight-stage .hud .card { padding: 2px 6px 4px; border-radius: 6px; background: #0d0a13c7; box-shadow: 0 0 7px 5px #0d0a13c7; }
+  .fight-stage .hud .card + .card { margin-top: 14px; }
+}
 @media (max-width: 760px) and (orientation: portrait) {
   .fight-stage .stage { aspect-ratio: auto; height: min(59dvh, 128vw); }
 }
