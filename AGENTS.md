@@ -58,3 +58,31 @@ The arena leans gory. Use stylized blood at the point of impact, stains on the s
 
 - Update the in-game Encyclopedia with relevant player-facing information in the same change whenever major mechanics, progression, quests, stages or enemies change. Keep the optional tutorial aligned with the screens and actions it describes.
 - Ash & Obol follows a gladiator who died on the sand and is trapped in hell fighting for eternity. A fleeting glance at the living world is the closest they come to redemption. Keep this premise consistent across quests, onboarding and art.
+
+## Issues
+
+Queued work lives in `issues/`, one file per issue, named `NNN-short-name.md` with the next free number.
+No GitHub issues, labels or pull requests are used. Each file starts with:
+
+```
+---
+title: Short outcome
+status: open
+depends_on: []
+tags: []
+source: docs/some-plan.md
+---
+```
+
+The body says what to do and when it is done. Link the plan or backlog it comes from instead of copying it.
+
+- `status` is `open`, `in-progress`, `done` or `failed`. You set it.
+- `depends_on` lists the numbers of the issues that must be `done` first. Fill it in when you create an issue.
+- `tags` are written by `node issues/update.mjs`, never by hand. Unfinished issues are tagged `open-issue`
+  plus `ready` (can be picked up), `blocked`, `in-progress` or `failed`.
+- Run the script after adding an issue or changing a status or dependency, and commit what it changes.
+- If you start work that has an issue, set it to `in-progress` first, and `done` when it is pushed.
+- When asked to queue something from `ideas.md`, `fighting-ideas.md`, `tasks.md` or a plan in `docs/`,
+  create an issue for it with `source` pointing there.
+
+`/work-queue` works through the ready issues one at a time.
