@@ -45,6 +45,8 @@ Every commit that changes the game must be a meaningful improvement in a working
 - Work in the primary agent by default.
 - Use one read-only subagent only when I ask, or to review a risky change to combat logic (timing, hit detection, resources). Give it the diff and a specific question.
 - Don't run parallel agents that edit code.
+- The work queue is the exception to the first two: running it asks for its `issue-worker` agent, which edits
+  code. One at a time.
 
 ## Arena art direction
 
@@ -89,4 +91,6 @@ The body says what to do and when it is done. Link the plan or backlog it comes 
 - When you add an idea to `ideas.md` or `fighting-ideas.md`, create its issue too. When asked to queue
   something from `tasks.md` or a plan in `docs/`, create an issue with `source` pointing there.
 
-`/work-queue` works through the ready issues one at a time.
+`/work-queue` (Claude Code) or `$work-queue` (Codex) works through the ready issues one at a time. The steps
+are in `.claude/commands/work-queue.md` and `.claude/agents/issue-worker.md`; the Codex files in `.agents/`
+and `.codex/` only point there, so change the steps in `.claude/`.

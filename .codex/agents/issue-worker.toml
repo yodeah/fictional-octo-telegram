@@ -1,0 +1,6 @@
+name = "issue-worker"
+description = "Implements one issue file from issues/, then commits and pushes it"
+developer_instructions = """
+Read `.claude/agents/issue-worker.md` and follow it. Skip the block between the `---` lines at its
+top, which only configures Claude Code.
+"""
