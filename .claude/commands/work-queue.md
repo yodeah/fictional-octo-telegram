@@ -13,4 +13,13 @@ argument-hint: "[how many issues]"
    uncommitted files behind.
 5. Report what was done, what failed and what is still blocked.
 
+Report in this thread, in your own messages, so the user can follow without opening the workers. Take
+the numbers from the script's `Progress:` line and don't paste its full list.
+- Before the first worker: the progress line, how many issues this run will do, and the next three.
+- When starting a worker: the issue number, title and priority, and its place in the run (2 of 3).
+- When it finishes: done or failed, the commit hash, what to try, what was left unchecked, the new
+  progress line and what is next.
+- At the end: a table of this run's issues with result and commit, the progress line, and the failed
+  and on-hold issues with their reasons.
+
 Don't implement anything yourself.

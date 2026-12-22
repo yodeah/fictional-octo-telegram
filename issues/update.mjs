@@ -44,6 +44,7 @@ if (errors.length) {
   process.exit(1);
 }
 
+const count = {};
 const byPriority = [...issues.values()].sort((a, b) => b.priority - a.priority || a.id - b.id);
 for (const issue of byPriority) {
   const waiting = issue.deps.filter((d) => issues.get(d).status !== 'done');
@@ -51,7 +52,13 @@ for (const issue of byPriority) {
     : ['open-issue', issue.status !== 'open' ? issue.status : waiting.length ? 'blocked' : 'ready'];
   const text = issue.text.replace(/^tags:.*$/m, `tags: [${tags.join(', ')}]`);
   if (text !== issue.text) writeFileSync(join(dir, issue.file), text);
+  const kind = tags.at(-1);
+  count[kind] = (count[kind] ?? 0) + 1;
   if (issue.status === 'done') continue;
   const why = tags[1] === 'blocked' ? ` (waits for ${waiting.join(', ')})` : '';
   console.log(`${tags[1].padEnd(11)} ${String(issue.priority).padStart(5)}  ${issue.file}  ${issue.title}${why}`);
 }
+
+const done = count.done ?? 0;
+const rest = ['ready', 'blocked', 'in-progress', 'failed', 'on-hold'].map((k) => `${count[k] ?? 0} ${k}`);
+console.log(`\nProgress: ${done} of ${issues.size} done, ${issues.size - done} left (${rest.join(', ')})`);
