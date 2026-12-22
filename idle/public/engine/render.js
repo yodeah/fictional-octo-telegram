@@ -14,13 +14,16 @@
   const reducedMotion = root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   let canvas, ctx, width = 0, height = 0, unit = 40, dpr = 1;
-  let floor, decals, decalCtx, brazierSprite, obstacleArt = [];
+  let floor, apron, decals, decalCtx, brazierSprite, obstacleArt = [];
   const bounds = { x: -15, y: -10, w: 30, h: 20 }; // painted area, in screen units
   // A tall canvas gets a camera that zooms in much further, so it needs finer art.
   const isPortrait = () => height >= width * .88;
   // Pixels in one scenery layer on a phone, about 17 MB. There are two: the floor and the blood.
   const MAX_SCENERY = 4.2e6;
   let painted = ''; // the map and resolution the floor was last painted at
+  // A tall camera pulls back past the painted area, so far sky and water lie behind it, painted coarsely.
+  const beyond = { x: -15, y: -20, w: 30, h: 40 };
+  const APRON_RES = 16;
   const camera = { x: 0, y: 0, zoom: 1 };
   let particles = [], floaters = [], trails = [], ghosts = [], rings = [], pools = [];
   // Lingering signature marks by fighter index (until a duel time): undertow, moored, smoke. The name
@@ -67,9 +70,7 @@
     const t = theme();
     cracks = [];
     const r = noise(71);
-    const water = g.createRadialGradient(0, 0, 3, 0, 0, 17);
-    t.moat.forEach((color, i) => water.addColorStop([0, .55, 1][i], color));
-    g.fillStyle = water;
+    g.fillStyle = moat(g);
     g.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
     for (let i = 0; i < 260; i++) {
       g.strokeStyle = t.ripple(r);
@@ -102,6 +103,78 @@
     g.restore();
     platformRim(g, rx, ry, t.rim);
     t.surroundings(g, r, rx, ry);
+  }
+
+  function moat(g) {
+    const water = g.createRadialGradient(0, 0, 3, 0, 0, 17);
+    theme().moat.forEach((color, i) => water.addColorStop([0, .55, 1][i], color));
+    return water;
+  }
+
+  // What lies past the painted area on a tall screen: the cave roof or the night sky above, and
+  // more water below. The floor's top and bottom edges fade into it (see fadeEdges).
+  function paintApron(g) {
+    const t = theme(), r = noise(613);
+    g.fillStyle = moat(g);
+    g.fillRect(beyond.x, 0, beyond.w, beyond.h / 2);
+    for (let i = 0; i < 150; i++) {
+      g.strokeStyle = t.ripple(r);
+      g.lineWidth = .06;
+      const x = beyond.x + r() * beyond.w, y = 8 + r() * 12;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(x + .5, y - .12, x + 1 + r(), y);
+      g.stroke();
+    }
+    for (let i = 0; i < 14; i++) rock(g, beyond.x + r() * beyond.w, 10.5 + r() * 8, .25 + r() * .5, r, rockLooks[mapKey]);
+    const [deep, near] = t.sky;
+    const sky = g.createLinearGradient(0, beyond.y, 0, bounds.y);
+    sky.addColorStop(0, deep);
+    sky.addColorStop(1, near);
+    g.fillStyle = sky;
+    g.fillRect(beyond.x, beyond.y, beyond.w, bounds.y + 2 - beyond.y);
+    t.overhead(g, r);
+  }
+
+  // Rows of rock teeth, fainter the higher they hang.
+  function caveRoof(g, r, color, rim) {
+    for (const [y, alpha] of [[-17.5, .35], [-14.6, .55], [-12.2, .8]]) {
+      g.globalAlpha = alpha;
+      for (let x = beyond.x; x < beyond.x + beyond.w; x += .8 + r() * 1.3) {
+        const long = .6 + r() ** 2 * 2, wide = .3 + r() * .6, top = y - r();
+        shapeAt(g, [[x - wide, top], [x + wide, top], [x + wide * .5, top + long * .4], [x, top + long], [x - wide * .6, top + long * .35]], color, 0);
+        g.strokeStyle = rim;
+        g.lineWidth = .07;
+        g.beginPath();
+        g.moveTo(x - wide * .6, top + long * .35);
+        g.lineTo(x, top + long);
+        g.stroke();
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  function nightSky(g, r) {
+    for (let i = 0; i < 90; i++) blob(g, beyond.x + r() * beyond.w, beyond.y + r() * 9.5, .03 + r() * .05, `rgba(255,244,214,${.2 + r() * .55})`);
+    for (let i = 0; i < 12; i++) {
+      g.fillStyle = `rgba(190,170,230,${.05 + r() * .09})`;
+      ellipsePath(g, beyond.x + r() * beyond.w, -16 + r() * 5.5, 1.8 + r() * 2.8, .12 + r() * .18);
+      g.fill();
+    }
+  }
+
+  // Dissolves the floor layer's top and bottom edges so the apron shows through without a seam.
+  function fadeEdges(g) {
+    g.save();
+    g.globalCompositeOperation = 'destination-out';
+    for (const [edge, inner] of [[bounds.y, bounds.y + 1.5], [bounds.y + bounds.h, bounds.y + bounds.h - 2]]) {
+      const fade = g.createLinearGradient(0, edge, 0, inner);
+      fade.addColorStop(0, '#000');
+      fade.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = fade;
+      g.fillRect(bounds.x, Math.min(edge, inner), bounds.w, Math.abs(inner - edge));
+    }
+    g.restore();
   }
 
   // Painted light: the sunset spills over the far side, the water throws teal up from the flanks,
@@ -1026,7 +1099,7 @@
     const coarse = unit * dpr * 1.25;
     const res = isPortrait() ? Math.max(coarse, Math.min(unit * dpr * 2.5, Math.sqrt(MAX_SCENERY / (bounds.w * bounds.h)))) : coarse;
     // A phone's toolbar changes the height alone, which leaves the floor as it was.
-    const key = mapKey + ':' + res;
+    const key = mapKey + ':' + res + ':' + isPortrait();
     if (key !== painted) {
       painted = key;
       const layer = () => {
@@ -1038,6 +1111,15 @@
       const [newFloor, floorCtx] = layer();
       floor = newFloor;
       paintFloor(floorCtx);
+      if (apron) apron.width = apron.height = 0;
+      apron = null;
+      if (isPortrait()) {
+        fadeEdges(floorCtx);
+        apron = makeCanvas(beyond.w * APRON_RES, beyond.h * APRON_RES);
+        const g = apron.getContext('2d');
+        g.setTransform(APRON_RES, 0, 0, APRON_RES, -beyond.x * APRON_RES, -beyond.y * APRON_RES);
+        paintApron(g);
+      }
       [decals, decalCtx] = layer();
       // Keep the blood already spilled.
       if (old) decalCtx.drawImage(old, bounds.x, bounds.y, bounds.w, bounds.h);
@@ -1789,6 +1871,7 @@
       moat: ['#127a6c', '#14305c', '#14082a'],
       ripple: r => `rgba(${90 + r() * 80},230,210,${.04 + r() * .09})`,
       backdrop: cavern,
+      sky: ['#06020c', '#12061f'], overhead: (g, r) => caveRoof(g, r, '#1d0c2e', 'rgba(200,110,170,.35)'),
       wall: { hue: 184, turn: 55, sat: 38, light: 25, drop: 17, buttress: '#2c5c62', buttressLight: 'rgba(170,245,225,.22)', niche: '#061820',
         glow: ['rgba(255,160,90,.28)', '#ffc07a', 'rgba(110,255,220,.18)', '#8ff7da'], bands: ['#8a6a30', '#4c4a3a'] },
       platform: '#304548', grout: '#24383c', stone: templeStone,
@@ -1830,6 +1913,7 @@
       moat: ['#ffb347', '#a8300e', '#1e0606'],
       ripple: r => `rgba(255,${120 + r() * 100},${40 + r() * 50},${.06 + r() * .14})`,
       backdrop: forgeBackdrop,
+      sky: ['#030101', '#0a0405'], overhead: (g, r) => caveRoof(g, r, '#1c0a08', 'rgba(255,130,60,.3)'),
       wall: { hue: 14, turn: -10, sat: 26, light: 18, drop: 12, buttress: '#3a2420', buttressLight: 'rgba(255,160,90,.2)', niche: '#120504',
         glow: ['rgba(255,140,60,.35)', '#ffb060', 'rgba(255,90,40,.25)', '#ff7a3a'], bands: ['#7a4a2a', '#3a2a22'] },
       platform: '#3a2622', grout: '#120807', stone: (r, lift = 0) => `hsl(${8 + r() * 22}, ${10 + r() * 12}%, ${13 + r() * 8 + lift * .7}%)`,
@@ -1875,6 +1959,7 @@
       moat: ['#c6f8e8', '#3aa8a0', '#183c4e'],
       ripple: r => `rgba(255,${235 + r() * 20},${190 + r() * 50},${.06 + r() * .12})`,
       backdrop: gardenBackdrop,
+      sky: ['#090d26', '#1c2656'], overhead: nightSky,
       wall: { hue: 48, turn: 30, sat: 14, light: 66, drop: 34, buttress: '#d4ccb0', buttressLight: 'rgba(255,255,240,.45)', niche: '#33483a',
         glow: ['rgba(255,230,150,.3)', '#ffe9a0', 'rgba(150,255,200,.22)', '#c8ffd8'], bands: ['#c9a24e', '#7a8a6a'] },
       platform: '#9aa284', grout: '#56643f', stone: (r, lift = 0) => `hsl(${38 + r() * 26}, ${12 + r() * 14}%, ${50 + r() * 12 + lift * .5}%)`,
@@ -2863,6 +2948,7 @@
     const jx = shakeX * unit * .5, jy = shakeY * unit * .5;
     ctx.setTransform(dpr * z, 0, 0, dpr * z,
       dpr * (width / 2 - camera.x * unit * z + jx), dpr * (height / 2 + unit * .55 * z - camera.y * unit * z + jy));
+    if (apron) ctx.drawImage(apron, beyond.x * unit, beyond.y * unit, beyond.w * unit, beyond.h * unit);
     ctx.drawImage(floor, bounds.x * unit, bounds.y * unit, bounds.w * unit, bounds.h * unit);
     ctx.drawImage(decals, bounds.x * unit, bounds.y * unit, bounds.w * unit, bounds.h * unit);
     const look = theme();

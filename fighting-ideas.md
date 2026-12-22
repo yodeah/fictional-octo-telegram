@@ -13,7 +13,6 @@ Rows marked **(gap audit 2026-12-03)** come from reading `data.js`, `sim.js`, `s
 
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
-| No black bands in portrait 2v2. **(visual review 2026-12-22)** When the phone camera pulls back to fit four fighters, the painted scenery ends and flat bands show above and below. Extend the cavern and water, or fade the edges to the map's color | 3 | 4k | 7.5 | `gpt-6.2-sol` medium |
 | Impacts that show the wound. **(visual review 2026-12-22)** The white ring in `onEvent` sits on the struck torso and hides the contact, and every weapon gets the same ring. Use a thin slash along the cut, a point for thrusts and a low dust burst for blunt blows | 4 | 6k | 6.7 | `gpt-6.2-astra` medium |
 | Bodies that lie on the sand. **(visual review 2026-12-22)** The shadow in `footing()` stays a small oval at the feet when a fighter falls, the blood pools there too, and the held weapon can stand upright. Stretch the shadow under the body, pool blood under the torso and drop the weapon flat | 4 | 6k | 6.7 | `gpt-6.2-astra` medium |
 | Garden and temple flames. **(visual review 2026-12-22)** Brazier flames read as flat white-grey shapes, most of all in the garden. Give them a colored outer flame, a hot core and a pool of light on the floor | 2 | 3k | 6.7 | `gpt-6.2-sol` low |

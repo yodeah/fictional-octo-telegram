@@ -29,6 +29,10 @@ public/fight.html ── <script> tags ─────────────�
 - **`public/engine/`** is plain script, copied as is by Vite. Each file sets a global
   (`HadesData`, `HadesSim`, `HadesSprites`, `HadesRender`); `data.js` and `sim.js` also export for
   Node, which is how tests and `tools/` run bouts. It has its own `package.json` marking it CommonJS.
+- **Scenery is painted once** by `resize()` in `render.js`: the `floor` and blood (`decals`) layers
+  cover 30 × 20 arena units at 1.25× screen resolution. A portrait canvas (the camera zooms to
+  2.85×) paints them at 2.5×, capped at `MAX_SCENERY` pixels each (about 17 MB), and adds a coarse
+  `apron` of sky and water behind them, since its camera can pull back past the floor layer.
 - **`src/rules/`** never imports the engine. Code that needs a bout takes a `SimApi` argument.
 - **`fight/FightView.tsx`** is the only way the app loads the engine. `loadHades()` injects the
   scripts once. One arena canvas is shared; the view mounted last has it (`claimArena`).

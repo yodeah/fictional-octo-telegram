@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- On a phone held upright, a 2v2 bout no longer shows flat dark bands: the cave roof, night sky and water carry on past the arena.
 - On a phone held upright, the arena floor, blood, obstacles and braziers are as sharp as the fighters instead of blurring when the camera closes in.
 - On desktop, Fight Sim puts a dark plate behind each fighter’s name, gauges and gear, so they read over every map, the pale Elysian Garden included.
 
