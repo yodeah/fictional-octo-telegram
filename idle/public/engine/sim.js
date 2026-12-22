@@ -42,7 +42,7 @@
   // A fighter's own numbers (hp, mana, stance limit, heals and wards) apply whenever it has the block;
   // the hit roll, damage and stance of a blow use it only when both sides have one. Without any
   // stats the sim is exactly what it was.
-  function createFighter(index, entry, name, team = index, slot = 0, size = 1) {
+  function createFighter(index, entry, name, team = index, slot = 0, squad = 1) {
     const { kit: kitKey, stats = null, ...gear } = typeof entry === 'string' ? { kit: entry } : entry;
     const kit = { ...kits[kitKey] };
     for (const [slot, key] of Object.entries(gear)) if (key || slot === 'charges') kit[slot] = key;
@@ -50,15 +50,21 @@
     if (stats?.milestones) kit.move = styleMove[weapons[kit.weapon].style];
     const move = moves[kit.move];
     // Teams start on opposite sides; teammates stand a little apart.
-    const x = team ? 6 : -6, y = size > 1 ? (slot - (size - 1) / 2) * 3.2 : 0;
+    const x = team ? 6 : -6, y = squad > 1 ? (slot - (squad - 1) / 2) * 3.2 : 0;
     const hp = stats ? Math.round(stats.hp) : kit.hp, mana = stats ? stats.mana : 70;
+    // One drawn boon (`boon`), or several with their own numbers (`blessings`, the catacombs).
     const boon = boons[kit.boon] ? kit.boon : null;
-    const charges = (kit.charges ?? move.charges) + (boon === 'swift' ? boons.swift.charges : 0);
+    const held = Object.entries(kit.blessings || {}).filter(([key]) => boons[key]).map(([key, own]) => [key, { ...boons[key], ...own }]);
+    if (boon && !held.some(([key]) => key === boon)) held.unshift([boon, boons[boon]]);
+    const blessings = held.length ? Object.fromEntries(held) : null;
+    const charges = (kit.charges ?? move.charges) + (blessings?.swift ? blessings.swift.charges : 0);
+    const recharge = blessings?.swift?.recharge ?? 1;
+    const ward = blessings?.ward ? Math.round(hp * blessings.ward.share) : 0;
     return {
-      boon, boonCount: 0, emberUntil: 0,
+      boon, blessings, recharge, boonCount: 0, emberUntil: 0, size: kit.size ?? 1,
       index, team, name, kitKey, kit, weapon: kit.weapon, holding: 'weapon', swapReady: 1.2, shots: 0, x, y, vx: 0, vy: 0, facing: team ? Math.PI : 0,
       target: null, retargetAt: 0,
-      hp, maxHP: hp, mana, maxMana: mana + 30, energy: 100, stance: 0, ward: boon === 'ward' ? Math.round(hp * boons.ward.share) : 0, wardUntil: boon === 'ward' ? Infinity : 0, wardColor: boon === 'ward' ? boons.ward.color : undefined,
+      hp: kit.startHp != null ? clamp(kit.startHp, 1, hp) : hp, maxHP: hp, mana, maxMana: mana + 30, energy: 100, stance: 0, ward, wardUntil: ward ? Infinity : 0, wardColor: ward ? blessings.ward.color : undefined,
       shieldHits: shields[kit.shield].durability, move: kit.move, charges, maxCharges: charges, rechargeAt: 0,
       zones: { tip: 0, shaft: 0, close: 0, far: 0, body: 0 }, dashes: 0,
       action: null, dash: null, readyAt: .5 + index * .12, stunnedUntil: 0, frozenUntil: 0, chilledUntil: 0,
@@ -79,7 +85,10 @@
 
   // Any number of fighters on two teams: lineup is [{ entry, team, name }]. winner is a team.
   // map is a key of HadesData.maps.
-  function createBattle(lineup, seed = Date.now(), map = 'temple') {
+  // options.waves holds fighters who climb out of the floor later: [{ slots, when }], slots as in the
+  // lineup and all on one team. A 'thin' wave enters once that team is down to one (or to none, if only
+  // one stood there); a 'phase' wave when a boss phase calls it.
+  function createBattle(lineup, seed = Date.now(), map = 'temple', options = {}) {
     const size = team => lineup.filter(l => l.team === team).length;
     const slots = [0, 0];
     const duel = {
@@ -87,8 +96,13 @@
       map: maps[map] ? map : 'temple', arena: maps[map] || maps.temple,
       fighters: lineup.map((l, i) => createFighter(i, l.entry, l.name, l.team, slots[l.team]++, size(l.team)))
     };
-    // Each side's boon is named as the bout opens.
-    for (const f of duel.fighters) if (f.boon) emit(duel, 'boon', { who: f.index, key: f.boon, name: boons[f.boon].name, color: boons[f.boon].color });
+    if (options.waves?.length) {
+      duel.waves = options.waves.map(({ slots, when = 'thin' }) => ({ slots, when, entered: false, called: false }));
+      // How many of each team stood after its last arrival: a lone enemy must fall before the next wave.
+      duel.stood = [0, 1].map(size);
+    }
+    // Each side's boons are named as the bout opens.
+    for (const f of duel.fighters) for (const [key, boon] of Object.entries(f.blessings || {})) emit(duel, 'boon', { who: f.index, key, name: boon.name, color: boon.color });
     return duel;
   }
 
@@ -109,7 +123,9 @@
     if (foes.length === 1) return foes[0];
     if (!f.target || f.target.dead || duel.time >= f.retargetAt) {
       const alive = foes.filter(o => !o.dead);
-      if (alive.length) f.target = pickTarget(duel, f, alive);
+      // Someone still climbing out of the floor is only chosen when nobody else is up.
+      const up = alive.filter(o => !rising(duel, o));
+      if (alive.length) f.target = pickTarget(duel, f, up.length ? up : alive);
       else f.target ||= foes[0];
       f.retargetAt = duel.time + .5 + duel.random() * .3;
     }
@@ -163,8 +179,10 @@
   };
   const mobility = (duel, f) => armors[f.kit.armor].mobility * (shieldUp(f) ? shields[f.kit.shield].mobility : 1)
     * (f.hastedUntil > duel.time ? 1.18 : 1) * (f.fleetUntil > duel.time ? 1.25 : 1)
-    * (Math.max(f.hinderedUntil, f.pinnedUntil) > duel.time ? .62 : 1) * (f.chilledUntil > duel.time ? .66 : 1);
+    * (Math.max(f.hinderedUntil, f.pinnedUntil) > duel.time ? .62 : 1) * (f.chilledUntil > duel.time ? .66 : 1) * (f.haste || 1);
   const helpless = (duel, f) => f.dead || f.stunnedUntil > duel.time || f.frozenUntil > duel.time;
+  // Just arrived in a wave: it can't act or be hit until it is out of the floor.
+  const rising = (duel, f) => f.spawnUntil > duel.time;
   // Long bouts turn into sudden death so two cautious fighters cannot circle forever.
   const frenzy = duel => 1 + Math.max(0, duel.time - 45) * .025;
 
@@ -218,7 +236,7 @@
   }
 
   // Keeps a point on the floor and out of obstacles. Returns true when it hit the outer wall.
-  function constrain(body, r = radius) {
+  function constrain(body, r = radius * (body.size || 1)) {
     let wall = false;
     const a = arena.a - r, b = arena.b - r;
     const d = Math.hypot(body.x / a, body.y / b);
@@ -257,7 +275,7 @@
   function startDash(duel, f, angle, purpose) {
     const move = moves[f.move];
     if (f.charges < 1 || f.energy < move.energy || f.dash || helpless(duel, f)) return false;
-    if (f.charges === f.maxCharges) f.rechargeAt = duel.time + move.recharge;
+    if (f.charges === f.maxCharges) f.rechargeAt = duel.time + move.recharge * f.recharge;
     f.charges--;
     f.dashes++;
     f.energy -= move.energy;
@@ -274,7 +292,7 @@
     }
     // Getting away leaves a short burst of speed to open the gap.
     if (purpose === 'escape') f.fleetUntil = duel.time + 1.1;
-    if (f.boon === 'ember') f.emberUntil = duel.time + boons.ember.window;
+    if (f.blessings?.ember) f.emberUntil = duel.time + f.blessings.ember.window;
     if (f.move === 'blink') {
       f.x += dx * move.distance; f.y += dy * move.distance;
       constrain(f);
@@ -392,7 +410,7 @@
     const move = alt ? { ...weapon, ...alt } : weapon;
     const cost = bash ? 14 : nova ? 8 : move.energy;
     const fatigue = clamp(f.energy / cost, 0, 1);
-    const pace = (f.chilledUntil > duel.time ? 1.3 : 1) * (1.2 - .2 * fatigue);
+    const pace = (f.chilledUntil > duel.time ? 1.3 : 1) * (1.2 - .2 * fatigue) / (f.haste || 1);
     let windup = (bash ? .2 : nova ? .34 : spell ? .46 + (spell.cost > 30 ? .22 : 0) : move.windup) * pace;
     const recover = (bash ? .3 : nova ? .35 : move.recover) * pace;
     const trained = f.training;
@@ -483,13 +501,13 @@
   function lungeStep(duel, f, action, rival, dt) {
     let step = Math.min(action.lunge - action.lunged, action.lunge * dt / LUNGE_TIME);
     action.lunged += step;
-    const room = dist(f, rival) - radius * 2 - .05;
+    const room = dist(f, rival) - (radius * f.size + radius * rival.size) - .05;
     step = Math.max(0, Math.min(step, room));
     f.x += Math.cos(action.angle) * step;
     f.y += Math.sin(action.angle) * step;
   }
 
-  function covers(f, action, target, pad = radius) {
+  function covers(f, action, target, pad = radius * target.size) {
     const dx = target.x - f.x, dy = target.y - f.y, d = Math.hypot(dx, dy);
     if (action.shape === 'nova' || action.shape === 'spin') return d <= action.reach + pad;
     if (action.shape === 'slam') {
@@ -608,7 +626,7 @@
 
   // Resolves one blow. dir is the direction it travels, used for blocking, knockback and blood.
   function strike(duel, attacker, defender, hit) {
-    if (defender.dead || attacker.dead && !hit.projectile) return 'none';
+    if (defender.dead || attacker.dead && !hit.projectile || rising(duel, defender)) return 'none';
     // Rated blows roll Attack against Defence first. A miss is a glance: a quarter of the damage and
     // half the stance, never critical, and it neither freezes nor knocks a windup aside, so a watched
     // blow never passes through a body.
@@ -644,7 +662,8 @@
         * (armors[attacker.kit.armor].style === hit.style ? armors[attacker.kit.armor].power : 1)
         * (critical ? 1.28 : 1) * (defender.stunnedUntil > duel.time ? 1.15 : 1) * frenzy(duel)));
     if (glance) attacker.glances++;
-    if (attacker.boon === 'fury' && attacker.hp < attacker.maxHP * boons.fury.below) damage = Math.round(damage * (1 + boons.fury.bonus));
+    const fury = attacker.blessings?.fury;
+    if (fury && attacker.hp < attacker.maxHP * fury.below) damage = Math.round(damage * (1 + fury.bonus));
     let warded = Math.min(defender.ward, damage);
     defender.ward -= warded;
     if (defender.training?.wardUntil > duel.time && damage > warded) {
@@ -685,7 +704,7 @@
     for (const data of announce) sigEvent(duel, attacker, defender, sig, data);
     // A killing blow is already a death: only Reap still feeds on it.
     if (sig && damage && !glance && (defender.hp > 0 || sig.kind === 'reap')) sigOnHit(duel, attacker, defender, hit, sig, damage, critical);
-    if (attacker.boon && damage && !glance) boonOnHit(duel, attacker, defender, hit, damage);
+    if (attacker.blessings && damage && !glance) boonOnHit(duel, attacker, defender, hit, damage);
     if (defender.dead) return 'kill';
     secondWind(duel, defender);
     if (hit.winded) defender.energy = Math.max(0, defender.energy - hit.winded);
@@ -735,7 +754,7 @@
     defender.dead = true;
     defender.action = null;
     defender.dash = null;
-    if (duel.winner === null && !duel.fighters.some(o => o.team === defender.team && !o.dead)) duel.winner = attacker.team;
+    if (duel.winner === null && !duel.fighters.some(o => o.team === defender.team && !o.dead) && !waveLeft(duel, defender.team)) duel.winner = attacker.team;
     emit(duel, 'death', { who: defender.index, by: attacker.index, dirX: hit.dirX, dirY: hit.dirY, heavy: hit.heavy, style: hit.style });
   }
 
@@ -822,7 +841,7 @@
       defender.pinnedUntil = Math.max(defender.pinnedUntil, t + sig.secs);
       sigEvent(duel, attacker, defender, sig, { until: t + sig.secs });
     } else if (sig.kind === 'arc' && duel.random() < sig.chance) {
-      const others = enemiesOf(duel, attacker).filter(o => !o.dead && o !== defender);
+      const others = enemiesOf(duel, attacker).filter(o => !o.dead && o !== defender && !rising(duel, o));
       const to = others.length ? others.reduce((a, b) => dist(a, defender) < dist(b, defender) ? a : b) : defender;
       const bolt = Math.min(to.hp, Math.max(1, Math.round(damage * sig.bonus)));
       sigEvent(duel, attacker, to, sig, { fromX: defender.x, fromY: defender.y });
@@ -835,9 +854,12 @@
     }
   }
 
-  // ---- Boons: one blessing per side for the bout (data.js boons) ----
+  // ---- Boons: the blessings a fighter holds (data.js boons) ----
   function boonOnHit(duel, attacker, defender, hit, damage) {
-    const key = attacker.boon, boon = boons[key];
+    for (const [key, boon] of Object.entries(attacker.blessings)) applyBoon(duel, attacker, defender, key, boon, damage);
+  }
+
+  function applyBoon(duel, attacker, defender, key, boon, damage) {
     const call = (to, data) => emit(duel, 'signature', { who: attacker.index, target: to.index, kind: data.kind, name: boon.name, color: boon.color, x: to.x, y: to.y, boon: true, ...data });
     if (key === 'leech') {
       const healed = Math.min(Math.round(damage * boon.share), attacker.maxHP - attacker.hp);
@@ -854,7 +876,7 @@
       defender.dots.push({ by: attacker.index, kind: 'burn', perTick: damage * boon.burnShare / ticks, ticks, next: duel.time + DOT_TICK, color: boon.color, heal: 0, carry: 0 });
       call(defender, { kind: 'burn' });
     } else if (key === 'storm' && ++attacker.boonCount % boon.every === 0) {
-      const others = enemiesOf(duel, attacker).filter(o => !o.dead && o !== defender);
+      const others = enemiesOf(duel, attacker).filter(o => !o.dead && o !== defender && !rising(duel, o));
       const to = others.length ? others.reduce((a, b) => dist(a, defender) < dist(b, defender) ? a : b) : defender;
       const bolt = Math.min(to.hp, Math.max(1, Math.round(damage * boon.bonus)));
       call(to, { kind: 'arc', fromX: defender.x, fromY: defender.y });
@@ -1054,7 +1076,7 @@
         } else {
           // A lob only strikes on the way down, over the last fifth of its flight.
           const struck = (!p.lob || p.life < p.flight * .2) && duel.fighters.find(o => o.team !== owner.team && !o.dead && o.safeUntil <= duel.time
-            && Math.hypot(p.x - o.x, p.y - o.y) < radius + .1);
+            && Math.hypot(p.x - o.x, p.y - o.y) < radius * o.size + .1);
           if (!struck) continue;
           p.life = 0;
           const weapon = weapons[p.weapon], shot = p.alt ? { ...weapon, ...weapon.alt } : weapon;
@@ -1078,7 +1100,7 @@
   function threatTo(duel, f) {
     for (const foe of enemiesOf(duel, f)) {
       const a = foe.action;
-      if (!foe.dead && a && !a.hit && a.t < a.windup && a.windup - a.t < .24 && a.shape !== 'bolt' && a.shape !== 'self' && covers(foe, a, f, radius + .15)) {
+      if (!foe.dead && a && !a.hit && a.t < a.windup && a.windup - a.t < .24 && a.shape !== 'bolt' && a.shape !== 'self' && covers(foe, a, f, radius * f.size + .15)) {
         return { id: a.id, angle: Math.atan2(f.y - foe.y, f.x - foe.x), weight: weapons[a.weapon].heavy ? 1.5 : 1 };
       }
     }
@@ -1113,7 +1135,7 @@
     let nearest = null, nearestT = 2;
     for (const o of arena.obstacles) {
       const { gap, t } = approach(o, f, rival);
-      if (t < nearestT && gap < o.r + radius + .1) { nearest = o; nearestT = t; }
+      if (t < nearestT && gap < o.r + radius * f.size + .1) { nearest = o; nearestT = t; }
     }
     if (!nearest) { f.detour = 0; return unit(dx, dy); }
     const centre = spine(nearest, f.x, f.y);
@@ -1131,7 +1153,7 @@
     f.detour ||= Math.sign(dx * (centre.y - f.y) - dy * (centre.x - f.x)) || f.strafe;
     const away = Math.atan2(f.y - centre.y, f.x - centre.x);
     const around = away + f.detour * .9;
-    const reach = nearest.r + radius + .35;
+    const reach = nearest.r + radius * f.size + .35;
     return unit(centre.x + Math.cos(around) * reach - f.x, centre.y + Math.sin(around) * reach - f.y);
   }
 
@@ -1279,7 +1301,7 @@
     const weapon = weapons[f.weapon];
     // A block opens a quick bash, even while recovering.
     if (!f.training && canBash(duel, f, d) && (f.riposte || duel.random() < .08)) return startAttack(duel, f, rival, 'bash');
-    if (free && d < 1.75 && !rival.dead && pathClear(f, rival, 0) && closeMove(duel, f, rival, d)) return;
+    if (free && !f.kit.monster && d < 1.75 && !rival.dead && pathClear(f, rival, 0) && closeMove(duel, f, rival, d)) return;
     // A parry opens a riposte: a quicker, harder blow while the attacker is still thrown off.
     if (free && f.parryUntil > duel.time && f.parryFoe === rival.index && weapon.style === 'melee'
       && d <= weapon.reach + (weapon.lunge || 0) + radius * .3 && f.energy >= weapon.energy * .45) {
@@ -1433,14 +1455,14 @@
       f.energy = clamp(f.energy + dt * 11, 0, 100);
       if (f.charges < f.maxCharges && duel.time >= f.rechargeAt) {
         f.charges++;
-        f.rechargeAt = duel.time + move.recharge;
+        f.rechargeAt = duel.time + move.recharge * f.recharge;
       }
       if (f.wardUntil <= duel.time) f.ward = 0;
       if (duel.time - f.lastStanceHit > 1.3) f.stance = Math.max(0, f.stance - dt * 14);
     }
     const fromX = f.x, fromY = f.y;
     const frozen = f.frozenUntil > duel.time;
-    if (!frozen && !f.dead && f.stunnedUntil <= duel.time) decide(duel, f, rival);
+    if (!frozen && !f.dead && f.stunnedUntil <= duel.time && !rising(duel, f)) decide(duel, f, rival);
 
     const a = f.action;
     if (a && !helpless(duel, f)) {
@@ -1478,7 +1500,7 @@
       }
     } else {
       let wantX = 0, wantY = 0;
-      if (!helpless(duel, f) && !rival.dead) {
+      if (!helpless(duel, f) && !rival.dead && !rising(duel, f)) {
         const [sx, sy] = steer(duel, f, rival);
         let factor = kit.speed * mobility(duel, f);
         const now = f.action;
@@ -1506,7 +1528,7 @@
     for (let i = 0; i < all.length; i++) for (let k = i + 1; k < all.length; k++) {
       const a = all[i], b = all[k];
       if (a.dead || b.dead || a.dash || b.dash) continue;
-      const gap = dist(a, b), min = radius * 2;
+      const gap = dist(a, b), min = radius * a.size + radius * b.size;
       if (gap < min) {
         const [x, y] = unit(a.x - b.x || 1, a.y - b.y);
         const push = (min - gap) / 2;
@@ -1514,6 +1536,82 @@
         constrain(a); constrain(b);
       }
     }
+  }
+
+  // ---- Waves and boss phases (the catacombs) ----
+  // A wave still to come keeps its team in the bout. A phase wave nobody has called does not: it
+  // dies with the boss who would have called it.
+  const waveLeft = (duel, team) => !!duel.waves?.some(w => !w.entered && w.slots[0].team === team && (w.when !== 'phase' || w.called));
+
+  // entry.phases: [{ below, name, wave, haste }]. Each fires once, when life drops under that share.
+  // wave is the number of a phase wave, counted from 1 (the opening lineup is wave 0); haste quickens
+  // the fighter's walk and attacks.
+  function stepPhases(duel) {
+    for (const f of duel.fighters) {
+      if (f.dead || !f.kit.phases) continue;
+      f.phased ||= new Set();
+      f.kit.phases.forEach((phase, i) => {
+        if (f.phased.has(i) || f.hp >= f.maxHP * phase.below) return;
+        f.phased.add(i);
+        if (phase.haste) f.haste = phase.haste;
+        const wave = duel.waves?.[phase.wave - 1];
+        if (wave) wave.called = true;
+        emit(duel, 'phase', { who: f.index, phase: i, name: phase.name });
+      });
+    }
+  }
+
+  function stepWaves(duel) {
+    if (!duel.waves || duel.winner !== null) return;
+    const standing = team => duel.fighters.filter(f => f.team === team && !f.dead).length;
+    // Phase waves come at once; thin waves one at a time, in order.
+    for (const wave of duel.waves) if (wave.when === 'phase' && wave.called && !wave.entered) enter(duel, wave);
+    const next = duel.waves.find(w => w.when !== 'phase' && !w.entered);
+    if (!next) return;
+    const team = next.slots[0].team;
+    if (standing(team) <= Math.min(1, duel.stood[team] - 1)) enter(duel, next);
+  }
+
+  function enter(duel, wave) {
+    wave.entered = true;
+    for (const slot of wave.slots) {
+      const f = createFighter(duel.fighters.length, slot.entry, slot.name, slot.team);
+      const rival = spawnPoint(duel, f);
+      f.facing = Math.atan2(rival.y - f.y, rival.x - f.x);
+      f.spawnUntil = f.safeUntil = f.readyAt = duel.time + .5;
+      f.swapReady += duel.time;
+      f.altReady += duel.time;
+      f.kickReady += duel.time;
+      duel.fighters.push(f);
+      emit(duel, 'spawn', { who: f.index, x: f.x, y: f.y });
+    }
+    const team = wave.slots[0].team;
+    duel.stood[team] = duel.fighters.filter(f => f.team === team && !f.dead).length;
+  }
+
+  // Sets the fighter down on open floor, at least SPAWN_GAP from anyone on the other side, and
+  // returns the nearest of those.
+  const SPAWN_GAP = 3;
+  function spawnPoint(duel, f) {
+    const r = radius * f.size;
+    const foes = duel.fighters.filter(o => o.team !== f.team && !o.dead);
+    const open = (x, y) => Math.hypot(x / (arena.a - r), y / (arena.b - r)) <= .95
+      && arena.obstacles.every(o => { const p = spine(o, x, y); return Math.hypot(x - p.x, y - p.y) > o.r + r + .1; });
+    const clearance = (x, y) => Math.min(Infinity, ...foes.map(o => Math.hypot(x - o.x, y - o.y)));
+    let spot = null;
+    for (let i = 0; i < 60 && !spot; i++) {
+      const x = (duel.random() * 2 - 1) * arena.a, y = (duel.random() * 2 - 1) * arena.b;
+      const crowded = duel.fighters.some(o => !o.dead && Math.hypot(x - o.x, y - o.y) < r + radius * o.size);
+      if (open(x, y) && !crowded && clearance(x, y) >= SPAWN_GAP) spot = { x, y };
+    }
+    // Unlucky every time: take the open spot farthest from them.
+    if (!spot) {
+      for (let x = -arena.a; x <= arena.a; x += .5) for (let y = -arena.b; y <= arena.b; y += .5) {
+        if (open(x, y) && (!spot || clearance(x, y) > clearance(spot.x, spot.y))) spot = { x, y };
+      }
+    }
+    f.x = spot.x; f.y = spot.y;
+    return foes.reduce((a, b) => dist(a, f) < dist(b, f) ? a : b, foes[0] || { x: 0, y: 0 });
   }
 
   function step(duel, dt) {
@@ -1525,6 +1623,8 @@
     separate(duel);
     stepProjectiles(duel, dt);
     stepDots(duel);
+    stepPhases(duel);
+    stepWaves(duel);
   }
 
   const api = { createDuel, createBattle, step, radius, stanceLimit, hitChance };

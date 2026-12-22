@@ -120,7 +120,18 @@ function from facing, pose and moment to a body of its own, painted with the bru
 baker, cache, ink outline and rim light are shared with the fighters. `Sprites.get({ monster, elite, frozen }, …)` ignores
 team, gear and attack shape, and bakes 10 run frames instead of 32. `specOf()` in `render.js` reads `monster` and
 `elite` from the fighter's `kit`. An elite is baked 1.35× larger, with a gold rim and a crown of fire, so don't scale its sprite again.
-No fight uses a creature yet; the plan is in [catacombs-build.md](catacombs-build.md).
+Only `fight.html?preset=pack` puts creatures in a fight; the plan is in [catacombs-build.md](catacombs-build.md).
+
+Their kits, natural weapons and `beast` armor are **non-enumerable** properties of the tables in `data.js`, so
+`kits[key]` works while menus, shuffle, tools and `sim-identity.test.ts` never see them. Creature numbers live
+there.
+
+`sim.js` takes these on a lineup entry: `size` (collision only, sets `f.size`), `startHp` (current life),
+`blessings` (`{ ember: { burnShare: .6 }, … }`, numbers falling back to `boons`; the single `boon` still works) and
+`phases` (`[{ below, name, wave, haste }]`). `createBattle(lineup, seed, map, { waves: [{ slots, when }] })` adds
+fighters mid-bout: a `thin` wave when its team is down to one, a `phase` wave when a phase names it
+(`wave` counts from 1; the lineup is wave 0). Arrivals are appended to `duel.fighters`, so indexes never move and
+anything that builds per-fighter UI must handle the `spawn` event. A bout using none of these is unchanged.
 
 A creature must return every joint that can stick out in `points`, or its picture is cut off at the edge. To look at them,
 choose one under **Show** in [Sprite Preview](http://localhost:8164/sprite-preview.html), or open

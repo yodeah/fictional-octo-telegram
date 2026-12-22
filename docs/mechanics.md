@@ -461,6 +461,25 @@ points of win rate at level 30.
 | Red Fury | +20% damage while below half life |
 | Swift Shade | +1 dash, roll or blink charge |
 
+### Catacomb creatures, waves and blessings (`engine/data.js`, `engine/sim.js`)
+
+Only the Fight Sim's `?preset=pack` uses these so far.
+
+| Creature | Speed | Life | Dashes | Attack (reach, damage, windup / recovery) |
+| --- | --- | --- | --- | --- |
+| Ash Hound | 4.4 | 46 | 1 | Fangs: thrust with a 0.25 step, 1.55, 10, 0.30 / 0.45 s |
+| Grave Wisp | 3.0 | 52 | 0 | Cold spit: bolt at speed 8, 7.5, 12, 0.60 / 0.60 s |
+| Tomb Brute | 2.5 | 105 | 0 | Grave fists: heavy slam of radius 1.4, 1.6, 26, 0.85 / 0.75 s |
+| Gate Hound | 3.4 | 320 | 0 | Maw: heavy sweep, 2.3, 24, 0.55 / 0.60 s. Howl (6 s cooldown, when crowded): ring of 2.8, 10, pushes back |
+
+- They never swap, kick, bash or parry. Their hide protects like 8 armor and takes every style in full.
+- A wave enters once its team is down to one, or to none if only one stood there. Arrivals appear at least 3 units
+  from the other side, clear of obstacles, and cannot act or be hit for 0.5 s. No side wins while a wave is left.
+- A boss phase fires once when life drops under its mark, and may call a wave or quicken the boss (walk and attacks).
+  A boss that dies calls nobody.
+- A larger fighter (elite 1.35, boss 1.85) is wider for blows, shots, crowding and walls.
+- A fighter can start below full life, and can hold several blessings (boons with their own numbers).
+
 ### Techniques
 
 Trained stats unlock techniques automatically. Charms improve combat ratings. The Shade screen links

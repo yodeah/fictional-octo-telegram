@@ -234,6 +234,32 @@
     swift: { name: 'Swift Shade', color: '#a8e8d8', charges: 1 }
   };
 
+  // ---- Catacomb creatures (docs/catacombs-build.md) ----
+  // Added as non-enumerable properties: every lookup by key works, and every listing (the Fight Sim
+  // menus, shuffle, the balance tools, the identity hash) skips them.
+  const hide = (table, extra) => { for (const [key, value] of Object.entries(extra)) Object.defineProperty(table, key, { value }); };
+  // A creature's natural weapon; it cannot be dropped, swapped or parried with.
+  hide(weapons, {
+    fangs: { name: 'Fangs', style: 'melee', shape: 'thrust', lunge: .25, reach: 1.55, spread: .55, damage: 10, energy: 11, windup: .30, recover: .45, stance: 18, block: .15 },
+    spit: { name: 'Cold spit', style: 'ranged', shape: 'bolt', reach: 7.5, speed: 8, damage: 12, energy: 7, windup: .60, recover: .60, stance: 14, block: .30 },
+    fists: { name: 'Grave fists', style: 'melee', shape: 'slam', reach: 1.6, radius: 1.4, damage: 26, energy: 26, windup: .85, recover: .75, stance: 52, block: .30, heavy: true, breaks: true },
+    maw: {
+      name: 'Maw', style: 'melee', shape: 'arc', reach: 2.3, spread: 1.7, damage: 24, energy: 20, windup: .55, recover: .60, stance: 46, block: .25, heavy: true,
+      // Howl: a ring that pushes back whoever has come in close.
+      alt: { name: 'Howl', use: 'crowded', shape: 'spin', reach: 2.8, damage: 10, energy: 16, windup: .6, active: .22, recover: .6, stance: 30, block: .1, push: 1.8, heavy: false, breaks: false, cooldown: 6 }
+    }
+  });
+  hide(armors, { beast: { name: 'Hide', style: 'none', power: 1, defense: 8, mobility: 1, taken: { melee: 1, ranged: 1, magic: 1 } } });
+  // The reserve is the same weapon, so a creature never swaps. monster names its drawing (monsters.js).
+  const creature = (key, name, weapon, speed, hp, charges) =>
+    ({ name, monster: key, weapon, reserve: weapon, shield: 'none', armor: 'beast', move: 'dash', speed, hp, charges });
+  hide(kits, {
+    'ash-hound': creature('ash-hound', 'Ash Hound', 'fangs', 4.4, 46, 1),
+    'grave-wisp': creature('grave-wisp', 'Grave Wisp', 'spit', 3.0, 52, 0),
+    'tomb-brute': creature('tomb-brute', 'Tomb Brute', 'fists', 2.5, 105, 0),
+    'gate-hound': creature('gate-hound', 'Gate Hound', 'maw', 3.4, 320, 0)
+  });
+
   const data = { switchCost, weapons, shields, armors, spells, moves, kits, maps, arena, boons };
   if (typeof module !== 'undefined') module.exports = data;
   else root.HadesData = data;

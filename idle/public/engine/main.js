@@ -20,6 +20,20 @@
 
   let duel, state = 'ready', speed = 0, bout = 1, accumulator = 0, pause = 0, slow = 0, rematch = 0;
   let matchup, rigs, blenderFrames;
+  // ?preset=pack: one champion against waves of catacomb creatures, ending in the boss.
+  const packBout = preset === 'pack';
+  const creature = (kit, name, extra) => ({ name, team: 1, entry: { kit, ...extra } });
+  const hound = name => creature('ash-hound', name), wisp = name => creature('grave-wisp', name);
+  const pack = {
+    opening: [hound('Ash Hound'), hound('Ash Hound II')],
+    waves: [
+      { when: 'thin', slots: [wisp('Grave Wisp'), hound('Ash Hound III')] },
+      { when: 'thin', slots: [creature('tomb-brute', 'Elite Brute', { elite: true, size: 1.35, startHp: 140 }), wisp('Grave Wisp II')] },
+      { when: 'thin', slots: [creature('gate-hound', 'Gate Hound', { size: 1.85,
+        phases: [{ below: .6, name: 'The Pack Answers', wave: 4 }, { below: .3, name: 'Unchained', haste: 1.25 }] })] },
+      { when: 'phase', slots: [hound('Gate Whelp'), hound('Gate Whelp II')] }
+    ]
+  };
   // Only the two detailed champions can be picked. The older classes stay in data.js but their
   // sprites are not up to the same standard, so they are left out of the menus. Each fighter's
   // weapons can be changed from the champion's own.
@@ -42,7 +56,7 @@
   const rigName = entry => entry.kit === 'murmillo'
     ? ({ blender: 'Blender Varro', new: 'New Varro' }[entry.rig] ?? 'Original Varro') : entry.name;
   const teamColors = ['#ff8a6a', '#7fd0ff'];
-  const teamLabel = team => mode === '2v2' ? teamNames[team] : matchup.find(l => l.team === team).name;
+  const teamLabel = team => packBout && team ? 'The pack' : mode === '2v2' ? teamNames[team] : matchup.find(l => l.team === team).name;
 
   // Any champion, two different weapons from the armory and any armor, for every fighter.
   function shuffleRoster(random) {
@@ -81,6 +95,8 @@
       const { team, kit, weapon, reserve, armor, shield, weaponTier } = fighter;
       return { name: fighterName(fighter), team, entry: { kit, weapon, reserve, armor, shield, weaponTier, reserveTier: weaponTier } };
     });
+    // The champion gets more life and two blessings, to last as far as the boss.
+    if (packBout) matchup = [{ ...matchup[0], entry: { ...matchup[0].entry, hp: 520, blessings: { leech: { share: .2 }, ember: { burnShare: .6 } } } }, ...pack.opening];
     rigs = entries.map(entry => entry.rig);
     wins[0] = wins[1] = 0;
   }
@@ -147,8 +163,16 @@
     return el;
   }
 
+  const addCard = f => {
+    $('hud' + f.team).append(card(f.index));
+    $('name' + f.index).textContent = f.name;
+    $('class' + f.index).textContent = f.kit.monster ? '' : f.kit.name;
+    // A creature's card is just its name and life, so a pack fits.
+    $('name' + f.index).closest('.card').classList.toggle('creature', !!f.kit.monster);
+  };
+
   function setup(seed = Math.floor(Math.random() * 1e9)) {
-    duel = Sim.createBattle(matchup, seed, map);
+    duel = Sim.createBattle(matchup, seed, map, packBout ? { waves: pack.waves } : undefined);
     state = 'ready';
     accumulator = pause = slow = 0;
     Render.reset();
@@ -156,13 +180,10 @@
     $('banner').hidden = true;
     $('log').replaceChildren();
     for (const team of [0, 1]) {
-      $('hud' + team).classList.toggle('team', mode === '2v2');
-      $('hud' + team).replaceChildren(...duel.fighters.filter(f => f.team === team).map(f => card(f.index)));
+      $('hud' + team).classList.toggle('team', mode === '2v2' || packBout && team === 1);
+      $('hud' + team).replaceChildren();
     }
-    for (const f of duel.fighters) {
-      $('name' + f.index).textContent = f.name;
-      $('class' + f.index).textContent = f.kit.name;
-    }
+    duel.fighters.forEach(addCard);
     $('record').textContent = [0, 1].map(team => teamLabel(team) + ' ' + wins[team]).join(' · ');
     updateControls();
     updateHud();
@@ -223,6 +244,8 @@
     if (e.type === 'hit' && e.damage) log(`${by} hits ${who} for ${e.damage}${e.crowded ? ' with the shaft' : ''}${e.rear ? ' from behind' : e.critical ? ', a critical blow' : ''}.`);
     else if (e.type === 'parry') log(`${who} parries.`);
     else if (e.type === 'boon') log(`${who} is blessed with ${e.name}.`);
+    else if (e.type === 'spawn') log(`${who} climbs out of the floor.`);
+    else if (e.type === 'phase') log(`${who}: ${e.name.toLowerCase()}.`);
     else if (e.type === 'block') log(`${who} ${e.perfect ? 'times a perfect block' : 'blocks'}.`);
     else if (e.type === 'swap') log(`${who} switches to the ${weapons[e.weapon].name.toLowerCase()}.`);
     else if (e.type === 'kick') log(`${who} kicks.`);
@@ -245,6 +268,9 @@
     for (const e of duel.events) {
       Render.onEvent(e, duel);
       narrate(e);
+      // Creatures arrive with a card of their own and take it with them.
+      if (e.type === 'spawn') addCard(duel.fighters[e.who]);
+      if (e.type === 'death' && duel.fighters[e.who].kit.monster) $('name' + e.who).closest('.card').hidden = true;
       // A beat of stillness sells a heavy contact; the killing blow plays in slow motion.
       if (e.type === 'hit') pause = Math.max(pause, e.heavy ? .08 : e.critical ? .055 : .02);
       else if (e.type === 'block' && e.perfect) pause = Math.max(pause, .07);
@@ -258,7 +284,7 @@
         wins[duel.winner]++;
         const victors = duel.fighters.filter(f => f.team === duel.winner);
         $('winner').textContent = mode === '2v2' ? teamNames[duel.winner] + ' team · ' + victors.map(f => f.name).join(' & ')
-          : victors[0].name + ' · ' + victors[0].kit.name;
+          : packBout && duel.winner ? 'The pack' : victors[0].name + ' · ' + victors[0].kit.name;
         $('record').textContent = [0, 1].map(team => teamLabel(team) + ' ' + wins[team]).join(' · ');
         setTimeout(() => { if (state === 'finished') $('result').hidden = false; }, 700);
         updateControls();
@@ -355,6 +381,10 @@
     }).catch(() => {
       note.textContent = 'Blender Varro could not load. Reload the page to retry.';
     });
+  } else if (packBout) {
+    mode = '1v1';
+    Object.assign(roster[0], gearOf('sagittarius'));
+    for (const id of ['generate', 'shuffle', 'mode-control', 'loadouts']) $(id).hidden = true;
   } else if (preset === 'sun-tide') {
     mode = '1v1';
     Object.assign(roster[0], { weapon: 'khopesh', reserve: 'khopesh', shield: 'none', armor: 'sunscale' });
@@ -375,8 +405,9 @@
   if (!blenderBout) roster.slice(0, 2).forEach((entry, i) => {
     const key = params.get(i ? 'b' : 'a');
     if (key === 'new-varro') Object.assign(entry, gearOf('murmillo'), { rig: 'new' });
-    else if (keys.includes(key)) Object.assign(entry, gearOf(key));
+    else if (keys.includes(key) && !(packBout && i)) Object.assign(entry, gearOf(key));
   });
+  if (packBout) roster[0].name = roster[0].kit === 'sagittarius' ? 'Cassian' : 'Varro';
   $('mode').value = mode;
   $('mode').addEventListener('change', () => {
     mode = $('mode').value;
@@ -395,7 +426,7 @@
   });
 
   Render.init($('arena'));
-  if (!blenderBout) buildLoadouts();
+  if (!blenderBout && !packBout) buildLoadouts();
   newMatchup();
   setup(params.has('seed') ? Number(params.get('seed')) : undefined);
 

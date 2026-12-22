@@ -2769,6 +2769,17 @@
       shape([[p.x - dx * .14 + dy * .07, p.y - dy * .14 - dx * .07, z], [p.x + dx * .14, p.y + dy * .14, z], [p.x - dx * .14 - dy * .07, p.y - dy * .14 + dx * .07, z]], '#e8f3f8');
       return;
     }
+    if (!spell && p.weapon === 'spit') {
+      // A grave wisp's cold spit: a slow knot of blue fire with a short tail, easy to see coming.
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 3; i >= 0; i--) {
+        glow(sx(p.x - dx * i * .28), sy(p.y - dy * i * .28, 1.3), unit * (.5 - i * .09), '110,200,255', .8 - i * .17);
+      }
+      ctx.restore();
+      orb([p.x, p.y, 1.3], .11, '#dff4ff', false);
+      return;
+    }
     if (!spell && p.weapon === 'sling') {
       // A sling stone: a fast grey pebble with a faint streak, loosed from over the head. A lob
       // climbs high and drops onto the rival.

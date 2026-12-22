@@ -1,7 +1,7 @@
 # The Catacombs: design
 
-A roguelike run mode for Ash & Obol, planned 2026-12-22 against `0e92ba6`. **Only the creature art is
-built so far, in Sprite Preview.** [catacombs-build.md](catacombs-build.md) is the step-by-step build guide, with the current
+A roguelike run mode for Ash & Obol, planned 2026-12-22 against `0e92ba6`. **Built so far: the creature art, and
+packs, waves and boss phases in the sim (`fight.html?preset=pack`).** [catacombs-build.md](catacombs-build.md) is the step-by-step build guide, with the current
 status and the prompt for the next agent. When a part ships, `docs/mechanics.md` takes over its numbers.
 
 ## The mode in one paragraph

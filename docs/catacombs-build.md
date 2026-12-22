@@ -10,7 +10,7 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 | Stage | State | Commit | Notes |
 | --- | --- | --- | --- |
 | C1 Creatures drawn | done | `8156f7a` | Three creatures, the boss and the elite look are in Sprite Preview. See the notes below |
-| C2 Packs in the sim | not started | | |
+| C2 Packs in the sim | done | `C2HASH` | `fight.html?preset=pack&seed=7` plays to a Cassian win. See the notes below |
 | C3 Run rules and balance tool | not started | | |
 | C4 Playable practice mode | not started | | First version the player can test |
 | C5 Spectacle and boss | not started | | |
@@ -18,7 +18,20 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 | C7 Lanternfall: Energy and rewards | not started | | |
 | C8 Playtest and tune | not started | | |
 
-**Next:** C2. **Left broken or unfinished:** nothing.
+**Next:** C3. **Left broken or unfinished:** nothing.
+
+**From C2:**
+
+- `wave` in a phase counts from 1 (`options.waves[wave - 1]`). A `thin` wave waits for a lone enemy to die.
+- Size is collision only, and `elite` is only the look: a room builder sets both, plus the elite's life.
+- The pack preset is not balanced. Its champion has 520 life and two blessings. Over 60 seeds at those numbers the
+  murmillo never won and Cassian won about a quarter to a half. The Gate Hound is what stops the murmillo: in a
+  60-seed duel at full life and no blessings it beat them 32 times. Packs alone hardly hurt either champion.
+- Damage still rises 2.5% a second after 45 s (`frenzy` in `sim.js`), counted from the start of the bout. A long
+  room or boss fight speeds up with it. Decide in C3 whether waves should reset it.
+- Old and new sim were compared on 4000 rated bouts with boons, signatures and milestones: identical.
+- For C5: creatures still show the team ring and dash pips, nothing draws `spawn` or `phase`, the camera keeps
+  dead creatures in frame, and the preset filled the sprite cache (1400 kept, 1639 baked in one bout).
 
 **From C1:**
 
