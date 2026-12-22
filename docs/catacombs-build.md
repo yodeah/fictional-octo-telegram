@@ -14,11 +14,15 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 | C3 Run rules and balance tool | done | `23e9bb7` | `node tools/catacombs.ts` plays whole runs. No screen uses the rules yet. See the notes below |
 | C4 Playable practice mode | done | see `issues/002` | `#catacombs` plays whole runs. See the notes below |
 | C5 Spectacle and boss | done, iPhone reading still to take | see `issues/003` | Fights are staged and the boss is introduced. See the notes below |
-| C6 Room variety | not started | | |
+| C6c Gate Hound spells | not started | | Next |
+| C6 Room pool | not started | | |
+| C6a Doors on the map | not started | | |
+| C6b Traps | not started | | |
+| C6d Bosses of II and III | not started | | |
 | C7 Lanternfall: Energy and rewards | not started | | |
 | C8 Playtest and tune | not started | | |
 
-**Next:** C6. **Left broken or unfinished:** nothing. Step 9's iPhone frame rate is still to be read.
+**Next:** C6c. **Left broken or unfinished:** nothing. Step 9's iPhone frame rate is still to be read.
 
 **From C5:**
 
@@ -319,22 +323,88 @@ each champion. Deploy, and tell the user this is the first version to try.
 
 **Done when:** you have watched a full run of each dungeon and noted what was boring. Fix the top three.
 
-## C6 · Room variety
+## C6c · Gate Hound spells
 
-**Outcome:** rooms in one run look and play differently.
+**Outcome:** the dog attacks from range and can scare the champion. Built first, because the melee-only boss is
+the weakest thing in the mode.
 
-1. Rooms are non-enumerable entries in `maps`, with `theme: 'temple' | 'forge' | 'garden'`. Make `theme()`
-   in `render.js` use `arena.theme ?? mapKey`. `?map=<room>` on `fight.html` then opens any of them.
-2. At least 4 layouts per setting, 12 in all, using obstacle kinds that exist: open floor, a central wall,
-   a colonnade, a narrow hall (smaller `a` and `b`), a ring around a pit. Check whether the floor
-   painting follows `a` and `b`; if not, keep them at 10.2 × 6.9 and vary the obstacles.
-3. Seeded dressing, painted into the floor once: bones, broken weapons, coffins, candles, chains, and a
-   tint per setting. Room types should be recognizable: a font has a glowing basin, a hoard has urns and
-   coins, and the boss room has the barred gate with daylight behind it.
-4. Test every layout: spawn points exist, nobody gets stuck, and no bout times out in 100 seeds.
-5. Rerun the balance tool. Obstacles favor shooters.
+1. A creature kit can carry `casts: [...]`, each with a cooldown, a range rule, a windup, a floor warning and an
+   effect. The boss picks one that fits the distance, and uses Maw up close. Only kits with `casts` run this
+   code, so the identity hash stays.
+2. Dread Howl, Three-Head Fire and Gate Leap from the design's boss table. Dread Howl replaces the old Howl.
+3. A `feared` state: runs from the boss, can't attack or cast, ends on time, immune for 8 s after. Draw it (mark
+   over the head, pale tint).
+4. Champions and creatures react to a floor warning: one seeded roll per warning, then walk or dash out. Write
+   this as one function, C6b uses it for traps.
+5. Each cast needs a pose or effect in `monsters.js` and `render.js`, and a line in Sprite Preview.
+6. Tests: each cast fires, fear ends and can't chain, a dash escapes a warning, same seed gives the same bout.
+   Rerun the balance tool; aim for a 40–70 s boss fight inside the clear-rate bands.
 
-**Done when:** a contact sheet of all 12 rooms shows no two that look the same.
+**Done when:** in a watched fight at level 30 all three spells show, each warning can be read on a phone, and the
+champion dodges most of them. This changes combat logic: use the one read-only review `AGENTS.md` allows.
+
+## C6 · Room pool
+
+**Outcome:** rooms in one run look and play differently, as in "Room layouts" in the design.
+
+1. Room templates are non-enumerable entries in `maps`, with `theme: 'temple' | 'forge' | 'garden'`,
+   `trapSpots` and `doorSpots`. Make `theme()` in `render.js` use `arena.theme ?? mapKey`. `?map=<room>` on
+   `fight.html` then opens any of them.
+2. At least 6 templates per setting, using obstacle kinds that exist: open floor, a central wall, a colonnade, a
+   narrow hall (smaller `a` and `b`), a ring around a pit, a split floor. Check whether the floor painting
+   follows `a` and `b`; if not, keep them at 10.2 × 6.9 and vary the obstacles.
+3. `rules/catacombs.ts` draws the template and its mirroring from the run's seed: no repeat until the pool is
+   used up, never twice in a row. `Door.layout` carries it.
+4. Seeded dressing, painted into the floor once: bones, broken weapons, coffins, candles, chains, and a tint per
+   setting. A font has a glowing basin, a hoard urns and coins, the boss room the barred gate with daylight.
+5. Test every template and its mirror: spawn and door spots are clear, nobody gets stuck, no bout times out in
+   100 seeds. Rerun the balance tool; obstacles favor shooters.
+
+**Done when:** a contact sheet shows no two rooms that look the same, and ten runs never repeat a room back to back.
+
+## C6a · Doors on the map
+
+**Outcome:** you choose the next room by tapping a door in the room you just cleared, as in "Doors on the map".
+
+1. Draw doors in the far wall at the template's `doorSpots`: barred, opening (0.6 s), open, with the sign above.
+2. After the last kill and the boon pick, stay on the fight map. The camera frames all doors, on a portrait phone
+   too. Place a real button over each door and one over the stair (walk out); at least 44 px.
+3. First tap or focus shows creatures and rewards in a strip below; second tap or Enter goes. The champion walks
+   to the door and through, then the existing fade.
+4. Replace the card screen in `Doors.tsx`; keep its path dots, life bar, boons and sprite warming. The run's
+   first doors are shown in an empty stair room. A font is a room you walk into, with its basin and its own doors.
+5. Reduced motion: doors are open at once and the champion does not walk.
+
+**Done when:** a whole run is played without the old card screen, at 375 px and desktop width, by tap and by
+keyboard.
+
+## C6b · Traps
+
+**Outcome:** the traps in the design's table, hurting both sides and mostly dodged by the champion.
+
+1. Traps come from `duel.traps` (set by `createBattle` options), never from the map alone, so arena bouts without
+   them are unchanged. State: idle, warning, striking, resting. Emit an event for each change.
+2. Spike plate, falling masonry, flame vent, forge pit edge, bolt launcher. Damage is a share of max life, through
+   armor. A trap kill counts as a kill and can end a wave or the bout.
+3. Dodging uses C6c's warning reaction: 80% champion, 30% creature. Fighters also avoid ending a plain walk on a
+   warning plate.
+4. `rules/catacombs.ts` arms spots by seed: none in room 1 or the boss room, at most 2.
+5. Draw every state so the warning reads at 390 px, and add traps to the Encyclopedia's Catacombs text.
+6. Tests: hurts both sides; a dodge takes no damage; same seed, same bout; no trap without `traps`. Over 500
+   rooms the champion escapes 70–90% of warnings. Rerun the balance tool.
+
+**Done when:** a watched run shows a creature knocked or walking into a trap, and the champion dodging one.
+
+## C6d · Bosses of II and III
+
+**Outcome:** the Bellows Keeper and the Pale Warden, each with a melee attack, three spells and two phases.
+
+1. Draw both in `monsters.js` with every pose, in the game's ink style, checked on `tools/sprites.html`.
+2. Kits and `casts` from the design's boss table, on C6c's system. Burning pools use C6b's trap state.
+3. `DUNGEONS` names its boss; `roomBattle()`, the door sign, the result line and the introduction follow it.
+4. Rerun balance at levels 10, 30, 60 and 90; each boss fight 40–70 s. Update the Encyclopedia.
+
+**Done when:** all three bosses can be beaten and lost to, and each feels different in a watched fight.
 
 ## C7 · Lanternfall: Energy and rewards
 

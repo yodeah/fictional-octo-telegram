@@ -15,8 +15,8 @@ waits in the last room. There are three dungeons, each harder and longer than th
 **Why a player comes back:** a run costs Energy, lasts 2–5 minutes, never repeats, and ends either in a
 boss kill or in "one more room and I had it".
 
-**Premise.** The dead built downward, looking for a way out. Every stair ends at the same gate. The
-hound that guards it lets nobody through, but through the bars there is, for a moment, daylight.
+**Premise.** The dead built downward, looking for a way out. Every stair ends at a barred gate with a
+keeper that lets nobody through, but through the bars there is, for a moment, daylight.
 
 ![A pack in the Drowned Temple, from the prototype](catacombs/pack.jpg)
 
@@ -29,7 +29,7 @@ hound that guards it lets nobody through, but through the bars there is, for a m
 | Who fights? | Home page: a character selector. Lanternfall: your shade | See "Two ways in" |
 | Cost | **2 Energy** in Lanternfall, free from the home page | Shares the Gloam's Energy (6 max, 1 back every 3 h), so a full bar is three runs or a mix of runs and raids |
 | Input during fights | None | Fights stay fully idle (`ideas.md`) |
-| MVP monsters | Ash Hound, Grave Wisp, Tomb Brute, and one boss, the Gate Hound | The boss guards all three dungeons and gains moves in the deeper ones |
+| MVP monsters | Ash Hound, Grave Wisp, Tomb Brute, and and a boss for each dungeon | One melee-only boss for all three was dull |
 
 ## Two ways in
 
@@ -78,6 +78,61 @@ door shows what is behind it: the room type and its creatures.
 - Doors offered together are always different types, or fights with different creatures.
 - The room before the boss is always a font, behind a single door, so every boss fight starts fair.
 - Everything comes from the run's seed, so reloading never rerolls a door, a boon or a fight.
+
+### Room layouts
+
+Built the way Hades does it: **rooms are made by hand, the run shuffles them.** Nothing is generated tile by tile.
+
+- Each setting has a pool of at least 6 room templates: floor size, obstacles, trap spots and up to 3 door spots.
+- A run draws from the pool by its seed and never shows the same template twice in a row, or again until the
+  pool is used up.
+- Each draw is varied by the seed: mirrored or not, which trap spots are armed, the dressing on the floor, and
+  where creatures climb out.
+- Elite, hoard, font and boss rooms have their own look, so you know where you are.
+
+### Doors on the map
+
+The doors are part of the room, not a screen of cards.
+
+- 1–3 doors stand in the far wall. They are barred while anything is alive.
+- When the room is cleared (and the boon, if any, is taken) they grind open. Each shows a sign for what is
+  behind it: blades (fight), crown (elite), basin (font), coins (hoard), the keeper's head (boss).
+- You tap a door. The champion walks to it and through, the screen fades, and they walk in on the other side.
+- The stair you came down stays on the near side: tap it to walk out.
+- The first tap on a door shows its creatures and what it gives, the second enters. Keyboard and screen
+  readers get the same choices as ordinary buttons.
+
+### Traps
+
+Traps are part of the room and hurt **whoever is in them**, champion or creature.
+
+| Trap | Where | How it goes off | Warning | Champion / creature damage, share of max life |
+| --- | --- | --- | --- | --- |
+| Spike plate | all | someone steps on it | plate sinks and glows, 0.7 s | 8% / 25% |
+| Falling masonry | I | at random, under a random fighter | shadow and dust ring, 1.0 s | 10% / 25% |
+| Flame vent | II | on a timer | grate glows, 0.9 s | 9% / 22% |
+| Forge pit edge | II | knocked into it | the pit itself | 6% / 15% |
+| Bolt launcher | III | on a timer, a straight line | line on the floor, 0.8 s | 9% / 22% |
+
+- Fights stay idle, so **the champion dodges, not you**: they see a warning and step or dash out about 8 times in
+  10. Creatures manage it about 3 times in 10, so traps mostly work for the champion.
+- Where a trap strikes and whether a fighter notices are rolled from the bout's seed: surprising, but a reload
+  never changes it. A knockback or kick into a trap is the good moment to watch for.
+- No trap in the first room, at most 2 armed in a room, and in the boss room only what the boss makes.
+
+### Bosses and their spells
+
+Every boss has a close attack and at least three spells, so standing back is never safe. Every spell has a
+warning on the floor that the champion can dodge, on the same rule as traps. Phases add or speed up spells.
+
+| Boss | Close | Spells | Phases |
+| --- | --- | --- | --- |
+| **I · The Gate Hound** (three-headed dog) | Maw | **Dread Howl**: a wide ring; anyone caught flees for 1.2 s. **Three-Head Fire**: a fan of three fireballs. **Gate Leap**: jumps onto a marked circle | 60% calls hounds, 30% chains snap: faster, and the fire fan leaves burning floor |
+| **II · The Bellows Keeper** (a furnace-bellied smith) | Hammer | **Slag Toss**: lobbed molten iron that leaves a burning pool. **Stoke**: lights every vent in a marked line. **Hot Chain**: drags the champion in | 60% the vents run on their own, 30% throws three pools |
+| **III · The Pale Warden** (a hooded keeper with a lantern staff) | Staff | **Grave Light**: slow soul bolts that follow. **Judgement**: pillars of light on marked spots. **Cold Gaze**: a cone that roots for 1.0 s | 60% calls wisps, 30% blinks away when rushed |
+
+- The scare (flee) and the root can't hit the same champion twice within 8 s, and damage taken during either is
+  unchanged, so they make tension rather than a free kill.
 
 ### Boons
 
@@ -138,8 +193,8 @@ The player only watches the fights, so this section matters as much as the rules
 4. **Kills have weight.** A small pause on each kill, a slow-motion beat on the last one in the room, and
    a rising kill counter. Ordinary hits don't pause in a pack, or the fight stutters.
 5. **Boons are visible.** Every trigger has its own color and effect, so a build looks different by room 8.
-6. **The boss gets an introduction.** 2 s: the camera closes in, its name appears, it howls. At 60% life
-   it calls hounds. At 30% its chains snap and it speeds up.
+6. **The boss gets an introduction.** 2 s: the camera closes in, its name appears, it makes itself heard. Its
+   spells and phases are in "Bosses and their spells".
 7. **The champion stays readable.** Their life sits in a fixed bar at the top. Creatures get a thin bar
    only once they're hurt. The boss has a wide bar at the bottom.
 8. **Near-misses are named.** The result screen says how close it was: "The Gate Hound had 8% life left."
@@ -159,7 +214,7 @@ The finished drawings are in `idle/public/engine/monsters.js`; the pictures here
 | Grave Wisp | keeps its distance | Cold spit: slow bolt | 0.24 | 0.26 | Floating skull trailing blue fire |
 | Tomb Brute | slow, heavy, easy to read | Fists: wide slam with a long windup | 0.45 | 0.37 | Hunched body of grave slabs with a green lantern in its chest; the headstone on its back reads D M |
 | Elite | any of the above, 1.35× size | the same, plus one trait | 0.85 | 0.54 | Gold rim light and a burning crown |
-| **Gate Hound** | boss, about 1.85× size | Maw: heavy bite. Howl: ring that pushes back | 2.10 | 0.75 | Three heads, broken gold collars, purple rim light |
+| **Gate Hound** | boss, about 1.85× size | Maw: heavy bite. Howl: ring that pushes back (to become the spells above) | 2.10 | 0.75 | Three heads, broken gold collars, purple rim light |
 
 Life and damage multiply a stock enemy of the champion's level (`enemyFighter`). The dungeon's scale
 then multiplies both. Elite traits: **Burning** (its bites burn), **Shielded** (a ward worth 25% of its life) or
@@ -205,11 +260,14 @@ the boss hides the champion, and all creatures carry the blue team ring and dash
 | [Hades: boons and gods](https://saschb2b.github.io/game-mechanics/games/hades/boons-and-gods) (the same fan analysis) and a [boon rarity guide](https://www.dbltap.com/posts/hades-boon-rarity-guide-to-standard-and-special-boons-01ek30qqebzt) | Pick 1 of 3, with rarities. Read as search excerpts only |
 | [Order Automatica launch notes](https://newbeings.itch.io/order-automatica/devlog/415200/launch-version-feedback-and-plans) | Players of automatic battlers complained about unclear information and too much randomness, and wanted speed controls |
 
-Supergiant's own talk on Hades level design was not readable (the Kotaku write-up is blocked), so the
-Hades points rest on fan sources. The room odds and limits above are ours, tuned for short runs.
+| [Hades wiki: Tartarus](https://hades.fandom.com/wiki/Tartarus), [Elysium](https://hades.fandom.com/wiki/Elysium) (search excerpts) | Spike plates fire after a short delay and hurt enemies far more than the player; dart traps go off from pressure plates; crossbows fire on a timer |
+| [Hades II Infernal Beast guide](https://rogueranker.com/cerberus-hades-2/) and [another](https://www.thegamer.com/hades-2-how-to-beat-infernal-cerberus-boss-strategy/) (search excerpts) | Its Cerberus is more than a biter: fireballs, a roar that summons, a pull, a leap, and fire breath after half life |
+
+Supergiant has no published document on any of this that we read, and the Hades wiki refuses automated
+readers, so the Hades points rest on fan sources and search excerpts. Every number above is ours.
 
 ## After the MVP
 
-In rough order of value: a boss for each dungeon, first-clear trophies as named uniques, pair boons
+In rough order of value: first-clear trophies as named uniques, pair boons
 (holding Ember and Storm unlocks a stronger third), a cursed door (a penalty for a better boon), a
 daily shared seed with a best-run board, and ranked depths past III.
