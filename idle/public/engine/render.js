@@ -16,6 +16,11 @@
   let canvas, ctx, width = 0, height = 0, unit = 40, dpr = 1;
   let floor, decals, decalCtx, brazierSprite, obstacleArt = [];
   const bounds = { x: -15, y: -10, w: 30, h: 20 }; // painted area, in screen units
+  // A tall canvas gets a camera that zooms in much further, so it needs finer art.
+  const isPortrait = () => height >= width * .88;
+  // Pixels in one scenery layer on a phone, about 17 MB. There are two: the floor and the blood.
+  const MAX_SCENERY = 4.2e6;
+  let painted = ''; // the map and resolution the floor was last painted at
   const camera = { x: 0, y: 0, zoom: 1 };
   let particles = [], floaters = [], trails = [], ghosts = [], rings = [], pools = [];
   // Lingering signature marks by fighter index (until a duel time): undertow, moored, smoke. The name
@@ -1016,19 +1021,28 @@
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     unit = Math.min(width / 23.6, height / 13);
-    // Painted once a little above screen resolution so zooming stays sharp.
-    const res = unit * dpr * 1.25;
-    const old = decals;
-    floor = makeCanvas(bounds.w * res, bounds.h * res);
-    decals = makeCanvas(bounds.w * res, bounds.h * res);
-    for (const layer of [floor, decals]) {
-      const g = layer.getContext('2d');
-      g.setTransform(res, 0, 0, res, -bounds.x * res, -bounds.y * res);
-      if (layer === floor) paintFloor(g);
-      else decalCtx = g;
-    }
-    if (old) {
-      decalCtx.drawImage(old, bounds.x, bounds.y, bounds.w, bounds.h);
+    // Painted once, finer than the screen so zooming stays sharp. In portrait that matches the
+    // sprites (2.5×), up to a memory cap; never coarser than the landscape 1.25×.
+    const coarse = unit * dpr * 1.25;
+    const res = isPortrait() ? Math.max(coarse, Math.min(unit * dpr * 2.5, Math.sqrt(MAX_SCENERY / (bounds.w * bounds.h)))) : coarse;
+    // A phone's toolbar changes the height alone, which leaves the floor as it was.
+    const key = mapKey + ':' + res;
+    if (key !== painted) {
+      painted = key;
+      const layer = () => {
+        const c = makeCanvas(bounds.w * res, bounds.h * res), g = c.getContext('2d');
+        g.setTransform(res, 0, 0, res, -bounds.x * res, -bounds.y * res);
+        return [c, g];
+      };
+      const [old, oldFloor] = [decals, floor];
+      const [newFloor, floorCtx] = layer();
+      floor = newFloor;
+      paintFloor(floorCtx);
+      [decals, decalCtx] = layer();
+      // Keep the blood already spilled.
+      if (old) decalCtx.drawImage(old, bounds.x, bounds.y, bounds.w, bounds.h);
+      // Safari is slow to reclaim canvases, so give their memory back at once.
+      for (const stale of [old, oldFloor]) if (stale) stale.width = stale.height = 0;
     }
     brazierSprite = makeCanvas(2 * res, 2 * res);
     const bg = brazierSprite.getContext('2d');
@@ -1036,10 +1050,10 @@
     paintBrazier(bg);
     obstacleArt = paintObstacles(res);
     if (!lavaArt) paintLava();
-    Sprites.setResolution(unit * dpr * (height >= width * .88 ? 2.5 : 1.25));
+    Sprites.setResolution(unit * dpr * (isPortrait() ? 2.5 : 1.25));
     paintFrame();
     paintWeather();
-    paintShades(unit * dpr * 1.25);
+    paintShades(res);
   }
 
   // ---- Maps ----
@@ -2807,7 +2821,7 @@
     const top = Math.min(...ys) * K - 4.2, bottom = Math.max(...ys) * K + 1.4 + sprawl;
     // Held 10% further out than a tight fit, so the fight has room around it.
     const fit = Math.min(width / unit / (right - left), height / unit / (bottom - top)) / 1.1;
-    const portrait = height >= width * .88;
+    const portrait = isPortrait();
     const zoom = portrait ? Math.min(fit, duel.winner === null ? 2.85 : 2.45)
       : clamp(fit, 1 / 1.1, duel.winner === null ? 1.29 : 1.18);
     // Never pan far enough to show past the painted scenery.
