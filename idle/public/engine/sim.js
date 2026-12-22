@@ -87,6 +87,7 @@
 
   // Any number of fighters on two teams: lineup is [{ entry, team, name }]. winner is a team.
   // map is a key of HadesData.maps.
+  // options.traps are the floor traps of a catacomb room (see Traps below); without it there are none.
   // options.waves holds fighters who climb out of the floor later: [{ slots, when }], slots as in the
   // lineup and all on one team. A 'thin' wave enters once that team is down to one (or to none, if only
   // one stood there); a 'phase' wave when a boss phase calls it.
@@ -103,6 +104,8 @@
       // How many of each team stood after its last arrival: a lone enemy must fall before the next wave.
       duel.stood = [0, 1].map(size);
     }
+    const traps = (options.traps || []).map(trap => placeTrap(duel, trap)).filter(Boolean);
+    if (traps.length) duel.traps = traps;
     // Each side's boons are named as the bout opens.
     for (const f of duel.fighters) for (const [key, boon] of Object.entries(f.blessings || {})) emit(duel, 'boon', { who: f.index, key, name: boon.name, color: boon.color });
     return duel;
@@ -601,14 +604,15 @@
 
   // How often a fighter notices a warning under it: champions mostly, creatures seldom.
   const HEED = { champion: .8, creature: .3 };
-  const HEED_PAD = .25;
+  const HEED_PAD = .25, WARY_PAD = .9;
   // A fighter's answer to the warnings around it, rolled once for each. Null when it carries on as usual;
   // otherwise { x, y } is the heading to walk (none: stand clear and wait), with the distance to safety
-  // and the seconds left. Traps will use this too.
+  // and the seconds left. Spells and traps both mark the floor this way.
   function heed(duel, f) {
     const known = duel.warnings.filter(w => {
       if (w.team === f.team) return false;
-      if (w.seen[f.index] === undefined && inWarning(w, f.x, f.y, HEED_PAD)) w.seen[f.index] = duel.random() < (f.kit.monster ? HEED.creature : HEED.champion);
+      // A trap is noticed from a step away, so a walk can stop short of it.
+      if (w.seen[f.index] === undefined && inWarning(w, f.x, f.y, w.trap === undefined ? HEED_PAD : WARY_PAD)) w.seen[f.index] = duel.random() < (f.kit.monster ? HEED.creature : HEED.champion);
       return w.seen[f.index];
     });
     if (!known.length) return null;
@@ -616,7 +620,8 @@
     // Fire takes its time to arrive; anything else lands all at once.
     const left = Math.max(.05, Math.min(...known.map(w => w.at + (w.speed ? Math.hypot(f.x - w.x, f.y - w.y) / w.speed : 0) - duel.time)));
     // Already out: keep from stepping back in.
-    if (safe(f.x, f.y, HEED_PAD)) return safe(f.x, f.y, .9) ? null : { x: 0, y: 0, distance: 0, left };
+    // Beside a trap there is no need to stop fighting: hold the ground and don't walk in.
+    if (safe(f.x, f.y, HEED_PAD)) return safe(f.x, f.y, WARY_PAD) ? null : { x: 0, y: 0, distance: 0, left, hold: known.every(w => w.trap !== undefined) };
     const r = radius * f.size;
     for (let distance = .4; distance <= 9; distance += .4) {
       let best = null, bestScore = -Infinity;
@@ -712,6 +717,7 @@
   function stepWarnings(duel) {
     if (!duel.warnings) return;
     duel.warnings = duel.warnings.filter(w => {
+      if (w.trap !== undefined) return duel.winner === null && duel.time < w.until;
       const by = duel.fighters[w.who];
       return duel.winner === null && !by.dead && duel.time < w.until && (duel.time >= w.at - 1e-9 || by.action === w.action);
     });
@@ -1629,7 +1635,7 @@
         if (flee.distance > pace * flee.left * .85) startDash(duel, f, flee.angle, 'evade');
       }
     }
-    if (able && !scared && !flee) decide(duel, f, rival);
+    if (able && !scared && (!flee || flee.hold)) decide(duel, f, rival);
 
     const a = f.action;
     if (a && !helpless(duel, f)) {
@@ -1694,6 +1700,7 @@
       f.slamming = 0;
       breakStance(duel, f, 1.1);
       emit(duel, 'wallslam', { who: f.index, x: f.x, y: f.y });
+      if (duel.traps) knockedIn(duel, f);
     }
     const walked = Math.hypot(f.x - fromX, f.y - fromY);
     f.stride += walked;
@@ -1791,6 +1798,108 @@
     return foes.reduce((a, b) => dist(a, f) < dist(b, f) ? a : b, foes[0] || { x: 0, y: 0 });
   }
 
+  // ---- Traps (the catacombs) ----
+  // options.traps: [{ kind, name, trigger, spot, r, half, warn, strike, rest, champion, creature }], the
+  // numbers from rules/catacombs.ts. A trap goes idle, warning, striking, resting and back, and emits
+  // `trap` at each change. It hurts either side: champion and creature are shares of maximum life, taken
+  // past armor (a ward still soaks it). trigger is 'step' (someone stands on it), 'timer', 'above' (falls
+  // where some fighter stands) or 'knock' (a fighter is thrown against the arena's pit). spot picks one
+  // of the room's trapSpots; a trap with `half` strikes a lane from the wall through that spot.
+  function placeTrap(duel, trap) {
+    const room = duel.arena;
+    const state = { ...trap, state: 'idle', until: 0, next: 0 };
+    if (trap.trigger === 'knock') {
+      const pit = room.obstacles.find(o => o.kind === 'pit');
+      return pit ? Object.assign(state, { x: pit.x, y: pit.y, r: pit.r }) : null;
+    }
+    if (trap.trigger === 'timer') state.next = 2.5 + duel.random() * 2.5;
+    if (trap.trigger === 'above') return Object.assign(state, { x: 0, y: 0, next: 2.5 + duel.random() * 2.5 });
+    const spots = room.trapSpots;
+    if (!spots?.length) return null;
+    const { x, y } = spots[trap.spot % spots.length];
+    if (!trap.half) return Object.assign(state, { x, y });
+    // The launcher sits in the wall on one side; a pillar or hearth in the way ends the lane.
+    const wall = room.a * Math.sqrt(Math.max(0, 1 - (y / room.b) ** 2));
+    const first = duel.random() < .5 ? -1 : 1;
+    const lanes = [first, -first].map(side => {
+      const from = { x: side * wall, y }, to = { x: -side * wall, y };
+      let share = 1;
+      for (const o of room.obstacles) {
+        if (o.low) continue;
+        const hit = approach(o, from, to);
+        if (hit.gap < o.r + .1) share = Math.min(share, hit.t);
+      }
+      return { x: from.x, y, angle: side > 0 ? Math.PI : 0, reach: 2 * wall * share };
+    });
+    return Object.assign(state, lanes[1].reach > lanes[0].reach ? lanes[1] : lanes[0]);
+  }
+
+  const onFoot = (duel, f) => !f.dead && !f.leap && !rising(duel, f);
+  const trapMark = trap => trap.half ? { x: trap.x, y: trap.y, angles: [trap.angle], reach: trap.reach, half: trap.half } : { x: trap.x, y: trap.y, r: trap.r };
+
+  function setTrap(duel, trap, state, seconds = 0) {
+    trap.state = state;
+    trap.from = duel.time;
+    trap.until = duel.time + seconds;
+    emit(duel, 'trap', { trap: duel.traps.indexOf(trap), kind: trap.kind, state, ...trapMark(trap) });
+  }
+
+  function trapDamage(duel, trap, f) {
+    let damage = Math.max(1, Math.round(f.maxHP * (f.kit.monster ? trap.creature : trap.champion)));
+    const soaked = Math.min(f.ward, damage);
+    f.ward -= soaked;
+    damage = Math.min(f.hp, damage - soaked);
+    f.hp -= damage;
+    f.lastHurt = duel.time;
+    const [dirX, dirY] = unit(f.x - trap.x, trap.half ? 0 : f.y - trap.y);
+    emit(duel, 'trapHit', { who: f.index, trap: duel.traps.indexOf(trap), kind: trap.kind, damage, x: f.x, y: f.y, dirX, dirY });
+    if (f.hp <= 0) slay(duel, duel.fighters.find(o => o.team !== f.team), f, { dirX, dirY, heavy: true, style: trap.kind === 'vent' ? 'magic' : 'melee' });
+  }
+
+  function springTrap(duel, trap) {
+    setTrap(duel, trap, 'striking', trap.strike);
+    const mark = trapMark(trap);
+    // The champion's side is read first, so a fall on the same strike as the last creature is a fall.
+    for (const f of duel.fighters) {
+      if (f.dead || f.safeUntil > duel.time || !inWarning(mark, f.x, f.y, radius * f.size * .3)) continue;
+      trapDamage(duel, trap, f);
+    }
+  }
+
+  // Thrown against the pit's rim by a heavy blow.
+  function knockedIn(duel, f) {
+    for (const trap of duel.traps) {
+      if (trap.trigger !== 'knock' || trap.state !== 'idle' || duel.winner !== null) continue;
+      if (Math.hypot(f.x - trap.x, f.y - trap.y) > trap.r + radius * f.size + .05) continue;
+      setTrap(duel, trap, 'striking', trap.strike);
+      trapDamage(duel, trap, f);
+    }
+  }
+
+  function stepTraps(duel) {
+    if (!duel.traps) return;
+    for (const trap of duel.traps) {
+      if (duel.winner !== null) {
+        if (trap.state !== 'idle') setTrap(duel, trap, 'idle');
+      } else if (trap.state === 'idle') {
+        if (trap.trigger === 'knock' || duel.time < trap.next) continue;
+        if (trap.trigger === 'step' && !duel.fighters.some(f => onFoot(duel, f) && Math.hypot(f.x - trap.x, f.y - trap.y) < trap.r * .75)) continue;
+        if (trap.trigger === 'above') {
+          const under = duel.fighters.filter(f => onFoot(duel, f));
+          if (!under.length) continue;
+          const f = under[Math.floor(duel.random() * under.length)];
+          trap.x = f.x; trap.y = f.y;
+        }
+        setTrap(duel, trap, 'warning', trap.warn);
+        (duel.warnings ||= []).push({ id: duel.nextId++, trap: duel.traps.indexOf(trap), team: null, from: duel.time, at: trap.until, until: trap.until, seen: {}, ...trapMark(trap) });
+      } else if (duel.time >= trap.until - 1e-9) {
+        if (trap.state === 'warning') springTrap(duel, trap);
+        else if (trap.state === 'striking') setTrap(duel, trap, 'resting', trap.rest);
+        else setTrap(duel, trap, 'idle');
+      }
+    }
+  }
+
   function step(duel, dt) {
     arena = duel.arena;
     duel.time += dt;
@@ -1800,6 +1909,7 @@
     separate(duel);
     stepProjectiles(duel, dt);
     stepDots(duel);
+    stepTraps(duel);
     stepWarnings(duel);
     stepPhases(duel);
     stepWaves(duel);

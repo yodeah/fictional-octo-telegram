@@ -115,6 +115,7 @@ Traps are part of the room and hurt **whoever is in them**, champion or creature
 | Forge pit edge | II | knocked into it | the pit itself | 6% / 15% |
 | Bolt launcher | III | on a timer, a straight line | line on the floor, 0.8 s | 9% / 22% |
 
+- Built in C6b; the numbers are in `mechanics.md`. Traps did not move the clear rates out of their bands.
 - Fights stay idle, so **the champion dodges, not you**: they see a warning and step or dash out about 8 times in
   10. Creatures manage it about 3 times in 10, so traps mostly work for the champion.
 - Where a trap strikes and whether a fighter notices are rolled from the bout's seed: surprising, but a reload
@@ -231,10 +232,12 @@ pool (stage C6).
 
 | Clear rate, level 10 / 30 / 60 / 90 | Blade | Bow | Staff | Target |
 | --- | --- | --- | --- | --- |
-| I | 91 / 86 / 90 / 88% | 82 / 91 / 86 / 84% | 81 / 91 / 84 / 78% | 80–95% |
-| II | 70 / 55 / 56 / 57% | 64 / 62 / 60 / 60% | 56 / 66 / 62 / 54% | 40–65% |
-| III | 37 / 23 / 26 / 25% | 40 / 28 / 27 / 25% | 40 / 35 / 34 / 30% | 25–50% |
+| I | 91 / 86 / 90 / 88% | 82 / 91 / 86 / 83% | 81 / 91 / 84 / 77% | 80–95% |
+| II | 70 / 55 / 55 / 56% | 63 / 61 / 60 / 60% | 55 / 66 / 63 / 53% | 40–65% |
+| III | 33 / 24 / 27 / 20% | 34 / 32 / 26 / 24% | 42 / 38 / 32 / 27% | 25–50% |
 
+- Measured again with traps (stage C6b): nothing moved by more than about 6 points. III for a blade at level 90 (20%)
+  and a bow at level 90 (24%), and I for a staff at level 90 (77%), are now just outside. Left for C8.
 - The varied floors moved II up for a blade and down a little for a bow and a staff, so it sits closer to its
   target than before. Left outside: II for a blade at level 10 and III for a blade at level 30. Left for C8.
 - The median boss fight is 38–45 s for a bow, 44–51 s for a staff and 43–61 s for a blade (40–70 s wanted).

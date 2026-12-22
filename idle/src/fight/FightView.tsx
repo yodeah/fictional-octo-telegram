@@ -27,7 +27,7 @@ interface Hades {
     /** Bakes creatures ahead of a fight: call the result each frame until it answers false. */
     warm(creatures: { monster: string; elite: boolean }[]): (ms: number) => boolean;
   };
-  Sim: { createBattle(lineup: LineupSlot[], seed: number, map: string, options?: { waves?: object[] }): Duel; step(duel: Duel, dt: number): void };
+  Sim: { createBattle(lineup: LineupSlot[], seed: number, map: string, options?: { waves?: object[]; traps?: object[] }): Duel; step(duel: Duel, dt: number): void };
   Render: {
     init(canvas: HTMLCanvasElement): void;
     draw(duel: Duel, dt: number, options?: object): void;

@@ -51,16 +51,37 @@ export interface Run {
   end?: 'cleared' | 'fell' | 'left';
 }
 
+export type TrapKind = 'spike' | 'masonry' | 'vent' | 'pit' | 'bolt';
+/** What engine/sim.js reads for a trap. champion and creature are shares of maximum life; the rest are
+ * seconds and arena units. */
+export interface TrapDef {
+  name: string; trigger: 'step' | 'above' | 'timer' | 'knock';
+  r?: number; half?: number; warn: number; strike: number; rest: number;
+  champion: number; creature: number;
+}
+export const TRAPS: Record<TrapKind, TrapDef> = {
+  spike: { name: 'Spike plate', trigger: 'step', r: 1, warn: .7, strike: .45, rest: 2.5, champion: .08, creature: .25 },
+  masonry: { name: 'Falling masonry', trigger: 'above', r: 1.2, warn: 1, strike: .35, rest: 6, champion: .1, creature: .25 },
+  vent: { name: 'Flame vent', trigger: 'timer', r: 1.2, warn: .9, strike: .6, rest: 4.5, champion: .09, creature: .22 },
+  pit: { name: 'Forge pit', trigger: 'knock', warn: 0, strike: .4, rest: 1, champion: .06, creature: .15 },
+  bolt: { name: 'Bolt launcher', trigger: 'timer', half: .35, warn: .8, strike: .3, rest: 4.5, champion: .09, creature: .22 }
+};
+/** How often a room that has traps has two rather than one. */
+export const TWO_TRAPS = .5;
+/** The rooms with a pit of metal in the middle. */
+export const PIT_ROOMS = ['forge', 'forge-ring'];
+export interface Trap extends TrapDef { kind: TrapKind; spot: number }
+
 export interface Dungeon {
-  name: string; rooms: [number, number]; scale: number; map: string;
+  name: string; rooms: [number, number]; scale: number; map: string; traps: TrapKind[];
   /** A whole run's XP as a share of the level, and its obols in kills' worth. */
   xp: number; gold: number;
 }
 
 export const DUNGEONS: Record<DungeonId, Dungeon> = {
-  1: { name: 'The Flooded Stair', rooms: [5, 7], scale: .74, map: 'temple', xp: .4, gold: 12 },
-  2: { name: 'The Furnace Galleries', rooms: [8, 11], scale: .92, map: 'forge', xp: .6, gold: 25 },
-  3: { name: 'The Pale Descent', rooms: [12, 15], scale: 1.13, map: 'garden', xp: .8, gold: 45 }
+  1: { name: 'The Flooded Stair', rooms: [5, 7], scale: .74, map: 'temple', traps: ['spike', 'masonry'], xp: .4, gold: 12 },
+  2: { name: 'The Furnace Galleries', rooms: [8, 11], scale: .92, map: 'forge', traps: ['spike', 'vent', 'pit'], xp: .6, gold: 25 },
+  3: { name: 'The Pale Descent', rooms: [12, 15], scale: 1.13, map: 'garden', traps: ['spike', 'bolt'], xp: .8, gold: 45 }
 };
 
 /** life and damage multiply a stock enemy of the champion's level, then the dungeon's scale. */
@@ -291,7 +312,7 @@ export function enterDoor(run: Run, i: number): string | null {
 
 export interface Wave { when: 'thin' | 'phase'; slots: LineupSlot[] }
 /** dress is what the renderer scatters on the floor; it has no say in the fight. */
-export interface RoomBattle { slots: LineupSlot[]; waves: Wave[]; seed: number; map: string; dress: { kind: RoomKind; seed: number } }
+export interface RoomBattle { slots: LineupSlot[]; waves: Wave[]; traps: Trap[]; seed: number; map: string; dress: { kind: RoomKind; seed: number } }
 
 /** The stock enemy of a level that creature numbers multiply. */
 const stock = (level: number) => enemyFighter({
@@ -367,6 +388,18 @@ function championSlot(run: Run, champion: SimFighter): LineupSlot {
   return { entry, team: 0, name: champion.name };
 }
 
+/** The room's armed traps: none in the first room or the boss's, else one or two of the dungeon's. */
+function armed(run: Run, door: Door): Trap[] {
+  if (run.room <= 1 || door.kind === 'boss') return [];
+  const rng = roll(run, run.room, 'traps');
+  const kinds = DUNGEONS[run.dungeon].traps.filter(kind => kind !== 'pit' || PIT_ROOMS.includes(door.layout.replace('~', '')));
+  const spots = [0, 1, 2, 3];
+  return Array.from({ length: rng.float() < TWO_TRAPS ? 2 : 1 }, () => {
+    const kind = kinds.splice(rng.int(kinds.length), 1)[0];
+    return { kind, ...TRAPS[kind], spot: spots.splice(rng.int(spots.length), 1)[0] };
+  });
+}
+
 /** The bout for the room being fought. The same run always gives the same one. */
 export function roomBattle(run: Run, champion: SimFighter): RoomBattle {
   const door = run.door!;
@@ -381,6 +414,7 @@ export function roomBattle(run: Run, champion: SimFighter): RoomBattle {
   return {
     slots: [championSlot(run, champion), ...first],
     waves: rest.map(slots => ({ when: door.kind === 'boss' ? 'phase' as const : 'thin' as const, slots })),
+    traps: armed(run, door),
     seed: hash(`${run.seed}:${run.room}:bout`) >>> 0,
     map: door.layout,
     dress: { kind: door.kind, seed: hash(`${run.seed}:${run.room}:dress`) >>> 0 }
@@ -388,7 +422,7 @@ export function roomBattle(run: Run, champion: SimFighter): RoomBattle {
 }
 
 export interface CatacombSim {
-  createBattle(slots: LineupSlot[], seed: number, map: string, options: { waves: Wave[] }): {
+  createBattle(slots: LineupSlot[], seed: number, map: string, options: { waves: Wave[]; traps?: Trap[] }): {
     winner: number | null; time: number; events: unknown[];
     fighters: { team: number; hp: number; maxHP: number; dead?: boolean }[];
   };
@@ -410,8 +444,8 @@ export interface RoomResult {
 export function finishRoom(run: Run, champion: SimFighter, sim: CatacombSim): RoomResult | null {
   if (run.phase !== 'fight' || !run.door) return null;
   const door = run.door;
-  const { slots, waves, seed, map } = roomBattle(run, champion);
-  const duel = sim.createBattle(slots, seed, map, { waves });
+  const { slots, waves, traps, seed, map } = roomBattle(run, champion);
+  const duel = sim.createBattle(slots, seed, map, { waves, traps });
   while (duel.winner === null && duel.time < ROOM_LIMIT) {
     sim.step(duel, STEP);
     duel.events.length = 0;

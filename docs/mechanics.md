@@ -567,6 +567,24 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
 | Red Fury (under half life) | +20% | +30% | +42% |
 | Swift Shade (dashes) | +1 | +1, 15% faster recharge | +2 |
 
+**Traps** (`TRAPS` in `rules/catacombs.ts`; run by `engine/sim.js`). Room 1 and the boss room have none; every other
+fought room has one or two different ones (half each), on spots rolled from the run's seed.
+
+| Trap | Dungeons | Goes off | Warning, strike, rest | Champion / creature, share of max life |
+| --- | --- | --- | --- | --- |
+| Spike plate | all | stepped on (within 0.75 of its radius 1) | 0.7, 0.45, 2.5 s | 8% / 25% |
+| Falling masonry | I | under a random fighter, radius 1.2; first after 2.5–5 s | 1, 0.35, 6 s | 10% / 25% |
+| Flame vent | II | on a timer, radius 1.2; first after 2.5–5 s | 0.9, 0.6, 4.5 s | 9% / 22% |
+| Forge pit | II, in the arena and ring rooms | a heavy blow throws someone against the rim | none, 0.4, 1 s | 6% / 15% |
+| Bolt launcher | III | on a timer, a lane 0.7 wide from one wall, stopped by tall stone | 0.8, 0.3, 4.5 s | 9% / 22% |
+
+- A trap hits everyone in its mark at once, past armor; a ward still soaks it. Dashing, leaping and arriving fighters
+  are not hit. If the champion and the last creature die to one strike, the champion fell. A trap kill counts as a
+  kill and can bring the next wave or end the room.
+- A fighter within 0.9 of a mark rolls once to notice it (champions 80%, creatures 30%). One who does walks or dashes
+  out, and beside it keeps fighting without walking in. Over 500 rooms the champion left 84% of the marks they stood
+  in unhurt, creatures 64%.
+
 ### Techniques
 
 Trained stats unlock techniques automatically. Charms improve combat ratings. The Shade screen links

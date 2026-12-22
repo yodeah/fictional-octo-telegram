@@ -137,8 +137,10 @@ anything that builds per-fighter UI must handle the `spawn` event. A bout using 
 A kit with `casts` (only `gate-hound`; the spell numbers are in `data.js`) casts them as an action of kind `cast`.
 Each cast puts a floor warning in `duel.warnings` (a circle or lanes, `HadesSim.inWarning()`), which the renderer
 draws from that state and every fighter it would hit answers through `heed()` in `sim.js`, one roll of
-`duel.random` per warning. Traps are meant to use the same list and function, with `team: null` to hurt both
-sides. The sim emits `warn`, `burst` and `fear`; a feared fighter has `fearUntil`, a leaping one `leap`.
+`duel.random` per warning. Traps use the same list and function, with `team: null` to hurt both
+sides and `trap` in place of a caster. `createBattle(…, { traps })` sets `duel.traps`, never the map alone; each goes
+idle, warning, striking, resting, emitting `trap` and `trapHit`, and is placed on the room's `trapSpots` or its pit.
+Their numbers are `TRAPS` in `rules/catacombs.ts`, which arms them in `roomBattle()`. The sim emits `warn`, `burst` and `fear`; a feared fighter has `fearUntil`, a leaping one `leap`.
 
 A creature must return every joint that can stick out in `points`, or its picture is cut off at the edge. To look at them,
 choose one under **Show** in [Sprite Preview](http://localhost:8164/sprite-preview.html), or open

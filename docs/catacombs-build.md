@@ -17,12 +17,22 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 | C6c Gate Hound spells | done | see `issues/087` | Dread Howl, Three-Head Fire and Gate Leap. See the notes below |
 | C6 Room pool | done | see `issues/004` | Seven floors a setting, mirrored and dressed. See the notes below |
 | C6a Doors on the map | done | see `issues/088` | Doors and stair on the fight floor, no card screen. See the notes below |
-| C6b Traps | not started | | Next |
-| C6d Bosses of II and III | not started | | |
+| C6b Traps | done | see `issues/089` | Five traps that hurt both sides. See the notes below |
+| C6d Bosses of II and III | not started | | Next |
 | C7 Lanternfall: Energy and rewards | not started | | |
 | C8 Playtest and tune | not started | | |
 
-**Next:** C6b. **Left broken or unfinished:** nothing. Step 9's iPhone frame rate is still to be read.
+**Next:** C6d. **Left broken or unfinished:** nothing. Step 9's iPhone frame rate is still to be read.
+
+**From C6b:**
+
+- Traps are `TRAPS` in `rules/catacombs.ts`, run by `stepTraps()` in `sim.js`, drawn under "Catacomb traps" in
+  `render.js`. `tests/catacombs-traps.test.ts` covers them; over 500 rooms the champion escapes 84%.
+- C6d's burning pools can be traps pushed onto `duel.traps` during the bout (`setTrap()`, a `timer` trigger), and
+  the design's "fire leaves burning floor after Unchained" is still not built.
+- A trap's `rest` is also the gap between a timed trap's strikes. A spike plate only fires when stepped on, so some
+  rooms never see it go off.
+- III is a few points harder for blades and bows with bolts (table in `catacombs.md`).
 
 **From C6a:**
 

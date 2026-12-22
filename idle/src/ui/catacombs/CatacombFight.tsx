@@ -75,8 +75,8 @@ export function CatacombFight({ run, champion, canSkip = true, news, onDone, onE
   useBout(host, {
     create: sim => {
       if (room.battle) {
-        const { slots, seed, map, waves, dress } = room.battle;
-        return Object.assign(sim.createBattle(slots, seed, map, { waves }), { dress });
+        const { slots, seed, map, waves, traps, dress } = room.battle;
+        return Object.assign(sim.createBattle(slots, seed, map, { waves, traps }), { dress });
       }
       // Nobody to fight: the champion alone, only to be drawn.
       const duel = sim.createBattle([{ entry: champion.entry, team: 0, name: champion.name }], 1, room.map);

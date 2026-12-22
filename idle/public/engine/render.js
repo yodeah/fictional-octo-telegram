@@ -2567,10 +2567,165 @@
     }
   }
 
+  // ---- Catacomb traps ----
+  // duel.traps (sim.js) says where each is and what it is doing; `since` is seconds in that state.
+  const square = (x, y, half) => [[x - half, y - half], [x + half, y - half], [x + half, y + half], [x - half, y + half]];
+  const holes = trap => [-1, 0, 1].flatMap(i => [-1, 0, 1].map(k => [trap.x + i * trap.r * .42, trap.y + k * trap.r * .42]));
+
+  function floorShape(points, fill, stroke, wide = 2) {
+    groundPath(points);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = wide; ctx.stroke(); }
+  }
+
+  function ember(x, y, z, radius, rgb, alpha) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    glow(sx(x), sy(y, z), unit * radius, rgb, alpha);
+    ctx.restore();
+  }
+
+  // What lies in the floor, under the fighters and under any warning.
+  function trapFloor(duel, trap) {
+    const { x, y, r, state } = trap;
+    const since = duel.time - (trap.from ?? 0);
+    const share = state === 'warning' ? clamp(since / trap.warn, 0, 1) : 0;
+    if (trap.kind === 'spike') {
+      const half = r * .68, sunk = state === 'warning' || state === 'striking';
+      floorShape(square(x, y, half + .1), '#17141a', ink, 2);
+      floorShape(square(x, y, sunk ? half - .1 : half), sunk ? '#4a2420' : '#6a6670', sunk ? '#ff9a3a' : '#a39dab', 2);
+      for (const [hx, hy] of holes(trap)) floorShape(circle(hx, hy, .09), '#120d10');
+      if (state === 'warning') ember(x, y, 0, r * 1.7, '255,120,40', .25 + share * .45);
+    } else if (trap.kind === 'vent') {
+      floorShape(circle(x, y, r * .72), '#1b1213', '#8a7468', 3);
+      const hot = state === 'warning' ? share : state === 'striking' ? 1 : state === 'resting' ? Math.max(0, .6 - since * .3) : 0;
+      if (hot) ember(x, y, 0, r * 1.5, '255,110,30', hot * .75);
+      ctx.strokeStyle = hot > .3 ? '#ffb04a' : '#6e5c56';
+      ctx.lineWidth = Math.max(2, unit * .1);
+      for (let i = -2; i <= 2; i++) {
+        const dx = i * r * .26, dy = Math.sqrt(Math.max(0, (r * .7) ** 2 - dx * dx));
+        ctx.beginPath();
+        ctx.moveTo(sx(x + dx), sy(y - dy));
+        ctx.lineTo(sx(x + dx), sy(y + dy));
+        ctx.stroke();
+      }
+    } else if (trap.kind === 'masonry') {
+      if (state === 'warning') {
+        floorShape(circle(x, y, r * (.35 + share * .5)), `rgba(4,2,6,${.3 + share * .4})`);
+        ctx.setLineDash([6, 7]);
+        floorShape(circle(x, y, r * (1.25 - share * .25)), null, '#e8d6b0', 3);
+        ctx.setLineDash([]);
+      } else if (state === 'striking' || state === 'resting') {
+        const fade = state === 'resting' ? clamp((trap.rest - since) / 1.5, 0, 1) : 1;
+        ctx.save();
+        ctx.globalAlpha = fade;
+        floorShape(circle(x, y, r * .8), 'rgba(20,14,12,.45)');
+        for (let i = 0; i < 9; i++) {
+          const a = i * 2.4, d = r * (.15 + (i % 4) * .2), size = .14 + (i % 3) * .09;
+          floorShape(square(x + Math.cos(a) * d, y + Math.sin(a) * d, size), i % 2 ? '#8d857a' : '#6c655e', ink, 1.5);
+        }
+        ctx.restore();
+      }
+    } else if (trap.kind === 'bolt') {
+      // The groove it shoots along, and the stone mouth in the wall.
+      const c = Math.cos(trap.angle), end = x + c * trap.reach;
+      ctx.setLineDash([10, 9]);
+      ctx.strokeStyle = 'rgba(40,24,20,.55)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(sx(x), sy(y));
+      ctx.lineTo(sx(end), sy(y));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      floorShape(square(x, y, .45), '#4c4648', ink, 2);
+      floorShape(square(x + c * .2, y, .2), state === 'warning' || state === 'striking' ? '#ffb04a' : '#150f12', ink, 1.5);
+      if (state === 'warning') ember(x, y, .2, 1.1, '255,150,50', .3 + share * .6);
+    } else if (trap.kind === 'pit') {
+      const hot = state === 'striking';
+      ctx.setLineDash([9, 8]);
+      floorShape(circle(x, y, r + .28), null, hot ? '#fff0a0' : `rgba(255,150,50,${.55 + Math.sin(clock * 3) * .2})`, hot ? 6 : 3);
+      ctx.setLineDash([]);
+    }
+  }
+
+  // What stands up out of a trap or drops into it, drawn in depth order with the fighters.
+  function trapAbove(duel, trap) {
+    const { x, y, r, state } = trap;
+    const since = duel.time - (trap.from ?? 0);
+    if (trap.kind === 'spike' && (state === 'striking' || state === 'resting')) {
+      const tall = state === 'striking' ? Math.min(1, since / .07) : Math.max(0, 1 - since / .5);
+      if (tall) for (const [hx, hy] of holes(trap)) {
+        shape([[hx - .11, hy, 0], [hx, hy, 1.15 * tall], [hx + .11, hy, 0]], '#d9d6de');
+      }
+    } else if (trap.kind === 'vent' && state === 'striking') {
+      const out = clamp(1 - (since - trap.strike * .6) / (trap.strike * .4), 0, 1) * Math.min(1, since / .08);
+      for (let i = 0; i < 9; i++) {
+        const lift = i * .3 * out, sway = reducedMotion ? 0 : Math.sin(clock * 17 + i * 1.7) * .16;
+        ember(x + sway, y, lift, r * (1 - i * .07) * 1.1, i < 3 ? '255,235,150' : i < 6 ? '255,150,40' : '230,60,20', .75 * out);
+      }
+    } else if (trap.kind === 'masonry' && state === 'warning') {
+      // The block drops over the last third of the warning.
+      const fall = clamp((since / trap.warn - .65) / .35, 0, 1);
+      if (fall) stoneBlock(x, y, 7 * (1 - fall * fall), .62);
+    } else if (trap.kind === 'masonry' && state === 'striking') {
+      stoneBlock(x, y, 0, .62);
+    } else if (trap.kind === 'bolt' && state === 'striking') {
+      const c = Math.cos(trap.angle), head = trap.reach * clamp(since / (trap.strike * .6), 0, 1), tail = Math.max(0, head - 2.2);
+      for (const [color, wide] of [[ink, 8], ['#f4e2b8', 4]]) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = wide;
+        ctx.beginPath();
+        ctx.moveTo(sx(x + c * tail), sy(y, .9));
+        ctx.lineTo(sx(x + c * head), sy(y, .9));
+        ctx.stroke();
+      }
+      ember(x + c * head, y, .9, .6, '255,220,150', .8);
+    }
+  }
+
+  function stoneBlock(x, y, z, half) {
+    const d = half * .7, tall = half * 1.5;
+    shape([[x - half, y + d, z], [x + half, y + d, z], [x + half, y + d, z + tall], [x - half, y + d, z + tall]], '#6f685f');
+    shape([[x - half, y + d, z + tall], [x + half, y + d, z + tall], [x + half, y - d, z + tall], [x - half, y - d, z + tall]], '#a59c8e');
+  }
+
+  function trapBurst(duel, e) {
+    const trap = duel.traps?.[e.trap];
+    if (!trap || e.state !== 'striking') return;
+    if (trap.kind === 'spike') {
+      spray(e.x, e.y, .2, 18, ['#ffffff', '#d9d6de', '#8f8470'], { speed: 2.4, up: 2.5, size: .07, life: .4 });
+      jolt(.12);
+    } else if (trap.kind === 'masonry') {
+      rings.push({ x: e.x, y: e.y, z: .05, r: .4, to: e.r + .6, age: 0, life: .4, color: '#d8c49c' });
+      spray(e.x, e.y, .2, 40, ['#a59c8e', '#8f8470', '#5d5648'], { speed: 4.5, up: 3, size: .13, life: .7 });
+      jolt(.35);
+    } else if (trap.kind === 'vent' || trap.kind === 'pit') {
+      spray(e.x, e.y, .2, 30, ['#ffb02e', '#ff6a1f', '#fff3c0'], { speed: 2.5, up: 5, gravity: 3, glowing: true, size: .09, life: .6 });
+      jolt(.15);
+    }
+  }
+
+  function trapWound(duel, e, who) {
+    const trap = duel.traps?.[e.trap];
+    if (!trap) return;
+    const fire = trap.kind === 'vent' || trap.kind === 'pit';
+    floater(who, e.damage ? String(e.damage) : 'WARDED', '#ffc46a', e.damage ? damageSize(e.damage) : .9, trap.name.toUpperCase());
+    if (!e.damage) return;
+    reactions.set(who, { time: duel.time, direction: 1 });
+    who.vx += e.dirX * 4;
+    who.vy += e.dirY * 4;
+    if (fire) spray(who.x, who.y, 1.1, 16, ['#ffb02e', '#ff6a1f', '#ffe0a0'], { speed: 2, up: 3, gravity: -1, glowing: true, size: .07, life: .5 });
+    else {
+      spray(who.x, who.y, 1, 22, bloods, { dirX: e.dirX, dirY: e.dirY, speed: 3.5, up: 3, stain: true, size: .08, life: .8 });
+      for (let i = 0; i < 6; i++) stain(who.x + rand(-.5, .5), who.y + rand(-.5, .5), rand(.05, .16));
+    }
+  }
+
   // A boss spell's marked floor: a hard bright edge, and a fill that grows until it goes off.
   function warningMark(w, time) {
     const t = clamp((time - w.from) / (w.at - w.from), 0, 1);
-    const rgb = w.cast === 'howl' ? '205,130,255' : w.cast === 'fire' ? '255,150,40' : '255,70,60';
+    // A trap's mark is amber, whatever set it off.
+    const rgb = w.trap !== undefined ? '255,190,50' : w.cast === 'howl' ? '205,130,255' : w.cast === 'fire' ? '255,150,40' : '255,70,60';
     const paint = (points, alpha, line) => {
       groundPath(points);
       ctx.fillStyle = `rgba(${rgb},${alpha})`;
@@ -2769,6 +2924,10 @@
       } else if (boss) howl(who, 3.5);
     } else if (e.type === 'warn') {
       floater(who, e.name.toUpperCase(), '#ffd9a8', 1.1);
+    } else if (e.type === 'trap') {
+      trapBurst(duel, e);
+    } else if (e.type === 'trapHit') {
+      trapWound(duel, e, who);
     } else if (e.type === 'fear') {
       floater(who, 'FEARED', '#e9dcff', 1);
     } else if (e.type === 'burst') {
@@ -3858,6 +4017,7 @@
       return;
     }
     if (way) drawStair(way.stair, resting && doors.chosen === way.doors.length);
+    for (const trap of duel.traps ?? []) trapFloor(duel, trap);
     for (const w of duel.warnings ?? []) warningMark(w, duel.time);
     duel.fighters.forEach(telegraph);
     duel.fighters.forEach(f => footing(f, duel));
@@ -3880,6 +4040,7 @@
       ctx.globalAlpha = 1;
     } }));
     if (boss && !boss.dead && !boss.haste && emerged(duel, boss) >= 1) items.push({ y: boss.y - .02, draw: () => drawChains(boss, dt) });
+    for (const trap of duel.traps ?? []) items.push({ y: trap.y + (trap.kind === 'masonry' ? .4 : -.05), draw: () => trapAbove(duel, trap) });
     way?.doors.forEach((at, i) => items.push({
       y: at.y,
       draw: () => drawDoor(at, doors.kinds[i], doors.open, resting && doors.chosen === i,
