@@ -2,7 +2,7 @@
 
 A roguelike run mode for Ash & Obol, planned 2026-12-22 against `0e92ba6`. **Built so far: the creature art,
 packs, waves and boss phases in the sim (`fight.html?preset=pack`), the run rules (`rules/catacombs.ts`) and the
-practice mode (`#catacombs`) with its staged fights, boss spells and shuffled rooms.** [catacombs-build.md](catacombs-build.md) is the step-by-step build guide, with the current
+practice mode (`#catacombs`) with its staged fights, boss spells shuffled rooms and doors on the map.** [catacombs-build.md](catacombs-build.md) is the step-by-step build guide, with the current
 status and the prompt for the next agent. When a part ships, `docs/mechanics.md` takes over its numbers.
 
 ## The mode in one paragraph
@@ -99,7 +99,7 @@ The doors are part of the room, not a screen of cards.
 - When the room is cleared (and the boon, if any, is taken) they grind open. Each shows a sign for what is
   behind it: blades (fight), crown (elite), basin (font), coins (hoard), the keeper's head (boss).
 - You tap a door. The champion walks to it and through, the screen fades, and they walk in on the other side.
-- The stair you came down stays on the near side: tap it to walk out.
+- The stair you came down stays on the near side: tap it, and tap again, to walk out.
 - The first tap on a door shows its creatures and what it gives, the second enters. Keyboard and screen
   readers get the same choices as ordinary buttons.
 

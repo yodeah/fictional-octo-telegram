@@ -318,6 +318,8 @@
     rooms[`${theme}-ring`] = room(theme, 'ring', [pit(0, .1, 2), post(-3.4, -3.4), post(3.4, 3.6), post(3.6, -3.4)]);
     rooms[`${theme}-split`] = room(theme, 'split floor',
       [rail(-1.7, -4.4, -1.7, -.9), rail(1.7, .9, 1.7, 4.4), post(3.2, -3.4), post(-3.2, 3.4)], { floor: 'flags' });
+    // Where a run begins: a bare landing at the foot of the stair, with its first doors.
+    rooms[`${theme}-stair`] = room(theme, 'the stair', [post(-8.4, -2.4), post(8.4, -2.4)]);
     // The boss room: its own floor, with the barred gate on the far side (render.js).
     rooms[`${theme}-gate`] = { ...room(theme, 'the gate', [post(-3.6, -3.9), post(3.6, -3.9), post(-8, 2.6), post(8, 2.6)]), gate: true };
   }

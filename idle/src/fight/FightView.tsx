@@ -28,8 +28,21 @@ interface Hades {
     warm(creatures: { monster: string; elite: boolean }[]): (ms: number) => boolean;
   };
   Sim: { createBattle(lineup: LineupSlot[], seed: number, map: string, options?: { waves?: object[] }): Duel; step(duel: Duel, dt: number): void };
-  Render: { init(canvas: HTMLCanvasElement): void; draw(duel: Duel, dt: number, options?: object): void; onEvent(e: SimEvent, duel: Duel): void; reset(): void };
+  Render: {
+    init(canvas: HTMLCanvasElement): void;
+    draw(duel: Duel, dt: number, options?: object): void;
+    onEvent(e: SimEvent, duel: Duel): void;
+    reset(): void;
+    /** Where the doors and the stair of the room on screen are (catacombs). */
+    places(doors: number): { doors: Point[]; stair: Point };
+    /** A point of the floor as last drawn, in CSS pixels of the canvas. */
+    screen(x: number, y: number, high?: number): Point;
+    /** The corners of a walk round the room's stone and pits. */
+    route(from: Point, to: Point): Point[];
+  };
 }
+export interface Point { x: number; y: number }
+export type Renderer = Hades['Render'];
 
 const STEP = 1 / 60;
 // A bout that runs this long without a winner is called a draw.
@@ -37,8 +50,8 @@ const LIMIT = 150;
 // After the last fall the picture keeps going this long before the result is reported, and stops
 // this long after that to save the battery.
 const SETTLE = 1.6, IDLE = 5;
-// A staged bout: seconds to walk in, to introduce the boss and to walk out again, and how far.
-const ENTER = .45, INTRO = 2, LEAVE = .5, STRIDE = 3.5;
+// A staged bout: seconds to walk in and to introduce the boss, and how far the walk is.
+const ENTER = .45, INTRO = 2, STRIDE = 3.5;
 // Until the first blow lands, the two sides close this much faster.
 const APPROACH = 1.8;
 // The arena's running stride (sprites.js strideLength).
@@ -115,21 +128,30 @@ interface Bout {
   speed?: number;
   /** Raise to jump to the result: the same steps run without being drawn. */
   skip?: number;
-  /** A catacomb room: the champion walks in and out through black, and the boss is introduced. */
+  /** A catacomb room: the champion walks in out of black, and the boss is introduced. */
   staged?: boolean;
+  /** Asked before every frame. Once it answers with draw options, the sim stops and the caller moves
+   * whoever it likes: a catacomb room at rest, with its doors. */
+  still?: (duel: Duel, seconds: number, render: Renderer) => object | null;
+  /** Extra draw options while the bout runs. */
+  scenery?: object;
   /** After the first frame is set up and after each one drawn, for the HUD. */
   onFrame?: (duel: Duel) => void;
   onEnd?: (end: BoutEnd) => void;
 }
 
 /** The frame loop of a watched bout: it draws into `host` with hit stops and a slow last blow. */
-export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed = 1, skip = 0, staged = false, onFrame, onEnd }: Bout, deps: DependencyList) {
+export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed = 1, skip = 0, staged = false, still, scenery, onFrame, onEnd }: Bout, deps: DependencyList) {
   const start = useRef(create);
   start.current = create;
   const shown = useRef(onFrame);
   shown.current = onFrame;
   const ending = useRef(onEnd);
   ending.current = onEnd;
+  const resting = useRef(still);
+  resting.current = still;
+  const extras = useRef(scenery);
+  extras.current = scenery;
   const pace = useRef(speed);
   pace.current = speed;
   const skipped = useRef(skip);
@@ -140,10 +162,9 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
     const arena = claimArena(), node = host.current;
     let duel: Duel | null = null, hades: Hades | null = null;
     let accumulator = 0, pause = 0, slow = 0, settle = -1, idle = -1, stopped = false, seen = skipped.current;
-    const seenAtStart = seen;
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // How far through each part of the staging; a part that doesn't apply starts finished.
-    let entering = staged && !still ? 0 : ENTER, meeting = INTRO, leaving = -1, engaged = !staged;
+    let entering = staged && !reduced ? 0 : ENTER, meeting = INTRO, engaged = !staged;
 
     const handle = () => {
       // In a pack, stopping on every blow would stutter: the kills carry the weight instead.
@@ -174,17 +195,21 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
       const real = last ? Math.min(.05, Math.max(0, (now - last) / 1000)) : 0;
       last = now;
       let dt = 0;
-      const walk = (from: number, share: number, time: number) =>
-        ({ dx: from + share * STRIDE, stride: share * STRIDE / STEP_LENGTH % 1, speed: STRIDE / time });
+      const held = resting.current?.(duel, real, hades.Render);
+      if (held) {
+        hades.Render.draw(duel, real, held);
+        frame = requestAnimationFrame(tick);
+        return;
+      }
       const skipping = skipped.current !== seen && settle < 0;
       if (skipping) entering = ENTER, meeting = INTRO;
       // The bout waits while the champion walks in and the boss is introduced.
       if (entering < ENTER || meeting < INTRO) {
-        const scene: { walk?: object; intro?: number; fade?: number; bare: boolean } = { bare: true };
+        const scene: { walk?: object; intro?: number; fade?: number; bare: boolean } = { ...extras.current, bare: true };
         if (entering < ENTER) {
           entering = Math.min(ENTER, entering + real);
           const share = entering / ENTER;
-          scene.walk = walk(-STRIDE, share, ENTER);
+          scene.walk = { dx: (share - 1) * STRIDE, stride: share * STRIDE / STEP_LENGTH % 1, speed: STRIDE / ENTER };
           scene.fade = 1 - share * 1.5;
         } else {
           meeting = Math.min(INTRO, meeting + real);
@@ -193,14 +218,6 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
         hades.Render.draw(duel, real, scene);
         shown.current?.(duel);
         frame = requestAnimationFrame(tick);
-        return;
-      }
-      if (leaving >= 0) {
-        leaving = skipped.current !== seen ? LEAVE : Math.min(LEAVE, leaving + real);
-        const share = leaving / LEAVE;
-        hades.Render.draw(duel, real, { walk: walk(0, share, LEAVE), fade: share, bare: true });
-        if (leaving < LEAVE) frame = requestAnimationFrame(tick);
-        else { stopped = true; report(); }
         return;
       }
       if (skipping) {
@@ -229,14 +246,11 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
         }
       }
       if (duel.winner === null && duel.time >= LIMIT && settle < 0) settle = 0;
-      hades.Render.draw(duel, dt, { bare: staged });
+      hades.Render.draw(duel, dt, { ...extras.current, bare: staged });
       shown.current?.(duel);
       if (settle >= 0 && idle < 0 && (settle -= real) < 0) {
         idle = IDLE;
-        const boss = duel.fighters.some(f => f.kit?.monster === 'gate-hound');
-        // A won room is left on foot; a fall and the boss's end stay on screen.
-        if (staged && !still && duel.winner === 0 && !boss && skipped.current === seenAtStart) leaving = 0;
-        else report();
+        report();
       }
       if (idle >= 0 && (idle -= real) < 0) { stopped = true; return; }
       frame = requestAnimationFrame(tick);

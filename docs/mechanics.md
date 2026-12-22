@@ -538,9 +538,16 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
 - A boon follows a won room 30% of the time, +15 points for each room without one. Pick 1 of 3; rarity
   70 / 24 / 6, from an elite 45 / 40 / 15. A held boon comes back one rarity higher; Epic is not offered again.
 - Half the pay is spread over the rooms before the boss and half comes with it. A fall keeps the XP and half
-  the obols. Walking out at a door keeps everything.
+  the obols. Walking out by the stair, between rooms, keeps everything.
+- Doors are on the arena floor, at the room's far side: one in the middle, two at the sides or all three. They stand
+  barred through the fight. After the win and any boon the grates rise (0.6 s) and each shows its sign: blades
+  (fight), crown (elite), basin (font), coins (hoard), three heads (boss). The first tap or keyboard focus on a door
+  shows its creatures and what it gives, the second tap or Enter goes; the champion walks there (at most 1.2 s),
+  through, and the next room opens. The stair on the near side walks out the same way. A run's first doors are on a
+  bare stair landing; a font is a room of its own with the basin and its doors. With reduced motion the doors are
+  open at once and nobody walks.
 - A watched room plays at 1×, 1.5× or 2× (remembered apart from the save) and can be skipped in practice. It runs
-  1.8× faster until the first blow lands. The champion walks in (0.45 s) and out after a win (0.5 s), and the Gate
+  1.8× faster until the first blow lands. The champion walks in (0.45 s), and the Gate
   Hound gets a 2 s introduction. None of this changes the bout.
 - In a bout with creatures (also `?preset=pack`) ordinary hits don't pause; a kill pauses 0.07 s and the last one
   plays in slow motion, longer for the Gate Hound. Hits on one target within 0.2 s show as one number.

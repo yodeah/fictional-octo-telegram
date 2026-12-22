@@ -6,7 +6,6 @@ import type { SimFighter } from '../../rules/build.ts';
 import { DUNGEONS, enterDoor, finishRoom, leave, takeBoon, type CatacombSim, type Run } from '../../rules/catacombs.ts';
 import { BoonPick } from './BoonPick.tsx';
 import { CatacombFight } from './CatacombFight.tsx';
-import { Doors } from './Doors.tsx';
 import { Result } from './Result.tsx';
 
 interface Props {
@@ -54,8 +53,8 @@ export function RunView({ run, champion, canSkip, onRun, onAgain, onExit }: Prop
         <button type="button" className="quiet" onClick={onExit}>← Change champion</button>
         <span className="muted">{DUNGEONS[run.dungeon].name} · {champion.name}, level {run.level}</span>
       </div>}
-      {run.phase === 'doors' && <Doors run={run} news={news} onEnter={enter} onLeave={() => step(leave)} />}
-      {run.phase === 'fight' && <CatacombFight key={run.room} run={run} champion={champion} canSkip={canSkip} onDone={fought} />}
+      {run.phase !== 'over' && <CatacombFight key={run.room} run={run} champion={champion} canSkip={canSkip} news={news}
+        onDone={fought} onEnter={enter} onLeave={() => step(leave)} />}
       {run.phase === 'boon' && <BoonPick run={run} news={news} onTake={i => step(next => { takeBoon(next, i); })} />}
       {run.phase === 'over' && <Result run={run} champion={champion} onAgain={onAgain} onExit={onExit} />}
     </main>

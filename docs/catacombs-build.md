@@ -16,13 +16,23 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 | C5 Spectacle and boss | done, iPhone reading still to take | see `issues/003` | Fights are staged and the boss is introduced. See the notes below |
 | C6c Gate Hound spells | done | see `issues/087` | Dread Howl, Three-Head Fire and Gate Leap. See the notes below |
 | C6 Room pool | done | see `issues/004` | Seven floors a setting, mirrored and dressed. See the notes below |
-| C6a Doors on the map | not started | | Next |
-| C6b Traps | not started | | |
+| C6a Doors on the map | done | see `issues/088` | Doors and stair on the fight floor, no card screen. See the notes below |
+| C6b Traps | not started | | Next |
 | C6d Bosses of II and III | not started | | |
 | C7 Lanternfall: Energy and rewards | not started | | |
 | C8 Playtest and tune | not started | | |
 
-**Next:** C6a. **Left broken or unfinished:** nothing. Step 9's iPhone frame rate is still to be read.
+**Next:** C6b. **Left broken or unfinished:** nothing. Step 9's iPhone frame rate is still to be read.
+
+**From C6a:**
+
+- `ui/catacombs/CatacombFight.tsx` is now the whole room (fight, boon, doors), one instance a room; `Doors.tsx` is
+  the resting loop, the buttons and the strip. The doors are drawn in `render.js` ("Catacomb doors").
+- Doors stand on `doorSpots` and the stair at (0, 0.8 × b). C6b's `trapSpots` must stay clear of both.
+- The champion still walks in from the left of the next room, not out of a door.
+- The in-app browser pane pauses animation frames between screenshots, so a black arena in the first shot after
+  loading is the pane, not the game.
+- Not tried on a phone or with a screen reader.
 
 **From C6:**
 

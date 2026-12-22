@@ -1,10 +1,13 @@
-// The room's bout, with the champion's life, boons, the room count and the kill count over it.
+// One room on the arena: its bout, then the same floor at rest with the doors onward. The champion's
+// life, boons and the room count are over it. Run.tsx mounts a new one for every room.
 
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { loadHades, useBout, type Duel } from '../../fight/FightView.tsx';
 import type { SimFighter } from '../../rules/build.ts';
-import { roomBattle, type CatacombSim, type Run } from '../../rules/catacombs.ts';
-import { HeldBoons } from './bits.tsx';
+import { DUNGEONS, roomBattle, type CatacombSim, type Run } from '../../rules/catacombs.ts';
+import { hash } from '../../rules/rng.ts';
+import { HeldBoons, LifeBar } from './bits.tsx';
+import { Path, useDoors } from './Doors.tsx';
 
 const kinds = { fight: 'Fight', elite: 'Elite', font: 'Font', hoard: 'Hoard', boss: 'The Gate Hound' };
 
@@ -23,13 +26,28 @@ interface Props {
   champion: SimFighter;
   /** Practice can always skip; a real run only once the dungeon is cleared. */
   canSkip?: boolean;
+  /** What just happened, shown over the doors. */
+  news: string;
   /** The watched bout has ended; the rules fight the same room with this sim. */
   onDone: (sim: CatacombSim) => void;
+  onEnter: (i: number) => void;
+  onLeave: () => void;
 }
 
-export function CatacombFight({ run, champion, canSkip = true, onDone }: Props) {
+export function CatacombFight({ run, champion, canSkip = true, news, onDone, onEnter, onLeave }: Props) {
   const [speed, setSpeed] = useState(rememberedSpeed);
   const [skip, setSkip] = useState(0);
+  // What this room is, as it was when it opened: the bout to watch, or none on the stair and at a font.
+  const [room] = useState(() => {
+    const battle = run.phase === 'fight' ? roomBattle(run, champion) : null;
+    return {
+      battle,
+      map: run.door?.layout ?? `${DUNGEONS[run.dungeon].map}-stair`,
+      dress: { kind: run.door?.kind ?? 'fight', seed: hash(`${run.seed}:${run.room}:dress`) >>> 0 }
+    };
+  });
+  const fighting = run.phase === 'fight';
+  const { kinds: onward, still, overlay, strip } = useDoors({ run, arrives: !room.battle, onEnter, onLeave });
 
   function pace(next: number) {
     setSpeed(next);
@@ -38,7 +56,6 @@ export function CatacombFight({ run, champion, canSkip = true, onDone }: Props) 
 
   const host = useRef<HTMLDivElement>(null);
   const fill = useRef<HTMLElement>(null), life = useRef<HTMLSpanElement>(null), kills = useRef<HTMLElement>(null);
-  const battle = useMemo(() => roomBattle(run, champion), [run, champion]);
 
   const hud = (duel: Duel) => {
     const me = duel.fighters[0];
@@ -56,32 +73,59 @@ export function CatacombFight({ run, champion, canSkip = true, onDone }: Props) 
   };
 
   useBout(host, {
-    create: sim => Object.assign(sim.createBattle(battle.slots, battle.seed, battle.map, { waves: battle.waves }), { dress: battle.dress }),
+    create: sim => {
+      if (room.battle) {
+        const { slots, seed, map, waves, dress } = room.battle;
+        return Object.assign(sim.createBattle(slots, seed, map, { waves }), { dress });
+      }
+      // Nobody to fight: the champion alone, only to be drawn.
+      const duel = sim.createBattle([{ entry: champion.entry, team: 0, name: champion.name }], 1, room.map);
+      duel.events.length = 0;
+      return Object.assign(duel, { dress: room.dress });
+    },
     onFrame: hud,
-    speed, skip, staged: true,
+    speed, skip, staged: !!room.battle, still,
+    scenery: { doors: { kinds: onward, open: 0 } },
     onEnd: () => { loadHades().then(({ Sim }) => onDone(Sim as unknown as CatacombSim)); }
-  }, [battle]);
+  }, [room]);
 
   return (
-    <div className="catacomb-fight">
-      <div className="catacomb-hud">
-        <div className="hud-line">
-          <b>{champion.name}</b>
-          <span>Room {run.room} of {run.length} · {kinds[run.door!.kind]}</span>
-          <span><b ref={kills}>{run.kills}</b> slain</span>
+    // Hidden, not removed, while a boon is picked: the floor keeps its blood.
+    <div className={fighting ? 'catacomb-fight' : 'catacomb-fight resting'} hidden={run.phase === 'boon'}>
+      {/* The two heads are keyed apart: the bout writes into its own by hand. */}
+      {fighting ? (
+        <div className="catacomb-hud" key="fight">
+          <div className="hud-line">
+            <b>{champion.name}</b>
+            <span>Room {run.room} of {run.length} · {kinds[run.door!.kind]}</span>
+            <span><b ref={kills}>{run.kills}</b> slain</span>
+          </div>
+          <div className="bar life-bar">
+            <i ref={fill} style={{ width: `${run.hp / run.maxHp * 100}%` }} /><span ref={life}>{run.hp} / {run.maxHp} life</span>
+          </div>
+          <HeldBoons run={run} />
         </div>
-        <div className="bar life-bar">
-          <i ref={fill} style={{ width: `${run.hp / run.maxHp * 100}%` }} /><span ref={life}>{run.hp} / {run.maxHp} life</span>
+      ) : (
+        <div className="rest-hud" key="rest">
+          <h1>Room {run.room + 1} of {run.length}</h1>
+          <p className="run-news" role="status">{news || (run.room ? '' : 'The stair goes down. Take the first door.')}</p>
+          <Path run={run} />
+          <LifeBar hp={run.hp} max={run.maxHp} />
+          <HeldBoons run={run} names />
         </div>
-        <HeldBoons run={run} />
+      )}
+      <div className="room-stage">
+        <div className="arena-host catacomb-arena" ref={host} />
+        {overlay}
       </div>
-      <div className="arena-host catacomb-arena" ref={host} />
-      <div className="fight-controls">
-        <div role="group" aria-label="Speed">
-          {speeds.map(n => <button key={n} type="button" className="choice" aria-pressed={speed === n} onClick={() => pace(n)}>{n}×</button>)}
+      {fighting ? (
+        <div className="fight-controls">
+          <div role="group" aria-label="Speed">
+            {speeds.map(n => <button key={n} type="button" className="choice" aria-pressed={speed === n} onClick={() => pace(n)}>{n}×</button>)}
+          </div>
+          {canSkip && <button type="button" onClick={() => setSkip(n => n + 1)}>Skip</button>}
         </div>
-        {canSkip && <button type="button" onClick={() => setSkip(n => n + 1)}>Skip</button>}
-      </div>
+      ) : strip}
     </div>
   );
 }

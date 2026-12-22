@@ -167,8 +167,15 @@ plays the room with `useBout()`, then calls `finishRoom()`.
 The spectacle is all picture and reads the duel without changing it. `render.js` treats any bout with a creature in it
 as a pack: entrances, creature and boss bars, the outline round a covered champion, merged numbers, boon auras, the
 howl and the boss's chains, and a camera that leaves the dead behind. `draw()` takes `walk`, `intro`, `fade` and
-`bare` for staging. `useBout({ staged: true })` holds the sim while the champion walks in and the boss is introduced,
-and freezes it for the walk out. `Doors.tsx` bakes the next creatures' common frames with `Sprites.warm()`, which does
+`bare` for staging. `useBout({ staged: true })` holds the sim while the champion walks in and the boss is introduced.
+
+The doors are part of the arena. `Run.tsx` mounts one `CatacombFight` per room and keeps it through the fight, the
+boon pick (hidden, so the floor keeps its blood) and the doors. Once `useBout()`'s `still()` answers, the sim stops and
+`Doors.tsx` moves the champion and returns the draw options itself. `draw({ doors: { kinds, open, chosen, rest } })`
+draws the doors, signs and stair and, at rest, frames them; `places()`, `screen()` and `route()` give their spots,
+where a floor point is on the canvas (for the real buttons over each) and a walk round the stone. The doors onward
+are `doorsFor()` of the same run, known before the fight ends. A run's first doors are on `<theme>-stair`, a font
+uses the arena's own map. `Doors.tsx` also bakes the next creatures' common frames with `Sprites.warm()`, which does
 nothing before the arena has set its sprite resolution (so not before the first room).
 
 `useBout()` in `fight/FightView.tsx` is the one frame loop for watched bouts (hit stop, slow last blow, speed,

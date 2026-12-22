@@ -986,11 +986,23 @@ button.danger:hover:enabled { background: #571d23; }
 .run-path li.done.at-font { background: var(--teal); }
 .run-path li.at-boss { border-color: var(--red); }
 .run-path li.done.at-boss { background: var(--red); }
-.doors, .boon-cards { display: grid; gap: 8px; margin: 12px 0; }
-.catacombs .door, .catacombs .boon-card { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 12px; white-space: normal; text-align: center; }
-.door strong, .boon-card strong { font: 700 19px var(--serif); color: var(--gold-hi); }
-.door.elite, .door.boss { border-color: var(--red); }
-.door.font { border-color: var(--teal); }
+.boon-cards { display: grid; gap: 8px; margin: 12px 0; }
+.catacombs .boon-card { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 12px; white-space: normal; text-align: center; }
+.door-strip strong, .boon-card strong { font: 700 19px var(--serif); color: var(--gold-hi); }
+.room-stage { position: relative; }
+.door-buttons { position: absolute; inset: 0; pointer-events: none; }
+.catacombs .door-button { position: absolute; width: 44px; height: 44px; padding: 0; background: none; border: 2px solid transparent; border-radius: 8px; box-shadow: none; pointer-events: auto; }
+.catacombs .door-button:disabled { opacity: 0; }
+.catacombs .door-button:hover:enabled { background: none; }
+.catacombs .door-button[aria-pressed='true'] { border-color: var(--gold-hi); }
+.catacombs .door-button:focus-visible { outline: 3px solid var(--gold-hi); outline-offset: 2px; }
+.door-strip { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 76px; margin-top: 8px; padding: 10px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; }
+.door-strip.elite, .door-strip.boss { border-color: var(--red); }
+.door-strip.font { border-color: var(--teal); }
+.rest-hud h1 { margin: 0; font-size: 22px; }
+.rest-hud .run-news { margin: 2px 0; }
+.rest-hud .run-path { margin: 6px 0; }
+.rest-hud .held-boons { margin: 6px 0; }
 .door-creatures { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
 .door-creatures > span { display: flex; flex-direction: column; align-items: center; max-width: 110px; }
 .creature-portrait { width: 72px; height: 72px; }
@@ -998,21 +1010,21 @@ button.danger:hover:enabled { background: #571d23; }
 .boon-card.rank1 { border-color: var(--blue); }
 .boon-card.rank2 { border-color: var(--violet); box-shadow: inset 0 0 14px #d4b8ff55; }
 .boon-card .rarity { font-weight: 700; }
-.catacombs .walk-out { display: block; width: 100%; max-width: 280px; margin: 0 auto; }
 @media (min-width: 700px) {
-  .doors { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   .boon-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .catacomb-hud { position: sticky; top: env(safe-area-inset-top); z-index: 2; padding: 4px 0 6px; background: var(--ink); }
 .hud-line { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 13px; }
 .catacomb-hud .held-boons { margin-top: 6px; }
 .catacomb-arena canvas { max-height: 68vh; }
+.resting .catacomb-arena canvas { max-height: 56vh; }
 .hud-line b { display: inline-block; }
 .fight-controls { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .fight-controls > div { display: flex; gap: 6px; }
 .fight-controls button { min-width: 56px; }
 @media (max-width: 760px) and (orientation: portrait) {
   .catacomb-arena canvas { aspect-ratio: auto; height: min(68dvh, 150vw); max-height: none; }
+  .resting .catacomb-arena canvas { height: min(52dvh, 150vw); }
 }
 .result { text-align: center; max-width: 520px; margin: 0 auto; }
 .result .fighter-portrait { display: inline-block; width: 160px; height: 160px; }
