@@ -10,7 +10,7 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 | Stage | State | Commit | Notes |
 | --- | --- | --- | --- |
 | C1 Creatures drawn | done | `8156f7a` | Three creatures, the boss and the elite look are in Sprite Preview. See the notes below |
-| C2 Packs in the sim | done | `C2HASH` | `fight.html?preset=pack&seed=7` plays to a Cassian win. See the notes below |
+| C2 Packs in the sim | done | `2c6429b` | `fight.html?preset=pack&seed=7` plays to a Cassian win. See the notes below |
 | C3 Run rules and balance tool | not started | | |
 | C4 Playable practice mode | not started | | First version the player can test |
 | C5 Spectacle and boss | not started | | |
@@ -52,10 +52,9 @@ Give this to the user, ready to paste, whenever you stop. Rewrite the bracketed 
 
 > Continue building the Catacombs in `/Users/anemeth/Documents/ChatGPT/gladiator 3d manager` on branch
 > `claude/idle-rpg-6210f4`. Read `AGENTS.md`, `docs/architecture.md`, `docs/catacombs.md` and
-> `docs/catacombs-build.md` in full, then do **stage C2** from the build guide and nothing beyond it.
-> **State: C1 is done in `8156f7a`. The creatures
-> are drawn in `idle/public/engine/monsters.js` and shown in Sprite Preview, but no fight uses them yet. Read the C1 notes
-> under Status.**
+> `docs/catacombs-build.md` in full, then do **stage C3** from the build guide and nothing beyond it.
+> **State: C2 is done in `2c6429b`. Packs, waves, blessings and boss phases work in the sim and play at
+> `fight.html?preset=pack&seed=7`; there are no run rules yet. Read the C1 and C2 notes under Status.**
 > Follow the rules in the build guide. When the stage is done, or when about 70% of your context is
 > used, follow "Handing over" in the build guide and give me the prompt for the next agent.
 
