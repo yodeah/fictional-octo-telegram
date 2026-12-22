@@ -36,7 +36,7 @@ Every commit that changes the game must be a meaningful improvement in a working
 `ideas.md` lists improvement ideas with an impact (1–5), an estimated token cost and a score (impact per 10k tokens), sorted best first.
 
 - When you notice a good idea while working, add it to `ideas.md` with its impact, estimated tokens and score, and keep the table sorted by score.
-- When asked what to do next, start from the top of `ideas.md`.
+- When asked what to do next, take the highest-priority `ready` issue (see Issues).
 - Remove an idea in the commit that implements it.
 - Ideas about the arena fight itself go in `fighting-ideas.md` (same format); `docs/fighting-plan.md` orders them into tested tasks.
 
@@ -69,6 +69,7 @@ No GitHub issues, labels or pull requests are used. Each file starts with:
 title: Short outcome
 status: open
 depends_on: []
+priority: 5.0
 tags: []
 source: docs/some-plan.md
 ---
@@ -76,13 +77,16 @@ source: docs/some-plan.md
 
 The body says what to do and when it is done. Link the plan or backlog it comes from instead of copying it.
 
-- `status` is `open`, `in-progress`, `done` or `failed`. You set it.
+- `status` is `open`, `in-progress`, `done`, `failed` or `on-hold` (needs something no agent here can do,
+  such as a server, an image generator or an artist; say what in the body). You set it.
+- `priority` is a number, higher first. Catacombs stages are 100. Everything else is its backlog score:
+  impact (1–5) per 10k estimated tokens.
 - `depends_on` lists the numbers of the issues that must be `done` first. Fill it in when you create an issue.
 - `tags` are written by `node issues/update.mjs`, never by hand. Unfinished issues are tagged `open-issue`
-  plus `ready` (can be picked up), `blocked`, `in-progress` or `failed`.
+  plus `ready` (can be picked up), `blocked`, `in-progress`, `failed` or `on-hold`.
 - Run the script after adding an issue or changing a status or dependency, and commit what it changes.
 - If you start work that has an issue, set it to `in-progress` first, and `done` when it is pushed.
-- When asked to queue something from `ideas.md`, `fighting-ideas.md`, `tasks.md` or a plan in `docs/`,
-  create an issue for it with `source` pointing there.
+- When you add an idea to `ideas.md` or `fighting-ideas.md`, create its issue too. When asked to queue
+  something from `tasks.md` or a plan in `docs/`, create an issue with `source` pointing there.
 
 `/work-queue` works through the ready issues one at a time.

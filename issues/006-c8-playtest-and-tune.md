@@ -2,6 +2,7 @@
 title: Catacombs C8 · Playtest and tune
 status: open
 depends_on: [5]
+priority: 100
 tags: [open-issue, blocked]
 source: docs/catacombs-build.md
 ---

@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const dir = process.argv[2] ?? dirname(fileURLToPath(import.meta.url));
-const statuses = ['open', 'in-progress', 'done', 'failed'];
+const statuses = ['open', 'in-progress', 'done', 'failed', 'on-hold'];
 const issues = new Map();
 const errors = [];
 
@@ -16,12 +16,13 @@ for (const file of readdirSync(dir).filter((f) => /^\d+-.*\.md$/.test(f)).sort()
   const status = field('status');
   const deps = field('depends_on')?.match(/^\[([\d\s,]*)\]$/)?.[1];
   const id = parseInt(file, 10);
-  if (!head || !statuses.includes(status) || deps === undefined || field('tags') === undefined || !field('title')) {
-    errors.push(`${file}: needs title, status (${statuses.join(', ')}), depends_on: [ids] and tags`);
+  const priority = Number(field('priority') || NaN);
+  if (!head || !statuses.includes(status) || deps === undefined || field('tags') === undefined || !field('title') || !Number.isFinite(priority)) {
+    errors.push(`${file}: needs title, status (${statuses.join(', ')}), depends_on: [ids], priority (a number) and tags`);
   } else if (issues.has(id)) {
     errors.push(`${file}: number ${id} is already used by ${issues.get(id).file}`);
   } else {
-    issues.set(id, { id, file, text, status, title: field('title'), deps: deps.split(',').filter((d) => d.trim()).map(Number) });
+    issues.set(id, { id, file, text, status, priority, title: field('title'), deps: deps.split(',').filter((d) => d.trim()).map(Number) });
   }
 }
 
@@ -43,7 +44,8 @@ if (errors.length) {
   process.exit(1);
 }
 
-for (const issue of issues.values()) {
+const byPriority = [...issues.values()].sort((a, b) => b.priority - a.priority || a.id - b.id);
+for (const issue of byPriority) {
   const waiting = issue.deps.filter((d) => issues.get(d).status !== 'done');
   const tags = issue.status === 'done' ? ['done']
     : ['open-issue', issue.status !== 'open' ? issue.status : waiting.length ? 'blocked' : 'ready'];
@@ -51,5 +53,5 @@ for (const issue of issues.values()) {
   if (text !== issue.text) writeFileSync(join(dir, issue.file), text);
   if (issue.status === 'done') continue;
   const why = tags[1] === 'blocked' ? ` (waits for ${waiting.join(', ')})` : '';
-  console.log(`${tags[1].padEnd(11)} ${issue.file}  ${issue.title}${why}`);
+  console.log(`${tags[1].padEnd(11)} ${String(issue.priority).padStart(5)}  ${issue.file}  ${issue.title}${why}`);
 }

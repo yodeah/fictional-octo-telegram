@@ -2,6 +2,7 @@
 title: Catacombs C5 · Spectacle and boss
 status: open
 depends_on: [2]
+priority: 100
 tags: [open-issue, blocked]
 source: docs/catacombs-build.md
 ---

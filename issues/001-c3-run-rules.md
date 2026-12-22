@@ -2,6 +2,7 @@
 title: Catacombs C3 · Run rules and balance tool
 status: in-progress
 depends_on: []
+priority: 100
 tags: [open-issue, in-progress]
 source: docs/catacombs-build.md
 ---

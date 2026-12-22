@@ -1,0 +1,16 @@
+---
+title: Painted portraits and versus card
+status: on-hold
+depends_on: []
+priority: 2.0
+tags: [open-issue, on-hold]
+source: ideas.md
+---
+Painted portraits and a Hades-style versus card between bouts
+
+Impact 3, estimated 15k tokens. The backlog suggests `gpt-6.2-astra` medium.
+
+Done when it works in the game and its row is removed from [ideas.md](../ideas.md). If the game already does
+this, remove the row, say so under Result and mark the issue done.
+
+On hold: needs an image generator for the paintings.

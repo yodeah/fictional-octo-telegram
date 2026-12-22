@@ -2,6 +2,7 @@
 title: Catacombs C6 · Room variety
 status: open
 depends_on: [3]
+priority: 100
 tags: [open-issue, blocked]
 source: docs/catacombs-build.md
 ---

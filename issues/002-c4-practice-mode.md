@@ -2,6 +2,7 @@
 title: Catacombs C4 · Playable practice mode
 status: open
 depends_on: [1]
+priority: 100
 tags: [open-issue, blocked]
 source: docs/catacombs-build.md
 ---

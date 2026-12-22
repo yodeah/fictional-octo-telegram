@@ -2,6 +2,7 @@
 title: Catacombs C7 · Lanternfall: Energy and rewards
 status: open
 depends_on: [4]
+priority: 100
 tags: [open-issue, blocked]
 source: docs/catacombs-build.md
 ---
