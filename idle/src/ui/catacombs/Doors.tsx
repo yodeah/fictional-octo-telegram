@@ -1,5 +1,7 @@
 // Between rooms: the doors on offer, what is behind each, and the way out.
 
+import { useEffect } from 'react';
+import { loadHades } from '../../fight/FightView.tsx';
 import {
   BOON_CHANCE, BOONS, CREATURES, DRY_STEP, FONT_HEAL, HEAL, boonValue, doorsFor,
   type CreatureId, type Door, type Run, type Trait
@@ -45,6 +47,21 @@ export function Path({ run }: { run: Run }) {
 
 export function Doors({ run, news, onEnter, onLeave }: { run: Run; news: string; onEnter: (i: number) => void; onLeave: () => void }) {
   const doors = doorsFor(run);
+
+  // Bake the creatures behind these doors while the player chooses, a few each frame.
+  const behind = [...new Set(doors.flatMap(d => [
+    ...d.creatures.map(id => `${id}:`), ...(d.elite ? [`${d.elite.creature}:elite`] : [])
+  ]))].join();
+  useEffect(() => {
+    let alive = true, frame = 0;
+    loadHades().then(({ Sprites }) => {
+      if (!alive || !behind) return;
+      const work = Sprites.warm(behind.split(',').map(key => ({ monster: key.split(':')[0], elite: key.endsWith(':elite') })));
+      const tick = () => { if (work(6)) frame = requestAnimationFrame(tick); };
+      frame = requestAnimationFrame(tick);
+    }).catch(() => {});
+    return () => { alive = false; cancelAnimationFrame(frame); };
+  }, [behind]);
   return (
     <>
       <h1>Room {run.room + 1} of {run.length}</h1>

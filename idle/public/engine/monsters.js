@@ -49,8 +49,8 @@
 
   // Registers a creature. An elite is larger, rimmed in gold, and wears a small crown of fire.
   function creature(name, art) {
-    monsters[name] = (facing, anim, t, elite) => {
-      const it = art(facing, anim, t, elite ? ELITE : 1);
+    monsters[name] = (facing, anim, t, elite, shape) => {
+      const it = art(facing, anim, t, elite ? ELITE : 1, shape);
       if (!elite) return it;
       const c = it.crown, r = .3, high = r * 1.5;
       return { ...it, points: [...it.points, add(c, [-r, 0, high]), add(c, [r, 0, high])], look: { ...it.look, rim: '#ffd75e' },
@@ -72,7 +72,10 @@
   }
 
   function hound(o) {
-    return (facing, anim, t, grow) => {
+    return (facing, anim, t, grow, shape) => {
+      // Howl: the forequarters rear and every head lifts, jaws wide.
+      const howl = shape !== 'howl' ? 0 : anim === 'windup' ? ease(t) : anim === 'active' ? 1 : anim === 'recover' ? 1 - ease(t) : 0;
+      if (shape === 'howl') anim = 'idle';
       const size = o.size * grow, { heads, hide, belly, dark, bone, ember, glow, eye } = o;
       const P = space(facing, size), { part, paint } = painter();
       const run = anim === 'run', cyc = t * TAU;
@@ -90,8 +93,8 @@
       const roll = dead * .3 + sway * .09;
       const hip = P(-.5 + reach * .6, roll, lift - pitch * .5 + crouch * .08);
       const mid = P(-.05 + reach * .8, roll, lift - .05);
-      const chest = P(.4 + reach, roll, lift + pitch + .04);
-      const jaw = anim === 'windup' ? t * .5 : anim === 'active' ? (t < .55 ? 1 : .15) : anim === 'stun' ? .7 : hurt ? .8 : spent ? .5 : anim === 'brace' ? .6 : dead ? .5 : .12;
+      const chest = P(.4 + reach - howl * .12, roll, lift + pitch + .04 + howl * .22);
+      const jaw = anim === 'windup' ? t * .5 : anim === 'active' ? (t < .55 ? 1 : .15) : anim === 'stun' ? .7 : hurt ? .8 : spent ? .5 : anim === 'brace' ? .6 : dead ? .5 : .12 + howl * 1.1;
       const points = [hip, chest, P(1.25 + reach, 0, lift + .5), P(-1.3, .2, lift + .5), P(-1.3, -.2, lift + .3), P(.8, .6, 0), P(.8, -.6, 0), P(-.8, .6, 0), P(-.8, -.6, 0), P(1.1 + reach, heads > 1 ? .7 : .2, lift + .4), P(1.1 + reach, heads > 1 ? -.7 : -.2, lift + .4)];
 
       const leg = (front, side, phase) => {
@@ -149,7 +152,7 @@
         const ny = Math.sin(yaw), nx = Math.cos(yaw);
         const H = (f, s, u) => P(f * nx - s * ny, f * ny + s * nx, u);
         const loll = reel * (.3 + sway * .05) + spent * .16 + (anim === 'brace' ? .12 : 0);
-        const skull = add(add(chest, P(.12, side * .5, 0)), H(.34 + far + spring * .18 - crouch * .07 - hurt * .12, sway * .08, .24 + high - dead * (.32 + high * .6) - crouch * .1 - loll + hurt * .16));
+        const skull = add(add(chest, P(.12, side * .5, 0)), H(.34 + far + spring * .18 - crouch * .07 - hurt * .12, sway * .08, .24 + high - dead * (.32 + high * .6) - crouch * .1 - loll + hurt * .16 + howl * .52));
         const at = (f, s, u) => add(skull, H(f * big, s * big, u * big));
         points.push(at(.44, 0, -.2), at(-.2, .23, .36), at(-.2, -.23, .36));
         if (!side) crown = add(skull, [0, 0, .4 * size]);

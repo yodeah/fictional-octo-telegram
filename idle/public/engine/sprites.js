@@ -23,6 +23,7 @@
   const metal = { steel: '#d3e2ea', edge: '#ffffff', dark: '#5c7080', iron: '#8497a8', gold: '#e0a93f', goldDeep: '#8a5a22', wood: '#7a432c' };
 
   const cache = new Map();
+  let sized = false;
   let res = 80;           // pixels per world unit
   let baked = 0, bakeTime = 0;
 
@@ -4063,7 +4064,7 @@
   function bake(spec, direction, anim, shape, t) {
     const start = performance.now();
     const facing = direction / DIRECTIONS * Math.PI * 2;
-    const art = monsters[spec.monster]?.(facing, anim, t, spec.elite);
+    const art = monsters[spec.monster]?.(facing, anim, t, spec.elite, shape);
     const r = art || rig(spec, facing, anim, shape, t);
     const box = art ? boxOf(art.points, art.pad) : bounds(spec, r);
     const w = Math.ceil((box.right - box.left) * res), h = Math.ceil((box.bottom - box.top) * res);
@@ -4134,7 +4135,8 @@
   function get(spec, facing, anim, shape, progress) {
     if (spec.shield && weapons[spec.weapon]?.twoHanded) spec = { ...spec, shield: null, cracks: 0 };
     // A creature has no gear, and its feet do not strafe, so it needs far fewer frames than a fighter.
-    if (spec.monster) { spec = { team: 1, monster: spec.monster, elite: spec.elite, frozen: spec.frozen }; shape = null; }
+    // Its one shape of its own is the howl, for a whirlwind attack.
+    if (spec.monster) { spec = { team: 1, monster: spec.monster, elite: spec.elite, frozen: spec.frozen }; shape = shape === 'spin' ? 'howl' : null; }
     const direction = ((Math.round(facing / (Math.PI * 2) * DIRECTIONS) % DIRECTIONS) + DIRECTIONS) % DIRECTIONS;
     const count = spec.monster && anim === 'run' ? 10 : frames[anim] + (isChampion(spec.kit) ? extraFrames[anim] || 0 : 0);
     const looping = anim === 'idle' || anim === 'run' || anim === 'stun';
@@ -4156,7 +4158,27 @@
     return sprite;
   }
 
+  // Bakes a creature's common frames ahead of its fight, a few at a time. Returns a function that
+  // works for about ms milliseconds and answers whether there is more to do. Before the arena has set
+  // its resolution there is nothing useful to bake.
+  function warm(creatures) {
+    const todo = [];
+    if (sized) for (const spec of creatures) for (const [anim, count] of [['run', 10], ['idle', frames.idle], ['windup', frames.windup], ['active', frames.active]]) {
+      const loop = anim === 'idle' || anim === 'run';
+      for (let d = 0; d < 8; d++) for (let i = 0; i < count; i++) todo.push([spec, d * Math.PI / 4, anim, loop ? i / count : i / (count - 1)]);
+    }
+    return ms => {
+      const until = performance.now() + ms;
+      while (todo.length && performance.now() < until) {
+        const [spec, facing, anim, progress] = todo.shift();
+        get({ ...spec, frozen: false }, facing, anim, null, progress);
+      }
+      return todo.length > 0;
+    };
+  }
+
   function setResolution(pixelsPerUnit) {
+    sized = true;
     const next = Math.max(40, Math.min(100, Math.round(pixelsPerUnit)));
     if (next === res) return;
     res = next;
@@ -4165,5 +4187,5 @@
 
   const stats = () => ({ cached: cache.size, baked, averageMs: baked ? bakeTime / baked : 0 });
 
-  root.HadesSprites = { monsters, brushes, get, setResolution, stats, looks, frames, DIRECTIONS, strideLength };
+  root.HadesSprites = { monsters, brushes, get, warm, setResolution, stats, looks, frames, DIRECTIONS, strideLength };
 })(this);

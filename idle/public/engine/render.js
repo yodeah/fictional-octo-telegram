@@ -39,6 +39,10 @@
   // When each fighter last blocked or parried, for the braced pose.
   const braced = new Map();
   const reactions = new WeakMap();
+  // Catacomb bouts (any creature in them): the last rival each fighter struck, the wards and furies
+  // already seen, where the boss's chains drag, and when its howl last rang.
+  let inPack = false;
+  const struck = new Map(), warded = new Set(), furious = new Set(), chainEnds = new Map(), risen = new Set();
 
   const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
   const mix = (a, b, t) => a + (b - a) * t;
@@ -2096,10 +2100,20 @@
     return look;
   }
 
+  // ---- Creatures ----
+
+  const isBoss = f => f.kit.monster === 'gate-hound';
+  const isPack = duel => duel.fighters.some(f => f.kit.monster);
+  // How tall each creature stands, for its life bar and the numbers over it.
+  const heights = { 'ash-hound': 1.75, 'grave-wisp': 2.35, 'tomb-brute': 3.1, 'gate-hound': 3.7 };
+  const headroom = f => f.kit.monster ? heights[f.kit.monster] * (f.kit.elite ? 1.35 : 1) : 3.7;
+  // 0 as a creature starts to climb out of the floor, 1 once it is up.
+  const emerged = (duel, f) => f.spawnUntil > duel.time ? 1 - (f.spawnUntil - duel.time) / .5 : 1;
+
   // Which baked animation and moment shows the fighter's current state.
   function animation(duel, f) {
     const fall = fallen.get(f.index);
-    if (fall) return ['dead', null, fall.age / .6];
+    if (fall) return ['dead', null, fall.age / (isBoss(f) ? 1.8 : .6)];
     if (f.frozenUntil > duel.time) return ['idle', null, 0];
     if (f.stunnedUntil > duel.time) return ['stun', null, duel.time * 1.1];
     if (f.dash) return ['dash', f.dash.kind, 1 - (f.dash.until - duel.time) / moves[f.dash.kind].time];
@@ -2153,11 +2167,24 @@
       : animation(duel, f);
     const fall = fallen.get(f.index);
     // A falling body keeps facing the blow that felled it, so it topples along it.
-    // A whirlwind turns the whole body once round during the blow.
-    const facing = fall ? Math.atan2(-fall.y, -fall.x) : f.facing + (shapeName === 'spin' && anim === 'active' ? progress * Math.PI * 2 : 0);
+    // A whirlwind turns the whole body once round during the blow. A creature's howl stands still.
+    const facing = fall ? Math.atan2(-fall.y, -fall.x) : f.facing + (shapeName === 'spin' && anim === 'active' && !f.kit.monster ? progress * Math.PI * 2 : 0);
     const sprite = fighterSprite?.(f, facing, anim, shapeName)
       ?? Sprites.get(specOf(duel, f, rig), facing, anim, shapeName, progress);
     shown[f.index] = sprite;
+    const up = emerged(duel, f);
+    if (up < 1) {
+      // The mark comes first; then the creature bursts up out of it.
+      if (up < .35) return;
+      const grow = ease((up - .35) / .65);
+      ctx.save();
+      ctx.translate(sx(f.x), sy(f.y));
+      ctx.scale(1.25 - grow * .25, grow * (1 + Math.sin(grow * Math.PI) * .25));
+      ctx.translate(-sx(f.x), -sy(f.y));
+      blit(sprite, f.x, f.y);
+      ctx.restore();
+      return;
+    }
     blit(sprite, f.x, f.y);
     const hurt = 1 - (duel.time - f.lastHurt) / .13;
     if (hurt > 0 && !f.dead) {
@@ -2193,7 +2220,8 @@
         orb([f.x + Math.cos(angle) * .45, f.y + Math.sin(angle) * .28, 3], .09, '#ffe36e');
       }
     }
-    if (f.ward > 0 && !f.dead) {
+    if (f.ward > 0 && !f.dead && f.blessings?.ward && f.wardColor === f.blessings.ward.color) ashWard(f);
+    else if (f.ward > 0 && !f.dead) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = f.wardColor;
@@ -2239,7 +2267,8 @@
       ctx.fill();
       if (!line) return;
       ctx.strokeStyle = `rgba(${rgb},.75)`;
-      ctx.lineWidth = 1.5;
+      // A big attacker's mark is drawn heavier; its area is the real one.
+      ctx.lineWidth = 1.5 * (f.size ?? 1);
       ctx.stroke();
     };
     if (a.shape === 'slam') {
@@ -2265,13 +2294,31 @@
     }
   }
 
-  function footing(f) {
+  function footing(f, duel) {
     const rgb = looks[f.team].glow;
+    const size = f.size ?? 1;
     ctx.fillStyle = 'rgba(0,12,18,.46)';
     ctx.beginPath();
-    ctx.ellipse(sx(f.x), sy(f.y), unit * .62, unit * .62 * K, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx(f.x), sy(f.y), unit * .62 * size, unit * .62 * size * K, 0, 0, Math.PI * 2);
     ctx.fill();
     if (f.dead) return;
+    // Creatures wear no team ring: only the champion does, so they stand out in a crowd.
+    if (f.kit.monster) {
+      const up = emerged(duel, f);
+      if (up >= 1) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      glow(sx(f.x), sy(f.y), unit * 1.5 * size, '150,255,210', .7 * (1 - up));
+      ctx.strokeStyle = '#a9ffdc';
+      ctx.lineWidth = Math.max(2, unit * .09);
+      for (const r of [.9, .9 * (1 - up)]) {
+        ctx.beginPath();
+        ctx.ellipse(sx(f.x), sy(f.y), unit * r * size, unit * r * size * K, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
     ctx.strokeStyle = `rgba(${rgb},.95)`;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -2314,7 +2361,26 @@
   // Floating text. size is relative to a normal callout; big ones live a little longer. Text on the
   // same fighter a moment apart stacks upward instead of printing over the last one.
   function floater(who, text, color, size = 1, tag = '') {
-    floaters.push({ x: who.x, y: who.y, text, tag, color, size, age: 0, life: .85 + Math.min(.45, size * .15) });
+    // A pack repeats the same words blow after blow; said once, they stay readable.
+    if (inPack && !/^[+\d]/.test(text)) {
+      const same = floaters.find(f => f.who === who.index && f.text === text && f.age < 1);
+      if (same) { same.age = Math.min(same.age, .12); return; }
+    }
+    floaters.push({ x: who.x, y: who.y, who: who.index, high: headroom(who), text, tag, color, size, age: 0, life: .85 + Math.min(.45, size * .15) });
+  }
+
+  // In a pack the numbers would bury the fight: blows on one target within 0.2 s share a number, and a
+  // weak blow's is small.
+  function packNumber(who, e, color, tag) {
+    const last = floaters.findLast(f => f.who === who.index && f.sum && f.age < .2);
+    const sum = e.damage + (last?.sum ?? 0);
+    const size = damageSize(sum, e.critical) * (sum < who.maxHP * .06 ? .65 : 1);
+    if (!last) {
+      floater(who, String(sum), color, size, tag);
+      floaters.at(-1).sum = sum;
+      return;
+    }
+    Object.assign(last, { sum, text: String(sum), size: Math.max(size, last.size), age: 0, tag: tag || last.tag, color: e.glance ? last.color : color });
   }
 
   // A hit number grows with the damage: a 3 is a small tick, a 60 critical fills the air.
@@ -2325,6 +2391,7 @@
   const thrills = { hit: .12, block: .08, stagger: .3, wallslam: .4, shieldbreak: .35, freeze: .25, death: 1.6 };
 
   function onEvent(e, duel) {
+    inPack = isPack(duel);
     const who = duel.fighters[e.who];
     const thrill = (thrills[e.type] || 0) + (e.type === 'hit' && (e.heavy || e.critical) || e.perfect ? .3 : 0);
     // Small blows alone never stack into a full cheer; only a death holds it.
@@ -2336,9 +2403,11 @@
       reactions.set(who, { time: duel.time, direction: 1 + sector + (e.heavy || e.kick ? 8 : 0) });
       // A glance (a rated blow that missed its roll) reads grey and draws little blood.
       const rgb = e.color || (e.critical ? '#ffd23f' : e.glance ? '#b8c4c8' : '#fff4e6');
+      struck.set(e.by, e.who);
       if (e.damage) {
-        floater(who, String(e.damage), rgb, damageSize(e.damage, e.critical),
-          e.rear ? 'BACKSTAB' : e.critical ? 'CRITICAL' : e.glance ? 'GLANCE' : e.warded ? e.warded + ' WARDED' : '');
+        const tag = e.rear ? 'BACKSTAB' : e.critical ? 'CRITICAL' : e.glance ? 'GLANCE' : e.warded ? e.warded + ' WARDED' : '';
+        if (inPack) packNumber(who, e, rgb, tag);
+        else floater(who, String(e.damage), rgb, damageSize(e.damage, e.critical), tag);
       } else floater(who, 'ABSORBED', who.wardColor || '#fff', .9);
       if (e.style !== 'magic' && e.damage) {
         spray(who.x, who.y, 1.2, Math.min(40, (e.glance ? 3 : 8) + e.damage), bloods, { dirX: e.dirX, dirY: e.dirY, speed: e.heavy ? 5.5 : 3.5, stain: true, size: .075, life: .8 });
@@ -2366,6 +2435,20 @@
       floater(who, e.name.toUpperCase(), e.color, .8, 'BOON');
       rings.push({ x: who.x, y: who.y, z: .05, r: .3, to: 1.6, age: 0, life: .6, color: e.color });
       spray(who.x, who.y, .3, 24, [e.color, '#ffffff'], { speed: 1.2, up: 3, gravity: -.6, glowing: true, size: .06, life: .9 });
+    } else if (e.type === 'spawn') {
+      risen.delete(e.who);
+      rings.push({ x: e.x, y: e.y, z: .05, r: 1.5, to: .4, age: 0, life: .35, color: '#a9ffdc' });
+      spray(e.x, e.y, .05, 16, ['#8f8470', '#b7ab93', '#5d5648'], { speed: 1.6, up: 1.2, gravity: 2, size: .12, life: .6 });
+    } else if (e.type === 'phase') {
+      const boss = isBoss(who);
+      floater(who, e.name.toUpperCase(), boss ? '#ff8a7a' : '#ffd75e', boss ? 1.7 : .9);
+      rings.push({ x: who.x, y: who.y, z: .05, r: .4, to: boss ? 4 : 1.6, age: 0, life: .5, color: boss ? '#ff6a5a' : '#ffd75e' });
+      if (e.name === 'Unchained') {
+        // The chains snap: links fly from where they lay.
+        for (const end of chainEnds.get(e.who) ?? []) spray((who.x + end.x) / 2, (who.y + end.y) / 2, .8, 16, ['#e8c46a', '#c9d6dc', '#8d6a2e'], { speed: 4.5, up: 3.5, size: .11, life: .9 });
+        spray(who.x, who.y, 1.6, 30, ['#ffe9a8', '#ff6a4a', '#fff'], { speed: 5, gravity: 4, glowing: true, size: .07, life: .5 });
+        jolt(.45);
+      } else if (boss) howl(who, 3.5);
     } else if (e.type === 'parry') {
       // Steel on steel: a white-hot cross of sparks where the blades meet.
       spray(e.x, e.y, 1.25, 24, ['#ffffff', '#e8f4ff', '#ffe7a6'], { speed: 5.5, gravity: 6, glowing: true, size: .04, life: .32 });
@@ -2378,7 +2461,8 @@
       let reach = e.reach;
       if (e.shape === 'thrust') for (const o of duel.fighters) if (o.team !== who.team && !o.dead) reach = Math.min(reach, Math.max(.4, Math.hypot(o.x - who.x, o.y - who.y) - .4));
       trails.push({ x: who.x, y: who.y, who: e.who, team: who.team, shape: e.shape, angle: e.angle, reach, spread: e.spread, radius: e.radius, heavy: e.heavy, age: 0, life: e.shape === 'spin' ? .4 : e.heavy ? .34 : .24 });
-      if (e.shape === 'spin') rings.push({ x: who.x, y: who.y, z: .9, r: .5, to: e.reach + .3, age: 0, life: .32, color: looks[who.team].trim });
+      if (e.shape === 'spin' && who.kit.monster) howl(who, e.reach);
+      else if (e.shape === 'spin') rings.push({ x: who.x, y: who.y, z: .9, r: .5, to: e.reach + .3, age: 0, life: .32, color: looks[who.team].trim });
       if (e.shape === 'slam') {
         const x = who.x + Math.cos(e.angle) * e.reach, y = who.y + Math.sin(e.angle) * e.reach;
         spray(x, y, .1, 34, ['#6fb3a3', '#9fd6c4', '#3d7a72'], { speed: 4.5, up: 3, size: .09 });
@@ -2407,7 +2491,12 @@
       floater(who, 'DASH-STRIKE', looks[who.team].trim, .75);
       rings.push({ x: who.x, y: who.y, z: .05, r: .3, to: 1.5, age: 0, life: .28, color: looks[who.team].trim });
     } else if (e.type === 'dash' || e.type === 'roll') {
-      ghosts.push({ who: e.who, left: moves[e.type].time, roll: e.type === 'roll', next: 0, shots: [] });
+      const swift = !!who.blessings?.swift;
+      ghosts.push({ who: e.who, left: moves[e.type].time, roll: e.type === 'roll', swift, next: 0, shots: [] });
+      if (swift) {
+        rings.push({ x: e.from.x, y: e.from.y, z: .05, r: .2, to: 1.5, age: 0, life: .4, color: '#a8e8d8' });
+        spray(e.from.x, e.from.y, .9, 22, ['#a8e8d8', '#ffffff'], { dirX: Math.cos(e.angle), dirY: Math.sin(e.angle), speed: 6, up: .4, gravity: 0, glowing: true, size: .06, life: .4 });
+      }
       spray(e.from.x, e.from.y, .15, 12, e.type === 'roll' ? ['#d29e68', '#ffdda3'] : ['#a8e8d8', '#e9fff8'], { dirX: -Math.cos(e.angle), dirY: -Math.sin(e.angle), speed: 2, up: .8, gravity: 1, size: .1, life: .35 });
     } else if (e.type === 'blink') {
       for (const p of [e.from, e.to]) {
@@ -2421,7 +2510,10 @@
       rings.push({ x: who.x, y: who.y, z: .05, r: .2, to: 1.3, age: 0, life: .45, color: e.color });
     } else if (e.type === 'heal') {
       // A heal from a weapon's signature carries its name as the tag (Reap).
-      floater(who, '+' + e.amount, '#c2f5a1', damageSize(e.amount) * .9, e.name ? e.name.toUpperCase() : '');
+      const leech = who.blessings?.leech && e.name === who.blessings.leech.name;
+      floater(who, '+' + e.amount, leech ? '#ff8a98' : '#c2f5a1', damageSize(e.amount) * (inPack ? .65 : .9), e.name ? e.name.toUpperCase() : '');
+      const prey = leech && duel.fighters[struck.get(e.who)];
+      if (prey) drain(prey, who);
     } else if (e.type === 'fizzle') {
       spray(e.x, e.y, 1.1, 9, [e.color || '#d9c7a0', '#fff'], { speed: 2, gravity: 5, glowing: !!e.color, size: .05, life: .3 });
     } else if (e.type === 'stagger') {
@@ -2453,6 +2545,11 @@
       if (e.style !== 'magic') {
         spray(who.x, who.y, 1.2, e.heavy ? 90 : 55, bloods, { dirX: e.dirX, dirY: e.dirY, speed: e.heavy ? 7 : 4.5, up: 3.5, stain: true, size: .09, life: 1.1 });
         pools.push({ x: who.x + e.dirX * .8, y: who.y + e.dirY * .8, r: .1, to: rand(.9, 1.25) });
+      }
+      if (isBoss(who)) {
+        for (let i = 0; i < 4; i++) rings.push({ x: who.x, y: who.y, z: .05, r: .4, to: 3 + i, age: -i * .3, life: .7, color: i % 2 ? '#ff6a5a' : '#c88aff' });
+        spray(who.x, who.y, 1.4, 70, ['#ff5a4a', '#c88aff', '#ffd27a'], { speed: 3.5, up: 4, gravity: -.6, glowing: true, size: .09, life: 2 });
+        jolt(.6);
       }
       // A heavy blow throws the body along its line.
       who.vx += e.dirX * (e.heavy ? 14 : 5);
@@ -2541,6 +2638,137 @@
     }
   }
 
+  // The boss's howl: rings that show how far it throws you back.
+  function howl(who, reach) {
+    for (let i = 0; i < 3; i++) rings.push({ x: who.x, y: who.y, z: .05, r: .6, to: reach + .3, age: -i * .09, life: .5, color: i === 1 ? '#ffffff' : '#c88aff' });
+    spray(who.x, who.y, .2, 30, ['#c88aff', '#e6d0ff'], { speed: 6, up: .8, gravity: 1, glowing: true, size: .08, life: .45 });
+    jolt(.3);
+  }
+
+  // Blood Thirst pulls red wisps from the wound back into the one who dealt it.
+  function drain(from, to) {
+    const dx = to.x - from.x, dy = to.y - from.y;
+    for (let i = 0; i < 14; i++) {
+      const life = rand(.25, .4);
+      particles.push({ x: from.x, y: from.y, z: rand(.8, 1.5), vx: dx / life * 1.3 + rand(-1.5, 1.5), vy: dy / life * 1.3 + rand(-1.5, 1.5), vz: rand(-.5, 1.5),
+        gravity: 0, size: rand(.05, .1), life, age: 0, color: i % 3 ? '#ff5a6e' : '#ffd0d6', glowing: true });
+    }
+    rings.push({ x: to.x, y: to.y, z: .05, r: 1.1, to: .2, age: 0, life: .3, color: '#ff5a6e' });
+  }
+
+  // Ash Ward: a shell of pale plates, apart from a spell's round ward.
+  function ashWard(f) {
+    ctx.save();
+    ctx.strokeStyle = f.wardColor;
+    ctx.fillStyle = f.wardColor;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(1.5, unit * .05);
+    const size = f.size ?? 1;
+    for (let i = 0; i < 6; i++) {
+      const a = clock * 1.4 + i * Math.PI / 3;
+      const x = sx(f.x + Math.cos(a) * .85 * size), y = sy(f.y + Math.sin(a) * .85 * size, 1.1 * size), r = unit * .24 * size;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) ctx[k ? 'lineTo' : 'moveTo'](x + Math.cos(k * Math.PI / 3) * r * .7, y + Math.sin(k * Math.PI / 3) * r);
+      ctx.closePath();
+      ctx.globalAlpha = .28;
+      ctx.fill();
+      ctx.globalAlpha = .9;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // What shows a boon at work between its triggers: a broken ward, fury below half life, ember feet.
+  let boonAt = 0;
+  function boonAuras(dt, duel) {
+    boonAt -= dt;
+    const tick = boonAt <= 0 && dt > 0;
+    if (tick) boonAt = .07;
+    for (const f of duel.fighters) {
+      const held = f.blessings;
+      if (!held) continue;
+      if (held.ward && f.ward > 0) warded.add(f.index);
+      else if (warded.delete(f.index) && !f.dead) {
+        floater(f, 'WARD BROKEN', held.ward.color, .8);
+        spray(f.x, f.y, 1.2, 26, [held.ward.color, '#ffffff', '#8d8579'], { speed: 4.5, up: 2.5, size: .11, life: .6 });
+      }
+      if (f.dead) continue;
+      if (held.fury && f.hp < f.maxHP * held.fury.below) {
+        if (!furious.has(f.index)) {
+          furious.add(f.index);
+          floater(f, held.fury.name.toUpperCase(), held.fury.color, 1.1);
+          rings.push({ x: f.x, y: f.y, z: .05, r: .3, to: 2, age: 0, life: .45, color: held.fury.color });
+        }
+        if (tick) spray(f.x + rand(-.45, .45), f.y + rand(-.3, .3), rand(.1, 1.2), 1, ['#ff4a3a', '#ff8a5a'], { speed: .2, up: 2.6, gravity: -2, glowing: true, size: .08, life: .45 });
+      } else furious.delete(f.index);
+      if (tick && held.ember && f.emberUntil > duel.time) {
+        spray(f.x + rand(-.35, .35), f.y + rand(-.25, .25), .1, 3, ['#ff8a3a', '#ffd27a', '#ff4a10'], { speed: .3, up: 2.4, gravity: -1.5, glowing: true, size: .09, life: .5 });
+      }
+    }
+  }
+
+  // Red fury burns behind its fighter.
+  function furyGlow(f) {
+    if (f.dead || !furious.has(f.index)) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    glow(sx(f.x), sy(f.y, 1), unit * (1.7 + Math.sin(clock * 9) * .15), '255,60,40', .6);
+    ctx.restore();
+  }
+
+  // The Gate Hound drags three chains until it breaks them.
+  function drawChains(f, dt) {
+    let ends = chainEnds.get(f.index);
+    const goal = i => {
+      const a = f.facing + Math.PI + (i - 1) * 1.15;
+      return { x: f.x + Math.cos(a) * 2.6, y: f.y + Math.sin(a) * 2 };
+    };
+    if (!ends) chainEnds.set(f.index, ends = [goal(0), goal(1), goal(2)]);
+    ctx.save();
+    ends.forEach((end, i) => {
+      const to = goal(i), follow = 1 - Math.exp(-dt * 2);
+      end.x += (to.x - end.x) * follow;
+      end.y += (to.y - end.y) * follow;
+      const links = 13;
+      for (let k = 0; k <= links; k++) {
+        const u = k / links;
+        const x = mix(f.x + Math.cos(f.facing) * .5, end.x, u), y = mix(f.y + Math.sin(f.facing) * .5, end.y, u), z = 1.5 * (1 - u) ** 2;
+        ctx.beginPath();
+        ctx.ellipse(sx(x), sy(y, z), unit * (k % 2 ? .13 : .08), unit * (k % 2 ? .07 : .11), 0, 0, Math.PI * 2);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = unit * .11;
+        ctx.stroke();
+        ctx.strokeStyle = k % 2 ? '#e8c46a' : '#a47d36';
+        ctx.lineWidth = unit * .05;
+        ctx.stroke();
+      }
+      orb([end.x, end.y, .08], .16, '#6f5224');
+    });
+    ctx.restore();
+  }
+
+  // The champion's silhouette as a bright outline, drawn over a creature that covers them.
+  let edge = null;
+  function outline(sprite, x, y) {
+    const image = sprite.image, pad = 6, thick = Math.max(2, image.height / 90);
+    edge ||= makeCanvas(1, 1);
+    edge.width = image.width + pad * 2;
+    edge.height = image.height + pad * 2;
+    const g = edge.getContext('2d');
+    for (let i = 0; i < 8; i++) g.drawImage(image, pad + Math.cos(i * Math.PI / 4) * thick, pad + Math.sin(i * Math.PI / 4) * thick);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = '#ffe9a8';
+    g.fillRect(0, 0, edge.width, edge.height);
+    g.globalCompositeOperation = 'destination-out';
+    g.drawImage(image, pad, pad);
+    const px = sprite.w * unit / image.width;
+    ctx.drawImage(edge, sx(x) + sprite.x * unit - pad * px, sy(y) + sprite.y * unit - pad * px, edge.width * px, edge.height * px);
+  }
+
+  // Does this creature stand between the camera and the champion?
+  const covers = (f, hero) => f !== hero && f.kit.monster && !f.dead && !hero.dead && f.y > hero.y &&
+    Math.abs(f.x - hero.x) < .55 + .6 * (f.size ?? 1) && (f.y - hero.y) * K < headroom(f) * Z * .8;
+
   // Lingering looks while a signature's effect lasts: drips, flames, smoke, frost, water, a mooring.
   function signatureAuras(dt, duel) {
     dripAt -= dt;
@@ -2589,6 +2817,15 @@
 
   function updateEffects(dt, duel) {
     signatureAuras(dt, duel);
+    boonAuras(dt, duel);
+    // A creature throws up dirt as it breaks the floor.
+    for (const f of duel.fighters) {
+      const up = emerged(duel, f);
+      if (up >= 1 || up < .35 || risen.has(f.index)) continue;
+      risen.add(f.index);
+      spray(f.x, f.y, .1, 34, ['#8f8470', '#b7ab93', '#a9ffdc'], { speed: 3.5, up: 4, size: .11, life: .6 });
+      jolt(.08);
+    }
     clock += dt;
     shake = Math.max(0, shake - dt * 1.4);
     // After a kill the crowd keeps cheering for a while.
@@ -2613,9 +2850,9 @@
       const f = duel.fighters[g.who];
       g.left -= dt;
       g.next -= dt;
-      if (g.next <= 0 && g.left > 0 && shown[g.who]) { g.next = .035; g.shots.push({ x: f.x, y: f.y, age: 0, sprite: shown[g.who] }); }
+      if (g.next <= 0 && g.left > 0 && shown[g.who]) { g.next = g.swift ? .022 : .035; g.shots.push({ x: f.x, y: f.y, age: 0, sprite: shown[g.who] }); }
       for (const shot of g.shots) shot.age += dt;
-      g.shots = g.shots.filter(s => s.age < .22);
+      g.shots = g.shots.filter(s => s.age < (g.swift ? .34 : .22));
     }
     ghosts = ghosts.filter(g => g.left > 0 || g.shots.length);
     for (const fall of fallen.values()) fall.age += dt;
@@ -2909,18 +3146,21 @@
     };
   }
 
-  function labelFighter(f, place, ceiling) {
+  // bare leaves the life bar out: a pack's champion has a fixed one above the arena.
+  function labelFighter(f, place, ceiling, bare) {
     if (f.dead) return;
     const w = unit * 1.5, h = Math.max(4, unit * .12);
     const pos = place(sx(f.x), ceiling(f), w + 6, h + 8 + Math.max(3, unit * .07));
     if (!pos) return;
     const { x, y } = pos;
-    ctx.fillStyle = ink;
-    ctx.fillRect(x - w / 2 - 2, y - 2, w + 4, h + 4);
-    ctx.fillStyle = '#3a1620';
-    ctx.fillRect(x - w / 2, y, w, h);
-    ctx.fillStyle = f.team ? '#52b4ff' : '#ff5c50';
-    ctx.fillRect(x - w / 2, y, w * f.hp / f.maxHP, h);
+    if (!bare) {
+      ctx.fillStyle = ink;
+      ctx.fillRect(x - w / 2 - 2, y - 2, w + 4, h + 4);
+      ctx.fillStyle = '#3a1620';
+      ctx.fillRect(x - w / 2, y, w, h);
+      ctx.fillStyle = f.team ? '#52b4ff' : '#ff5c50';
+      ctx.fillRect(x - w / 2, y, w * f.hp / f.maxHP, h);
+    }
     // Escape charges, as pips.
     for (let i = 0; i < moves[f.move].charges; i++) {
       ctx.fillStyle = i < f.charges ? '#d9fff1' : '#1d3b3c';
@@ -2928,9 +3168,62 @@
     }
   }
 
+  // A creature's thin life bar, close over its head and only once it is hurt. It never moves to make
+  // room, so it stays with its owner.
+  function creatureBar(duel, f) {
+    if (f.dead || f.hp >= f.maxHP || isBoss(f) || emerged(duel, f) < 1) return;
+    const w = unit * (.7 + .4 * (f.size ?? 1)), h = Math.max(3, unit * .08);
+    const x = sx(f.x) - w / 2, y = sy(f.y, headroom(f));
+    ctx.fillStyle = ink;
+    ctx.fillRect(x - 1.5, y - 1.5, w + 3, h + 3);
+    ctx.fillStyle = f.kit.elite ? '#ffd75e' : '#ff8a4a';
+    ctx.fillRect(x, y, w * Math.max(0, f.hp) / f.maxHP, h);
+  }
+
+  // The boss's wide bar along the bottom of the screen, marked where it changes.
+  function bossBar(f) {
+    const w = Math.min(width - 32, 520), h = 12, x = (width - w) / 2, y = height - h - 14;
+    ctx.save();
+    ctx.fillStyle = 'rgba(5,10,15,.75)';
+    ctx.fillRect(x - 8, y - 23, w + 16, h + 31);
+    ctx.font = '800 14px "Trebuchet MS", "Avenir Next", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffd9c8';
+    ctx.fillText(f.name, x, y - 8);
+    ctx.textAlign = 'right';
+    ctx.fillText(f.haste ? 'Unchained' : 'Chained', x + w, y - 8);
+    ctx.fillStyle = '#3a1620';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = f.haste ? '#ff5a3a' : '#b06adf';
+    ctx.fillRect(x, y, w * Math.max(0, f.hp) / f.maxHP, h);
+    ctx.fillStyle = '#ffe9a8';
+    for (const mark of f.kit.phases ?? []) ctx.fillRect(x + w * mark.below - 1, y - 2, 2, h + 4);
+    ctx.restore();
+  }
+
+  // The boss's name over the darkened arena while it is introduced.
+  function nameCard(f, t) {
+    const show = clamp(Math.min(t * 5, (1 - t) * 6), 0, 1);
+    const size = Math.min(44, width / 9), y = height * .2;
+    ctx.save();
+    ctx.globalAlpha = show;
+    ctx.fillStyle = 'rgba(5,6,14,.6)';
+    ctx.fillRect(0, y - size * 1.3, width, size * 2.2);
+    ctx.textAlign = 'center';
+    ctx.font = `900 ${size}px Georgia, serif`;
+    ctx.fillStyle = '#ffd9a8';
+    ctx.fillText(f.name.toUpperCase(), width / 2, y);
+    ctx.font = `700 ${Math.max(13, size * .36)}px "Trebuchet MS", sans-serif`;
+    ctx.fillStyle = '#d9c7ff';
+    ctx.fillText('Warden of the last gate', width / 2, y + size * .6);
+    ctx.restore();
+  }
+
   // Zooms in as far as both fighters stay fully in view, head to feet, clear of the HUD.
-  function aimCamera(duel, dt) {
-    const xs = duel.fighters.map(f => f.x), ys = duel.fighters.map(f => f.y);
+  function aimCamera(duel, dt, close) {
+    // A pack's dead are left behind: the camera holds the champion and what still stands.
+    const framed = isPack(duel) ? duel.fighters.filter(f => !f.kit.monster || !f.dead || duel.winner !== null && (fallen.get(f.index)?.age ?? 9) < 2.5) : duel.fighters;
+    const xs = framed.map(f => f.x), ys = framed.map(f => f.y);
     // A fallen body stretches well past its feet, so leave more room once someone is down.
     const sprawl = duel.winner === null ? 0 : 1.5;
     const left = Math.min(...xs) - 2.4 - sprawl, right = Math.max(...xs) + 2.4 + sprawl;
@@ -2945,6 +3238,13 @@
     const tx = clamp((left + right) / 2, -roomX, roomX);
     const ty = clamp((top + bottom) / 2, -roomY, roomY);
     const follow = 1 - Math.exp(-dt * 3);
+    if (close && !reducedMotion) {
+      const near = 1 - Math.exp(-dt * 6), by = portrait ? 2.6 : 1.7;
+      camera.x += (clamp(close.x, -roomX - 3, roomX + 3) - camera.x) * near;
+      camera.y += (clamp(close.y * K - 1.2, -roomY - 2, roomY) - camera.y) * near;
+      camera.zoom += (by - camera.zoom) * near;
+      return;
+    }
     camera.x += (tx - camera.x) * follow;
     camera.y += (ty - camera.y) * follow;
     camera.zoom += (zoom - camera.zoom) * follow;
@@ -2956,7 +3256,13 @@
     }
   }
 
-  function draw(duel, dt, { debug = false, pose, rigs, previewSprite, fighterSprite } = {}) {
+  // walk: { dx, stride, speed } shows the first fighter walking in or out, dx units from where they stand.
+  // intro: 0 to 1 through the boss's introduction. fade: how black the screen is.
+  function draw(duel, dt, { debug = false, pose, rigs, previewSprite, fighterSprite, walk, intro, fade = 0, bare = false } = {}) {
+    if (walk) {
+      const hero = duel.fighters[0];
+      duel = { ...duel, fighters: [{ ...hero, x: hero.x + walk.dx, vx: walk.speed, vy: 0, gait: 1, stride: walk.stride, action: null, dash: null }, ...duel.fighters.slice(1)] };
+    }
     // A bout on another map repaints the scenery for it.
     if (duel.map && duel.map !== mapKey && maps[duel.map]) {
       mapKey = duel.map;
@@ -2965,8 +3271,11 @@
     }
     if (!sized || canvas.clientWidth !== width || canvas.clientHeight !== height) resize();
     if (!sized) return;
+    const pack = !pose && isPack(duel);
+    const boss = pack ? duel.fighters.find(isBoss) : null;
+    const meeting = intro !== undefined && boss;
     updateEffects(dt, duel);
-    aimCamera(duel, dt);
+    aimCamera(duel, dt, meeting && boss);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#050f17';
     ctx.fillRect(0, 0, width, height);
@@ -2998,10 +3307,26 @@
       return;
     }
     duel.fighters.forEach(telegraph);
-    duel.fighters.forEach(footing);
+    duel.fighters.forEach(f => footing(f, duel));
     duel.fighters.forEach(f => signatureRings(duel, f));
+    duel.fighters.forEach(furyGlow);
 
-    const items = duel.fighters.map(f => ({ y: f.y, draw: () => drawFighter(duel, f, pose, rigs?.[f.index], fighterSprite) }));
+    const hero = pack ? duel.fighters[0] : null;
+    let covered = false;
+    // The boss raises its heads and howls while it is introduced.
+    const howling = meeting && intro > .3 && intro < .9
+      ? intro < .55 ? { anim: 'windup', shape: 'spin', progress: (intro - .3) / .25 } : { anim: 'active', shape: 'spin', progress: (intro - .55) / .35 }
+      : null;
+    if (howling && intro >= .55 && !risen.has('howl')) { risen.add('howl'); howl(boss, 4); }
+    const items = duel.fighters.map(f => ({ y: f.y, draw: () => {
+      // A creature in front of the champion turns see-through, as tall stone does.
+      const hiding = hero && covers(f, hero);
+      covered ||= hiding;
+      if (hiding) ctx.globalAlpha = .55;
+      drawFighter(duel, f, f === boss && howling ? howling : pose, rigs?.[f.index], fighterSprite);
+      ctx.globalAlpha = 1;
+    } }));
+    if (boss && !boss.dead && !boss.haste && emerged(duel, boss) >= 1) items.push({ y: boss.y - .02, draw: () => drawChains(boss, dt) });
     for (const piece of obstacleArt) {
       items.push({
         y: piece.depth,
@@ -3025,7 +3350,7 @@
         draw: () => {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = (g.roll ? .16 : .28) * (1 - shot.age / .22);
+          ctx.globalAlpha = (g.swift ? .5 : g.roll ? .16 : .28) * (1 - shot.age / (g.swift ? .34 : .22));
           blit(shot.sprite, shot.x, shot.y);
           ctx.restore();
         }
@@ -3033,6 +3358,7 @@
     }
     for (const p of duel.projectiles) items.push({ y: p.y, draw: () => drawProjectile(p, duel) });
     items.sort((a, b) => a.y - b.y).forEach(item => item.draw());
+    if (covered && shown[0]) outline(shown[0], hero.x, hero.y);
 
     look.front();
     drawTrails();
@@ -3065,13 +3391,18 @@
     const place = labelLayout();
     // Clear the taller silhouette when two fighters are shoulder to shoulder.
     const ceiling = point => {
+      // In a pack a number stays over its own target, however crowded.
+      if (pack) return sy(point.y, point.high ?? headroom(point));
       let y = point.y;
       for (const other of duel.fighters) {
         if (!other.dead && Math.abs(other.x - point.x) < 1.8) y = Math.min(y, other.y);
       }
       return sy(y, 3.98);
     };
-    for (const f of duel.fighters) labelFighter(f, place, ceiling);
+    for (const f of duel.fighters) {
+      if (f.kit.monster) creatureBar(duel, f);
+      else labelFighter(f, place, ceiling, pack && bare);
+    }
     if (debug) {
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 1;
@@ -3126,9 +3457,16 @@
     // Screen-space framing.
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.drawImage(vignette, 0, 0, width, height);
+    if (boss && !boss.dead && !meeting && emerged(duel, boss) >= 1) bossBar(boss);
+    if (meeting) nameCard(boss, intro);
+    if (fade > 0) {
+      ctx.fillStyle = `rgba(2,5,9,${Math.min(1, fade)})`;
+      ctx.fillRect(0, 0, width, height);
+    }
   }
 
   function reset() {
+    struck.clear(); warded.clear(); furious.clear(); chainEnds.clear(); risen.clear();
     particles = []; floaters = []; trails = []; ghosts = []; rings = []; pools = []; impacts = []; braced.clear(); marks = new Map(); sigCalled = new Map();
     fallen.clear();
     shake = shakeX = shakeY = 0;

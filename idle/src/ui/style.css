@@ -1007,6 +1007,10 @@ button.danger:hover:enabled { background: #571d23; }
 .hud-line { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 13px; }
 .catacomb-hud .held-boons { margin-top: 6px; }
 .catacomb-arena canvas { max-height: 68vh; }
+.hud-line b { display: inline-block; }
+.fight-controls { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.fight-controls > div { display: flex; gap: 6px; }
+.fight-controls button { min-width: 56px; }
 @media (max-width: 760px) and (orientation: portrait) {
   .catacomb-arena canvas { aspect-ratio: auto; height: min(68dvh, 150vw); max-height: none; }
 }

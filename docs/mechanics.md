@@ -518,6 +518,11 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
   70 / 24 / 6, from an elite 45 / 40 / 15. A held boon comes back one rarity higher; Epic is not offered again.
 - Half the pay is spread over the rooms before the boss and half comes with it. A fall keeps the XP and half
   the obols. Walking out at a door keeps everything.
+- A watched room plays at 1×, 1.5× or 2× (remembered apart from the save) and can be skipped in practice. It runs
+  1.8× faster until the first blow lands. The champion walks in (0.45 s) and out after a win (0.5 s), and the Gate
+  Hound gets a 2 s introduction. None of this changes the bout.
+- In a bout with creatures (also `?preset=pack`) ordinary hits don't pause; a kill pauses 0.07 s and the last one
+  plays in slow motion, longer for the Gate Hound. Hits on one target within 0.2 s show as one number.
 
 | Boon | Common | Rare | Epic |
 | --- | --- | --- | --- |

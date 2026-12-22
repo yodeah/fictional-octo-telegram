@@ -12,13 +12,15 @@ import { Result } from './Result.tsx';
 interface Props {
   run: Run;
   champion: SimFighter;
+  /** Practice can always skip; a real run only once the dungeon is cleared. */
+  canSkip?: boolean;
   /** Every step of the run, as a new object. */
   onRun: (run: Run) => void;
   onAgain: () => void;
   onExit: () => void;
 }
 
-export function RunView({ run, champion, onRun, onAgain, onExit }: Props) {
+export function RunView({ run, champion, canSkip, onRun, onAgain, onExit }: Props) {
   /** What just happened, for the screen that follows a room. */
   const [news, setNews] = useState('');
   const top = useRef<HTMLElement>(null);
@@ -53,7 +55,7 @@ export function RunView({ run, champion, onRun, onAgain, onExit }: Props) {
         <span className="muted">{DUNGEONS[run.dungeon].name} · {champion.name}, level {run.level}</span>
       </div>}
       {run.phase === 'doors' && <Doors run={run} news={news} onEnter={enter} onLeave={() => step(leave)} />}
-      {run.phase === 'fight' && <CatacombFight key={run.room} run={run} champion={champion} onDone={fought} />}
+      {run.phase === 'fight' && <CatacombFight key={run.room} run={run} champion={champion} canSkip={canSkip} onDone={fought} />}
       {run.phase === 'boon' && <BoonPick run={run} news={news} onTake={i => step(next => { takeBoon(next, i); })} />}
       {run.phase === 'over' && <Result run={run} champion={champion} onAgain={onAgain} onExit={onExit} />}
     </main>

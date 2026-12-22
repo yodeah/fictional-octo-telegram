@@ -272,7 +272,8 @@
       if (e.type === 'spawn') addCard(duel.fighters[e.who]);
       if (e.type === 'death' && duel.fighters[e.who].kit.monster) $('name' + e.who).closest('.card').hidden = true;
       // A beat of stillness sells a heavy contact; the killing blow plays in slow motion.
-      if (e.type === 'hit') pause = Math.max(pause, e.heavy ? .08 : e.critical ? .055 : .02);
+      // In a pack, stopping on every blow would stutter.
+      if (e.type === 'hit') { if (!packBout) pause = Math.max(pause, e.heavy ? .08 : e.critical ? .055 : .02); }
       else if (e.type === 'block' && e.perfect) pause = Math.max(pause, .07);
       else if (e.type === 'parry') pause = Math.max(pause, .05);
       else if (e.type === 'death' && duel.winner === null) pause = Math.max(pause, .1);

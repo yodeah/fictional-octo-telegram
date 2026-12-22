@@ -118,7 +118,7 @@ In [Sprite Preview](http://localhost:8164/sprite-preview.html), choose Rapier, L
 `engine/monsters.js` draws the catacombs' creatures (`ash-hound`, `grave-wisp`, `tomb-brute`, `gate-hound`). Each is a
 function from facing, pose and moment to a body of its own, painted with the brushes `sprites.js` exports, so the
 baker, cache, ink outline and rim light are shared with the fighters. `Sprites.get({ monster, elite, frozen }, …)` ignores
-team, gear and attack shape, and bakes 10 run frames instead of 32. `specOf()` in `render.js` reads `monster` and
+team and gear, and bakes 10 run frames instead of 32. The only attack shape it keeps is `spin`, drawn as a howl. `specOf()` in `render.js` reads `monster` and
 `elite` from the fighter's `kit`. An elite is baked 1.35× larger, with a gold rim and a crown of fire, so don't scale its sprite again.
 The catacombs (`#catacombs`) and `fight.html?preset=pack` put creatures in a fight; the plan is in
 [catacombs-build.md](catacombs-build.md).
@@ -149,6 +149,13 @@ The screens are in `ui/catacombs/`. `Practice.tsx` (the `#catacombs` route) pick
 the run; it never writes the save, only its own localStorage key for the last choice. `Run.tsx` shows the screen for
 `run.phase` and hands every step back as a new `Run` object, knowing nothing about the save. `CatacombFight.tsx`
 plays the room with `useBout()`, then calls `finishRoom()`.
+
+The spectacle is all picture and reads the duel without changing it. `render.js` treats any bout with a creature in it
+as a pack: entrances, creature and boss bars, the outline round a covered champion, merged numbers, boon auras, the
+howl and the boss's chains, and a camera that leaves the dead behind. `draw()` takes `walk`, `intro`, `fade` and
+`bare` for staging. `useBout({ staged: true })` holds the sim while the champion walks in and the boss is introduced,
+and freezes it for the walk out. `Doors.tsx` bakes the next creatures' common frames with `Sprites.warm()`, which does
+nothing before the arena has set its sprite resolution (so not before the first room).
 
 `useBout()` in `fight/FightView.tsx` is the one frame loop for watched bouts (hit stop, slow last blow, speed,
 skip); `FightView` and the catacomb fight are its two users, each with its own HUD.

@@ -13,12 +13,23 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 | C2 Packs in the sim | done | `2c6429b` | `fight.html?preset=pack&seed=7` plays to a Cassian win. See the notes below |
 | C3 Run rules and balance tool | done | `23e9bb7` | `node tools/catacombs.ts` plays whole runs. No screen uses the rules yet. See the notes below |
 | C4 Playable practice mode | done | see `issues/002` | `#catacombs` plays whole runs. See the notes below |
-| C5 Spectacle and boss | not started | | |
+| C5 Spectacle and boss | done, iPhone reading still to take | see `issues/003` | Fights are staged and the boss is introduced. See the notes below |
 | C6 Room variety | not started | | |
 | C7 Lanternfall: Energy and rewards | not started | | |
 | C8 Playtest and tune | not started | | |
 
-**Next:** C5. **Left broken or unfinished:** nothing.
+**Next:** C6. **Left broken or unfinished:** nothing. Step 9's iPhone frame rate is still to be read.
+
+**From C5:**
+
+- Watched one run of each dungeon at level 30. The three dullest things, now fixed: the long walk together at the start
+  of a room (1.8× until the first blow), words like ABSORBED piling up (said once), and the champion's life bar over
+  their head repeating the fixed one (removed in the catacombs).
+- Still dull, for C6 and C8: every room of a dungeon looks alike, III's 14 rooms take about 4 minutes, and a portrait
+  phone zooms far out while the two sides are still apart.
+- Headless desktop Chrome held 60 fps (two samples of 56) at 1–2 ms a frame on `?preset=pack`, cold and warm. The
+  pack preset bakes past the 1,400-frame cache (about 1,700 in a bout), which may cost more on a phone.
+- `CatacombFight` and `RunView` take `canSkip` (default true). C7 should pass false until the dungeon is cleared.
 
 **From C4:**
 
