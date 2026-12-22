@@ -3,7 +3,7 @@
 // a resize listener, so it runs once, and the canvas moves into whichever FightView is showing.
 // React renders only the empty host and the HUD frame; the loop updates both by hand.
 
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useRef, type DependencyList, type RefObject } from 'react';
 import type { EnemyLook, LineupSlot } from '../rules/build.ts';
 
 export interface SimEvent { type: string; who?: number; by?: number; damage?: number; glance?: boolean; critical?: boolean; heavy?: boolean; perfect?: boolean }
@@ -21,7 +21,7 @@ interface Hades {
     get(spec: SpriteSpec, facing: number, anim: SpritePose, shape: string | null, progress: number):
       { image: CanvasImageSource; x: number; y: number; w: number; h: number };
   };
-  Sim: { createBattle(lineup: LineupSlot[], seed: number, map: string): Duel; step(duel: Duel, dt: number): void };
+  Sim: { createBattle(lineup: LineupSlot[], seed: number, map: string, options?: { waves?: object[] }): Duel; step(duel: Duel, dt: number): void };
   Render: { init(canvas: HTMLCanvasElement): void; draw(duel: Duel, dt: number, options?: object): void; onEvent(e: SimEvent, duel: Duel): void; reset(): void };
 }
 
@@ -96,10 +96,24 @@ interface Props {
   skip?: number;
 }
 
-export const FightView = memo(function FightView({ slots, seed, map, speed = 1, onEnd, skip = 0 }: Props) {
-  const host = useRef<HTMLDivElement>(null);
-  const bars = useRef<(HTMLDivElement | null)[]>([]);
-  const manaLabels = useRef<(HTMLElement | null)[]>([]);
+interface Bout {
+  /** Builds the duel once the engine has loaded. It runs again only when `deps` change. */
+  create: (sim: Hades['Sim']) => Duel;
+  /** Playback speed; changing it doesn't restart the bout. */
+  speed?: number;
+  /** Raise to jump to the result: the same steps run without being drawn. */
+  skip?: number;
+  /** After the first frame is set up and after each one drawn, for the HUD. */
+  onFrame?: (duel: Duel) => void;
+  onEnd?: (end: BoutEnd) => void;
+}
+
+/** The frame loop of a watched bout: it draws into `host` with hit stops and a slow last blow. */
+export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed = 1, skip = 0, onFrame, onEnd }: Bout, deps: DependencyList) {
+  const start = useRef(create);
+  start.current = create;
+  const shown = useRef(onFrame);
+  shown.current = onFrame;
   const ending = useRef(onEnd);
   ending.current = onEnd;
   const pace = useRef(speed);
@@ -125,28 +139,12 @@ export const FightView = memo(function FightView({ slots, seed, map, speed = 1, 
       duel!.events.length = 0;
     };
 
-    const showBars = () => {
-      duel!.fighters.forEach((f, i) => {
-        const bar = bars.current[i];
-        if (!bar) return;
-        const fill = bar.firstElementChild as HTMLElement, label = bar.lastElementChild as HTMLElement;
-        const width = `${Math.max(0, f.hp / f.maxHP * 100).toFixed(1)}%`;
-        if (fill.style.width !== width) fill.style.width = width;
-        const text = `${Math.max(0, Math.ceil(f.hp))} / ${f.maxHP}`;
-        if (label.textContent !== text) label.textContent = text;
-        const mana = manaLabels.current[i];
-        if (mana) {
-          const amount = `Mana ${Math.floor(f.mana)} / ${f.maxMana}`;
-          if (mana.textContent !== amount) mana.textContent = amount;
-        }
-      });
-    };
-
     const tick = (now: number) => {
       frame = 0;
-      if (!alive || !duel || !hades) return;
+      // A frame can fall between React removing the view and this effect's cleanup.
+      if (!alive || !duel || !hades || !host.current) return;
       if (!arena.owns()) { last = 0; frame = requestAnimationFrame(tick); return; }
-      showArena(host.current!, hades.Render);
+      showArena(host.current, hades.Render);
       // The first frame after a pause or a hidden tab starts the clock again.
       const real = last ? Math.min(.05, Math.max(0, (now - last) / 1000)) : 0;
       last = now;
@@ -178,7 +176,7 @@ export const FightView = memo(function FightView({ slots, seed, map, speed = 1, 
       }
       if (duel.winner === null && duel.time >= LIMIT && settle < 0) settle = 0;
       hades.Render.draw(duel, dt);
-      showBars();
+      shown.current?.(duel);
       if (settle >= 0 && idle < 0 && (settle -= real) < 0) {
         idle = IDLE;
         ending.current?.({ winner: duel.winner, time: duel.time, fighters: duel.fighters.map(f => ({ ...f })) });
@@ -196,8 +194,8 @@ export const FightView = memo(function FightView({ slots, seed, map, speed = 1, 
       if (!alive || !host.current) return;
       hades = loaded;
       if (arena.owns()) showArena(host.current, loaded.Render);
-      duel = loaded.Sim.createBattle(slots, seed, map);
-      showBars();
+      duel = start.current(loaded.Sim);
+      shown.current?.(duel);
       if (!document.hidden) frame = requestAnimationFrame(tick);
     }).catch(error => console.error(error));
     document.addEventListener('visibilitychange', onVisibility);
@@ -207,7 +205,33 @@ export const FightView = memo(function FightView({ slots, seed, map, speed = 1, 
       document.removeEventListener('visibilitychange', onVisibility);
       arena.release(node);
     };
-  }, [slots, seed, map]);
+  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
+
+}
+
+export const FightView = memo(function FightView({ slots, seed, map, speed = 1, onEnd, skip = 0 }: Props) {
+  const host = useRef<HTMLDivElement>(null);
+  const bars = useRef<(HTMLDivElement | null)[]>([]);
+  const manaLabels = useRef<(HTMLElement | null)[]>([]);
+
+  const showBars = (duel: Duel) => {
+    duel.fighters.forEach((f, i) => {
+      const bar = bars.current[i];
+      if (!bar) return;
+      const fill = bar.firstElementChild as HTMLElement, label = bar.lastElementChild as HTMLElement;
+      const width = `${Math.max(0, f.hp / f.maxHP * 100).toFixed(1)}%`;
+      if (fill.style.width !== width) fill.style.width = width;
+      const text = `${Math.max(0, Math.ceil(f.hp))} / ${f.maxHP}`;
+      if (label.textContent !== text) label.textContent = text;
+      const mana = manaLabels.current[i];
+      if (mana) {
+        const amount = `Mana ${Math.floor(f.mana)} / ${f.maxMana}`;
+        if (mana.textContent !== amount) mana.textContent = amount;
+      }
+    });
+  };
+
+  useBout(host, { create: sim => sim.createBattle(slots, seed, map), speed, skip, onFrame: showBars, onEnd }, [slots, seed, map]);
 
   return (
     <div className="fight">
