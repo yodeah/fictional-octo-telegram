@@ -86,7 +86,7 @@ button.danger { border-color: #8a2d2d; color: #ffb3a8; margin-top: 10px; }
 @media(min-width:700px) {
   .menu { padding-top: 26px; }
   .menu header { padding: 34px; }
-  .modes { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .modes { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .mode:first-child { grid-column: 1/-1; min-height: 134px; }
 }
 
@@ -951,3 +951,73 @@ button.danger:hover:enabled { background: #571d23; }
 .technique-arena { aspect-ratio: 1.1; width: 100%; max-width: 440px; border: 1px solid var(--line); }
 .arena-host.technique-arena canvas { height: 100%; max-height: none; }
 .tech-caption { display: block; }
+
+/* The Catacombs */
+.catacombs { max-width: 1000px; margin: 0 auto; padding: 10px 12px 40px; }
+.catacombs:focus { outline: none; }
+.catacombs h2 { margin: 16px 0 6px; }
+.catacombs button, .result-actions a { min-height: 44px; }
+.catacombs .back { display: inline-flex; align-items: center; min-height: 44px; margin: 0; }
+.champions, .dungeons, .levels { display: grid; gap: 8px; }
+.champions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.levels { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 420px; }
+.catacombs .choice { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-width: 0; white-space: normal; text-align: center; }
+.catacombs .choice[aria-pressed='true'] { border-color: var(--gold-hi); box-shadow: inset 0 0 0 2px var(--gold-hi); background: #4a3152; }
+.levels .choice { justify-content: center; font-weight: 700; }
+.champions .fighter-portrait { width: min(160px, 100%); height: auto; aspect-ratio: 1; }
+.catacombs .descend { display: block; width: 100%; max-width: 420px; margin: 18px auto 0; font-size: 18px; }
+@media (min-width: 700px) {
+  .champions { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
+  .dungeons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.run-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; margin-bottom: 8px; font-size: 13px; }
+.catacombs .quiet { background: none; border-color: transparent; padding-left: 0; color: var(--ghost); }
+.run-news { min-height: 1.45em; color: var(--teal); }
+.life-bar { height: 22px; }
+.catacombs .life-bar i { background: linear-gradient(#ff9a7a, #c2412f); transition: none; }
+.held-boons { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 8px 0 0; padding: 0; min-height: 28px; align-items: center; font-size: 13px; }
+.held-boons li { display: flex; align-items: center; gap: 5px; padding: 3px 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; }
+.held-boons li small { display: inline; }
+.boon-icon { display: inline-flex; }
+.run-path { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 8px 0; padding: 0; }
+.run-path li { margin: 0; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); }
+.run-path li.done { background: var(--gold); border-color: var(--gold-hi); }
+.run-path li.done.at-elite { background: var(--violet); }
+.run-path li.done.at-font { background: var(--teal); }
+.run-path li.at-boss { border-color: var(--red); }
+.run-path li.done.at-boss { background: var(--red); }
+.doors, .boon-cards { display: grid; gap: 8px; margin: 12px 0; }
+.catacombs .door, .catacombs .boon-card { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 12px; white-space: normal; text-align: center; }
+.door strong, .boon-card strong { font: 700 19px var(--serif); color: var(--gold-hi); }
+.door.elite, .door.boss { border-color: var(--red); }
+.door.font { border-color: var(--teal); }
+.door-creatures { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
+.door-creatures > span { display: flex; flex-direction: column; align-items: center; max-width: 110px; }
+.creature-portrait { width: 72px; height: 72px; }
+.door-font { font-size: 56px; line-height: 72px; }
+.boon-card.rank1 { border-color: var(--blue); }
+.boon-card.rank2 { border-color: var(--violet); box-shadow: inset 0 0 14px #d4b8ff55; }
+.boon-card .rarity { font-weight: 700; }
+.catacombs .walk-out { display: block; width: 100%; max-width: 280px; margin: 0 auto; }
+@media (min-width: 700px) {
+  .doors { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .boon-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.catacomb-hud { position: sticky; top: env(safe-area-inset-top); z-index: 2; padding: 4px 0 6px; background: var(--ink); }
+.hud-line { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 13px; }
+.catacomb-hud .held-boons { margin-top: 6px; }
+.catacomb-arena canvas { max-height: 68vh; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .catacomb-arena canvas { aspect-ratio: auto; height: min(68dvh, 150vw); max-height: none; }
+}
+.result { text-align: center; max-width: 520px; margin: 0 auto; }
+.result .fighter-portrait { display: inline-block; width: 160px; height: 160px; }
+.result.fell .fighter-portrait { filter: grayscale(1) brightness(.7); }
+.near-miss { font: 700 18px var(--serif); color: var(--gold-hi); }
+.result .run-path, .result .held-boons { justify-content: center; }
+.run-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.run-stats div { background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 8px; }
+.run-stats dt { color: var(--muted); font-size: 12px; }
+.run-stats dd { margin: 0; font-weight: 700; font-size: 18px; }
+.result-actions { display: grid; gap: 8px; margin-top: 16px; }
+.result-actions a { display: flex; align-items: center; justify-content: center; }

@@ -3,11 +3,12 @@
 // or a fight. The sim is passed in (engine/sim.js), so these rules stay free of the DOM.
 // Creature bodies, speeds and natural weapons are in engine/data.js; every other number is here.
 
-import { enemyFighter, type LineupSlot, type SimEntry, type SimFighter, type SimStats } from './build.ts';
+import { enemyFighter, sampleShade, shadeFighter, type LineupSlot, type SimEntry, type SimFighter, type SimStats } from './build.ts';
 import { xpToNext } from './curve.ts';
 import { goldPerKill } from './enemies.ts';
 import { weapons, type Style } from './gear.ts';
 import { hash, Rng } from './rng.ts';
+import type { Path } from './shade.ts';
 
 export type DungeonId = 1 | 2 | 3;
 export type RoomKind = 'fight' | 'elite' | 'font' | 'hoard' | 'boss';
@@ -41,6 +42,10 @@ export interface Run {
   dry: number;
   /** Banked so far. */
   xp: number; gold: number;
+  /** For the screens: creatures slain, seconds of fighting and the rooms entered, in order. */
+  kills: number; time: number; path: RoomKind[];
+  /** After a fall in the boss room: the share of life the Gate Hound had left. */
+  bossLeft?: number;
   /** A practice run pays nothing, so it offers no obol boon. */
   practice?: boolean;
   end?: 'cleared' | 'fell' | 'left';
@@ -149,12 +154,41 @@ function weighted<T>(rng: Rng, list: T[], weight: (item: T) => number): T {
   return list[list.length - 1];
 }
 
+// ---- The practice champions ----
+
+export type ChampionId = 'varro' | 'cassian' | 'livia';
+
+export const CHAMPIONS: Record<ChampionId, { name: string; path: Path; arms: string; line: string }> = {
+  varro: { name: 'Varro', path: 'blade', arms: 'Gladius and scutum', line: 'Walks in, soaks the bites and cuts them down.' },
+  cassian: { name: 'Cassian', path: 'bow', arms: 'Bow and buckler', line: 'Shoots them before they close, and pays dearly when they do.' },
+  livia: { name: 'Livia', path: 'staff', arms: 'Ember staff', line: 'Burns through hide and stone from across the floor.' }
+};
+
+/** A practice champion of a level: the sample shade of their path, with points and gear to match. */
+export function practiceChampion(id: ChampionId, level: number): SimFighter {
+  const { name, path } = CHAMPIONS[id];
+  const shade = sampleShade(name, level, path);
+  if (id === 'varro') {
+    shade.equip.weapon = shade.equip.weapon!.replace('sword', 'gladius');
+    shade.equip.shield = shade.equip.shield!.replace('round', 'scutum');
+  }
+  if (id === 'livia') shade.appearance = { skin: 'Amber', hair: 'Braided', color: 'Auburn', gender: 'Woman' };
+  const champion = shadeFighter(shade);
+  // The arena's gladius hits for 11; this makes it the 13 of rules/gear.ts, as strong as the sword.
+  if (id === 'varro') champion.entry.stats.power.melee *= 13 / 11;
+  // Varro and Cassian keep the painted champions' own faces.
+  if (id !== 'livia') delete champion.entry.appearance;
+  return champion;
+}
+
+// ---- The run ----
+
 export function startRun(dungeon: DungeonId, level: number, maxHp: number, seed: number, practice = false): Run {
   const [min, max] = DUNGEONS[dungeon].rooms;
   const length = min + new Rng(hash(`${seed}:length`)).int(max - min + 1);
   return {
     v: 1, dungeon, seed, level, length, room: 0, phase: 'doors', door: null,
-    hp: Math.round(maxHp), maxHp: Math.round(maxHp), boons: [], dry: 0, xp: 0, gold: 0,
+    hp: Math.round(maxHp), maxHp: Math.round(maxHp), boons: [], dry: 0, xp: 0, gold: 0, kills: 0, time: 0, path: [],
     ...(practice ? { practice } : null)
   };
 }
@@ -222,6 +256,7 @@ export function enterDoor(run: Run, i: number): string | null {
   if (!door) return 'There is no such door.';
   run.room++;
   run.door = door;
+  run.path.push(door.kind);
   if (door.kind === 'font') {
     heal(run, FONT_HEAL);
     pay(run, door);
@@ -361,8 +396,10 @@ export function finishRoom(run: Run, champion: SimFighter, sim: CatacombSim): Ro
     won: duel.winner === 0, time: duel.time,
     kills: duel.fighters.filter(f => f.team === 1 && f.dead).length, boon: false
   };
+  run.kills += result.kills;
+  run.time += result.time;
   if (!result.won) {
-    if (door.kind === 'boss') result.bossLeft = Math.max(0, duel.fighters[1].hp) / duel.fighters[1].maxHP;
+    if (door.kind === 'boss') result.bossLeft = run.bossLeft = Math.max(0, duel.fighters[1].hp) / duel.fighters[1].maxHP;
     run.hp = 0;
     run.gold = Math.floor(run.gold / 2);
     run.phase = 'over';

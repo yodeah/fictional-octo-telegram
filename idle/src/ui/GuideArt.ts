@@ -10,8 +10,9 @@ import frost from './art/guide/winter-vigil.jpg';
 import storm from './art/guide/storm-litany.jpg';
 import shade from './art/guide/shade.jpg';
 import vault from './art/guide/vault.jpg';
+import catacombs from './art/guide/catacombs.jpg';
 
-export const guideArt = { lanternfall, pit, duel, ledger, sutler, workshop, magic, shade, vault };
+export const guideArt = { lanternfall, pit, duel, ledger, sutler, workshop, magic, shade, vault, catacombs };
 
 export const spellbookArt = { ember, frost, storm };
 

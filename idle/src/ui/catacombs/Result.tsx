@@ -1,0 +1,41 @@
+// How the run ended.
+
+import { useState } from 'react';
+import type { SimFighter } from '../../rules/build.ts';
+import { DUNGEONS, type Run } from '../../rules/catacombs.ts';
+import { FighterPortrait } from '../FighterPortrait.tsx';
+import { HeldBoons } from './bits.tsx';
+import { Path } from './Doors.tsx';
+
+function nearMiss(run: Run): string {
+  if (run.end === 'cleared') return `The Gate Hound is down. Through the bars, for a moment, there is daylight. ${Math.round(run.hp / run.maxHp * 100)}% life left.`;
+  if (run.bossLeft !== undefined) return `The Gate Hound had ${Math.max(1, Math.round(run.bossLeft * 100))}% life left.`;
+  const short = run.length - run.room;
+  if (run.end === 'fell') return `The Gate Hound waited ${short} room${short > 1 ? 's' : ''} further down.`;
+  return run.room ? `You walked out ${short} room${short > 1 ? 's' : ''} short of the Gate Hound.` : 'You turned back at the top of the stair.';
+}
+
+export function Result({ run, champion, onAgain, onExit }: { run: Run; champion: SimFighter; onAgain: () => void; onExit: () => void }) {
+  const [minutes] = useState(() => `${Math.floor(Math.round(run.time) / 60)}:${String(Math.round(run.time) % 60).padStart(2, '0')}`);
+  const cleared = run.end === 'fell' ? run.room - 1 : run.room;
+  return (
+    <div className={`result ${run.end}`}>
+      <h1>{run.end === 'cleared' ? 'Cleared' : run.end === 'fell' ? 'Fallen' : 'Walked out'}</h1>
+      <p className="muted">{champion.name}, level {run.level} · {DUNGEONS[run.dungeon].name}</p>
+      <FighterPortrait fighter={champion} />
+      <p className="near-miss" role="status">{nearMiss(run)}</p>
+      <Path run={run} />
+      <dl className="run-stats">
+        <div><dt>Rooms</dt><dd>{cleared} of {run.length}</dd></div>
+        <div><dt>Slain</dt><dd>{run.kills}</dd></div>
+        <div><dt>Fighting</dt><dd>{minutes}</dd></div>
+      </dl>
+      <HeldBoons run={run} names />
+      <div className="result-actions">
+        <button type="button" className="primary" onClick={onAgain}>Descend again</button>
+        <button type="button" onClick={onExit}>Change champion</button>
+        <a href="#">Menu</a>
+      </div>
+    </div>
+  );
+}

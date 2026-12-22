@@ -13,7 +13,7 @@ numbers (HP is now `150 + 3 × level`).
 Everything runs in the browser. There is no server. Paths are under `idle/`.
 
 ```
-index.html → src/main.tsx → ui/App.tsx          hash routes: menu, #grind[/tab], item details, #encyclopedia
+index.html → src/main.tsx → ui/App.tsx          hash routes: menu, #grind[/tab], item details, #encyclopedia, #catacombs
                               │
                  ui/*  ──act()──▶  state/store.ts ──▶ localStorage (one save)
                    │                    │
@@ -120,7 +120,8 @@ function from facing, pose and moment to a body of its own, painted with the bru
 baker, cache, ink outline and rim light are shared with the fighters. `Sprites.get({ monster, elite, frozen }, …)` ignores
 team, gear and attack shape, and bakes 10 run frames instead of 32. `specOf()` in `render.js` reads `monster` and
 `elite` from the fighter's `kit`. An elite is baked 1.35× larger, with a gold rim and a crown of fire, so don't scale its sprite again.
-Only `fight.html?preset=pack` puts creatures in a fight; the plan is in [catacombs-build.md](catacombs-build.md).
+The catacombs (`#catacombs`) and `fight.html?preset=pack` put creatures in a fight; the plan is in
+[catacombs-build.md](catacombs-build.md).
 
 Their kits, natural weapons and `beast` armor are **non-enumerable** properties of the tables in `data.js`, so
 `kits[key]` works while menus, shuffle, tools and `sim-identity.test.ts` never see them. Creature numbers live
@@ -143,6 +144,14 @@ and moves the run on. A screen that shows a fight must play `roomBattle()`'s slo
 step, or what the player sees will not be what the run records. Creature life and damage, dungeons, rooms, boons and
 pay are tables at its top; bodies and weapons stay in `engine/data.js`. `tools/catacombs.ts` plays whole runs for
 balance and `tests/catacombs-balance.test.ts` keeps the clear rates in wide bands.
+
+The screens are in `ui/catacombs/`. `Practice.tsx` (the `#catacombs` route) picks the champion and dungeon and holds
+the run; it never writes the save, only its own localStorage key for the last choice. `Run.tsx` shows the screen for
+`run.phase` and hands every step back as a new `Run` object, knowing nothing about the save. `CatacombFight.tsx`
+plays the room with `useBout()`, then calls `finishRoom()`.
+
+`useBout()` in `fight/FightView.tsx` is the one frame loop for watched bouts (hit stop, slow last blow, speed,
+skip); `FightView` and the catacomb fight are its two users, each with its own HUD.
 
 ## Two combat models
 

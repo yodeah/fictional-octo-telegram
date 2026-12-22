@@ -1,8 +1,8 @@
 # The Catacombs: design
 
 A roguelike run mode for Ash & Obol, planned 2026-12-22 against `0e92ba6`. **Built so far: the creature art,
-packs, waves and boss phases in the sim (`fight.html?preset=pack`), and the run rules (`rules/catacombs.ts`), which no
-screen plays yet.** [catacombs-build.md](catacombs-build.md) is the step-by-step build guide, with the current
+packs, waves and boss phases in the sim (`fight.html?preset=pack`), the run rules (`rules/catacombs.ts`) and the
+practice mode (`#catacombs`).** [catacombs-build.md](catacombs-build.md) is the step-by-step build guide, with the current
 status and the prompt for the next agent. When a part ships, `docs/mechanics.md` takes over its numbers.
 
 ## The mode in one paragraph
@@ -35,7 +35,8 @@ hound that guards it lets nobody through, but through the bars there is, for a m
 
 - **Practice** (`#catacombs`, from the home page). Pick a champion, a level (10, 30, 60 or 90) and any
   dungeon, all unlocked. No Energy, no rewards, nothing written to the save. The champions are Varro
-  (gladius and shield), Cassian (bow) and Livia (staff), built with `sampleShade()`, plus **your shade**
+  (gladius and scutum, with the gladius raised to a sword's damage), Cassian (bow) and Livia (staff), built with
+  `sampleShade()` (`practiceChampion()`), plus **your shade**
   if this device has one.
 - **Lanternfall** (`#grind/catacombs`). Your own shade and gear, 2 Energy a run, real rewards. Dungeon I
   opens at level 5; II and III open when you clear the one before.
@@ -173,9 +174,9 @@ champions with their path's gear, the simple door and boon policy described in t
 
 | Clear rate, level 10 / 30 / 60 / 90 | Blade | Bow | Staff | Target |
 | --- | --- | --- | --- | --- |
-| I | 95 / 91 / 93 / 90% | 80 / 80 / 82 / 80% | 81 / 87 / 87 / 78% | 80–95% |
-| II | 65 / 55 / 51 / 46% | 62 / 70 / 61 / 62% | 54 / 63 / 58 / 58% | 40–65% |
-| III | 40 / 34 / 29 / 25% | 45 / 39 / 27 / 29% | 53 / 51 / 41 / 38% | 25–50% |
+| I | 95 / 95 / 97 / 91% | 80 / 80 / 82 / 80% | 81 / 87 / 87 / 78% | 80–95% |
+| II | 61 / 52 / 48 / 47% | 62 / 70 / 61 / 62% | 54 / 63 / 58 / 58% | 40–65% |
+| III | 42 / 28 / 33 / 24% | 45 / 39 / 27 / 29% | 53 / 51 / 41 / 38% | 25–50% |
 
 - A run spends 1.0–1.6, 1.9–3.0 and 2.6–4.3 minutes fighting in I, II and III, at 12–22 s a room, and gets about
   1.9, 3.6 and 4.3–5.5 boons.

@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- The Catacombs are playable. Tap **Catacombs** on the start screen, pick Varro, Cassian, Livia or your own shade, a level and one of three dungeons, and Descend. Your champion fights each room alone while you choose the doors (fights, elites, fonts and hoards), take one of three boons, or walk out. The Gate Hound waits in the last room, and the result says how close you came. It is practice only: nothing is spent, paid or saved. There are no entrance effects, speed control or Skip yet.
 - The Catacombs’ run rules are written and balanced: three dungeons, rooms behind a choice of doors, twelve boons and a boss. There is nothing new to play yet; the practice mode comes next.
 - Fight Sim has a first catacomb bout at `fight.html?preset=pack`: one champion (Cassian, or Varro with `&a=murmillo`) with extra life and two blessings faces Ash Hounds, Grave Wisps, an elite Tomb Brute and the Gate Hound. Creatures climb out of the floor as the pack thins, and the boss calls two whelps at 60% life and speeds up at 30%. It has no menu link and no entrance effects yet.
 - Sprite Preview shows the first catacomb creatures beside the murmillo: the Ash Hound, the Grave Wisp, the Tomb Brute and the three-headed Gate Hound. Pick one under Show, turn it, step through ten poses or press Play, and tick Elite for the larger, gold-rimmed form with a burning crown. They are not in any fight yet.

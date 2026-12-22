@@ -16,9 +16,9 @@ export function FighterPortrait({ fighter, facing = .8 }: { fighter: SimFighter;
       const spec = { team: 0, kit: e.kit, armor: e.armor, weapon: e.weapon, spare: e.reserve, shield: e.shield === 'none' ? null : e.shield,
         cracks: 0, frozen: false, appearance: e.appearance, weaponLook: e.weaponLook, spareLook: e.reserveLook, enemyLook: e.enemyLook,
         weaponTier: e.weaponTier, spareTier: e.reserveTier } as SpriteSpec;
-      const s = Sprites.get(spec, facing, 'idle', null, 0), scale = 48;
+      const s = Sprites.get(spec, facing, 'idle', null, 0), scale = 45;
       ctx.clearRect(0, 0, 160, 160);
-      ctx.drawImage(s.image, 80 + s.x * scale, 136 + s.y * scale, s.w * scale, s.h * scale);
+      ctx.drawImage(s.image, 80 + s.x * scale, 142 + s.y * scale, s.w * scale, s.h * scale);
     }).catch(() => {});
     return () => { alive = false; };
   }, [key, facing]); // eslint-disable-line react-hooks/exhaustive-deps

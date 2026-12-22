@@ -4,15 +4,17 @@
 // The player takes a font under half life and otherwise the most rewarding door, and picks the rarest
 // boon offered. clear: runs that beat the boss; boss: runs that reached it.
 import { createRequire } from 'node:module';
-import { sampleShade, shadeFighter } from '../src/rules/build.ts';
 import {
-  boonOffers, doorsFor, enterDoor, finishRoom, startRun, takeBoon, DUNGEONS,
-  type CatacombSim, type DungeonId, type Run
+  boonOffers, doorsFor, enterDoor, finishRoom, practiceChampion, startRun, takeBoon, DUNGEONS,
+  type CatacombSim, type ChampionId, type DungeonId, type Run
 } from '../src/rules/catacombs.ts';
 import { hash } from '../src/rules/rng.ts';
 import type { Path } from '../src/rules/shade.ts';
 
 export const sim = createRequire(import.meta.url)('../public/engine/sim.js') as CatacombSim;
+
+// Each path is played by its practice champion.
+const champions: Record<Path, ChampionId> = { blade: 'varro', bow: 'cassian', staff: 'livia' };
 
 const worth = { elite: 4, hoard: 3, fight: 2, font: 1, boss: 0 };
 
@@ -30,7 +32,7 @@ export interface Tally {
 }
 
 export function tally(path: Path, dungeon: DungeonId, level: number, runs: number): Tally {
-  const champion = shadeFighter(sampleShade('Champion', level, path));
+  const champion = practiceChampion(champions[path], level);
   let clear = 0, boss = 0, rooms = 0, time = 0, boons = 0;
   for (let i = 0; i < runs; i++) {
     const run = startRun(dungeon, level, champion.entry.stats.hp, hash(`balance:${dungeon}:${level}:${i}`));

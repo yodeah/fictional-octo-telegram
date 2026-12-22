@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { news } from '../rules/seen.ts';
 import { load } from '../state/store.ts';
+import { Practice } from './catacombs/Practice.tsx';
 import { Encyclopedia } from './Encyclopedia.tsx';
 import { Grind, type Tab } from './Grind.tsx';
 import { guideArt } from './GuideArt.ts';
@@ -12,8 +13,9 @@ import { useInstall, useUpdateReady } from './pwa.ts';
 import { workshopStationFor } from './workshopRoutes.ts';
 import { techniqueBranch } from './Techniques.tsx';
 
-// Two screens share the app: the menu, and the offline grind at #grind (or #grind/<tab>). The Fight
-// Sim is its own page (public/fight.html): free 1v1 and 2v2 bouts on the same arena engine.
+// The app holds the menu, the offline grind at #grind (or #grind/<tab>), the Encyclopedia and the
+// Catacombs practice mode at #catacombs. The Fight Sim is its own page (public/fight.html): free 1v1
+// and 2v2 bouts on the same arena engine.
 export function App() {
   const [route, setRoute] = useState(location.hash);
   useEffect(() => {
@@ -34,7 +36,7 @@ export function App() {
   }
   return (
     <>
-      {route.startsWith('#grind') ? <Grind start={tab} itemKey={itemKey} station={station} branch={branch} /> : route.split('/')[0] === '#encyclopedia' ? <Encyclopedia key={route} /> : <Menu />}
+      {route.startsWith('#grind') ? <Grind start={tab} itemKey={itemKey} station={station} branch={branch} /> : route.split('/')[0] === '#encyclopedia' ? <Encyclopedia key={route} /> : route === '#catacombs' ? <Practice /> : <Menu />}
       {update && (
         <div className="update" role="status">
           <span>A new version is ready.</span>
@@ -77,7 +79,9 @@ const modes = [
   { href: '#grind/pit', art: guideArt.pit, title: 'The Cinder Pit',
     text: 'Stake obols on the next duel at the Molten Forge.' },
   { href: './fight.html', art: guideArt.duel, title: 'Fight Sim',
-    text: 'Choose fighters, gear and terrain for an arena bout.' }
+    text: 'Choose fighters, gear and terrain for an arena bout.' },
+  { href: '#catacombs', art: guideArt.catacombs, title: 'Catacombs',
+    text: 'Pick a champion and see how deep they get.' }
 ];
 
 const shortcuts: { tab: Tab; label: string; art: string }[] = [

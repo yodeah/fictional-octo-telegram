@@ -463,7 +463,7 @@ points of win rate at level 30.
 
 ### Catacomb creatures, waves and blessings (`engine/data.js`, `engine/sim.js`)
 
-Only the Fight Sim's `?preset=pack` uses these so far.
+Used by the catacombs and the Fight Sim's `?preset=pack`.
 
 | Creature | Speed | Life | Dashes | Attack (reach, damage, windup / recovery) |
 | --- | --- | --- | --- | --- |
@@ -482,7 +482,13 @@ Only the Fight Sim's `?preset=pack` uses these so far.
 
 ### Catacomb runs (`rules/catacombs.ts`)
 
-The rules only: no screen starts a run yet. Play them with `node tools/catacombs.ts` in `idle/`.
+Played from the start screen's **Catacombs** card (`#catacombs`) as free practice: nothing is spent, paid or
+saved. `node tools/catacombs.ts` in `idle/` plays whole runs for balance. The XP and obol figures below are
+not paid yet.
+
+Practice champions are sample shades of level 10, 30, 60 or 90 with their path's points and gear: Varro (gladius
+and scutum; his melee power is 13/11 of normal, so the arena's gladius hits as hard as a sword), Cassian (bow and
+buckler) and Livia (ember staff and robes). Your own shade fights at its level with today's gear.
 
 | Dungeon | Rooms, boss included | Creature scale | Whole-run XP (share of the level) | Obols (× obols per kill) |
 | --- | --- | --- | --- | --- |

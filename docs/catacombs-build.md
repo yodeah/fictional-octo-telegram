@@ -12,13 +12,24 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 | C1 Creatures drawn | done | `8156f7a` | Three creatures, the boss and the elite look are in Sprite Preview. See the notes below |
 | C2 Packs in the sim | done | `2c6429b` | `fight.html?preset=pack&seed=7` plays to a Cassian win. See the notes below |
 | C3 Run rules and balance tool | done | `23e9bb7` | `node tools/catacombs.ts` plays whole runs. No screen uses the rules yet. See the notes below |
-| C4 Playable practice mode | not started | | First version the player can test |
+| C4 Playable practice mode | done | see `issues/002` | `#catacombs` plays whole runs. See the notes below |
 | C5 Spectacle and boss | not started | | |
 | C6 Room variety | not started | | |
 | C7 Lanternfall: Energy and rewards | not started | | |
 | C8 Playtest and tune | not started | | |
 
-**Next:** C4. **Left broken or unfinished:** nothing.
+**Next:** C5. **Left broken or unfinished:** nothing.
+
+**From C4:**
+
+- `useBout()` in `FightView.tsx` is the shared frame loop; `speed` and `skip` work, but `CatacombFight` passes
+  neither yet (C5 step 8).
+- The renderer still stacks creature bars and dash pips far above their owners, gives creatures the blue ring,
+  and in III the camera sits far out on a phone because it frames the dead too. Rooms cut straight to the next
+  screen.
+- Varro's gladius is scaled to a sword's damage in `practiceChampion()`; the arena's own gladius (11) made III
+  12% for him.
+- A second `npm run preview` of this checkout needs `npx vite preview --port 8171 --bypass-lock`.
 
 **From C3:**
 
