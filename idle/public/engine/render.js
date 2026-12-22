@@ -2116,6 +2116,7 @@
     if (fall) return ['dead', null, fall.age / (isBoss(f) ? 1.8 : .6)];
     if (f.frozenUntil > duel.time) return ['idle', null, 0];
     if (f.stunnedUntil > duel.time) return ['stun', null, duel.time * 1.1];
+    if (f.leap) return ['dash', null, .5];
     if (f.dash) return ['dash', f.dash.kind, 1 - (f.dash.until - duel.time) / moves[f.dash.kind].time];
     const a = f.action;
     if (a) {
@@ -2163,7 +2164,7 @@
 
   function drawFighter(duel, f, pose, rig, fighterSprite) {
     const [anim, shapeName, progress] = pose
-      ? [pose.anim, pose.shape ?? (['windup', 'active', 'recover'].includes(pose.anim) ? weapons[f.weapon].shape : null), pose.progress]
+      ? [pose.anim, pose.shapes?.[f.index] ?? pose.shape ?? (['windup', 'active', 'recover'].includes(pose.anim) ? weapons[f.weapon].shape : null), pose.progress]
       : animation(duel, f);
     const fall = fallen.get(f.index);
     // A falling body keeps facing the blow that felled it, so it topples along it.
@@ -2185,7 +2186,17 @@
       ctx.restore();
       return;
     }
-    blit(sprite, f.x, f.y);
+    // A leaping body is lifted off the floor in an arc; its shadow and landing mark stay below.
+    const air = f.leap ? Math.sin(Math.PI * clamp((f.action.t - f.action.windup + f.action.cast.air) / f.action.cast.air, 0, 1)) : 0;
+    blit(sprite, f.x, f.y - air * 2.6 / K);
+    if (f.fearUntil > duel.time && !f.dead) {
+      // Scared: washed pale.
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = .38;
+      blit(sprite, f.x, f.y);
+      ctx.restore();
+    }
     const hurt = 1 - (duel.time - f.lastHurt) / .13;
     if (hurt > 0 && !f.dead) {
       ctx.save();
@@ -2292,6 +2303,51 @@
       paint(sector(f.x, f.y, a.angle, a.reach + .3, a.spread), .09);
       paint(sector(f.x, f.y, a.angle, (a.reach + .3) * t, a.spread), .22, false);
     }
+  }
+
+  // A boss spell's marked floor: a hard bright edge, and a fill that grows until it goes off.
+  function warningMark(w, time) {
+    const t = clamp((time - w.from) / (w.at - w.from), 0, 1);
+    const rgb = w.cast === 'howl' ? '205,130,255' : w.cast === 'fire' ? '255,150,40' : '255,70,60';
+    const paint = (points, alpha, line) => {
+      groundPath(points);
+      ctx.fillStyle = `rgba(${rgb},${alpha})`;
+      ctx.fill();
+      if (!line) return;
+      // Dark under light, so the edge shows on water, stone and grass alike.
+      for (const [color, wide] of [['rgba(10,4,12,.8)', 6], [`rgb(${rgb})`, 3]]) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = wide;
+        ctx.stroke();
+      }
+    };
+    if (!w.angles) {
+      paint(circle(w.x, w.y, w.r), .2, true);
+      if (t < 1) paint(circle(w.x, w.y, w.r * t), .32, false);
+      return;
+    }
+    for (const angle of w.angles) {
+      const c = Math.cos(angle), s = Math.sin(angle), at = (along, side) => [w.x + c * along - s * side, w.y + s * along + c * side];
+      const lane = length => [at(.8, -w.half), at(length, -w.half), at(length, w.half), at(.8, w.half)];
+      paint(lane(w.reach), .16, true);
+      paint(lane(.8 + (w.reach - .8) * t), .34, false);
+    }
+  }
+
+  // Over a scared fighter's head.
+  function fearMark(duel, f) {
+    if (f.dead || !(f.fearUntil > duel.time)) return;
+    const x = sx(f.x), y = sy(f.y, headroom(f)) - unit * .2 + (reducedMotion ? 0 : Math.sin(clock * 22) * unit * .05);
+    ctx.save();
+    ctx.font = `900 ${Math.max(18, unit * .75)}px "Trebuchet MS", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 5;
+    ctx.strokeText('!!', x, y);
+    ctx.fillStyle = '#e9dcff';
+    ctx.fillText('!!', x, y);
+    ctx.restore();
   }
 
   function footing(f, duel) {
@@ -2449,6 +2505,20 @@
         spray(who.x, who.y, 1.6, 30, ['#ffe9a8', '#ff6a4a', '#fff'], { speed: 5, gravity: 4, glowing: true, size: .07, life: .5 });
         jolt(.45);
       } else if (boss) howl(who, 3.5);
+    } else if (e.type === 'warn') {
+      floater(who, e.name.toUpperCase(), '#ffd9a8', 1.1);
+    } else if (e.type === 'fear') {
+      floater(who, 'FEARED', '#e9dcff', 1);
+    } else if (e.type === 'burst') {
+      if (e.cast === 'howl') howl(who, e.r);
+      else if (e.cast === 'fire') {
+        spray(who.x, who.y, 1.6, 26, ['#ffb02e', '#ff6a1f', '#fff3c0'], { speed: 3, gravity: 2, glowing: true, size: .08, life: .4 });
+        jolt(.2);
+      } else {
+        rings.push({ x: e.x, y: e.y, z: .05, r: .4, to: e.r + .3, age: 0, life: .4, color: '#ff8a7a' });
+        spray(e.x, e.y, .1, 40, ['#8f8470', '#b7ab93', '#5d5648', '#ff7a4a'], { speed: 5, up: 3.5, size: .12, life: .7 });
+        jolt(.45);
+      }
     } else if (e.type === 'parry') {
       // Steel on steel: a white-hot cross of sparks where the blades meet.
       spray(e.x, e.y, 1.25, 24, ['#ffffff', '#e8f4ff', '#ffe7a6'], { speed: 5.5, gravity: 6, glowing: true, size: .04, life: .32 });
@@ -2461,8 +2531,7 @@
       let reach = e.reach;
       if (e.shape === 'thrust') for (const o of duel.fighters) if (o.team !== who.team && !o.dead) reach = Math.min(reach, Math.max(.4, Math.hypot(o.x - who.x, o.y - who.y) - .4));
       trails.push({ x: who.x, y: who.y, who: e.who, team: who.team, shape: e.shape, angle: e.angle, reach, spread: e.spread, radius: e.radius, heavy: e.heavy, age: 0, life: e.shape === 'spin' ? .4 : e.heavy ? .34 : .24 });
-      if (e.shape === 'spin' && who.kit.monster) howl(who, e.reach);
-      else if (e.shape === 'spin') rings.push({ x: who.x, y: who.y, z: .9, r: .5, to: e.reach + .3, age: 0, life: .32, color: looks[who.team].trim });
+      if (e.shape === 'spin') rings.push({ x: who.x, y: who.y, z: .9, r: .5, to: e.reach + .3, age: 0, life: .32, color: looks[who.team].trim });
       if (e.shape === 'slam') {
         const x = who.x + Math.cos(e.angle) * e.reach, y = who.y + Math.sin(e.angle) * e.reach;
         spray(x, y, .1, 34, ['#6fb3a3', '#9fd6c4', '#3d7a72'], { speed: 4.5, up: 3, size: .09 });
@@ -3006,6 +3075,16 @@
       shape([[p.x - dx * .14 + dy * .07, p.y - dy * .14 - dx * .07, z], [p.x + dx * .14, p.y + dy * .14, z], [p.x - dx * .14 - dy * .07, p.y - dy * .14 + dx * .07, z]], '#e8f3f8');
       return;
     }
+    if (p.cast) {
+      // One of the Gate Hound's three fireballs.
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 4; i >= 0; i--) glow(sx(p.x - dx * i * .3), sy(p.y - dy * i * .3, 1.2), unit * (.75 - i * .11), '255,120,30', .9 - i * .15);
+      ctx.restore();
+      orb([p.x, p.y, 1.2], .2, '#ffb02e', false);
+      orb([p.x + dx * .05, p.y + dy * .05, 1.2], .11, '#fff3c0', false);
+      return;
+    }
     if (!spell && p.weapon === 'spit') {
       // A grave wisp's cold spit: a slow knot of blue fire with a short tail, easy to see coming.
       ctx.save();
@@ -3306,6 +3385,7 @@
       }
       return;
     }
+    for (const w of duel.warnings ?? []) warningMark(w, duel.time);
     duel.fighters.forEach(telegraph);
     duel.fighters.forEach(f => footing(f, duel));
     duel.fighters.forEach(f => signatureRings(duel, f));
@@ -3315,7 +3395,7 @@
     let covered = false;
     // The boss raises its heads and howls while it is introduced.
     const howling = meeting && intro > .3 && intro < .9
-      ? intro < .55 ? { anim: 'windup', shape: 'spin', progress: (intro - .3) / .25 } : { anim: 'active', shape: 'spin', progress: (intro - .55) / .35 }
+      ? intro < .55 ? { anim: 'windup', shape: 'howl', progress: (intro - .3) / .25 } : { anim: 'active', shape: 'howl', progress: (intro - .55) / .35 }
       : null;
     if (howling && intro >= .55 && !risen.has('howl')) { risen.add('howl'); howl(boss, 4); }
     const items = duel.fighters.map(f => ({ y: f.y, draw: () => {
@@ -3402,6 +3482,7 @@
     for (const f of duel.fighters) {
       if (f.kit.monster) creatureBar(duel, f);
       else labelFighter(f, place, ceiling, pack && bare);
+      fearMark(duel, f);
     }
     if (debug) {
       ctx.strokeStyle = '#fff';

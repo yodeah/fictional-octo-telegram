@@ -470,8 +470,24 @@ Used by the catacombs and the Fight Sim's `?preset=pack`.
 | Ash Hound | 4.4 | 46 | 1 | Fangs: thrust with a 0.25 step, 1.55, 10, 0.30 / 0.45 s |
 | Grave Wisp | 3.0 | 52 | 0 | Cold spit: bolt at speed 8, 7.5, 12, 0.60 / 0.60 s |
 | Tomb Brute | 2.5 | 105 | 0 | Grave fists: heavy slam of radius 1.4, 1.6, 26, 0.85 / 0.75 s |
-| Gate Hound | 3.4 | 320 | 0 | Maw: heavy sweep, 2.3, 24, 0.55 / 0.60 s. Howl (6 s cooldown, when crowded): ring of 2.8, 10, pushes back |
+| Gate Hound | 3.4 | 320 | 0 | Maw: heavy sweep, 2.3, 24, 0.55 / 0.60 s. Three spells, below |
 
+| Gate Hound spell | Used at distance | Warning, then | Cooldown | Damage | What it does |
+| --- | --- | --- | --- | --- | --- |
+| Dread Howl | up to 4.2 | 1.25 s | 11 s | 13 | Ring of radius 4. Whoever it hurts flees for 1.2 s |
+| Three-Head Fire | 2.8 to 11 | 1 s | 6 s | 29 each | Three fireballs 0.36 rad apart, speed 9, reach 11 |
+| Gate Leap | 3 and more | 1.15 s | 9 s | 45 | Lands on a circle of radius 2 where the champion stood; in the air for the last 0.45 s |
+
+- Of the spells that fit the distance the boss casts the one unused longest, else it bites. The first comes no
+  sooner than 2 s into the bout, the next 2.2 s after a spell ends (at once after a howl). Cooldowns and that
+  gap shrink by the Unchained haste; warnings don't.
+- The boss stands still to cast, takes no stance damage meanwhile and can't be interrupted by a bash, kick or wall slam. A freeze still cuts the spell off.
+  Spells always land clean (no glance) and can't be blocked, except that a shield can stop a fireball.
+- A fighter standing on a mark rolls once to notice it (champions 80%, creatures 30%), gives up a blow still
+  being raised, and walks out, dashing when walking is too slow. Noticing is not always enough, fire least of all.
+- A feared fighter runs from the caster and can't attack, cast, block or parry. It can't be feared again for 8 s
+  after the fear ends.
+- A leaping boss can't be hit. A boss that dies mid-cast casts nothing.
 - They never swap, kick, bash or parry. Their hide protects like 8 armor and takes every style in full.
 - A wave enters once its team is down to one, or to none if only one stood there. Arrivals appear at least 3 units
   from the other side, clear of obstacles, and cannot act or be hit for 0.5 s. No side wins while a wave is left.
@@ -502,10 +518,10 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
 | Grave Wisp | 0.24 | 0.26 |
 | Tomb Brute | 0.45 | 0.37 |
 | Elite (1.35× size) | 0.85 | 0.54 |
-| Gate Hound (1.85× size) | 2.10 | 0.75 |
+| Gate Hound (1.85× size) | 3.40 | 0.53 |
 
 - Life and damage multiply a stock enemy of the champion's level, then the dungeon's scale, which climbs from
-  0.85× in room 1 to 1.15× at the boss. Damage is then 0.65× against a blade, 1.3× against a bow and 0.96×
+  0.85× in room 1 to 1.15× at the boss. Damage is then 0.65× against a blade, 1.3× against a bow and 1.05×
   against a staff, and eased below level 30 (at level 10: 0.80× blade, 0.62× bow, 0.76× staff).
 - Rooms: fight (weight 60; two waves, three past halfway), elite (18; one elite and a hound, always a boon),
   font (12; heals 35%, no fight), hoard (10; one hard wave, double obols). Room 1 is a fight, elites and hoards

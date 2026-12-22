@@ -68,7 +68,7 @@ export const CREATURES: Record<CreatureId | 'elite', { name: string; life: numbe
   'ash-hound': { name: 'Ash Hound', life: .2, damage: .25 },
   'grave-wisp': { name: 'Grave Wisp', life: .24, damage: .26 },
   'tomb-brute': { name: 'Tomb Brute', life: .45, damage: .37 },
-  'gate-hound': { name: 'Gate Hound', life: 2.1, damage: .75 },
+  'gate-hound': { name: 'Gate Hound', life: 3.4, damage: .53 },
   // Any of the first three as an elite takes these instead.
   elite: { name: 'Elite', life: .85, damage: .54 }
 };
@@ -84,7 +84,7 @@ const lowLevel = (level: number, style: Style) => {
   return ease + (1 - ease) * Math.min(1, Math.max(0, (level - from) / (to - from)));
 };
 /** Creature damage against each champion style: blades and bows take hits a staff avoids. */
-export const AID: Record<Style, number> = { melee: .65, ranged: 1.3, magic: .96 };
+export const AID: Record<Style, number> = { melee: .65, ranged: 1.3, magic: 1.05 };
 
 export const DOOR_COUNTS = [.2, .45, .35];
 export const ROOM_WEIGHTS = { fight: 60, elite: 18, font: 12, hoard: 10 };

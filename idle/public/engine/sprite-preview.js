@@ -15,6 +15,15 @@
   const subject = document.querySelector('#subject'), elite = document.querySelector('#elite'), play = document.querySelector('#play');
   const creatureProgress = { windup: 1, run: .2, dash: .5, brace: 0, hurt: .1, stun: .3, dead: 1 };
   const seconds = { idle: 1.6, run: .7, windup: .85, active: .3, recover: .75, dash: .4, brace: 1, hurt: .5, stun: 1.2, dead: .9 };
+  // The boss's spells, each shown with its own pose.
+  const spell = document.querySelector('#spell');
+  const casts = window.HadesData.kits['gate-hound'].casts;
+  for (const cast of casts) spell.add(new Option(cast.name, cast.key));
+  const spellNotes = {
+    howl: 'A ring around the boss. Whoever is caught in it flees. Shown with Windup, Contact and Recovery.',
+    fire: 'Three fireballs along marked lanes. Shown with Windup, Contact and Recovery.',
+    leap: 'A jump onto a marked circle. Windup is the crouch, Dash is the flight.'
+  };
   const starting = pose => (subject.value ? creatureProgress[pose] : undefined) ?? progress[pose];
   // Compare the two armory finishes at the same facing, pose and moment.
   const armory = {
@@ -55,8 +64,11 @@
     label.previousElementSibling.textContent = 'Murmillo';
     label.textContent = name;
     canvas.setAttribute('aria-label', `The murmillo on the left and the ${name} on the right posing on the Drowned Temple arena floor`);
-    gear.textContent = elite.checked ? 'Elite: larger, rimmed in gold, crowned with fire.' : '';
-    Render.draw(duel, 0, { rigs, pose: { anim, zoom: 1.6, shape: null, progress: Number(slider.value) / 100 } });
+    const cast = subject.value === 'gate-hound' ? casts.find(c => c.key === spell.value) : null;
+    gear.textContent = cast ? `${cast.name}, ${cast.windup} s warning. ${spellNotes[cast.key]}` : elite.checked ? 'Elite: larger, rimmed in gold, crowned with fire.' : '';
+    // Only the creature takes the spell's pose; a leap is drawn with the ordinary ones.
+    const shapes = cast && cast.key !== 'leap' ? { 1: cast.key } : undefined;
+    Render.draw(duel, 0, { rigs, pose: { anim, zoom: 1.6, shape: null, shapes, progress: Number(slider.value) / 100 } });
   }
 
   function draw() {
@@ -89,6 +101,7 @@
   function stage() {
     const creature = subject.value;
     for (const item of document.querySelectorAll('[data-for]')) item.hidden = (item.dataset.for === 'creature') !== Boolean(creature);
+    spell.closest('label').hidden = creature !== 'gate-hound';
     if (!creature) {
       play.checked = false;
       if (!Object.hasOwn(progress, anim)) pick('idle');
@@ -147,6 +160,7 @@
   }
   subject.addEventListener('change', () => { stage(); pick(anim); draw(); });
   elite.addEventListener('change', stage);
+  spell.addEventListener('change', draw);
   play.addEventListener('change', () => { last = performance.now(); if (play.checked) requestAnimationFrame(tick); });
   attack.addEventListener('change', draw);
   slider.addEventListener('input', draw);

@@ -96,7 +96,7 @@
       return { name: fighterName(fighter), team, entry: { kit, weapon, reserve, armor, shield, weaponTier, reserveTier: weaponTier } };
     });
     // The champion gets more life and two blessings, to last as far as the boss.
-    if (packBout) matchup = [{ ...matchup[0], entry: { ...matchup[0].entry, hp: 520, blessings: { leech: { share: .2 }, ember: { burnShare: .6 } } } }, ...pack.opening];
+    if (packBout) matchup = [{ ...matchup[0], entry: { ...matchup[0].entry, hp: 1100, blessings: { leech: { share: .2 }, ember: { burnShare: .6 } } } }, ...pack.opening];
     rigs = entries.map(entry => entry.rig);
     wins[0] = wins[1] = 0;
   }
@@ -246,6 +246,8 @@
     else if (e.type === 'boon') log(`${who} is blessed with ${e.name}.`);
     else if (e.type === 'spawn') log(`${who} climbs out of the floor.`);
     else if (e.type === 'phase') log(`${who}: ${e.name.toLowerCase()}.`);
+    else if (e.type === 'warn') log(`${who} readies ${e.name}.`);
+    else if (e.type === 'fear') log(`${who} flees in terror.`);
     else if (e.type === 'block') log(`${who} ${e.perfect ? 'times a perfect block' : 'blocks'}.`);
     else if (e.type === 'swap') log(`${who} switches to the ${weapons[e.weapon].name.toLowerCase()}.`);
     else if (e.type === 'kick') log(`${who} kicks.`);

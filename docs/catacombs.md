@@ -214,7 +214,7 @@ The finished drawings are in `idle/public/engine/monsters.js`; the pictures here
 | Grave Wisp | keeps its distance | Cold spit: slow bolt | 0.24 | 0.26 | Floating skull trailing blue fire |
 | Tomb Brute | slow, heavy, easy to read | Fists: wide slam with a long windup | 0.45 | 0.37 | Hunched body of grave slabs with a green lantern in its chest; the headstone on its back reads D M |
 | Elite | any of the above, 1.35× size | the same, plus one trait | 0.85 | 0.54 | Gold rim light and a burning crown |
-| **Gate Hound** | boss, about 1.85× size | Maw: heavy bite. Howl: ring that pushes back (to become the spells above) | 2.10 | 0.75 | Three heads, broken gold collars, purple rim light |
+| **Gate Hound** | boss, about 1.85× size | Maw: heavy bite, and the three spells above | 3.40 | 0.53 | Three heads, broken gold collars, purple rim light |
 
 Life and damage multiply a stock enemy of the champion's level (`enemyFighter`). The dungeon's scale
 then multiplies both. Elite traits: **Burning** (its bites burn), **Shielded** (a ward worth 25% of its life) or
@@ -224,20 +224,21 @@ then multiplies both. Elite traits: **Burning** (its bites burn), **Shielded** (
 
 ## What was measured
 
-`node tools/catacombs.ts` in `idle/` plays whole runs on the real rules. 300 runs for each figure, sample
-champions with their path's gear, the simple door and boon policy described in the tool.
+`node tools/catacombs.ts` in `idle/` plays whole runs on the real rules. 200 runs for each figure, sample
+champions with their path's gear, the simple door and boon policy described in the tool. Measured with the Gate
+Hound's spells (stage C6c).
 
 | Clear rate, level 10 / 30 / 60 / 90 | Blade | Bow | Staff | Target |
 | --- | --- | --- | --- | --- |
-| I | 95 / 95 / 97 / 91% | 80 / 80 / 82 / 80% | 81 / 87 / 87 / 78% | 80–95% |
-| II | 61 / 52 / 48 / 47% | 62 / 70 / 61 / 62% | 54 / 63 / 58 / 58% | 40–65% |
-| III | 42 / 28 / 33 / 24% | 45 / 39 / 27 / 29% | 53 / 51 / 41 / 38% | 25–50% |
+| I | 90 / 89 / 89 / 87% | 80 / 85 / 85 / 82% | 82 / 83 / 86 / 80% | 80–95% |
+| II | 60 / 46 / 43 / 43% | 60 / 69 / 70 / 67% | 57 / 72 / 72 / 65% | 40–65% |
+| III | 37 / 24 / 27 / 19% | 29 / 29 / 20 / 17% | 41 / 37 / 40 / 25% | 25–50% |
 
-- A run spends 1.0–1.6, 1.9–3.0 and 2.6–4.3 minutes fighting in I, II and III, at 12–22 s a room, and gets about
-  1.9, 3.6 and 4.3–5.5 boons.
-- At level 30 in II the median boss fight is 24–33 s, short of the 40–70 s wanted below. Fight rooms are 13–17 s.
-- The 2.5% a second damage rise after 45 s was left counting from the start of the bout: no room reached it,
-  and 4 of 228 boss fights did.
+- Outside the targets: II is a few points easy for a bow and a staff, III is hard for a blade and a bow at high
+  levels. Left for C8.
+- The median boss fight is 38–45 s for a bow, 44–51 s for a staff and 43–61 s for a blade (40–70 s wanted).
+- At level 30 the champion gets out of most floor warnings they notice; Three-Head Fire catches them most often.
+- The 2.5% a second damage rise after 45 s still counts from the start of the bout, so most boss fights now reach it.
 - **Balance sits on a cliff.** A few percent of creature damage moves III by ten points. Change one number at a
   time and use 200 runs before believing a difference under 10 points.
 - **Creature damage differs by champion.** A bow takes the most (1.3×) because creatures rarely reach it, a blade

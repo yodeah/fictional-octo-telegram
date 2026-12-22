@@ -243,12 +243,16 @@
     fangs: { name: 'Fangs', style: 'melee', shape: 'thrust', lunge: .25, reach: 1.55, spread: .55, damage: 10, energy: 11, windup: .30, recover: .45, stance: 18, block: .15 },
     spit: { name: 'Cold spit', style: 'ranged', shape: 'bolt', reach: 7.5, speed: 8, damage: 12, energy: 7, windup: .60, recover: .60, stance: 14, block: .30 },
     fists: { name: 'Grave fists', style: 'melee', shape: 'slam', reach: 1.6, radius: 1.4, damage: 26, energy: 26, windup: .85, recover: .75, stance: 52, block: .30, heavy: true, breaks: true },
-    maw: {
-      name: 'Maw', style: 'melee', shape: 'arc', reach: 2.3, spread: 1.7, damage: 24, energy: 20, windup: .55, recover: .60, stance: 46, block: .25, heavy: true,
-      // Howl: a ring that pushes back whoever has come in close.
-      alt: { name: 'Howl', use: 'crowded', shape: 'spin', reach: 2.8, damage: 10, energy: 16, windup: .6, active: .22, recover: .6, stance: 30, block: .1, push: 1.8, heavy: false, breaks: false, cooldown: 6 }
-    }
+    maw: { name: 'Maw', style: 'melee', shape: 'arc', reach: 2.3, spread: 1.7, damage: 24, energy: 20, windup: .55, recover: .60, stance: 46, block: .25, heavy: true }
   });
+  // A boss's spells (kit.casts). Each is offered when its rival stands from min to max away, warns on the
+  // floor for windup seconds and is then ready again after cooldown. r is the radius of a ring or landing
+  // circle; a fan throws count shots, spread radians apart, that fly reach units at speed.
+  const gateSpells = [
+    { key: 'howl', name: 'Dread Howl', shape: 'ring', min: 0, max: 4.2, cooldown: 11, gap: 0, windup: 1.25, recover: .25, r: 4, damage: 13, stance: 0, style: 'magic', fear: 1.2 },
+    { key: 'fire', name: 'Three-Head Fire', shape: 'fan', min: 2.8, max: 11, cooldown: 6, windup: 1, recover: .6, count: 3, spread: .36, speed: 9, reach: 11, damage: 29, stance: 14, style: 'magic' },
+    { key: 'leap', name: 'Gate Leap', shape: 'leap', min: 3, max: 30, cooldown: 9, windup: 1.15, air: .45, recover: .7, r: 2, damage: 45, stance: 40, style: 'melee' }
+  ];
   hide(armors, { beast: { name: 'Hide', style: 'none', power: 1, defense: 8, mobility: 1, taken: { melee: 1, ranged: 1, magic: 1 } } });
   // The reserve is the same weapon, so a creature never swaps. monster names its drawing (monsters.js).
   const creature = (key, name, weapon, speed, hp, charges) =>
@@ -257,7 +261,7 @@
     'ash-hound': creature('ash-hound', 'Ash Hound', 'fangs', 4.4, 46, 1),
     'grave-wisp': creature('grave-wisp', 'Grave Wisp', 'spit', 3.0, 52, 0),
     'tomb-brute': creature('tomb-brute', 'Tomb Brute', 'fists', 2.5, 105, 0),
-    'gate-hound': creature('gate-hound', 'Gate Hound', 'maw', 3.4, 320, 0)
+    'gate-hound': { ...creature('gate-hound', 'Gate Hound', 'maw', 3.4, 320, 0), casts: gateSpells }
   });
 
   const data = { switchCost, weapons, shields, armors, spells, moves, kits, maps, arena, boons };

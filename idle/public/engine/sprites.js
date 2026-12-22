@@ -4136,7 +4136,7 @@
     if (spec.shield && weapons[spec.weapon]?.twoHanded) spec = { ...spec, shield: null, cracks: 0 };
     // A creature has no gear, and its feet do not strafe, so it needs far fewer frames than a fighter.
     // Its one shape of its own is the howl, for a whirlwind attack.
-    if (spec.monster) { spec = { team: 1, monster: spec.monster, elite: spec.elite, frozen: spec.frozen }; shape = shape === 'spin' ? 'howl' : null; }
+    if (spec.monster) { spec = { team: 1, monster: spec.monster, elite: spec.elite, frozen: spec.frozen }; shape = shape === 'howl' || shape === 'fire' ? shape : null; }
     const direction = ((Math.round(facing / (Math.PI * 2) * DIRECTIONS) % DIRECTIONS) + DIRECTIONS) % DIRECTIONS;
     const count = spec.monster && anim === 'run' ? 10 : frames[anim] + (isChampion(spec.kit) ? extraFrames[anim] || 0 : 0);
     const looping = anim === 'idle' || anim === 'run' || anim === 'stun';

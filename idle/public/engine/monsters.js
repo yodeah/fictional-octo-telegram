@@ -75,7 +75,9 @@
     return (facing, anim, t, grow, shape) => {
       // Howl: the forequarters rear and every head lifts, jaws wide.
       const howl = shape !== 'howl' ? 0 : anim === 'windup' ? ease(t) : anim === 'active' ? 1 : anim === 'recover' ? 1 - ease(t) : 0;
-      if (shape === 'howl') anim = 'idle';
+      // Three-Head Fire: the heads drop level and stretch out, and fire swells in every mouth.
+      const fire = shape !== 'fire' ? 0 : anim === 'windup' ? ease(t) : anim === 'active' ? 1 : anim === 'recover' ? 1 - ease(t) : 0;
+      if (shape === 'howl' || shape === 'fire') anim = 'idle';
       const size = o.size * grow, { heads, hide, belly, dark, bone, ember, glow, eye } = o;
       const P = space(facing, size), { part, paint } = painter();
       const run = anim === 'run', cyc = t * TAU;
@@ -87,14 +89,14 @@
       const hurt = anim === 'hurt' ? 1 - t : 0;
       const breath = anim === 'idle' ? Math.sin(cyc) * .018 : 0;
       const bound = run ? Math.sin(cyc) * .07 : 0;
-      const reach = spring * .38 + spent * .3 - crouch * .24 - hurt * .3;
-      const lift = (.74 + breath + bound - crouch * .2 + spring * .16 - spent * .12 - reel * .24 + hurt * .06) * (1 - dead) + .2 * dead;
+      const reach = spring * .38 + spent * .3 - crouch * .24 - hurt * .3 + fire * .1;
+      const lift = (.74 + breath + bound - crouch * .2 - fire * .14 + spring * .16 - spent * .12 - reel * .24 + hurt * .06) * (1 - dead) + .2 * dead;
       const pitch = (run ? Math.cos(cyc) * .09 : 0) - crouch * .2 + spring * .16 - spent * .2 - reel * .12 + hurt * .26;
       const roll = dead * .3 + sway * .09;
       const hip = P(-.5 + reach * .6, roll, lift - pitch * .5 + crouch * .08);
       const mid = P(-.05 + reach * .8, roll, lift - .05);
       const chest = P(.4 + reach - howl * .12, roll, lift + pitch + .04 + howl * .22);
-      const jaw = anim === 'windup' ? t * .5 : anim === 'active' ? (t < .55 ? 1 : .15) : anim === 'stun' ? .7 : hurt ? .8 : spent ? .5 : anim === 'brace' ? .6 : dead ? .5 : .12 + howl * 1.1;
+      const jaw = anim === 'windup' ? t * .5 : anim === 'active' ? (t < .55 ? 1 : .15) : anim === 'stun' ? .7 : hurt ? .8 : spent ? .5 : anim === 'brace' ? .6 : dead ? .5 : .12 + howl * 1.1 + fire * .9;
       const points = [hip, chest, P(1.25 + reach, 0, lift + .5), P(-1.3, .2, lift + .5), P(-1.3, -.2, lift + .3), P(.8, .6, 0), P(.8, -.6, 0), P(-.8, .6, 0), P(-.8, -.6, 0), P(1.1 + reach, heads > 1 ? .7 : .2, lift + .4), P(1.1 + reach, heads > 1 ? -.7 : -.2, lift + .4)];
 
       const leg = (front, side, phase) => {
@@ -191,6 +193,13 @@
             // From behind: the ears, and embers showing through the split nape.
             ear(-1); ear(1);
             stroke([at(-.15, 0, .1), at(-.02, .02, .13), at(.08, -.02, .12)], .03 * size, ember);
+          }
+          if (fire > 0) {
+            // Painted over the jaws from any side, so the breath reads from behind too.
+            const mouth = at(.5, 0, -.1 - drop * .5);
+            shine(mouth, (.2 + .42 * fire) * size, 'rgba(255,120,30,.95)');
+            disc(mouth, .075 * fire * size, '#ffb02e', false);
+            disc(mouth, .038 * fire * size, '#fff3c0', false);
           }
         }, .16);
       };

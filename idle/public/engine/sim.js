@@ -72,6 +72,8 @@
       cooldowns: {}, novaReady: 0, strafe: index ? 1 : -1, strafeUntil: 0, threatSeen: null, stride: 0, gait: 0,
       dead: false, dealt: 0, escapes: 0, nextClose: 0, kickReady: 2, bashReady: stats?.milestones ? 0 : 2, altReady: 1.5, guardDownUntil: 0,
       stats, glances: 0,
+      // A boss with spells: when each is ready again, and when it may next cast anything.
+      ...(kit.casts ? { castReady: {}, nextCast: CAST_FIRST, castLast: {} } : null),
       training: stats?.milestones ? {
         ready: {}, gap: new Map(), dashUntil: 0, blinkUntil: 0, evasive: false, blockFoe: null,
         counterBash: false, shieldbreakerUntil: 0, wardUntil: 0, fastStaggerUntil: 0
@@ -519,6 +521,7 @@
   }
 
   function release(duel, f, action) {
+    if (action.kind === 'cast') return releaseCast(duel, f, action);
     const rival = other(duel, f);
     const weapon = weapons[action.weapon];
     const spell = spells[action.spellKey];
@@ -584,6 +587,149 @@
     emit(duel, 'support', { who: f.index, color: spell.color, text, name: spell.name });
   }
 
+  // ---- Floor warnings and boss spells (the catacombs) ----
+  // A warning marks floor that is about to hurt: a circle { x, y, r } or lanes { x, y, angles, reach, half }.
+  // It strikes at `at` and is gone at `until`. team is who made it and is safe from it (null: nobody is).
+  function inWarning(w, x, y, pad = 0) {
+    if (!w.angles) return Math.hypot(x - w.x, y - w.y) < w.r + pad;
+    return w.angles.some(angle => {
+      const c = Math.cos(angle), s = Math.sin(angle);
+      const along = clamp((x - w.x) * c + (y - w.y) * s, 0, w.reach);
+      return Math.hypot(x - w.x - c * along, y - w.y - s * along) < w.half + pad;
+    });
+  }
+
+  // How often a fighter notices a warning under it: champions mostly, creatures seldom.
+  const HEED = { champion: .8, creature: .3 };
+  const HEED_PAD = .25;
+  // A fighter's answer to the warnings around it, rolled once for each. Null when it carries on as usual;
+  // otherwise { x, y } is the heading to walk (none: stand clear and wait), with the distance to safety
+  // and the seconds left. Traps will use this too.
+  function heed(duel, f) {
+    const known = duel.warnings.filter(w => {
+      if (w.team === f.team) return false;
+      if (w.seen[f.index] === undefined && inWarning(w, f.x, f.y, HEED_PAD)) w.seen[f.index] = duel.random() < (f.kit.monster ? HEED.creature : HEED.champion);
+      return w.seen[f.index];
+    });
+    if (!known.length) return null;
+    const safe = (x, y, pad) => !known.some(w => inWarning(w, x, y, pad));
+    // Fire takes its time to arrive; anything else lands all at once.
+    const left = Math.max(.05, Math.min(...known.map(w => w.at + (w.speed ? Math.hypot(f.x - w.x, f.y - w.y) / w.speed : 0) - duel.time)));
+    // Already out: keep from stepping back in.
+    if (safe(f.x, f.y, HEED_PAD)) return safe(f.x, f.y, .9) ? null : { x: 0, y: 0, distance: 0, left };
+    const r = radius * f.size;
+    for (let distance = .4; distance <= 9; distance += .4) {
+      let best = null, bestScore = -Infinity;
+      for (let i = 0; i < 16; i++) {
+        const angle = i / 16 * Math.PI * 2, spot = { x: f.x + Math.cos(angle) * distance, y: f.y + Math.sin(angle) * distance };
+        if (constrain(spot, r) || !safe(spot.x, spot.y, HEED_PAD) || !pathClear(f, spot, r * .8)) continue;
+        // Of two ways out as short, the one with more floor behind it.
+        const score = -Math.hypot(spot.x / arena.a, spot.y / arena.b);
+        if (score > bestScore) { bestScore = score; best = angle; }
+      }
+      if (best !== null) return { x: Math.cos(best), y: Math.sin(best), angle: best, distance, left };
+    }
+    return null;
+  }
+
+  // Seconds before a boss's first spell, and between one spell and the next.
+  const CAST_FIRST = 2, CAST_GAP = 2.2;
+  const feared = (duel, f) => f.fearUntil > duel.time;
+  const FEAR_IMMUNE = 8;
+
+  // Picks among the spells that fit the distance: the one unused longest. False leaves the boss to its bite.
+  function tryCast(duel, f, rival, d) {
+    if (duel.time < f.nextCast || rising(duel, rival)) return false;
+    const ready = f.kit.casts.filter(c => duel.time >= (f.castReady[c.key] || 0) && d >= c.min && d <= c.max
+      // A howl no rival can be scared by is not worth the breath, nor fire into a pillar.
+      && !(c.fear && rival.fearSafeUntil > duel.time + c.windup) && (c.shape !== 'fan' || lineOfSight(f, rival, .3)));
+    if (!ready.length) return false;
+    const spell = ready.reduce((a, b) => (f.castLast[b.key] ?? -1) < (f.castLast[a.key] ?? -1) ? b : a);
+    startCast(duel, f, rival, spell);
+    return true;
+  }
+
+  function startCast(duel, f, rival, spell) {
+    f.facing = Math.atan2(rival.y - f.y, rival.x - f.x);
+    const action = f.action = {
+      id: duel.nextId++, kind: 'cast', cast: spell, clip: spell.key, weapon: f.weapon, shape: 'self', name: spell.name,
+      t: 0, windup: spell.windup, active: spell.air ? .05 : .2, recover: spell.recover, hit: false, angle: f.facing, lunge: 0
+    };
+    f.castLast[spell.key] = duel.time;
+    f.castReady[spell.key] = duel.time + spell.windup + spell.cooldown / (f.haste || 1);
+    f.nextCast = duel.time + spell.windup + spell.recover + (spell.gap ?? CAST_GAP) / (f.haste || 1);
+    const at = duel.time + spell.windup;
+    const warning = { id: action.id, who: f.index, team: f.team, cast: spell.key, from: duel.time, at, until: at, seen: {}, action };
+    if (spell.shape === 'ring') Object.assign(warning, action.mark = { x: f.x, y: f.y, r: spell.r });
+    else if (spell.shape === 'leap') {
+      // Where the rival stands now, pulled onto floor the boss fits on.
+      const spot = { x: rival.x, y: rival.y };
+      constrain(spot, radius * f.size);
+      Object.assign(warning, action.mark = { ...spot, r: spell.r });
+    } else {
+      const angles = Array.from({ length: spell.count }, (_, i) => f.facing + (i - (spell.count - 1) / 2) * spell.spread);
+      action.angles = angles;
+      Object.assign(warning, { x: f.x, y: f.y, angles, reach: spell.reach, speed: spell.speed, half: .3, until: at + spell.reach / spell.speed });
+    }
+    (duel.warnings ||= []).push(warning);
+    emit(duel, 'warn', { who: f.index, cast: spell.key, name: spell.name });
+  }
+
+  function releaseCast(duel, f, action) {
+    const spell = action.cast;
+    if (spell.shape === 'fan') {
+      for (const angle of action.angles) duel.projectiles.push({
+        id: duel.nextId++, owner: f.index, x: f.x + Math.cos(angle) * .9, y: f.y + Math.sin(angle) * .9,
+        vx: Math.cos(angle) * spell.speed, vy: Math.sin(angle) * spell.speed, life: spell.reach / spell.speed, flight: spell.reach / spell.speed,
+        cast: spell, weapon: action.weapon, rating: f.stats ? rating(f) : null, passed: angle !== action.angles[1], homing: 0,
+        target: other(duel, f).index
+      });
+      emit(duel, 'burst', { who: f.index, cast: spell.key });
+      return;
+    }
+    const w = action.mark;
+    emit(duel, 'burst', { who: f.index, cast: spell.key, x: w.x, y: w.y, r: w.r });
+    for (const rival of enemiesOf(duel, f)) {
+      if (rival.dead || rival.safeUntil > duel.time || !inWarning(w, rival.x, rival.y, radius * rival.size * .5)) continue;
+      const [dirX, dirY] = unit(rival.x - w.x, rival.y - w.y);
+      strike(duel, f, rival, { damage: spell.damage, style: spell.style, stance: spell.stance, block: 0, unblockable: true, sure: true, push: spell.fear ? .1 : 1.4, dirX, dirY });
+      if (spell.fear && !rival.dead) scare(duel, f, rival, spell.fear);
+    }
+  }
+
+  // Flight: the fighter runs from whoever scared them and cannot attack. It can't chain.
+  function scare(duel, from, f, seconds) {
+    if (f.fearSafeUntil > duel.time) return;
+    f.fearUntil = duel.time + seconds;
+    f.fearSafeUntil = f.fearUntil + FEAR_IMMUNE;
+    f.fearFrom = from.index;
+    f.action = null;
+    f.dash = null;
+    emit(duel, 'fear', { who: f.index, by: from.index });
+  }
+
+  // Drops warnings that are over, and those of a spell cut off before it went off.
+  function stepWarnings(duel) {
+    if (!duel.warnings) return;
+    duel.warnings = duel.warnings.filter(w => {
+      const by = duel.fighters[w.who];
+      return duel.winner === null && !by.dead && duel.time < w.until && (duel.time >= w.at - 1e-9 || by.action === w.action);
+    });
+  }
+
+  // The last moments of a leap's windup are spent in the air, out of anyone's reach.
+  function stepLeap(duel, f) {
+    const a = f.action;
+    if (a?.cast?.shape !== 'leap' || a.t < a.windup - a.cast.air || a.t >= a.windup + a.active) { f.leap = null; return false; }
+    f.leap ||= { x: f.x, y: f.y };
+    const p = Math.min(1, (a.t - a.windup + a.cast.air) / a.cast.air);
+    f.x = f.leap.x + (a.mark.x - f.leap.x) * p;
+    f.y = f.leap.y + (a.mark.y - f.leap.y) * p;
+    f.vx = f.vy = 0;
+    if (p < 1) f.safeUntil = duel.time + .02;
+    return true;
+  }
+
   // ---- Damage ----
 
   function breakStance(duel, f, duration) {
@@ -597,7 +743,8 @@
   }
 
   function addStance(duel, f, amount) {
-    if (f.stunnedUntil > duel.time || f.dead) return false;
+    // A boss in the middle of a spell can't be staggered out of it.
+    if (f.stunnedUntil > duel.time || f.dead || f.action?.kind === 'cast') return false;
     f.stance += amount;
     f.lastStanceHit = duel.time;
     if (f.stance < stanceLimit(f)) return false;
@@ -633,17 +780,17 @@
     const rated = !!(attacker.stats && defender.stats);
     // A unique weapon's signature (idle/src/rules/signatures.ts) works in rated bouts only.
     const sig = rated && !hit.kick && !hit.bash && !hit.dot ? (hit.rating || rating(attacker)).sig : null;
-    const glance = rated && duel.random() >= hitChance((hit.rating || rating(attacker)).ar * blindness(duel, attacker), defender.stats.dr);
+    const glance = rated && !hit.sure && duel.random() >= hitChance((hit.rating || rating(attacker)).ar * blindness(duel, attacker), defender.stats.dr);
     if (rated) hit = { ...hit, stance: hit.stance * attacker.stats.stance[hit.style] * (glance ? .5 : 1), ...(sig?.pierce ? { pierce: true } : null) };
     if (hit.heavy && attacker.stats?.milestones?.heavyHand) hit.stance *= 1.15;
     const facingBlow = Math.abs(angleDiff(defender.facing, Math.atan2(-hit.dirY, -hit.dirX))) < 1.25;
     const guard = shields[defender.kit.shield];
     const busy = defender.action && (defender.action.t < defender.action.windup + defender.action.active || !['attack', 'alt'].includes(defender.action.kind));
-    if (shieldUp(defender) && facingBlow && !busy && !defender.dash && !helpless(duel, defender) && !(defender.guardDownUntil > duel.time)
+    if (shieldUp(defender) && facingBlow && !busy && !defender.dash && !feared(duel, defender) && !helpless(duel, defender) && !(defender.guardDownUntil > duel.time)
       && defender.energy >= guard.energy && !hit.unblockable && duel.random() < hit.block + guard.block) {
       return blocked(duel, attacker, defender, hit);
     }
-    if (canParry(duel, attacker, defender, hit, facingBlow, busy) && duel.random() < parryChance(defender)) {
+    if (!feared(duel, defender) && canParry(duel, attacker, defender, hit, facingBlow, busy) && duel.random() < parryChance(defender)) {
       return parried(duel, attacker, defender, hit);
     }
     const armor = armors[defender.kit.armor];
@@ -714,7 +861,7 @@
     // A heavy two-handed swing is committed: a quick jab or riposte cannot knock it aside, only a kick,
     // a shield bash or another heavy blow.
     const committed = busyWith && ['attack', 'alt'].includes(busyWith.kind) && (busyWith.alt ? weapons[busyWith.weapon].alt.heavy : weapons[busyWith.weapon].heavy);
-    if (hit.interrupt && !glance && busyWith && busyWith.t < busyWith.windup && !defender.dead && !(committed && !hit.kick && !hit.bash && !hit.heavy)) {
+    if (hit.interrupt && !glance && busyWith && busyWith.kind !== 'cast' && busyWith.t < busyWith.windup && !defender.dead && !(committed && !hit.kick && !hit.bash && !hit.heavy)) {
       defender.action = null;
       defender.readyAt = Math.max(defender.readyAt, duel.time + .3);
       emit(duel, 'interrupt', { who: defender.index, name: busyWith.name });
@@ -1079,6 +1226,11 @@
             && Math.hypot(p.x - o.x, p.y - o.y) < radius * o.size + .1);
           if (!struck) continue;
           p.life = 0;
+          if (p.cast) {
+            const [dirX, dirY] = unit(p.vx, p.vy);
+            strike(duel, owner, struck, { damage: p.cast.damage, style: p.cast.style, stance: p.cast.stance, block: .1, sure: true, projectile: true, dirX, dirY, rating: p.rating });
+            continue;
+          }
           const weapon = weapons[p.weapon], shot = p.alt ? { ...weapon, ...weapon.alt } : weapon;
           const [dirX, dirY] = unit(p.vx, p.vy);
           strike(duel, owner, struck, {
@@ -1292,6 +1444,7 @@
     if (tryEvade(duel, f, rival)) return;
     if (f.dash) return;
     const free = !f.action && f.readyAt <= duel.time;
+    if (free && f.kit.casts && tryCast(duel, f, rival, d)) return;
     // Trained Bash takes priority while the block's counter window is open.
     if (f.stats?.milestones?.bash && f.bashReady <= duel.time && f.training.blockFoe === rival.index && canBash(duel, f, d)) {
       return startAttack(duel, f, rival, 'bash');
@@ -1462,7 +1615,21 @@
     }
     const fromX = f.x, fromY = f.y;
     const frozen = f.frozenUntil > duel.time;
-    if (!frozen && !f.dead && f.stunnedUntil <= duel.time && !rising(duel, f)) decide(duel, f, rival);
+    const able = !frozen && !f.dead && f.stunnedUntil <= duel.time && !rising(duel, f);
+    const scared = able && feared(duel, f);
+    // Getting off marked floor comes before anything else.
+    let flee = null;
+    if (able && !scared && duel.warnings?.length && !f.dash && f.action?.kind !== 'cast') {
+      flee = heed(duel, f);
+      if (flee?.distance) {
+        // The blow being lifted is given up; one already falling is finished, unless it takes a dash to get out.
+        if (f.action && f.action.t < f.action.windup) f.action = null;
+        // Too far to walk in time: dash.
+        const pace = f.kit.speed * mobility(duel, f) * (f.action ? .15 : 1);
+        if (flee.distance > pace * flee.left * .85) startDash(duel, f, flee.angle, 'evade');
+      }
+    }
+    if (able && !scared && !flee) decide(duel, f, rival);
 
     const a = f.action;
     if (a && !helpless(duel, f)) {
@@ -1485,11 +1652,15 @@
         f.action = null;
         f.readyAt = duel.time + .05 + duel.random() * (f.energy < 20 ? .5 : .22);
       }
-    } else if (!f.dead && !frozen && f.stunnedUntil <= duel.time) {
+    } else if (!f.dead && !frozen && f.stunnedUntil <= duel.time && !feared(duel, f)) {
       f.facing += clamp(angleDiff(Math.atan2(rival.y - f.y, rival.x - f.x), f.facing), -10 * dt, 10 * dt);
     }
 
     // vx/vy is walking velocity plus any knockback; both ease out together.
+    if (f.kit.casts && stepLeap(duel, f)) {
+      f.gait = 0;
+      return;
+    }
     if (f.dash) {
       f.x += f.dash.vx * dt; f.y += f.dash.vy * dt;
       f.vx = f.dash.vx * .2; f.vy = f.dash.vy * .2;
@@ -1501,10 +1672,16 @@
     } else {
       let wantX = 0, wantY = 0;
       if (!helpless(duel, f) && !rival.dead && !rising(duel, f)) {
-        const [sx, sy] = steer(duel, f, rival);
+        let [sx, sy] = flee ? [flee.x, flee.y] : [0, 0];
+        if (scared) {
+          const way = bestHeading(duel, f, duel.fighters[f.fearFrom], 2);
+          [sx, sy] = [Math.cos(way), Math.sin(way)];
+          f.facing = way;
+        } else if (!flee) [sx, sy] = steer(duel, f, rival);
         let factor = kit.speed * mobility(duel, f);
         const now = f.action;
-        if (now) factor *= now.shape === 'bolt' || now.shape === 'self' ? .34 : now.t < now.windup ? .55 : .15;
+        // A spell is cast standing still.
+        if (now) factor *= now.kind === 'cast' ? 0 : now.shape === 'bolt' || now.shape === 'self' ? .34 : now.t < now.windup ? .55 : .15;
         wantX = sx * factor; wantY = sy * factor;
       }
       const grip = 1 - Math.exp(-dt * (f.dead ? 5 : 10));
@@ -1513,7 +1690,7 @@
       if (frozen) f.vx = f.vy = 0;
       f.x += f.vx * dt; f.y += f.vy * dt;
     }
-    if (constrain(f) && f.slamming > duel.time && !f.dead) {
+    if (constrain(f) && f.slamming > duel.time && !f.dead && f.action?.kind !== 'cast') {
       f.slamming = 0;
       breakStance(duel, f, 1.1);
       emit(duel, 'wallslam', { who: f.index, x: f.x, y: f.y });
@@ -1527,7 +1704,7 @@
     const all = duel.fighters;
     for (let i = 0; i < all.length; i++) for (let k = i + 1; k < all.length; k++) {
       const a = all[i], b = all[k];
-      if (a.dead || b.dead || a.dash || b.dash) continue;
+      if (a.dead || b.dead || a.dash || b.dash || a.leap || b.leap) continue;
       const gap = dist(a, b), min = radius * a.size + radius * b.size;
       if (gap < min) {
         const [x, y] = unit(a.x - b.x || 1, a.y - b.y);
@@ -1623,11 +1800,12 @@
     separate(duel);
     stepProjectiles(duel, dt);
     stepDots(duel);
+    stepWarnings(duel);
     stepPhases(duel);
     stepWaves(duel);
   }
 
-  const api = { createDuel, createBattle, step, radius, stanceLimit, hitChance };
+  const api = { createDuel, createBattle, step, radius, stanceLimit, hitChance, inWarning };
   if (typeof module !== 'undefined') module.exports = api;
   else root.HadesSim = api;
 })(this);

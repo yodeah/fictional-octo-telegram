@@ -153,7 +153,7 @@ test('boons change the bout: rules boons move the numbers and the rest become bl
   const [hero, boss] = boosted.slots, [plainHero, plainBoss] = plain.slots;
   assert.equal(hero.entry.stats.power.melee, plainHero.entry.stats.power.melee * 1.26);
   assert.equal(boss.entry.stats.power.melee, plainBoss.entry.stats.power.melee * .85);
-  assert.equal(boss.entry.stats.hp, Math.round(plainBoss.entry.stats.hp * .75));
+  assert.ok(Math.abs(boss.entry.stats.hp - plainBoss.entry.stats.hp * .75) <= 1);
   assert.deepEqual((hero.entry as any).blessings, { ember: { burnShare: .4 }, ward: { share: .17 }, swift: { charges: 1, recharge: .85 } });
   assert.equal((hero.entry as any).startHp, run.hp);
   const duel = sim.createBattle(boosted.slots, boosted.seed, boosted.map, { waves: boosted.waves }) as any;

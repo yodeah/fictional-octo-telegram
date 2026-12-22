@@ -14,15 +14,24 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 | C3 Run rules and balance tool | done | `23e9bb7` | `node tools/catacombs.ts` plays whole runs. No screen uses the rules yet. See the notes below |
 | C4 Playable practice mode | done | see `issues/002` | `#catacombs` plays whole runs. See the notes below |
 | C5 Spectacle and boss | done, iPhone reading still to take | see `issues/003` | Fights are staged and the boss is introduced. See the notes below |
-| C6c Gate Hound spells | not started | | Next |
-| C6 Room pool | not started | | |
+| C6c Gate Hound spells | done | see `issues/087` | Dread Howl, Three-Head Fire and Gate Leap. See the notes below |
+| C6 Room pool | not started | | Next |
 | C6a Doors on the map | not started | | |
 | C6b Traps | not started | | |
 | C6d Bosses of II and III | not started | | |
 | C7 Lanternfall: Energy and rewards | not started | | |
 | C8 Playtest and tune | not started | | |
 
-**Next:** C6c. **Left broken or unfinished:** nothing. Step 9's iPhone frame rate is still to be read.
+**Next:** C6. **Left broken or unfinished:** nothing. Step 9's iPhone frame rate is still to be read.
+
+**From C6c:**
+
+- Spells live in `gateSpells` in `data.js`; warnings, `heed()` and fear in `sim.js`. C6b should push traps onto
+  `duel.warnings` with `team: null` and no `action`, and relax `stepWarnings()` for them (it looks up `w.who`).
+- The design's "fire leaves burning floor after Unchained" is not built. It needs C6b's trap state.
+- Boss life is now 3.4× and damage 0.53× (was 2.1 and 0.75), and staff aid 1.05 (was 0.96).
+- Against a blade the boss mostly howls: fire and the leap need the champion 3 units away.
+- The `?preset=pack` champion now has 1100 life, so seed 7 is still a Cassian win.
 
 **From C5:**
 
