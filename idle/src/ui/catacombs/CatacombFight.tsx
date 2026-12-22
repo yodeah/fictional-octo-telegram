@@ -56,7 +56,7 @@ export function CatacombFight({ run, champion, canSkip = true, onDone }: Props) 
   };
 
   useBout(host, {
-    create: sim => sim.createBattle(battle.slots, battle.seed, battle.map, { waves: battle.waves }),
+    create: sim => Object.assign(sim.createBattle(battle.slots, battle.seed, battle.map, { waves: battle.waves }), { dress: battle.dress }),
     onFrame: hud,
     speed, skip, staged: true,
     onEnd: () => { loadHades().then(({ Sim }) => onDone(Sim as unknown as CatacombSim)); }

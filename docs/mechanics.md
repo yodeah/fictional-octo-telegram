@@ -527,6 +527,11 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
   font (12; heals 35%, no fight), hoard (10; one hard wave, double obols). Room 1 is a fight, elites and hoards
   come after the first third, no font or elite twice running, the room before the boss is a font, and the boss
   is last. 1 door (20%), 2 (45%) or 3 (35%), never two alike.
+- Rooms are hand-made floors (`engine/data.js`). Each dungeon's pool is its arena and six more in that look:
+  open floor, central wall, colonnade, narrow hall (9.4 × 5.3 against the usual 10.2 × 6.9), ring around a pit
+  or pool, and split floor. A run shuffles the pool by its seed, uses all seven before repeating, never shows
+  one twice running and mirrors each draw half the time. The boss has a gate room of its own. Low walls and
+  pits stop walking but not shots; plinths, columns and hearths stop both.
 - Elite traits: Burning (blows burn for 40% over 3 s), Shielded (ward of 25% life), Frenzied (20% faster).
 - The boss calls two hounds at 60% life and is 25% faster from 30%.
 - Life carries between rooms. A cleared room heals 15%. A room lasting 150 s is a fall.

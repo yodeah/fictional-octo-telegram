@@ -100,6 +100,9 @@ export const BOSS_PHASES = [
   { below: .6, name: 'The Pack Answers', wave: 1 },
   { below: .3, name: 'Unchained', haste: 1.25 }
 ];
+/** The rooms of engine/data.js each dungeon draws from; the first is the arena of that name. */
+export const ROOM_POOL = ['', '-open', '-wall', '-colonnade', '-hall', '-ring', '-split'];
+export const roomPool = (dungeon: DungeonId) => ROOM_POOL.map(shape => DUNGEONS[dungeon].map + shape);
 const BOSS_CALL: CreatureId[] = ['ash-hound', 'ash-hound'];
 const WAVES: CreatureId[][] = [
   ['ash-hound', 'ash-hound'], ['ash-hound', 'ash-hound', 'ash-hound'], ['ash-hound', 'grave-wisp'], ['tomb-brute']
@@ -193,8 +196,28 @@ export function startRun(dungeon: DungeonId, level: number, maxHp: number, seed:
   };
 }
 
+/** The pool in one shuffle's order. A new shuffle never opens with the room the last one closed on. */
+function shuffled(run: Run, cycle: number): string[] {
+  const pool = roomPool(run.dungeon), rng = roll(run, cycle, 'rooms');
+  const order: string[] = [];
+  while (pool.length) order.push(pool.splice(rng.int(pool.length), 1)[0]);
+  if (cycle && order[0] === shuffled(run, cycle - 1).at(-1)) [order[0], order[1]] = [order[1], order[0]];
+  return order;
+}
+
+/** The room behind every door to room n: the next one of the shuffle, mirrored or not. A font takes
+ * none, and the boss has the gate room to itself. */
+function layoutFor(run: Run, kind: RoomKind, n: number): string {
+  const { map } = DUNGEONS[run.dungeon];
+  if (kind === 'font') return map;
+  const flip = roll(run, n, 'mirror').float() < .5 ? '~' : '';
+  if (kind === 'boss') return `${map}-gate${flip}`;
+  const fought = run.path.filter(k => k !== 'font').length;
+  return shuffled(run, Math.floor(fought / ROOM_POOL.length))[fought % ROOM_POOL.length] + flip;
+}
+
 function makeDoor(run: Run, rng: Rng, kind: RoomKind, n: number): Door {
-  const layout = DUNGEONS[run.dungeon].map;
+  const layout = layoutFor(run, kind, n);
   const door = (waves: CreatureId[][], elite?: Door['elite']): Door =>
     ({ kind, waves, creatures: waves.flat(), layout, ...(elite ? { elite } : null) });
   if (kind === 'font') return door([]);
@@ -267,7 +290,8 @@ export function enterDoor(run: Run, i: number): string | null {
 // ---- The bout ----
 
 export interface Wave { when: 'thin' | 'phase'; slots: LineupSlot[] }
-export interface RoomBattle { slots: LineupSlot[]; waves: Wave[]; seed: number; map: string }
+/** dress is what the renderer scatters on the floor; it has no say in the fight. */
+export interface RoomBattle { slots: LineupSlot[]; waves: Wave[]; seed: number; map: string; dress: { kind: RoomKind; seed: number } }
 
 /** The stock enemy of a level that creature numbers multiply. */
 const stock = (level: number) => enemyFighter({
@@ -358,7 +382,8 @@ export function roomBattle(run: Run, champion: SimFighter): RoomBattle {
     slots: [championSlot(run, champion), ...first],
     waves: rest.map(slots => ({ when: door.kind === 'boss' ? 'phase' as const : 'thin' as const, slots })),
     seed: hash(`${run.seed}:${run.room}:bout`) >>> 0,
-    map: door.layout
+    map: door.layout,
+    dress: { kind: door.kind, seed: hash(`${run.seed}:${run.room}:dress`) >>> 0 }
   };
 }
 

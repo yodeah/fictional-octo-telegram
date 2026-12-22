@@ -2,7 +2,7 @@
 
 A roguelike run mode for Ash & Obol, planned 2026-12-22 against `0e92ba6`. **Built so far: the creature art,
 packs, waves and boss phases in the sim (`fight.html?preset=pack`), the run rules (`rules/catacombs.ts`) and the
-practice mode (`#catacombs`) with its staged fights and boss.** [catacombs-build.md](catacombs-build.md) is the step-by-step build guide, with the current
+practice mode (`#catacombs`) with its staged fights, boss spells and shuffled rooms.** [catacombs-build.md](catacombs-build.md) is the step-by-step build guide, with the current
 status and the prompt for the next agent. When a part ships, `docs/mechanics.md` takes over its numbers.
 
 ## The mode in one paragraph
@@ -89,6 +89,7 @@ Built the way Hades does it: **rooms are made by hand, the run shuffles them.** 
 - Each draw is varied by the seed: mirrored or not, which trap spots are armed, the dressing on the floor, and
   where creatures climb out.
 - Elite, hoard, font and boss rooms have their own look, so you know where you are.
+- Built in C6: seven floors a setting. Fighters start on the left and right, so no floor puts stone there.
 
 ### Doors on the map
 
@@ -225,17 +226,17 @@ then multiplies both. Elite traits: **Burning** (its bites burn), **Shielded** (
 ## What was measured
 
 `node tools/catacombs.ts` in `idle/` plays whole runs on the real rules. 200 runs for each figure, sample
-champions with their path's gear, the simple door and boon policy described in the tool. Measured with the Gate
-Hound's spells (stage C6c).
+champions with their path's gear, the simple door and boon policy described in the tool. Measured with the room
+pool (stage C6).
 
 | Clear rate, level 10 / 30 / 60 / 90 | Blade | Bow | Staff | Target |
 | --- | --- | --- | --- | --- |
-| I | 90 / 89 / 89 / 87% | 80 / 85 / 85 / 82% | 82 / 83 / 86 / 80% | 80–95% |
-| II | 60 / 46 / 43 / 43% | 60 / 69 / 70 / 67% | 57 / 72 / 72 / 65% | 40–65% |
-| III | 37 / 24 / 27 / 19% | 29 / 29 / 20 / 17% | 41 / 37 / 40 / 25% | 25–50% |
+| I | 91 / 86 / 90 / 88% | 82 / 91 / 86 / 84% | 81 / 91 / 84 / 78% | 80–95% |
+| II | 70 / 55 / 56 / 57% | 64 / 62 / 60 / 60% | 56 / 66 / 62 / 54% | 40–65% |
+| III | 37 / 23 / 26 / 25% | 40 / 28 / 27 / 25% | 40 / 35 / 34 / 30% | 25–50% |
 
-- Outside the targets: II is a few points easy for a bow and a staff, III is hard for a blade and a bow at high
-  levels. Left for C8.
+- The varied floors moved II up for a blade and down a little for a bow and a staff, so it sits closer to its
+  target than before. Left outside: II for a blade at level 10 and III for a blade at level 30. Left for C8.
 - The median boss fight is 38–45 s for a bow, 44–51 s for a staff and 43–61 s for a blade (40–70 s wanted).
 - At level 30 the champion gets out of most floor warnings they notice; Three-Head Fire catches them most often.
 - The 2.5% a second damage rise after 45 s still counts from the start of the bout, so most boss fights now reach it.

@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Catacomb rooms</title>
+<!-- A contact sheet of every room in the catacombs' pools, to check that no two look alike.
+     Serve idle/ (python3 -m http.server) and open tools/rooms.html. ?theme=forge shows one setting,
+     ?mirror the mirrored rooms, ?kind=font (elite, hoard, boss) that dressing on every floor. -->
+<style>
+  body { margin: 0; padding: 8px; background: #111; color: #ddd; font: 13px system-ui; }
+  #sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+  figure { margin: 0; }
+  figure canvas { display: block; width: 100%; }
+  #stage { position: fixed; left: -2000px; top: 0; width: 640px; height: 360px; }
+</style>
+<div id="sheet"></div>
+<canvas id="stage"></canvas>
+<script src="../public/engine/data.js"></script>
+<script src="../public/engine/sim.js"></script>
+<script src="../public/engine/sprites.js"></script>
+<script src="../public/engine/monsters.js"></script>
+<script src="../public/engine/render.js"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  const only = params.get('theme'), mirror = params.has('mirror') ? '~' : '', kind = params.get('kind');
+  const shapes = ['', '-open', '-wall', '-colonnade', '-hall', '-ring', '-split', '-gate'];
+  const stage = document.getElementById('stage');
+  HadesRender.init(stage);
+  let seed = 1;
+  for (const theme of only ? [only] : ['temple', 'forge', 'garden']) {
+    for (const shape of shapes) {
+      const map = theme + shape + mirror;
+      const duel = HadesSim.createBattle([{ entry: 'murmillo', team: 0, name: 'A' }, { entry: 'ash-hound', team: 1, name: 'B' }], 1, map);
+      duel.dress = { kind: kind ?? (shape === '-gate' ? 'boss' : 'fight'), seed: (seed += 7919) };
+      HadesRender.reset();
+      HadesRender.draw(duel, 0);
+      const copy = document.createElement('canvas');
+      copy.width = stage.width;
+      copy.height = stage.height;
+      copy.getContext('2d').drawImage(stage, 0, 0);
+      const figure = document.createElement('figure');
+      figure.append(copy, map);
+      document.getElementById('sheet').append(figure);
+    }
+  }
+</script>

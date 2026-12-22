@@ -15,14 +15,26 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 | C4 Playable practice mode | done | see `issues/002` | `#catacombs` plays whole runs. See the notes below |
 | C5 Spectacle and boss | done, iPhone reading still to take | see `issues/003` | Fights are staged and the boss is introduced. See the notes below |
 | C6c Gate Hound spells | done | see `issues/087` | Dread Howl, Three-Head Fire and Gate Leap. See the notes below |
-| C6 Room pool | not started | | Next |
-| C6a Doors on the map | not started | | |
+| C6 Room pool | done | see `issues/004` | Seven floors a setting, mirrored and dressed. See the notes below |
+| C6a Doors on the map | not started | | Next |
 | C6b Traps | not started | | |
 | C6d Bosses of II and III | not started | | |
 | C7 Lanternfall: Energy and rewards | not started | | |
 | C8 Playtest and tune | not started | | |
 
-**Next:** C6. **Left broken or unfinished:** nothing. Step 9's iPhone frame rate is still to be read.
+**Next:** C6a. **Left broken or unfinished:** nothing. Step 9's iPhone frame rate is still to be read.
+
+**From C6:**
+
+- Rooms are in `data.js` after the creatures; `doorSpots` has three clear places on the far side of every room, and
+  `trapSpots` up to four. The arena floors have them too.
+- The font's basin is painted (`dress.kind` `font`) but no screen shows it yet: C6a makes the font a room. Its
+  `Door.layout` is the setting's arena, and a central wall or colonnade would cover the basin.
+- The elite and hoard dressing follows the room's kind; the boss has its own `<theme>-gate` floor.
+- `?map=temple-hall` (or any room) works on `fight.html`; `tools/rooms.html` shows them all and
+  `node tools/rooms.ts` looks for stuck fighters (100 bouts a room: no timeouts, longest quiet 14 s).
+- `catacombs-balance.test.ts` and `catacombs-rooms.test.ts` are the slow tests.
+- Doors to the same room share one floor, so C6a's sign is the only thing that tells them apart.
 
 **From C6c:**
 

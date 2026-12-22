@@ -20,7 +20,9 @@
   const isPortrait = () => height >= width * .88;
   // Pixels in one scenery layer on a phone, about 17 MB. There are two: the floor and the blood.
   const MAX_SCENERY = 4.2e6;
-  let painted = ''; // the map and resolution the floor was last painted at
+  let painted = ''; // the map, dressing and resolution the floor was last painted at
+  // What a catacomb room has lying about: { kind, seed }, or null in an arena.
+  let dress = null, dressKey = '';
   // A tall camera pulls back past the painted area, so far sky and water lie behind it, painted coarsely.
   const beyond = { x: -15, y: -20, w: 30, h: 40 };
   const APRON_RES = 16;
@@ -97,16 +99,258 @@
     tones = t.tones;
     paving(g, r, t);
     t.inlay(g, r);
+    if (arena.floor) refloor(g, t);
     debris(g, noise(57), rx, ry);
+    if (dress) scatter(g, rx, ry);
     floorLight(g, ry, t.pools);
     const light = g.createRadialGradient(-2, -1.5, 1, 0, 0, rx);
     t.shade.forEach((color, i) => light.addColorStop([0, .65, 1][i], color));
     g.fillStyle = light;
     g.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
-    for (const o of arena.obstacles) if (o.kind === 'pit') paintPit(g, o);
+    for (const o of arena.obstacles) if (o.kind === 'pit') paintPit(g, o); else if (o.kind === 'pool') paintPool(g, o);
     g.restore();
     platformRim(g, rx, ry, t.rim);
     t.surroundings(g, r, rx, ry);
+    if (dress?.kind === 'boss') paintGate(g, ry);
+  }
+
+  // Some catacomb rooms have no seal in the middle: plain flags laid over it, or a long worn carpet.
+  function refloor(g, t) {
+    g.save();
+    ellipsePath(g, 0, 0, 3.15, 3.15 * K);
+    g.clip();
+    g.fillStyle = t.grout;
+    g.fillRect(-4, -4, 8, 8);
+    const r = noise(131);
+    g.scale(1, K);
+    tones = t.tones;
+    for (let row = -3; row < 3; row++) {
+      for (let x = -4.2 + (row & 1) * .7; x < 4; x += 1.4) {
+        const y = row * 1.1;
+        stone(g, [[x, y], [x + 1.4, y], [x + 1.4, y + 1.1], [x, y + 1.1]], t.stone(r), r);
+      }
+    }
+    g.restore();
+    if (arena.floor !== 'runner') return;
+    const long = arena.a * .82, wide = 1.15 * K;
+    const [cloth, trim] = { temple: ['#14504c', '#c9a454'], forge: ['#5c1410', '#c07a3a'], garden: ['#54406c', '#ecca70'] }[look()];
+    g.save();
+    g.globalAlpha = .82;
+    shapeAt(g, [[-long, -wide], [long, -wide], [long, wide], [-long, wide]], cloth, .06);
+    g.strokeStyle = trim;
+    g.lineWidth = .09;
+    g.strokeRect(-long + .2, -wide + .14, long * 2 - .4, wide * 2 - .28);
+    for (let x = -long + 1.2; x < long - .8; x += 1.5) shapeAt(g, [[x - .34, 0], [x, -.24], [x + .34, 0], [x, .24]], trim, .03);
+    g.restore();
+  }
+
+  // ---- Catacomb dressing ----
+  // Painted into the floor once, from the room's seed: bones, broken weapons, coffins, candles and
+  // chains, a tint for the setting, and what marks an elite, hoard, font or boss room.
+  const DRESS_TINT = { temple: 'rgba(30,120,90,.13)', forge: 'rgba(120,20,0,.16)', garden: 'rgba(110,80,170,.12)' };
+
+  function scatter(g, rx, ry) {
+    const r = noise(1 + dress.seed % 2147483000);
+    for (let i = 0; i < 4; i++) r();
+    g.fillStyle = DRESS_TINT[look()];
+    g.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
+    const spot = (d0, d1) => {
+      const a = r() * Math.PI * 2, d = d0 + r() * (d1 - d0);
+      return [Math.cos(a) * d * rx, Math.sin(a) * d * ry];
+    };
+    const bar = (x, y, turn, long, wide, color) => {
+      const c = Math.cos(turn) * long / 2, s = Math.sin(turn) * long / 2 * K;
+      g.lineCap = 'round';
+      for (const [w, col] of [[wide + .05, ink], [wide, color]]) {
+        g.strokeStyle = col;
+        g.lineWidth = w;
+        g.beginPath();
+        g.moveTo(x - c, y - s);
+        g.lineTo(x + c, y + s);
+        g.stroke();
+      }
+      return [[x - c, y - s], [x + c, y + s]];
+    };
+    const skull = (x, y) => {
+      blob(g, x, y, .17, ink);
+      blob(g, x, y - .01, .13, '#d9d0b8');
+      for (const dx of [-.05, .05]) blob(g, x + dx, y, .032, ink);
+    };
+    const things = {
+      bones() {
+        const [x, y] = spot(.35, .9);
+        for (let i = 0; i < 3 + r() * 3; i++) {
+          for (const end of bar(x + (r() - .5), y + (r() - .5) * .6, r() * 6.3, .4 + r() * .25, .06, '#cfc5aa')) blob(g, ...end, .055, '#cfc5aa');
+        }
+        if (r() < .7) skull(x + .2, y - .15);
+      },
+      weapons() {
+        const [x, y] = spot(.4, .88), turn = r() * 6.3;
+        const [, tip] = bar(x, y, turn, .9 + r() * .4, .07, '#7a4a2c');
+        shapeAt(g, [[tip[0], tip[1] - .13], [tip[0] + .34, tip[1]], [tip[0], tip[1] + .11]], '#98a8b0', .035);
+        bar(x - .2, y + .45, turn + 1.3, .55, .08, '#a9bcc6');
+      },
+      coffin() {
+        const [x, y] = spot(.7, .86), turn = x < 0 ? .5 - r() * .3 : r() * .3 - .5;
+        g.save();
+        g.translate(x, y);
+        g.scale(1, K);
+        g.rotate(turn);
+        const lid = [[-1.05, -.28], [-.5, -.52], [1.05, -.3], [1.05, .3], [-.5, .52], [-1.05, .28]];
+        shapeAt(g, lid.map(([px, py]) => [px + .1, py + .16]), '#1a100c', .07);
+        shapeAt(g, lid, '#5a3d28', .07);
+        shapeAt(g, lid.map(([px, py]) => [px * .8, py * .66]), '#6e4c32', .04);
+        g.fillStyle = '#b08d48';
+        g.fillRect(-.55, -.05, .75, .1);
+        g.fillRect(-.33, -.24, .1, .48);
+        g.restore();
+      },
+      candles() {
+        const [x, y] = spot(.6, .92);
+        radial(g, x, y, 1.1, [[0, 'rgba(255,190,90,.35)'], [1, 'rgba(255,150,60,0)']]);
+        for (let i = 0; i < 3 + r() * 3; i++) {
+          const px = x + (r() - .5) * .75, py = y + (r() - .5) * .45, tall = .16 + r() * .22;
+          shapeAt(g, [[px - .05, py], [px + .05, py], [px + .05, py - tall], [px - .05, py - tall]], '#e8dcb8', .03);
+          blob(g, px, py - tall - .07, .065, '#ffb648');
+          blob(g, px, py - tall - .06, .03, '#fff4c8');
+        }
+      },
+      chain() {
+        let [x, y] = spot(.45, .85), a = r() * 6.3;
+        for (let i = 0; i < 10; i++) {
+          a += (r() - .5) * .9;
+          x += Math.cos(a) * .2;
+          y += Math.sin(a) * .2 * K;
+          for (const [w, color] of [[.09, ink], [.04, '#8b929c']]) {
+            g.strokeStyle = color;
+            g.lineWidth = w;
+            ellipsePath(g, x, y, .12, i % 2 ? .04 : .08);
+            g.stroke();
+          }
+        }
+      }
+    };
+    // Each room favors two kinds of litter, so neighbors don't look alike.
+    const names = Object.keys(things), first = Math.floor(r() * names.length);
+    const second = (first + 1 + Math.floor(r() * (names.length - 1))) % names.length;
+    for (const name of names) {
+      const count = name === names[first] || name === names[second] ? 4 : r() < .5 ? 1 : 0;
+      for (let i = 0; i < count; i++) things[name]();
+    }
+
+    if (dress.kind === 'elite') {
+      // A circle drawn in blood with a skull at each point.
+      g.strokeStyle = 'rgba(170,20,30,.75)';
+      g.lineWidth = .14;
+      ellipsePath(g, 0, 0, 3.6, 3.6 * K);
+      g.stroke();
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2 + .5, x = Math.cos(a) * 3.6, y = Math.sin(a) * 3.6 * K;
+        radial(g, x, y, .8, [[0, 'rgba(255,60,40,.45)'], [1, 'rgba(255,60,40,0)']]);
+        skull(x, y);
+      }
+    }
+    if (dress.kind === 'hoard') {
+      for (let i = 0; i < 9; i++) {
+        const [x, y] = i < 3 ? [(i - 1) * 2.6 + (r() - .5), -ry * (.45 + r() * .2)] : spot(.3, .85);
+        radial(g, x, y, 1, [[0, 'rgba(255,205,80,.35)'], [1, 'rgba(255,205,80,0)']]);
+        for (let k = 0; k < 26; k++) {
+          const px = x + (r() - .5) * 1.1 * r(), py = y + (r() - .5) * .6 * r();
+          blob(g, px, py, .085, ink);
+          blob(g, px, py - .01, .062, r() < .3 ? '#fff0a8' : '#e2ac38');
+        }
+        if (i % 3 === 0) urn(g, x + .5, y - .1, .7);
+      }
+    }
+    if (dress.kind === 'font') {
+      const y = -ry * .34;
+      radial(g, 0, y, 4, [[0, 'rgba(120,255,230,.45)'], [1, 'rgba(120,255,230,0)']]);
+      for (const [rad, color] of [[1.7, ink], [1.6, '#8d8a7c'], [1.3, '#c2bca6'], [1.1, ink], [1, '#1f8f92']]) {
+        ellipsePath(g, 0, y, rad, rad * K);
+        g.fillStyle = color;
+        g.fill();
+      }
+      radial(g, 0, y, .9, [[0, '#eafff8'], [.5, 'rgba(130,255,225,.8)'], [1, 'rgba(60,200,190,0)']]);
+    }
+    if (dress.kind === 'boss') {
+      // Daylight through the bars, falling across the floor.
+      const light = g.createLinearGradient(0, -ry, 0, ry * .5);
+      light.addColorStop(0, 'rgba(255,244,205,.55)');
+      light.addColorStop(1, 'rgba(255,236,180,0)');
+      g.save();
+      g.globalCompositeOperation = 'screen';
+      shapeAt(g, [[-1.3, -ry], [1.3, -ry], [3.4, ry * .5], [-3.4, ry * .5]], light, 0);
+      g.restore();
+    }
+  }
+
+  // The barred gate on the far side of the boss room, with the living day behind it.
+  function paintGate(g, ry) {
+    const foot = -ry + .25, wide = 1.7, spring = foot - 1.7;
+    radial(g, 0, spring, 3.6, [[0, 'rgba(255,240,190,.5)'], [1, 'rgba(255,230,160,0)']]);
+    const arch = (w, lift = 0) => {
+      g.beginPath();
+      g.moveTo(-w, foot + lift);
+      g.lineTo(-w, spring);
+      g.ellipse(0, spring, w, w * .7, 0, Math.PI, Math.PI * 2);
+      g.lineTo(w, foot + lift);
+      g.closePath();
+    };
+    const fill = (color, line = .08) => {
+      g.fillStyle = color;
+      g.fill();
+      g.strokeStyle = ink;
+      g.lineWidth = line;
+      g.stroke();
+    };
+    arch(wide + .4);
+    fill('#6d6a60');
+    arch(wide);
+    const sky = g.createLinearGradient(0, spring - wide, 0, foot);
+    sky.addColorStop(0, '#8fc4ee');
+    sky.addColorStop(.65, '#fff3cc');
+    sky.addColorStop(1, '#e8c878');
+    fill(sky);
+    g.save();
+    arch(wide);
+    g.clip();
+    blob(g, .45, spring - .35, .34, '#fffbe8');
+    blob(g, -.9, foot + .25, .9, '#6f8f4e');
+    blob(g, 1, foot + .35, .8, '#5c7c42');
+    const iron = (x0, y0, x1, y1) => {
+      for (const [w, color] of [[.2, ink], [.11, '#3b3f48']]) {
+        g.strokeStyle = color;
+        g.lineWidth = w;
+        g.beginPath();
+        g.moveTo(x0, y0);
+        g.lineTo(x1, y1);
+        g.stroke();
+      }
+    };
+    for (let x = -wide + .35; x < wide; x += .45) iron(x, spring - wide, x, foot);
+    for (const y of [spring - .1, foot - .7]) iron(-wide, y, wide, y);
+    g.restore();
+    shapeAt(g, [[-wide - .6, foot], [wide + .6, foot], [wide + .75, foot + .22], [-wide - .75, foot + .22]], '#8b877a', .06);
+  }
+
+  // Still black water in a stone lip: the middle of a ring room outside the forge.
+  function paintPool(g, o) {
+    const x = o.x, y = o.y * K, R = o.r, garden = look() === 'garden';
+    ellipsePath(g, x, y + .08, R + .45, (R + .45) * K);
+    g.fillStyle = 'rgba(0,0,0,.4)';
+    g.fill();
+    for (const [rad, color] of [[R + .36, ink], [R + .3, garden ? '#ddd5bc' : '#4d7074'], [R + .02, ink], [R - .05, garden ? '#3d8f96' : '#06262e']]) {
+      ellipsePath(g, x, y, rad, rad * K);
+      g.fillStyle = color;
+      g.fill();
+    }
+    radial(g, x - R * .2, y - R * .15, R * .8, [[0, 'rgba(190,255,240,.4)'], [1, 'rgba(120,220,210,0)']]);
+    g.strokeStyle = 'rgba(210,255,245,.25)';
+    g.lineWidth = .045;
+    for (const rad of [.35, .65]) {
+      ellipsePath(g, x + .15, y, R * rad, R * rad * K);
+      g.stroke();
+    }
   }
 
   function moat(g) {
@@ -130,7 +374,7 @@
       g.quadraticCurveTo(x + .5, y - .12, x + 1 + r(), y);
       g.stroke();
     }
-    for (let i = 0; i < 14; i++) rock(g, beyond.x + r() * beyond.w, 10.5 + r() * 8, .25 + r() * .5, r, rockLooks[mapKey]);
+    for (let i = 0; i < 14; i++) rock(g, beyond.x + r() * beyond.w, 10.5 + r() * 8, .25 + r() * .5, r, rockLooks[look()]);
     const [deep, near] = t.sky;
     const sky = g.createLinearGradient(0, beyond.y, 0, bounds.y);
     sky.addColorStop(0, deep);
@@ -1103,7 +1347,7 @@
     const coarse = unit * dpr * 1.25;
     const res = isPortrait() ? Math.max(coarse, Math.min(unit * dpr * 2.5, Math.sqrt(MAX_SCENERY / (bounds.w * bounds.h)))) : coarse;
     // A phone's toolbar changes the height alone, which leaves the floor as it was.
-    const key = mapKey + ':' + res + ':' + isPortrait();
+    const key = mapKey + ':' + dressKey + ':' + res + ':' + isPortrait();
     if (key !== painted) {
       painted = key;
       const layer = () => {
@@ -1431,7 +1675,7 @@
   // Each obstacle is painted once into a sprite of its own and drawn in depth order with the
   // fighters. A low wall is cut into short pieces so the sort stays right along it.
   function piecesOf(o, i) {
-    if (o.kind === 'pit') return [];
+    if (o.kind === 'pit' || o.kind === 'pool') return [];
     if (o.kind === 'column') {
       const r = noise(31 + i * 17), whole = !!o.whole, tall = whole ? 2.5 : 1.05 + r() * .7, base = o.r * 1.14;
       return [{ x: o.x, y: o.y, left: -base - .4, top: -tall * Z - (whole ? 1.2 : .6), w: base * 2.9 + .9, h: tall * Z + base * K + (whole ? 1.6 : 1),
@@ -1446,6 +1690,13 @@
     return [{ x: o.x, y: o.y, left: -1.5, top: -2.5, w: 3, h: 3.4, depth: o.y + .2, tall: true, x0: o.x, x1: o.x, paint: g => paintPillar(g, o.r) }];
   }
 
+  // Stone borrowed from another arena takes this one's color.
+  const STONE_TINT = {
+    temple: { balustrade: 'rgba(20,80,86,.62)', column: 'rgba(20,80,86,.5)' },
+    forge: { plinth: 'rgba(62,52,60,.66)', column: 'rgba(62,52,60,.6)', balustrade: 'rgba(66,54,60,.66)' },
+    garden: { plinth: 'rgba(235,226,196,.55)' }
+  };
+
   function paintObstacles(res) {
     const art = [];
     arena.obstacles.forEach((o, i) => {
@@ -1454,6 +1705,13 @@
         const g = piece.canvas.getContext('2d');
         g.setTransform(res, 0, 0, res, -piece.left * res, -piece.top * res);
         piece.paint(g);
+        const tint = o.kind === 'plinth' || o.kind === 'column' || o.kind === 'balustrade' ? STONE_TINT[look()]?.[o.kind] : null;
+        if (tint) {
+          g.globalCompositeOperation = 'source-atop';
+          g.fillStyle = tint;
+          g.fillRect(piece.left, piece.top, piece.w, piece.h);
+          g.globalCompositeOperation = 'source-over';
+        }
         art.push(piece);
       }
     });
@@ -1805,7 +2063,9 @@
   }
 
   // A cloth banner on a pole with a crossbar, swaying from the bottom; drawn in screen units.
-  function banner(x, foot, tall, wide, long, [cloth, trim, mark], phase) {
+  function banner(atX, atY, tall, wide, long, [cloth, trim, mark], phase) {
+    // Banners stand by the edge of the floor too.
+    const x = atX * arena.a / 10.2, foot = atY * arena.b / 6.9;
     const px = sx(x), base = foot * unit, top = (foot - tall) * unit, w = wide * unit, l = long * unit;
     const sway = t => (Math.sin(clock * 1.6 + phase + t * 2.2) * .5 + Math.sin(clock * 2.7 + phase * 2) * .25) * t * unit * .22;
     ctx.save();
@@ -2007,7 +2267,9 @@
       motes: () => drawMotes(24, ['230,255,150', '255,240,170'], .6, 2.2, .1)
     }
   };
-  const theme = () => themes[mapKey] || themes.temple;
+  // A catacomb room wears the look of one of the three arenas.
+  const look = () => arena.theme ?? mapKey;
+  const theme = () => themes[look()] || themes.temple;
 
   // ---- Projection and primitives ----
 
@@ -3342,10 +3604,16 @@
       const hero = duel.fighters[0];
       duel = { ...duel, fighters: [{ ...hero, x: hero.x + walk.dx, vx: walk.speed, vy: 0, gait: 1, stride: walk.stride, action: null, dash: null }, ...duel.fighters.slice(1)] };
     }
-    // A bout on another map repaints the scenery for it.
-    if (duel.map && duel.map !== mapKey && maps[duel.map]) {
-      mapKey = duel.map;
+    // A bout on another map, or a room with other litter, repaints the scenery for it. A catacomb
+    // room opened on its own (fight.html?map=) is dressed too.
+    const map = duel.map && maps[duel.map] ? duel.map : mapKey;
+    const wanted = duel.dress ?? (maps[map].litter ? { kind: maps[map].gate ? 'boss' : 'fight', seed: [...map].reduce((n, c) => n * 31 + c.charCodeAt(0) | 0, 7) >>> 0 } : null);
+    const wantedKey = wanted ? `${wanted.kind}.${wanted.seed}` : '';
+    if (map !== mapKey || wantedKey !== dressKey) {
+      mapKey = map;
       arena = maps[mapKey];
+      dress = wanted;
+      dressKey = wantedKey;
       sized = false;
     }
     if (!sized || canvas.clientWidth !== width || canvas.clientHeight !== height) resize();
@@ -3370,8 +3638,8 @@
     if (apron) ctx.drawImage(apron, beyond.x * unit, beyond.y * unit, beyond.w * unit, beyond.h * unit);
     ctx.drawImage(floor, bounds.x * unit, bounds.y * unit, bounds.w * unit, bounds.h * unit);
     ctx.drawImage(decals, bounds.x * unit, bounds.y * unit, bounds.w * unit, bounds.h * unit);
-    const look = theme();
-    look.back();
+    const scenery = theme();
+    scenery.back();
     if (pose) {
       // Keep the live projection and sprite scale, with a quiet floor behind the silhouettes.
       ctx.fillStyle = 'rgba(5, 15, 23, .65)';
@@ -3421,7 +3689,9 @@
         }
       });
     }
-    for (const [x, y, ...colors] of look.braziers) {
+    for (const [bx, by, ...colors] of scenery.braziers) {
+      // Braziers stand at the edge of the floor, however big it is.
+      const x = bx * arena.a / 10.2, y = by * arena.b / 6.9;
       items.push({ y, draw: () => brazier(x, y, ...colors) });
     }
     for (const g of ghosts) for (const shot of g.shots) {
@@ -3440,7 +3710,7 @@
     items.sort((a, b) => a.y - b.y).forEach(item => item.draw());
     if (covered && shown[0]) outline(shown[0], hero.x, hero.y);
 
-    look.front();
+    scenery.front();
     drawTrails();
     ctx.save();
     for (const p of particles) {
@@ -3466,7 +3736,7 @@
       ctx.stroke();
     }
     ctx.restore();
-    look.motes();
+    scenery.motes();
 
     const place = labelLayout();
     // Clear the taller silhouette when two fighters are shoulder to shoulder.

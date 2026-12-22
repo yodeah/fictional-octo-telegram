@@ -264,6 +264,67 @@
     'gate-hound': { ...creature('gate-hound', 'Gate Hound', 'maw', 3.4, 320, 0), casts: gateSpells }
   });
 
+  // ---- Catacomb rooms (docs/catacombs.md, "Room layouts") ----
+  // Hand-made templates the run shuffles, hidden like the creatures. theme names the arena whose look a
+  // room wears. A key with a ~ on the end is the same room mirrored left to right. trapSpots and
+  // doorSpots are places kept clear for traps and doors. Fighters start at x = -6 and 6, so nothing
+  // stands there. rules/catacombs.ts lists which rooms each dungeon draws from.
+  // Distance from a point to the edge of an obstacle.
+  function clearOf(o, p) {
+    const dx = (o.x2 ?? o.x) - o.x, dy = (o.y2 ?? o.y) - o.y;
+    const t = dx || dy ? Math.max(0, Math.min(1, ((p.x - o.x) * dx + (p.y - o.y) * dy) / (dx * dx + dy * dy))) : 0;
+    return Math.hypot(p.x - o.x - dx * t, p.y - o.y - dy * t) - o.r;
+  }
+  // Where a room keeps floor clear for traps and doors.
+  function spots(obstacles, a, b) {
+    const spot = (x, y) => ({ x: +(x * a).toFixed(2), y: +(y * b).toFixed(2) });
+    return {
+      // Of the likely places, the first four with no stone on them.
+      trapSpots: [[-.22, -.62], [.22, .62], [-.2, .42], [.2, -.42], [-.4, 0], [.4, 0], [0, .5], [0, -.45], [-.55, .4], [.55, -.4]]
+        .map(([x, y]) => spot(x, y)).filter(p => obstacles.every(o => clearOf(o, p) > .8)).slice(0, 4),
+      doorSpots: [spot(-.5, -.8), spot(0, -.9), spot(.5, -.8)]
+    };
+  }
+  function room(theme, title, obstacles, { a = 10.2, b = 6.9, floor } = {}) {
+    return { name: `${maps[theme].name}: ${title}`, theme, a, b, obstacles, floor, litter: true, ...spots(obstacles, a, b) };
+  }
+  // The three arenas are in the pools too. They gain only what a room has and an arena never reads;
+  // litter stays off, so they look as they always did outside a run.
+  for (const [key, map] of Object.entries(maps)) Object.assign(map, { theme: key }, spots(map.obstacles, map.a, map.b));
+  const mirrored = map => ({
+    ...map, litter: true,
+    // A wall keeps its left end first, which the hearth painting relies on.
+    obstacles: map.obstacles.map(o => o.x2 === undefined ? { ...o, x: 0 - o.x }
+      : o.x === o.x2 ? { ...o, x: 0 - o.x, x2: 0 - o.x2 } : { ...o, x: 0 - o.x2, y: o.y2, x2: 0 - o.x, y2: o.y }),
+    trapSpots: map.trapSpots?.map(p => ({ x: 0 - p.x, y: p.y })),
+    doorSpots: map.doorSpots?.map(p => ({ x: 0 - p.x, y: p.y })).reverse()
+  });
+  const rooms = {};
+  for (const [theme, kind, r] of [['temple', 'plinth', .72], ['forge', 'plinth', .72], ['garden', 'column', .58]]) {
+    const post = (x, y) => ({ x, y, r, kind });
+    // A low wall is seen and shot over.
+    const rail = (x, y, x2, y2) => ({ x, y, x2, y2, r: .42, low: true, kind: 'balustrade' });
+    // The middle of a ring: molten metal in the forge, still water elsewhere.
+    const pit = (x, y, size) => ({ x, y, r: size, low: true, kind: theme === 'forge' ? 'pit' : 'pool' });
+    const hearth = (x, y, x2) => ({ x, y, x2, y2: y, r: .4, kind: 'hearth' });
+    rooms[`${theme}-open`] = room(theme, 'open floor', [post(-8, -2.6), post(8.2, 3)]);
+    rooms[`${theme}-wall`] = room(theme, 'central wall',
+      [rail(0, -2.2, 0, 2.2), post(-2.8, -4.2), post(3.2, 4.2), ...(theme === 'forge' ? [hearth(.8, -4.6, 4.2)] : [])], { floor: 'flags' });
+    rooms[`${theme}-colonnade`] = room(theme, 'colonnade',
+      [post(-3.4, -2.6), post(0, -2.6), post(3.4, -2.6), post(-1.7, 2.7), post(1.7, 2.7)], { floor: 'runner' });
+    rooms[`${theme}-hall`] = room(theme, 'narrow hall',
+      theme === 'forge' ? [hearth(-3.4, -2.9, -.8), hearth(.8, 2.9, 3.4)] : [post(-2.6, -2.2), post(2.6, 2.2), post(.4, -3.2)],
+      { a: 9.4, b: 5.3, floor: 'runner' });
+    rooms[`${theme}-ring`] = room(theme, 'ring', [pit(0, .1, 2), post(-3.4, -3.4), post(3.4, 3.6), post(3.6, -3.4)]);
+    rooms[`${theme}-split`] = room(theme, 'split floor',
+      [rail(-1.7, -4.4, -1.7, -.9), rail(1.7, .9, 1.7, 4.4), post(3.2, -3.4), post(-3.2, 3.4)], { floor: 'flags' });
+    // The boss room: its own floor, with the barred gate on the far side (render.js).
+    rooms[`${theme}-gate`] = { ...room(theme, 'the gate', [post(-3.6, -3.9), post(3.6, -3.9), post(-8, 2.6), post(8, 2.6)]), gate: true };
+  }
+  hide(maps, rooms);
+  hide(maps, Object.fromEntries(['temple', 'forge', 'garden', ...Object.keys(rooms)].map(key =>
+    [`${key}~`, mirrored(Object.getOwnPropertyDescriptor(maps, key).value)])));
+
   const data = { switchCost, weapons, shields, armors, spells, moves, kits, maps, arena, boons };
   if (typeof module !== 'undefined') module.exports = data;
   else root.HadesData = data;

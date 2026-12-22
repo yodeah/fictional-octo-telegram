@@ -421,6 +421,8 @@
   });
 
   for (const [key, info] of Object.entries(maps)) $('map').add(new Option(info.name, key));
+  // A catacomb room asked for by ?map= is not in the list, so it gets a line of its own.
+  if (!Object.keys(maps).includes(map)) $('map').add(new Option(maps[map].name, map));
   $('map').value = map;
   $('map').addEventListener('change', () => {
     map = $('map').value;

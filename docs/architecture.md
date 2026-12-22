@@ -144,6 +144,14 @@ A creature must return every joint that can stick out in `points`, or its pictur
 choose one under **Show** in [Sprite Preview](http://localhost:8164/sprite-preview.html), or open
 `tools/sprites.html?monster=tomb-brute,gate-hound&elite` for a sheet of eight facings by ten poses.
 
+Catacomb rooms are more non-enumerable entries in `maps`: `<theme>-<shape>` plus a mirrored `…~` of each and of
+the three arenas. `theme` picks the look (`theme()` in `render.js`), `litter` has the floor dressed, `floor` lays
+flags or a carpet over the seal, `gate` marks the boss room, and `trapSpots` / `doorSpots` are clear floor kept
+for traps and doors. `rules/catacombs.ts` lists the pools by key (it may not import the engine;
+`tests/catacombs-rooms.test.ts` checks the two agree). A duel may carry `dress: { kind, seed }`, which only the
+renderer reads. `tools/rooms.ts` looks for rooms where fighters get stuck, and `tools/rooms.html` (serve `idle/`
+with any static server) is a contact sheet of them all.
+
 `rules/catacombs.ts` is the run on top of that: a `Run` is plain data, `doorsFor()`, `boonOffers()` and
 `roomBattle()` hash every roll from `run.seed`, and `finishRoom(run, champion, sim)` fights the room at 1/60 s steps
 and moves the run on. A screen that shows a fight must play `roomBattle()`'s slots, waves, seed and map at the same
