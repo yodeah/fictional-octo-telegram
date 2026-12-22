@@ -1,0 +1,432 @@
+// The Catacombs run rules (docs/catacombs.md): rooms, doors, boons, carried life and what a run pays.
+// A run is plain data and every roll is hashed from its seed, so reloading never rerolls a door, a boon
+// or a fight. The sim is passed in (engine/sim.js), so these rules stay free of the DOM.
+// Creature bodies, speeds and natural weapons are in engine/data.js; every other number is here.
+
+import { enemyFighter, type LineupSlot, type SimEntry, type SimFighter, type SimStats } from './build.ts';
+import { xpToNext } from './curve.ts';
+import { goldPerKill } from './enemies.ts';
+import { weapons, type Style } from './gear.ts';
+import { hash, Rng } from './rng.ts';
+
+export type DungeonId = 1 | 2 | 3;
+export type RoomKind = 'fight' | 'elite' | 'font' | 'hoard' | 'boss';
+export type CreatureId = 'ash-hound' | 'grave-wisp' | 'tomb-brute' | 'gate-hound';
+export type Trait = 'burning' | 'shielded' | 'frenzied';
+export type BoonId = 'heavy' | 'stone' | 'breath' | 'mending' | 'bane' | 'favor' |
+  'ember' | 'storm' | 'leech' | 'ward' | 'fury' | 'swift';
+export type Rank = 0 | 1 | 2;
+
+export interface Door {
+  kind: RoomKind;
+  /** Everything behind the door, wave by wave; a font has none. */
+  creatures: CreatureId[];
+  waves: CreatureId[][];
+  /** The elite among the creatures: the first of its kind in the first wave. */
+  elite?: { creature: CreatureId; trait: Trait };
+  layout: string;
+}
+
+export interface Run {
+  v: 1; dungeon: DungeonId; seed: number; level: number; length: number;
+  /** The room you are in, from 1; 0 before the first. */
+  room: number;
+  phase: 'doors' | 'fight' | 'boon' | 'over';
+  /** The room being fought, or the last one passed. */
+  door: Door | null;
+  /** Carried between rooms. */
+  hp: number; maxHp: number;
+  boons: { id: BoonId; rank: Rank }[];
+  /** Rooms since the last boon. */
+  dry: number;
+  /** Banked so far. */
+  xp: number; gold: number;
+  /** A practice run pays nothing, so it offers no obol boon. */
+  practice?: boolean;
+  end?: 'cleared' | 'fell' | 'left';
+}
+
+export interface Dungeon {
+  name: string; rooms: [number, number]; scale: number; map: string;
+  /** A whole run's XP as a share of the level, and its obols in kills' worth. */
+  xp: number; gold: number;
+}
+
+export const DUNGEONS: Record<DungeonId, Dungeon> = {
+  1: { name: 'The Flooded Stair', rooms: [5, 7], scale: .74, map: 'temple', xp: .4, gold: 12 },
+  2: { name: 'The Furnace Galleries', rooms: [8, 11], scale: .92, map: 'forge', xp: .6, gold: 25 },
+  3: { name: 'The Pale Descent', rooms: [12, 15], scale: 1.13, map: 'garden', xp: .8, gold: 45 }
+};
+
+/** life and damage multiply a stock enemy of the champion's level, then the dungeon's scale. */
+export const CREATURES: Record<CreatureId | 'elite', { name: string; life: number; damage: number }> = {
+  'ash-hound': { name: 'Ash Hound', life: .2, damage: .25 },
+  'grave-wisp': { name: 'Grave Wisp', life: .24, damage: .26 },
+  'tomb-brute': { name: 'Tomb Brute', life: .45, damage: .37 },
+  'gate-hound': { name: 'Gate Hound', life: 2.1, damage: .75 },
+  // Any of the first three as an elite takes these instead.
+  elite: { name: 'Elite', life: .85, damage: .54 }
+};
+export const ELITE_SIZE = 1.35, BOSS_SIZE = 1.85;
+/** A dungeon's scale climbs from the first figure in room 1 to the second at the boss. */
+export const DEPTH: [number, number] = [.85, 1.15];
+/** A low-level stock enemy is stronger against a shade of its level, so creature damage is eased:
+ * by `ease` at level `from` and below, fading to nothing at level `to`. A bow suffers most down there. */
+export const LOW_LEVEL: { ease: Record<Style, number>; from: number; to: number } =
+  { ease: { melee: .8, ranged: .62, magic: .76 }, from: 10, to: 30 };
+const lowLevel = (level: number, style: Style) => {
+  const { from, to } = LOW_LEVEL, ease = LOW_LEVEL.ease[style];
+  return ease + (1 - ease) * Math.min(1, Math.max(0, (level - from) / (to - from)));
+};
+/** Creature damage against each champion style: blades and bows take hits a staff avoids. */
+export const AID: Record<Style, number> = { melee: .65, ranged: 1.3, magic: .96 };
+
+export const DOOR_COUNTS = [.2, .45, .35];
+export const ROOM_WEIGHTS = { fight: 60, elite: 18, font: 12, hoard: 10 };
+export const HEAL = .15, FONT_HEAL = .35;
+export const BOON_CHANCE = .3, DRY_STEP = .15;
+export const RARITY = [70, 24, 6], ELITE_RARITY = [45, 40, 15];
+export const RANKS = ['Common', 'Rare', 'Epic'] as const;
+/** A bout this long counts as a fall. */
+export const ROOM_LIMIT = 150;
+const STEP = 1 / 60;
+
+export const BOSS_PHASES = [
+  { below: .6, name: 'The Pack Answers', wave: 1 },
+  { below: .3, name: 'Unchained', haste: 1.25 }
+];
+const BOSS_CALL: CreatureId[] = ['ash-hound', 'ash-hound'];
+const WAVES: CreatureId[][] = [
+  ['ash-hound', 'ash-hound'], ['ash-hound', 'ash-hound', 'ash-hound'], ['ash-hound', 'grave-wisp'], ['tomb-brute']
+];
+const HOARD: CreatureId[][] = [
+  ['tomb-brute', 'ash-hound', 'ash-hound', 'grave-wisp'],
+  ['tomb-brute', 'tomb-brute'],
+  ['ash-hound', 'ash-hound', 'ash-hound', 'grave-wisp', 'grave-wisp']
+];
+
+export interface BoonDef {
+  name: string; color: string;
+  /** Its number at each rank. */
+  values: [number, number, number];
+  text: (rank: Rank) => string;
+}
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+function boon(name: string, color: string, values: [number, number, number], text: (v: number, rank: Rank) => string): BoonDef {
+  return { name, color, values, text: rank => text(values[rank], rank) };
+}
+
+export const BOONS: Record<BoonId, BoonDef> = {
+  heavy: boon('Heavy Hand', '#ffb05a', [.12, .18, .26], v => `+${pct(v)} damage.`),
+  stone: boon('Stone Skin', '#b9b3a6', [.1, .15, .2], v => `Take ${pct(v)} less damage.`),
+  breath: boon('Long Breath', '#8fd27a', [.15, .22, .3], v => `+${pct(v)} maximum life, healed at once.`),
+  mending: boon('Grave Mending', '#7ad6a8', [.05, .08, .12], v => `Heal ${pct(v)} more after each room.`),
+  bane: boon("Giant's Bane", '#c59bff', [.12, .18, .25], v => `Elites and the boss have ${pct(v)} less life.`),
+  favor: boon("Ferryman's Favor", '#ffd66b', [.4, .6, .9], v => `+${pct(v)} obols.`),
+  ember: boon('Ember Stride', '#ff8a3a', [.4, .6, .85], v => `The first blow after a dash burns for ${pct(v)}.`),
+  storm: boon('Storm Chain', '#9fd8ff', [.35, .5, .7], v => `Every third clean blow arcs for ${pct(v)}.`),
+  leech: boon('Blood Thirst', '#ff5a6e', [.08, .12, .17], v => `Heal ${pct(v)} of the damage you deal.`),
+  ward: boon('Ash Ward', '#d9d2c4', [.08, .12, .17], v => `Start each room with a ward of ${pct(v)} of your life.`),
+  fury: boon('Red Fury', '#ff4a3a', [.2, .3, .42], v => `+${pct(v)} damage under half life.`),
+  swift: boon('Swift Shade', '#a8e8d8', [1, 1, 2], (v, rank) => rank === 1 ? '+1 dash, recharging 15% faster.' : `+${v} dash${v > 1 ? 'es' : ''}.`)
+};
+export const BOON_IDS = Object.keys(BOONS) as BoonId[];
+
+/** The number a run's boon adds, or 0 without it. */
+export const boonValue = (run: Run, id: BoonId): number => {
+  const held = run.boons.find(b => b.id === id);
+  return held ? BOONS[id].values[held.rank] : 0;
+};
+
+const roll = (run: Run, room: number, what: string) => new Rng(hash(`${run.seed}:${room}:${what}`));
+
+function weighted<T>(rng: Rng, list: T[], weight: (item: T) => number): T {
+  let pick = rng.float() * list.reduce((sum, item) => sum + weight(item), 0);
+  for (const item of list) {
+    pick -= weight(item);
+    if (pick < 0) return item;
+  }
+  return list[list.length - 1];
+}
+
+export function startRun(dungeon: DungeonId, level: number, maxHp: number, seed: number, practice = false): Run {
+  const [min, max] = DUNGEONS[dungeon].rooms;
+  const length = min + new Rng(hash(`${seed}:length`)).int(max - min + 1);
+  return {
+    v: 1, dungeon, seed, level, length, room: 0, phase: 'doors', door: null,
+    hp: Math.round(maxHp), maxHp: Math.round(maxHp), boons: [], dry: 0, xp: 0, gold: 0,
+    ...(practice ? { practice } : null)
+  };
+}
+
+function makeDoor(run: Run, rng: Rng, kind: RoomKind, n: number): Door {
+  const layout = DUNGEONS[run.dungeon].map;
+  const door = (waves: CreatureId[][], elite?: Door['elite']): Door =>
+    ({ kind, waves, creatures: waves.flat(), layout, ...(elite ? { elite } : null) });
+  if (kind === 'font') return door([]);
+  if (kind === 'boss') return door([['gate-hound'], [...BOSS_CALL]]);
+  if (kind === 'hoard') return door([[...rng.pick(HOARD)]]);
+  if (kind === 'elite') {
+    const creature = rng.pick<CreatureId>(['ash-hound', 'grave-wisp', 'tomb-brute']);
+    const trait = rng.pick<Trait>(['burning', 'shielded', 'frenzied']);
+    return door([[creature, 'ash-hound']], { creature, trait });
+  }
+  // Two waves in the first half, three in the second.
+  return door(Array.from({ length: n > run.length / 2 ? 3 : 2 }, () => [...rng.pick(WAVES)]));
+}
+
+const sameRoom = (a: Door, b: Door) =>
+  a.kind === b.kind && (a.kind !== 'fight' || [...a.creatures].sort().join() === [...b.creatures].sort().join());
+
+/** The doors to the next room: the same however often the page asks. */
+export function doorsFor(run: Run): Door[] {
+  if (run.phase !== 'doors') return [];
+  const n = run.room + 1;
+  const rng = roll(run, n, 'doors');
+  if (n >= run.length) return [makeDoor(run, rng, 'boss', n)];
+  if (n === run.length - 1) return [makeDoor(run, rng, 'font', n)];
+  const last = run.door?.kind;
+  const late = n > run.length / 3;
+  const allowed = (['fight', 'elite', 'font', 'hoard'] as const).filter(kind => {
+    if (n === 1) return kind === 'fight';
+    if (kind === 'elite') return late && last !== 'elite';
+    // The room before the boss is a font, so the one before that is not.
+    if (kind === 'font') return last !== 'font' && n !== run.length - 2;
+    if (kind === 'hoard') return late;
+    return true;
+  });
+  const u = rng.float();
+  const count = u < DOOR_COUNTS[0] ? 1 : u < DOOR_COUNTS[0] + DOOR_COUNTS[1] ? 2 : 3;
+  const doors: Door[] = [];
+  for (let tries = 0; doors.length < count && tries < 40; tries++) {
+    const next = makeDoor(run, rng, weighted(rng, allowed, kind => ROOM_WEIGHTS[kind]), n);
+    if (!doors.some(d => sameRoom(d, next))) doors.push(next);
+  }
+  return doors;
+}
+
+const heal = (run: Run, share: number) => { run.hp = Math.min(run.maxHp, run.hp + Math.round(run.maxHp * share)); };
+
+/** Half of a run's pay is spread over the rooms before the boss, half comes with the boss. */
+function pay(run: Run, door: Door) {
+  const d = DUNGEONS[run.dungeon];
+  const share = door.kind === 'boss' ? .5 : .5 / (run.length - 1);
+  run.xp += Math.round(xpToNext(run.level) * d.xp * share);
+  run.gold += Math.round(goldPerKill(run.level) * d.gold * share * (door.kind === 'hoard' ? 2 : 1) * (1 + boonValue(run, 'favor')));
+}
+
+/** Goes through a door. A font heals at once and leaves you at the next doors. */
+export function enterDoor(run: Run, i: number): string | null {
+  if (run.phase !== 'doors') return 'There is no door to take now.';
+  const door = doorsFor(run)[i];
+  if (!door) return 'There is no such door.';
+  run.room++;
+  run.door = door;
+  if (door.kind === 'font') {
+    heal(run, FONT_HEAL);
+    pay(run, door);
+  } else run.phase = 'fight';
+  return null;
+}
+
+// ---- The bout ----
+
+export interface Wave { when: 'thin' | 'phase'; slots: LineupSlot[] }
+export interface RoomBattle { slots: LineupSlot[]; waves: Wave[]; seed: number; map: string }
+
+/** The stock enemy of a level that creature numbers multiply. */
+const stock = (level: number) => enemyFighter({
+  id: 'creature', name: 'Creature', level, zone: 'temple', kit: 'raider', weapon: 'axe', shield: null, armor: 'leather', charm: 'a'
+}).entry.stats;
+
+const TRAITS: Record<Trait, (entry: CreatureEntry) => void> = {
+  burning: e => { e.stats.sig = { kind: 'burn', share: .4, secs: 3, name: 'Burning', color: '#ff8a3a' }; },
+  shielded: e => { e.blessings = { ward: { share: .25, name: 'Shielded' } }; },
+  // A phase above full life fires as soon as the bout sees the creature.
+  frenzied: e => { e.phases = [{ below: 1.01, name: 'Frenzied', haste: 1.2 }]; }
+};
+
+/** What engine/sim.js reads from a creature's or a catacomb champion's lineup entry. */
+export interface CreatureEntry {
+  kit: CreatureId;
+  stats: SimStats;
+  size?: number;
+  elite?: boolean;
+  blessings?: Record<string, Record<string, unknown>>;
+  phases?: { below: number; name: string; wave?: number; haste?: number }[];
+}
+
+function creatureSlot(run: Run, id: CreatureId, elite: Trait | null, aid: number): LineupSlot {
+  const d = DUNGEONS[run.dungeon];
+  const deep = run.length > 1 ? (run.room - 1) / (run.length - 1) : 1;
+  const scale = d.scale * (DEPTH[0] + (DEPTH[1] - DEPTH[0]) * deep);
+  const n = CREATURES[elite ? 'elite' : id];
+  const base = stock(run.level);
+  const boss = id === 'gate-hound';
+  const bane = boss || elite ? 1 - boonValue(run, 'bane') : 1;
+  const power = base.power.melee * n.damage * scale * aid * (1 - boonValue(run, 'stone'));
+  const entry: CreatureEntry = {
+    kit: id,
+    stats: {
+      hp: Math.max(1, Math.round(base.hp * n.life * scale * bane)), mana: 0,
+      ar: base.ar, dr: base.dr, d: base.d, armor: base.armor, shield: 0,
+      power: { melee: power, ranged: power, magic: power }, stance: { ...base.stance }
+    },
+    ...(boss ? { size: BOSS_SIZE, phases: BOSS_PHASES } : null),
+    ...(elite ? { size: ELITE_SIZE, elite: true } : null)
+  };
+  if (elite) TRAITS[elite](entry);
+  const name = elite ? `${elite[0].toUpperCase()}${elite.slice(1)} ${CREATURES[id].name}` : CREATURES[id].name;
+  return { entry: entry as unknown as SimEntry, team: 1, name };
+}
+
+/** The champion as they stand now: carried life and every boon. */
+function championSlot(run: Run, champion: SimFighter): LineupSlot {
+  const heavy = 1 + boonValue(run, 'heavy');
+  const more = (power: Record<Style, number>) =>
+    ({ melee: power.melee * heavy, ranged: power.ranged * heavy, magic: power.magic * heavy });
+  const stats = champion.entry.stats;
+  const blessings: Record<string, Record<string, unknown>> = {};
+  const own = (id: BoonId, key: string) => { const v = boonValue(run, id); if (v) blessings[id] = { [key]: v }; };
+  own('ember', 'burnShare');
+  own('storm', 'bonus');
+  own('leech', 'share');
+  own('ward', 'share');
+  own('fury', 'bonus');
+  const swift = run.boons.find(b => b.id === 'swift');
+  if (swift) blessings.swift = { charges: BOONS.swift.values[swift.rank], recharge: swift.rank ? .85 : 1 };
+  const entry = {
+    ...champion.entry,
+    boon: undefined,
+    stats: {
+      ...stats, hp: run.maxHp, power: more(stats.power),
+      ...(stats.reserve ? { reserve: { ...stats.reserve, power: more(stats.reserve.power) } } : null)
+    },
+    startHp: run.hp,
+    blessings
+  };
+  return { entry, team: 0, name: champion.name };
+}
+
+/** The bout for the room being fought. The same run always gives the same one. */
+export function roomBattle(run: Run, champion: SimFighter): RoomBattle {
+  const door = run.door!;
+  const style = weapons[champion.entry.weapon]?.style ?? 'melee';
+  const aid = AID[style] * lowLevel(run.level, style);
+  let elite = door.elite ?? null;
+  const [first, ...rest] = door.waves.map(wave => wave.map(id => {
+    const trait = elite?.creature === id ? elite.trait : null;
+    if (trait) elite = null;
+    return creatureSlot(run, id, trait, aid);
+  }));
+  return {
+    slots: [championSlot(run, champion), ...first],
+    waves: rest.map(slots => ({ when: door.kind === 'boss' ? 'phase' as const : 'thin' as const, slots })),
+    seed: hash(`${run.seed}:${run.room}:bout`) >>> 0,
+    map: door.layout
+  };
+}
+
+export interface CatacombSim {
+  createBattle(slots: LineupSlot[], seed: number, map: string, options: { waves: Wave[] }): {
+    winner: number | null; time: number; events: unknown[];
+    fighters: { team: number; hp: number; maxHP: number; dead?: boolean }[];
+  };
+  step(duel: unknown, dt: number): void;
+}
+
+export interface RoomResult {
+  won: boolean;
+  /** Seconds of fighting. */
+  time: number;
+  kills: number;
+  /** A boon is waiting to be picked. */
+  boon: boolean;
+  /** On a fall in the boss room: the share of life the Gate Hound had left. */
+  bossLeft?: number;
+}
+
+/** Fights the room to its end without drawing it and moves the run on. Null if there is no fight. */
+export function finishRoom(run: Run, champion: SimFighter, sim: CatacombSim): RoomResult | null {
+  if (run.phase !== 'fight' || !run.door) return null;
+  const door = run.door;
+  const { slots, waves, seed, map } = roomBattle(run, champion);
+  const duel = sim.createBattle(slots, seed, map, { waves });
+  while (duel.winner === null && duel.time < ROOM_LIMIT) {
+    sim.step(duel, STEP);
+    duel.events.length = 0;
+  }
+  const hero = duel.fighters[0];
+  const result: RoomResult = {
+    won: duel.winner === 0, time: duel.time,
+    kills: duel.fighters.filter(f => f.team === 1 && f.dead).length, boon: false
+  };
+  if (!result.won) {
+    if (door.kind === 'boss') result.bossLeft = Math.max(0, duel.fighters[1].hp) / duel.fighters[1].maxHP;
+    run.hp = 0;
+    run.gold = Math.floor(run.gold / 2);
+    run.phase = 'over';
+    run.end = 'fell';
+    return result;
+  }
+  run.hp = Math.max(1, Math.round(hero.hp));
+  pay(run, door);
+  if (door.kind === 'boss') {
+    run.phase = 'over';
+    run.end = 'cleared';
+    return result;
+  }
+  heal(run, HEAL + boonValue(run, 'mending'));
+  result.boon = door.kind === 'elite' || roll(run, run.room, 'boon').float() < BOON_CHANCE + DRY_STEP * run.dry;
+  if (result.boon) run.dry = 0;
+  else run.dry++;
+  run.phase = result.boon ? 'boon' : 'doors';
+  return result;
+}
+
+// ---- Boons ----
+
+export interface BoonOffer {
+  id: BoonId; rank: Rank;
+  /** The rank it replaces, on a boon already held. */
+  from?: Rank;
+}
+
+/** Three different boons for the room just won. */
+export function boonOffers(run: Run): BoonOffer[] {
+  if (run.phase !== 'boon') return [];
+  const rng = roll(run, run.room, 'offers');
+  const odds = run.door?.kind === 'elite' ? ELITE_RARITY : RARITY;
+  const pool = BOON_IDS.filter(id => !(run.practice && id === 'favor') && run.boons.find(b => b.id === id)?.rank !== 2);
+  const offers: BoonOffer[] = [];
+  while (offers.length < 3 && pool.length) {
+    const id = pool.splice(rng.int(pool.length), 1)[0];
+    const rank = weighted<Rank>(rng, [0, 1, 2], r => odds[r]);
+    const held = run.boons.find(b => b.id === id);
+    offers.push(held ? { id, rank: (held.rank + 1) as Rank, from: held.rank } : { id, rank });
+  }
+  return offers;
+}
+
+export function takeBoon(run: Run, i: number): string | null {
+  const offer = boonOffers(run)[i];
+  if (!offer) return 'There is no such boon to take.';
+  const before = boonValue(run, offer.id);
+  const held = run.boons.find(b => b.id === offer.id);
+  if (held) held.rank = offer.rank;
+  else run.boons.push({ id: offer.id, rank: offer.rank });
+  if (offer.id === 'breath') {
+    const max = Math.round(run.maxHp / (1 + before) * (1 + boonValue(run, 'breath')));
+    run.hp += max - run.maxHp;
+    run.maxHp = max;
+  }
+  run.phase = 'doors';
+  return null;
+}
+
+/** Walking out at a door keeps everything. */
+export function leave(run: Run) {
+  if (run.phase !== 'doors') return;
+  run.phase = 'over';
+  run.end = 'left';
+}

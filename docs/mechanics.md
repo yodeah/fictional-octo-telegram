@@ -480,6 +480,54 @@ Only the Fight Sim's `?preset=pack` uses these so far.
 - A larger fighter (elite 1.35, boss 1.85) is wider for blows, shots, crowding and walls.
 - A fighter can start below full life, and can hold several blessings (boons with their own numbers).
 
+### Catacomb runs (`rules/catacombs.ts`)
+
+The rules only: no screen starts a run yet. Play them with `node tools/catacombs.ts` in `idle/`.
+
+| Dungeon | Rooms, boss included | Creature scale | Whole-run XP (share of the level) | Obols (× obols per kill) |
+| --- | --- | --- | --- | --- |
+| I · The Flooded Stair | 5–7 | 0.74 | 40% | 12 |
+| II · The Furnace Galleries | 8–11 | 0.92 | 60% | 25 |
+| III · The Pale Descent | 12–15 | 1.13 | 80% | 45 |
+
+| Creature | Life | Damage |
+| --- | --- | --- |
+| Ash Hound | 0.20 | 0.25 |
+| Grave Wisp | 0.24 | 0.26 |
+| Tomb Brute | 0.45 | 0.37 |
+| Elite (1.35× size) | 0.85 | 0.54 |
+| Gate Hound (1.85× size) | 2.10 | 0.75 |
+
+- Life and damage multiply a stock enemy of the champion's level, then the dungeon's scale, which climbs from
+  0.85× in room 1 to 1.15× at the boss. Damage is then 0.65× against a blade, 1.3× against a bow and 0.96×
+  against a staff, and eased below level 30 (at level 10: 0.80× blade, 0.62× bow, 0.76× staff).
+- Rooms: fight (weight 60; two waves, three past halfway), elite (18; one elite and a hound, always a boon),
+  font (12; heals 35%, no fight), hoard (10; one hard wave, double obols). Room 1 is a fight, elites and hoards
+  come after the first third, no font or elite twice running, the room before the boss is a font, and the boss
+  is last. 1 door (20%), 2 (45%) or 3 (35%), never two alike.
+- Elite traits: Burning (blows burn for 40% over 3 s), Shielded (ward of 25% life), Frenzied (20% faster).
+- The boss calls two hounds at 60% life and is 25% faster from 30%.
+- Life carries between rooms. A cleared room heals 15%. A room lasting 150 s is a fall.
+- A boon follows a won room 30% of the time, +15 points for each room without one. Pick 1 of 3; rarity
+  70 / 24 / 6, from an elite 45 / 40 / 15. A held boon comes back one rarity higher; Epic is not offered again.
+- Half the pay is spread over the rooms before the boss and half comes with it. A fall keeps the XP and half
+  the obols. Walking out at a door keeps everything.
+
+| Boon | Common | Rare | Epic |
+| --- | --- | --- | --- |
+| Heavy Hand (damage) | +12% | +18% | +26% |
+| Stone Skin (less damage taken) | 10% | 15% | 20% |
+| Long Breath (max life, healed at once) | +15% | +22% | +30% |
+| Grave Mending (more healing a room) | 5% | 8% | 12% |
+| Giant's Bane (elite and boss life) | −12% | −18% | −25% |
+| Ferryman's Favor (obols; not in practice) | +40% | +60% | +90% |
+| Ember Stride (burn) | 40% | 60% | 85% |
+| Storm Chain (arc) | 35% | 50% | 70% |
+| Blood Thirst (heal) | 8% | 12% | 17% |
+| Ash Ward (ward) | 8% | 12% | 17% |
+| Red Fury (under half life) | +20% | +30% | +42% |
+| Swift Shade (dashes) | +1 | +1, 15% faster recharge | +2 |
+
 ### Techniques
 
 Trained stats unlock techniques automatically. Charms improve combat ratings. The Shade screen links

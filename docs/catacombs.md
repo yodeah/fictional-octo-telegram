@@ -1,7 +1,8 @@
 # The Catacombs: design
 
-A roguelike run mode for Ash & Obol, planned 2026-12-22 against `0e92ba6`. **Built so far: the creature art, and
-packs, waves and boss phases in the sim (`fight.html?preset=pack`).** [catacombs-build.md](catacombs-build.md) is the step-by-step build guide, with the current
+A roguelike run mode for Ash & Obol, planned 2026-12-22 against `0e92ba6`. **Built so far: the creature art,
+packs, waves and boss phases in the sim (`fight.html?preset=pack`), and the run rules (`rules/catacombs.ts`), which no
+screen plays yet.** [catacombs-build.md](catacombs-build.md) is the step-by-step build guide, with the current
 status and the prompt for the next agent. When a part ships, `docs/mechanics.md` takes over its numbers.
 
 ## The mode in one paragraph
@@ -49,15 +50,15 @@ choose champion → choose dungeon → ROOM → boon? → DOORS → ROOM → …
 
 ### Dungeons
 
-| | Rooms, boss included | Enemy scale | Setting |
+| | Rooms, boss included | Creature scale | Setting |
 | --- | --- | --- | --- |
-| I · The Flooded Stair | 5–7 | 0.80 | Drowned Temple |
-| II · The Furnace Galleries | 8–11 | 0.90 | Molten Forge |
-| III · The Pale Descent | 12–15 | 0.85 | Elysian Garden |
+| I · The Flooded Stair | 5–7 | 0.74 | Drowned Temple |
+| II · The Furnace Galleries | 8–11 | 0.92 | Molten Forge |
+| III · The Pale Descent | 12–15 | 1.13 | Elysian Garden |
 
 Enemies match the champion's level. Inside a dungeon the scale also climbs from 0.85× in the first room
-to 1.15× at the boss. **III's scale is lower than II's on purpose:** life carries over, so
-length is itself difficulty. The model showed that raising the scale with length makes III impossible.
+to 1.15× at the boss. Life carries over, so length is difficulty too, but III also pays more boons, so it
+needs the highest scale.
 
 ### Rooms and doors
 
@@ -153,11 +154,11 @@ The finished drawings are in `idle/public/engine/monsters.js`; the pictures here
 
 | Creature | Role | Attack | Life | Damage | Look |
 | --- | --- | --- | --- | --- | --- |
-| Ash Hound | swarm, comes in twos and threes | Fangs: quick, short lunge | 0.20 | 0.14 | Burnt hide, bare skull muzzle, embers behind the ribs |
-| Grave Wisp | keeps its distance | Cold spit: slow bolt | 0.24 | 0.15 | Floating skull trailing blue fire |
-| Tomb Brute | slow, heavy, easy to read | Fists: wide slam with a long windup | 0.45 | 0.21 | Hunched body of grave slabs with a green lantern in its chest; the headstone on its back reads D M |
-| Elite | any of the above, 1.35× size | the same, plus one trait | 0.85 | 0.31 | Gold rim light and a burning crown |
-| **Gate Hound** | boss, about 1.85× size | Maw: heavy bite. Howl: ring that pushes back | 2.10 | 0.43 | Three heads, broken gold collars, purple rim light |
+| Ash Hound | swarm, comes in twos and threes | Fangs: quick, short lunge | 0.20 | 0.25 | Burnt hide, bare skull muzzle, embers behind the ribs |
+| Grave Wisp | keeps its distance | Cold spit: slow bolt | 0.24 | 0.26 | Floating skull trailing blue fire |
+| Tomb Brute | slow, heavy, easy to read | Fists: wide slam with a long windup | 0.45 | 0.37 | Hunched body of grave slabs with a green lantern in its chest; the headstone on its back reads D M |
+| Elite | any of the above, 1.35× size | the same, plus one trait | 0.85 | 0.54 | Gold rim light and a burning crown |
+| **Gate Hound** | boss, about 1.85× size | Maw: heavy bite. Howl: ring that pushes back | 2.10 | 0.75 | Three heads, broken gold collars, purple rim light |
 
 Life and damage multiply a stock enemy of the champion's level (`enemyFighter`). The dungeon's scale
 then multiplies both. Elite traits: **Burning** (its bites burn), **Shielded** (a ward worth 25% of its life) or
@@ -167,29 +168,24 @@ then multiplies both. Elite traits: **Burning** (its bites burn), **Shielded** (
 
 ## What was measured
 
-Run on the real engine with throwaway scripts, now in `docs/catacombs/prototype/`.
+`node tools/catacombs.ts` in `idle/` plays whole runs on the real rules. 300 runs for each figure, sample
+champions with their path's gear, the simple door and boon policy described in the tool.
 
-**Stock enemies can't be used in packs.** At level 20 a shade beats one enemy 77–90% of the time, and
-two at once 0–2% of the time. Even at half life and half damage, a pack of four wins 95% or more.
-Catacomb creatures need their own, much lower numbers.
-
-**The starting numbers give a sensible curve.** 40 seeded runs each at level 30, with stock enemies
-standing in for creatures and boons modelled as flat bonuses:
-
-| Clear rate | Blade | Bow | Staff | Target |
+| Clear rate, level 10 / 30 / 60 / 90 | Blade | Bow | Staff | Target |
 | --- | --- | --- | --- | --- |
-| I | 95% | 93% | 90% | 80–95% |
-| II | 35% | 25% | 55% | 40–65% |
-| III | 45% | 45% | 83% | 25–50% |
+| I | 95 / 91 / 93 / 90% | 80 / 80 / 82 / 80% | 81 / 87 / 87 / 78% | 80–95% |
+| II | 65 / 55 / 51 / 46% | 62 / 70 / 61 / 62% | 54 / 63 / 58 / 58% | 40–65% |
+| III | 40 / 34 / 29 / 25% | 45 / 39 / 27 / 29% | 53 / 51 / 41 / 38% | 25–50% |
 
-Average time spent fighting in a run is 2–4.3 minutes, with 21–28 s a room. With 40 runs, each rate can
-be off by about 15 points.
-
-- **Balance sits on a cliff.** 10% more enemy damage took III from 45% to 5–8% for blades and bows. Change numbers
-  only with the balance tool from stage C3, one at a time.
-- **Blades and bows need help.** They take hits a staff avoids. The model lowers enemy damage to 0.60×
-  against a blade and 0.80× against a bow; the staff is still ahead. Real creatures will shift this.
-- **Dungeon II is currently harder than III** for blades and bows. Stage C3 has to fix it.
+- A run spends 1.0–1.6, 1.9–3.0 and 2.6–4.3 minutes fighting in I, II and III, at 12–22 s a room, and gets about
+  1.9, 3.6 and 4.3–5.5 boons.
+- At level 30 in II the median boss fight is 24–33 s, short of the 40–70 s wanted below. Fight rooms are 13–17 s.
+- The 2.5% a second damage rise after 45 s was left counting from the start of the bout: no room reached it,
+  and 4 of 228 boss fights did.
+- **Balance sits on a cliff.** A few percent of creature damage moves III by ten points. Change one number at a
+  time and use 200 runs before believing a difference under 10 points.
+- **Creature damage differs by champion.** A bow takes the most (1.3×) because creatures rarely reach it, a blade
+  the least (0.65×). Low levels are eased, the bow most.
 
 **Drawing cost.** A creature frame takes 3–4 ms to paint once with software drawing, then comes from the cache.
 Six fighters needed 281–409 cached frames of the 1,400 allowed. Speed on a real phone is **not measured**;

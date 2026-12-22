@@ -137,6 +137,13 @@ A creature must return every joint that can stick out in `points`, or its pictur
 choose one under **Show** in [Sprite Preview](http://localhost:8164/sprite-preview.html), or open
 `tools/sprites.html?monster=tomb-brute,gate-hound&elite` for a sheet of eight facings by ten poses.
 
+`rules/catacombs.ts` is the run on top of that: a `Run` is plain data, `doorsFor()`, `boonOffers()` and
+`roomBattle()` hash every roll from `run.seed`, and `finishRoom(run, champion, sim)` fights the room at 1/60 s steps
+and moves the run on. A screen that shows a fight must play `roomBattle()`'s slots, waves, seed and map at the same
+step, or what the player sees will not be what the run records. Creature life and damage, dungeons, rooms, boons and
+pay are tables at its top; bodies and weapons stay in `engine/data.js`. `tools/catacombs.ts` plays whole runs for
+balance and `tests/catacombs-balance.test.ts` keeps the clear rates in wide bands.
+
 ## Two combat models
 
 The same build is resolved two different ways.
