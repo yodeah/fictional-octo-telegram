@@ -9,7 +9,7 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 
 | Stage | State | Commit | Notes |
 | --- | --- | --- | --- |
-| C1 Creatures drawn | not started | | Prototype ready in `docs/catacombs/prototype/` |
+| C1 Creatures drawn | done | `8156f7a` | Three creatures, the boss and the elite look are in Sprite Preview. See the notes below |
 | C2 Packs in the sim | not started | | |
 | C3 Run rules and balance tool | not started | | |
 | C4 Playable practice mode | not started | | First version the player can test |
@@ -18,7 +18,20 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 | C7 Lanternfall: Energy and rewards | not started | | |
 | C8 Playtest and tune | not started | | |
 
-**Next:** C1. **Left broken or unfinished:** nothing.
+**Next:** C2. **Left broken or unfinished:** nothing.
+
+**From C1:**
+
+- A creature is drawn when the fighter's `kit` has `monster: '<key>'`, and as an elite with `kit.elite`. The C2 kits need
+  the first, and an entry's `elite` has to reach `f.kit`. The keys match the kit names in C2.
+- Elites are baked 1.35× larger and the boss 1.85×. `f.size` is for collisions, shadows and labels; don't scale the
+  sprite by it too.
+- `Sprites.get()` drops the attack shape for creatures, so the boss's Howl (`spin`) shows the bite pose while `drawFighter()`
+  turns the body a full circle. C5 needs a howl pose: pass the shape through, add it to the creature's arguments,
+  and skip the turn for creatures.
+- The run cycle uses the champion's stride length. Check in C2 whether the slow brute's feet slide.
+- Not measured: baking speed on a phone. In desktop Chrome a frame took about 1.7 ms at 40 px a unit.
+- `tools/sprites.html?monster=…&elite` shows every pose on one sheet. After changing a creature, look there for cut-off edges.
 
 ## Prompt for the next agent
 
@@ -26,8 +39,10 @@ Give this to the user, ready to paste, whenever you stop. Rewrite the bracketed 
 
 > Continue building the Catacombs in `/Users/anemeth/Documents/ChatGPT/gladiator 3d manager` on branch
 > `claude/idle-rpg-6210f4`. Read `AGENTS.md`, `docs/architecture.md`, `docs/catacombs.md` and
-> `docs/catacombs-build.md` in full, then do **[stage C1]** from the build guide and nothing beyond it.
-> **[State: nothing is built yet. The creature prototype is in `docs/catacombs/prototype/`.]**
+> `docs/catacombs-build.md` in full, then do **stage C2** from the build guide and nothing beyond it.
+> **State: C1 is done in `8156f7a`. The creatures
+> are drawn in `idle/public/engine/monsters.js` and shown in Sprite Preview, but no fight uses them yet. Read the C1 notes
+> under Status.**
 > Follow the rules in the build guide. When the stage is done, or when about 70% of your context is
 > used, follow "Handing over" in the build guide and give me the prompt for the next agent.
 
