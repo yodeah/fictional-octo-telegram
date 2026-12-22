@@ -3,7 +3,7 @@ title: Catacombs C5 · Spectacle and boss
 status: open
 depends_on: [2]
 priority: 100
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: docs/catacombs-build.md
 ---
 Do stage C5 from [the build guide](../docs/catacombs-build.md) and nothing beyond it. Read the whole
