@@ -10,16 +10,14 @@ import { huntInfo } from './farm.ts';
 import { combatant } from './combat.ts';
 import { gainXp, emptyReport } from './farm.ts';
 import { hash } from './rng.ts';
-import { note, type PkState, type Shade } from './shade.ts';
+import { energyIn, pkState, spendEnergy } from './energy.ts';
+import { note, type Shade } from './shade.ts';
+
+export { claimDailyEnergy, DAILY_ENERGY, ENERGY_HOURS, ENERGY_MAX, energyIn, pkState } from './energy.ts';
 
 const HOUR = 3600000, DAY = 24 * HOUR;
-/** Energy: every attack spends 1, a point returns every ENERGY_HOURS, and it stops at ENERGY_MAX, so
- * a shade that stays away wastes the points it could have spent. */
-export const ENERGY_MAX = 6;
-export const ENERGY_HOURS = 3;
+/** What one attack costs; the bar itself is in rules/energy.ts. */
 export const ENERGY_COST = 1;
-/** The first visit to the Gloam each UTC day adds this much, even above ENERGY_MAX until it is spent. */
-export const DAILY_ENERGY = 2;
 /** Share of the XP to the next level that an equal-level win pays, before the factor. */
 export const PK_XP_SHARE = .3;
 export const MARK_HOURS = 12;
@@ -27,38 +25,6 @@ export const PROTECT_HOURS = 72;
 export const PROTECT_CL = 10;
 export const VAULT_FEE = .01;
 
-
-export function pkState(shade: Shade, now: number): PkState {
-  const pk = shade.pk ??= { energy: ENERGY_MAX, energyAt: now, markedUntil: 0, attacked: false, n: 0, won: 0, lost: 0, taken: 0, robbed: {} };
-  // Saves from the daily grudges carry what was left of them over as energy.
-  pk.energy ??= Math.min(ENERGY_MAX, pk.grudges ?? ENERGY_MAX);
-  pk.energyAt ??= now;
-  const step = ENERGY_HOURS * HOUR;
-  if (pk.energy >= ENERGY_MAX) pk.energyAt = now; // a daily bonus above the cap stays until spent
-  else if (now > pk.energyAt) {
-    const gained = Math.floor((now - pk.energyAt) / step);
-    pk.energy = Math.min(ENERGY_MAX, pk.energy + gained);
-    pk.energyAt = pk.energy >= ENERGY_MAX ? now : pk.energyAt + gained * step;
-  }
-  return pk;
-}
-/** The daily login bonus: returns the Energy added, or 0 if today's was already claimed. A shade's
- * first day only starts the clock, so the first bonus arrives on the next UTC day. */
-export function claimDailyEnergy(shade: Shade, now: number): number {
-  const pk = pkState(shade, now);
-  const today = Math.floor(now / DAY);
-  const last = pk.bonusDay;
-  pk.bonusDay = today;
-  if (last === undefined || today <= last) return 0;
-  pk.energy += DAILY_ENERGY;
-  pk.energyAt = now;
-  return DAILY_ENERGY;
-}
-/** Milliseconds until the next energy point, or 0 when full. */
-export function energyIn(shade: Shade, now: number): number {
-  const pk = pkState(shade, now);
-  return pk.energy >= ENERGY_MAX ? 0 : Math.max(0, pk.energyAt + ENERGY_HOURS * HOUR - now);
-}
 
 export const marked = (shade: Shade, now: number) => (shade.pk?.markedUntil ?? 0) > now;
 
@@ -149,8 +115,7 @@ export function resolveAttack(shade: Shade, bot: Bot, winner: number | null, now
   const pk = pkState(shade, now);
   const seed = attackSeed(shade), n = pk.n;
   const myCL = combatLevel(shade.stats);
-  if (pk.energy >= ENERGY_MAX) pk.energyAt = now;
-  pk.energy -= ENERGY_COST;
+  spendEnergy(shade, ENERGY_COST, now);
   pk.n++;
   pk.attacked = true;
   pk.markedUntil = now + MARK_HOURS * HOUR;

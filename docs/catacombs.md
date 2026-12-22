@@ -2,7 +2,8 @@
 
 A roguelike run mode for Ash & Obol, planned 2026-12-22 against `0e92ba6`. **Built so far: the creature art,
 packs, waves and boss phases in the sim (`fight.html?preset=pack`), the run rules (`rules/catacombs.ts`) and the
-practice mode (`#catacombs`) with its staged fights, boss spells shuffled rooms and doors on the map.** [catacombs-build.md](catacombs-build.md) is the step-by-step build guide, with the current
+practice mode (`#catacombs`) with its staged fights, boss spells shuffled rooms and doors on the map, and the
+Lanternfall tab (`#grind/catacombs`) with Energy and rewards.** [catacombs-build.md](catacombs-build.md) is the step-by-step build guide, with the current
 status and the prompt for the next agent. When a part ships, `docs/mechanics.md` takes over its numbers.
 
 ## The mode in one paragraph
@@ -175,13 +176,14 @@ roguelike part of the mode never happens. Set `DRY_STEP` to 0 to go back to a fl
 
 | | Whole run, share of XP to the next level | Obols, × `goldPerKill(level)` |
 | --- | --- | --- |
-| I | 40% | 12 |
-| II | 60% | 25 |
-| III | 80% | 45 |
+| I | 2% | 12 |
+| II | 3% | 25 |
+| III | 4% | 45 |
 
-Half is spread over the rooms before the boss and half is paid for the boss. For comparison, 2 Energy
-spent on two Gloam wins pays 60% or more. `ideas.md` already says levelling is too fast, so don't raise
-these without running `tools/pacing.js`. First-clear trophies come after the MVP.
+Half is spread over the rooms before the boss and half is paid for the boss. The plan began at 40 / 60 / 80%.
+With four or five runs a day that brought level 50 far more than 10% sooner in `tools/pacing.js`, so the XP was
+cut to a twentieth (stage C7). At the new figures a run pays much less XP than the Gloam: two won attacks pay 60% of
+a level or more. Whether that is worth 2 Energy is a question for C8. First-clear trophies come after the MVP.
 
 ## Making it fun to watch
 

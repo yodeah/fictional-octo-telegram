@@ -19,10 +19,22 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 | C6a Doors on the map | done | see `issues/088` | Doors and stair on the fight floor, no card screen. See the notes below |
 | C6b Traps | done | see `issues/089` | Five traps that hurt both sides. See the notes below |
 | C6d Bosses of II and III | done | see `issues/090` | The Bellows Keeper and the Pale Warden. See the notes below |
-| C7 Lanternfall: Energy and rewards | not started | | Next |
-| C8 Playtest and tune | not started | | |
+| C7 Lanternfall: Energy and rewards | done | see `issues/005` | The `#grind/catacombs` tab pays. See the notes below |
+| C8 Playtest and tune | not started | | Next |
 
-**Next:** C7. **Left broken or unfinished:** nothing. Step 9's iPhone frame rate is still to be read.
+**Next:** C8. **Left broken or unfinished:** nothing. Step 9's iPhone frame rate is still to be read.
+
+**From C7:**
+
+- `rules/delve.ts` is the save side, `rules/energy.ts` the shared Energy, `ui/catacombs/Lanternfall.tsx` the tab.
+  `tests/delve.test.ts` covers them.
+- XP was cut from 40 / 60 / 80% of a level to 2 / 3 / 4% to hold level 50 within 10% of idle play (averaged over
+  eight pacing seeds; single seeds swing by two days). That is far under what the same Energy pays in the Gloam, which `pacing.js` skips.
+  C8 should decide whether runs are worth taking. Over 90 days they still add up: see `mechanics.md`.
+- The daily Energy bonus is still claimed only by visiting the Gloam.
+- No 7th shortcut was added to the start screen: the grid holds six.
+- A room left mid-fight is resolved when the Catacombs tab is next opened, not on loading the game.
+- Not tried on a phone or with a screen reader.
 
 **From C6d:**
 

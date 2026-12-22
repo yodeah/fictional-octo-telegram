@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import type { MilestoneId } from '../rules/milestones.ts';
 
-export type IconName = MilestoneId | 'dash' | 'arena' | 'hunt' | 'shade' | 'pack' | 'sutler' | 'board' | 'pit' | 'skull' | 'install' | 'coin' | 'lantern' | 'eye' | 'bell' | 'forge' | 'tutorial' | 'menu' | 'gate' | 'fish' | 'scroll';
+export type IconName = MilestoneId | 'dash' | 'arena' | 'hunt' | 'shade' | 'pack' | 'sutler' | 'board' | 'pit' | 'skull' | 'install' | 'coin' | 'lantern' | 'eye' | 'bell' | 'forge' | 'tutorial' | 'menu' | 'gate' | 'fish' | 'scroll' | 'stair';
 
 const paths: Record<IconName, ReactNode> = {
   dash: <path d="M3 8h13l-3-3m3 3-3 3M5 13h16l-3-3m3 3-3 3M3 18h10" />,
@@ -56,6 +56,8 @@ const paths: Record<IconName, ReactNode> = {
   // A rolled quest scroll.
   scroll: <><path d="M7 4h11a2 2 0 0 1 2 2v2h-4v10a2 2 0 0 1-4 0v-2H4v2a2 2 0 0 0 2 2h8" /><path d="M7 4a2 2 0 0 0-2 2v10M9 8h4m-4 4h4" /></>,
   menu: <path d="M4 6.5h16M4 12h16M4 17.5h16" />,
+  // Steps going down: the Catacombs.
+  stair: <path d="M3 5h5v5h5v5h5v5h3M3 20h9m-9-5h4" />,
   // An arched gate: back to the title menu.
   gate: <><path d="M4 21V10a8 8 0 0 1 16 0v11" /><path d="M8 21v-9a4 4 0 0 1 8 0v9M2.5 21h19" /></>,
   eye: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></>

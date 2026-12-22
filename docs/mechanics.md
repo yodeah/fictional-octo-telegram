@@ -515,9 +515,9 @@ Used by the catacombs and the Fight Sim's `?preset=pack`.
 
 ### Catacomb runs (`rules/catacombs.ts`)
 
-Played from the start screen's **Catacombs** card (`#catacombs`) as free practice: nothing is spent, paid or
-saved. `node tools/catacombs.ts` in `idle/` plays whole runs for balance. The XP and obol figures below are
-not paid yet.
+Played two ways. The start screen's **Catacombs** card (`#catacombs`) is free practice: nothing is spent, paid
+or saved. Lanternfall's **Catacombs** tab (`#grind/catacombs`, `delve.ts`) is for pay; see "In Lanternfall"
+below. `node tools/catacombs.ts` in `idle/` plays whole runs for balance.
 
 Practice champions are sample shades of level 10, 30, 60 or 90 with their path's points and gear: Varro (gladius
 and scutum; his melee power is 13/11 of normal, so the arena's gladius hits as hard as a sword), Cassian (bow and
@@ -525,9 +525,9 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
 
 | Dungeon | Rooms, boss included | Creature scale | Whole-run XP (share of the level) | Obols (× obols per kill) |
 | --- | --- | --- | --- | --- |
-| I · The Flooded Stair | 5–7 | 0.74 | 40% | 12 |
-| II · The Furnace Galleries | 8–11 | 0.92 | 60% | 25 |
-| III · The Pale Descent | 12–15 | 1.13 | 80% | 45 |
+| I · The Flooded Stair | 5–7 | 0.74 | 2% | 12 |
+| II · The Furnace Galleries | 8–11 | 0.92 | 3% | 25 |
+| III · The Pale Descent | 12–15 | 1.13 | 4% | 45 |
 
 | Creature | Life | Damage |
 | --- | --- | --- |
@@ -593,6 +593,21 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
 | Red Fury (under half life) | +20% | +30% | +42% |
 | Swift Shade (dashes) | +1 | +1, 15% faster recharge | +2 |
 
+**In Lanternfall** (`delve.ts`):
+
+- A run costs 2 Energy, shared with the Gloam (`energy.ts`), and never Bloodmarks. Dungeon I opens at level 5;
+  II and III open when the one before is cleared.
+- The shade's build and level are frozen at the top of the stair. The idle hunt goes on.
+- XP and obols are banked room by room and paid once, when the run ends (cleared, fallen or walked out), with a
+  journal line. XP is a share of the level the run began at. A fall halves the obols.
+- The run is saved at every step. A room left while being fought is fought out from its seed when the
+  Catacombs tab is next open, so leaving can't undo a loss. One run at a time.
+- The save keeps the dungeons cleared, the most rooms passed in each, and the runs begun.
+- Skip is offered in a dungeon already cleared. The tab gets a "!" when the Energy bar is full and no run is open.
+- Pacing (`node tools/pacing.js`), a blade who spends every Energy here: level 50 on average on day 14.1, 12.1 and
+  12.1 at 1, 3 and 8 visits a day, against 15, 12.9 and 13.3 without (seeds 1–8). Over 90 days (seed 7) level 100
+  comes on day 73–74 against 83–88.
+
 **Traps** (`TRAPS` in `rules/catacombs.ts`; run by `engine/sim.js`). Room 1 and the boss room have none (but see the Bellows
 Keeper's vents and pools); every other
 fought room has one or two different ones (half each), on spots rolled from the run's seed.
@@ -649,7 +664,7 @@ allows it. The wizard's codex is a spellcasting offhand.
 ## The Gloam (PK, `pk.ts`)
 
 - Opens at CL 10. New shades can't be raided for 72 h unless they attack first.
-- **Energy:** each attack costs 1. You hold 6 at most and a point returns every 3 h, so it stops
+- **Energy:** each attack costs 1, and a catacomb run costs 2 of the same. You hold 6 at most and a point returns every 3 h, so it stops
   filling while you're away at the cap. Saves from the old daily grudges keep what was left.
 - **Daily bonus:** the first Gloam visit each UTC day adds 2 Energy, which can lift you above 6 until
   it is spent (a shade's first day only starts the clock).

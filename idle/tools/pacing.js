@@ -1,20 +1,26 @@
 // Pacing simulator: scripted players run N idle days (90 by default) on the real rules (farm.ts,
-// shop.ts, trades.ts, supplies.ts), with no sim bouts, and the tool prints how far each got.
+// shop.ts, trades.ts, supplies.ts) and the tool prints how far each got. The profiles that go down the
+// Catacombs spend all their Energy there, daily bonus included, and fight those rooms in the sim.
 // Use it before and after a change to XP, hunt, shop or trade numbers to see who it moves.
 //
 //   node tools/pacing.js                      summary of every profile at day 7, 30 and 90
 //   node tools/pacing.js --days 30            a shorter run
 //   node tools/pacing.js --crafts 400         let smiths forge up to 400 pieces a visit (default 12)
 //   node tools/pacing.js --profile miner      per-week detail for profiles whose name matches
+//   node tools/pacing.js --profile miner --brief   only their summary lines
 //   node tools/pacing.js --week 1             detail every day instead of every week
 //
-// There are 26 profiles, from the ordinary (a blade shade checking in a few times a day) to the
+// There are 29 profiles, from the ordinary (a blade shade checking in a few times a day) to the
 // extremes: one stat only, no gear, mining and smithing only, fishing only, a player who vanishes
 // for a month, a weekend-only player, and a reckless one who hunts what can kill them.
 // The scripted player skips the Gloam, the Pit, Slayer and quest chains past the Forge's Last
 // Ember, so the numbers are what hunting and trades alone give. The Tollkeeper duel is assumed won
 // once a profile reaches its `duelCL`.
 
+import { createRequire } from 'node:module';
+import { boonOffers, doorsFor, enterDoor, finishRoom, takeBoon } from '../src/rules/catacombs.ts';
+import { beginDelve, dungeonLock, stepDelve } from '../src/rules/delve.ts';
+import { claimDailyEnergy } from '../src/rules/energy.ts';
 import { QUICK_KILLS, advance, autoEquip, catchUp, shadeHunt, startHunt, stopHunt, travel } from '../src/rules/farm.ts';
 import { combatLevel } from '../src/rules/combat.ts';
 import { MAX_STAT } from '../src/rules/curve.ts';
@@ -32,6 +38,7 @@ import { FORGE_BATCH, forgeSlots, queueForge, recipes, skillLevel, startMining }
 import { stopGathering } from '../src/rules/gathering.ts';
 
 const HOUR = 3600000, DAY = 24 * HOUR;
+const sim = createRequire(import.meta.url)('../public/engine/sim.js');
 const argv = process.argv.slice(2);
 const opt = name => { const i = argv.indexOf(`--${name}`); return i < 0 ? undefined : argv[i + 1]; };
 const DAYS = +(opt('days') ?? 90), SEED = +(opt('seed') ?? 7);
@@ -73,13 +80,50 @@ const profiles = [
   { name: 'Geared AFK on the first enemy', visits: 3, stay: true, stats: BAL },
   { name: 'Reckless (hunts what can kill)', visits: 3, hunt: 'reckless', stats: BAL },
   { name: 'Lantern buyer, 1 visit a day', visits: 1, lantern: true, stats: BAL },
-  { name: 'Homebody: never leaves the Temple', visits: 3, travel: false, stats: BAL }
+  { name: 'Homebody: never leaves the Temple', visits: 3, travel: false, stats: BAL },
+  { name: 'Catacombs: blade, 1 visit a day', visits: 1, delve: true, stats: BAL },
+  { name: 'Catacombs: blade, 3 visits', visits: 3, delve: true, stats: BAL },
+  { name: 'Catacombs: blade, 8 visits', visits: 8, delve: true, stats: BAL }
 ].map(p => ({ hunt: 'best', buy: true, gear: true, travel: true, trades: [], duelCL: 15, style: 'melee', ...p }));
 
 const styleOfStats = p => p.style;
 const weaponPattern = { melee: 'sword', ranged: 'bow', magic: 'reedwand' };
 const tierOf = key => item(key)?.tier ?? 0;
 const meets = key => shade => { const need = requirement(key); return !need || shade.stats[need.stat] >= need.minimum; };
+
+const worth = { elite: 4, hoard: 3, fight: 2, font: 1, boss: 0 };
+/** The deepest dungeon open, or the one before it after three failures there in a row. */
+function pickDungeon(shade, tried) {
+  const open = [1, 2, 3].filter(d => !dungeonLock(shade, d));
+  const top = open.at(-1);
+  return top > 1 && tried[top] >= 3 && tried[top] % 4 ? top - 1 : top;
+}
+
+/** Spends every Energy it can on runs, choosing doors and boons as tools/catacombs.ts does. */
+function delve(shade, now, tally, tried) {
+  claimDailyEnergy(shade, now);
+  for (;;) {
+    const dungeon = pickDungeon(shade, tried);
+    if (!dungeon || beginDelve(shade, dungeon, now)) return;
+    while (shade.delve.phase !== 'over') {
+      const run = structuredClone(shade.delve);
+      if (run.phase === 'doors') {
+        const doors = doorsFor(run), font = doors.findIndex(d => d.kind === 'font');
+        enterDoor(run, font >= 0 && run.hp < run.maxHp * .5 ? font
+          : doors.reduce((best, d, i) => worth[d.kind] > worth[doors[best].kind] ? i : best, 0));
+      } else if (run.phase === 'fight') finishRoom(run, run.champion, sim);
+      else {
+        const offers = boonOffers(run);
+        takeBoon(run, offers.reduce((best, o, k) => o.rank > offers[best].rank ? k : best, 0));
+      }
+      stepDelve(shade, run, now);
+    }
+    tally.runs++;
+    if (shade.delve.end === 'cleared') { tally.cleared++; tried[dungeon] = 0; }
+    else tried[dungeon] = (tried[dungeon] ?? 0) + 1;
+    shade.delve = null;
+  }
+}
 
 /** The best safe (or, for the reckless, any) hunt across the zones this profile may reach. */
 function pickHunt(shade, p) {
@@ -113,7 +157,8 @@ function play(p) {
   const shade = newShade('Pacer', style === 'ranged' ? 'bow' : style === 'magic' ? 'staff' : 'blade', now, SEED);
   shade.autoEquip = p.gear;
   shade.follow = false;
-  const stat = { falls: 0, sold: 0 };
+  const stat = { falls: 0, sold: 0, runs: 0, cleared: 0 };
+  const tried = {};
   const rows = [];
   const reached = {};
   const trades = new Set(p.trades);
@@ -222,6 +267,8 @@ function play(p) {
     if (p.gear) { autoEquip(shade, now); }
     if (p.buy) sellSpares();
 
+    if (p.delve) delve(shade, now, stat, tried);
+
     // Hunting.
     if (p.hunt === 'none') {
       if (shade.kills < 3) { if (!shade.hunt) startHunt(shade, enemies[0], now); }
@@ -251,7 +298,7 @@ function play(p) {
       weapon: shade.equip.weapon ?? '-', armor: shade.equip.armor ?? '-', zone: locationOf(shade), falls: stat.falls
     });
   }
-  return { p, rows, reached, shade };
+  return { p, rows, reached, shade, stat };
 }
 
 const pad = (v, n) => String(v).padStart(n);
@@ -259,7 +306,8 @@ const at = (rows, d) => rows[Math.min(rows.length, d) - 1];
 const results = profiles.filter(p => !only || p.name.toLowerCase().includes(only)).map(play);
 
 console.log(`Pacing: ${DAYS} days, seed ${SEED}, ${results.length} profile${results.length === 1 ? '' : 's'}\n`);
-if (only) {
+// --brief keeps the one-line summary when --profile picks the players.
+if (only && !argv.includes('--brief')) {
   for (const { p, rows } of results) {
     console.log(`${p.name}\nday  level  CL      obols    kills  mine smith fish cook  weapon        armor         zone    falls`);
     for (const r of rows) if (r.day % WEEK === 0 || r.day === DAYS || r.day === 1) {
@@ -270,9 +318,9 @@ if (only) {
 } else {
   const d1 = Math.min(7, DAYS), d2 = Math.min(30, DAYS);
   console.log(`${'profile'.padEnd(38)} ${`d${d1}`.padStart(4)} ${`d${d2}`.padStart(4)} ${`d${DAYS}`.padStart(4)}   CL  obols(M) kills(k)  m/s/f/c  falls  zone     lvl25 lvl50 lvl100   (level at each day, then the day that level was reached)`);
-  for (const { p, rows, reached } of results) {
+  for (const { p, rows, reached, stat } of results) {
     const a = at(rows, d1), b = at(rows, d2), c = at(rows, DAYS);
     const day = m => reached[m] === undefined ? '    -' : pad(reached[m], 5);
-    console.log(`${p.name.padEnd(38)} ${pad(a.level, 4)} ${pad(b.level, 4)} ${pad(c.level, 4)}  ${pad(c.cl, 3)}  ${pad((c.obols / 1e6).toFixed(2), 7)}  ${pad(Math.round(c.kills / 1000), 7)}  ${c.mine}/${c.smith}/${c.fish}/${c.cook}  ${pad(c.falls, 5)}  ${c.zone.padEnd(7)} ${day(25)} ${day(50)} ${day(100)}`);
+    console.log(`${p.name.padEnd(38)} ${pad(a.level, 4)} ${pad(b.level, 4)} ${pad(c.level, 4)}  ${pad(c.cl, 3)}  ${pad((c.obols / 1e6).toFixed(2), 7)}  ${pad(Math.round(c.kills / 1000), 7)}  ${c.mine}/${c.smith}/${c.fish}/${c.cook}  ${pad(c.falls, 5)}  ${c.zone.padEnd(7)} ${day(25)} ${day(50)} ${day(100)}${p.delve ? `   ${stat.runs} runs, ${stat.cleared} cleared` : ''}`);
   }
 }

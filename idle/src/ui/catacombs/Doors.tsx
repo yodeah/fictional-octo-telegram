@@ -24,7 +24,7 @@ function gives(run: Run, door: Door): string {
     case 'fight': return `Heals ${heal}% after. ${Math.min(100, pct(BOON_CHANCE + DRY_STEP * run.dry))}% chance of a boon.`;
     case 'elite': return `Heals ${heal}% after. Always a boon, with better odds of a rare one.`;
     case 'font': return `No fight. Heals ${pct(FONT_HEAL)}% of your life.`;
-    case 'hoard': return `One hard wave. Heals ${heal}% after. Its double obols are only paid in Lanternfall.`;
+    case 'hoard': return `One hard wave. Heals ${heal}% after. ${run.practice ? 'Its double obols are only paid in Lanternfall.' : 'Pays double obols.'}`;
     case 'boss': return 'Beat it to clear the dungeon.';
   }
 }

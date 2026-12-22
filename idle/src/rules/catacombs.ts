@@ -77,14 +77,15 @@ export interface Dungeon {
   name: string; rooms: [number, number]; scale: number; map: string; traps: TrapKind[];
   /** Who waits in the last room. */
   boss: BossId;
-  /** A whole run's XP as a share of the level, and its obols in kills' worth. */
+  /** A whole run's XP as a share of the level, and its obols in kills' worth. The XP is small because a
+   * shade can run four or five times a day: tools/pacing.js holds level 50 within 10% of idle play. */
   xp: number; gold: number;
 }
 
 export const DUNGEONS: Record<DungeonId, Dungeon> = {
-  1: { name: 'The Flooded Stair', rooms: [5, 7], scale: .74, map: 'temple', boss: 'gate-hound', traps: ['spike', 'masonry'], xp: .4, gold: 12 },
-  2: { name: 'The Furnace Galleries', rooms: [8, 11], scale: .92, map: 'forge', boss: 'bellows-keeper', traps: ['spike', 'vent', 'pit'], xp: .6, gold: 25 },
-  3: { name: 'The Pale Descent', rooms: [12, 15], scale: 1.13, map: 'garden', boss: 'pale-warden', traps: ['spike', 'bolt'], xp: .8, gold: 45 }
+  1: { name: 'The Flooded Stair', rooms: [5, 7], scale: .74, map: 'temple', boss: 'gate-hound', traps: ['spike', 'masonry'], xp: .02, gold: 12 },
+  2: { name: 'The Furnace Galleries', rooms: [8, 11], scale: .92, map: 'forge', boss: 'bellows-keeper', traps: ['spike', 'vent', 'pit'], xp: .03, gold: 25 },
+  3: { name: 'The Pale Descent', rooms: [12, 15], scale: 1.13, map: 'garden', boss: 'pale-warden', traps: ['spike', 'bolt'], xp: .04, gold: 45 }
 };
 
 /** life and damage multiply a stock enemy of the champion's level, then the dungeon's scale. */
@@ -118,6 +119,8 @@ export const HEAL = .15, FONT_HEAL = .35;
 export const BOON_CHANCE = .3, DRY_STEP = .15;
 export const RARITY = [70, 24, 6], ELITE_RARITY = [45, 40, 15];
 export const RANKS = ['Common', 'Rare', 'Epic'] as const;
+/** A run in Lanternfall: the Energy it costs (shared with the Gloam) and the level dungeon I opens at. */
+export const DELVE_COST = 2, DELVE_LEVEL = 5;
 /** A bout this long counts as a fall. */
 export const ROOM_LIMIT = 150;
 const STEP = 1 / 60;

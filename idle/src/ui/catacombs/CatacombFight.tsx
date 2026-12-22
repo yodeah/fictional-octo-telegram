@@ -6,6 +6,7 @@ import { loadHades, useBout, type Duel } from '../../fight/FightView.tsx';
 import type { SimFighter } from '../../rules/build.ts';
 import { DUNGEONS, roomBattle, type CatacombSim, type Run } from '../../rules/catacombs.ts';
 import { hash } from '../../rules/rng.ts';
+import { fmt } from '../format.ts';
 import { HeldBoons, LifeBar } from './bits.tsx';
 import { Path, roomTitle, useDoors } from './Doors.tsx';
 
@@ -109,6 +110,7 @@ export function CatacombFight({ run, champion, canSkip = true, news, onDone, onE
           <p className="run-news" role="status">{news || (run.room ? '' : 'The stair goes down. Take the first door.')}</p>
           <Path run={run} />
           <LifeBar hp={run.hp} max={run.maxHp} />
+          {!run.practice && <p className="run-banked">Banked: {fmt(run.xp)} XP · <span className="gold">{fmt(run.gold)} obols</span></p>}
           <HeldBoons run={run} names />
         </div>
       )}

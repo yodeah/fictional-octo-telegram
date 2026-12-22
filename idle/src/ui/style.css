@@ -1026,6 +1026,20 @@ button.danger:hover:enabled { background: #571d23; }
   .catacomb-arena canvas { aspect-ratio: auto; height: min(68dvh, 150vw); max-height: none; }
   .resting .catacomb-arena canvas { height: min(52dvh, 150vw); }
 }
+/* A run inside Lanternfall: the tab bar stays, the shade's header makes way for the arena. */
+.grind:has(.delve-run) > header.top { display: none; }
+.grind .catacombs { padding: 0; }
+.grind .catacomb-hud { position: static; }
+/* The tab bar takes its share of a phone, so the arena gives up a little to keep the controls in view. */
+@media (max-width: 700px) {
+  .grind .catacomb-arena canvas { height: min(58dvh, 150vw); }
+  .grind .resting .catacomb-arena canvas { height: min(46dvh, 150vw); }
+}
+.run-banked, .run-pay { margin: 6px 0; }
+.run-pay small { display: block; color: var(--muted); }
+.delve h2 { margin-top: 0; }
+.delve-dungeon button, .delve-open button { min-height: 44px; width: 100%; }
+.delve-dungeon.locked { opacity: .65; }
 .result { text-align: center; max-width: 520px; margin: 0 auto; }
 .result .fighter-portrait { display: inline-block; width: 160px; height: 160px; }
 .result.fell .fighter-portrait { filter: grayscale(1) brightness(.7); }

@@ -105,7 +105,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
     <section className="stack gloam">
       <div className="card">
         <h2><Icon name="skull" /> The Gloam</h2>
-        <p>Hunt other shades for the obols they carry. Each attack costs {ENERGY_COST} energy, and the Bloodmark makes you a target for {12} h.</p>
+        <p>Hunt other shades for the obols they carry. Each attack costs {ENERGY_COST} energy, shared with the Catacombs, and the Bloodmark makes you a target for {12} h.</p>
         <dl className="facts">
           <div><dt>Energy</dt><dd>{pk.energy} / {ENERGY_MAX}</dd></div>
           <div><dt>Next point</dt><dd>{pk.energy >= ENERGY_MAX ? 'Full' : duration(energyIn(shade, now) / 1000)}</dd></div>

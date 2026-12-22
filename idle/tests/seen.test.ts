@@ -52,10 +52,10 @@ test('a ready quest and blocked gathering mark their own screens once', () => {
   startMining(s, 1, T0);
   startFishing(s, 1, T0);
   Object.assign(s.pack, fill(PACK_SLOTS));
-  assert.deepEqual(news(s), { workshop: true, quests: false, hunt: true, pack: true, gloam: false });
+  assert.deepEqual(news(s), { workshop: true, quests: false, hunt: true, pack: true, catacombs: false, gloam: false });
   visit(s, 'hunt');
   visit(s, 'pack');
-  assert.deepEqual(news(s), { workshop: true, quests: false, hunt: false, pack: false, gloam: false });
+  assert.deepEqual(news(s), { workshop: true, quests: false, hunt: false, pack: false, catacombs: false, gloam: false });
   visit(s, 'workshop');
   assert.equal(news(s).workshop, false);
 });
@@ -72,7 +72,7 @@ test('the Gloam is marked when it opens; an older save starts with nothing new',
   startMining(s, 1, T0);
   delete s.seen;
   s.seen = seenNow(s);
-  assert.deepEqual(news(s), { workshop: false, quests: false, hunt: false, pack: false, gloam: false });
+  assert.deepEqual(news(s), { workshop: false, quests: false, hunt: false, pack: false, catacombs: false, gloam: false });
 });
 
 test('a paused gathering job can be marked again after it resumes', () => {

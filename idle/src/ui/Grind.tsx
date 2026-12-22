@@ -16,6 +16,7 @@ import { ChampionPreview } from './ChampionPreview.tsx';
 import { lessons } from './Encyclopedia.tsx';
 import { TutorialBar } from './Tutorial.tsx';
 import { Board } from './Board.tsx';
+import { Catacombs } from './catacombs/Lanternfall.tsx';
 import { duration, fmt } from './format.ts';
 import { Hunt } from './Hunt.tsx';
 import { Quests } from './Quests.tsx';
@@ -78,10 +79,10 @@ function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
 /** The Encyclopedia lesson that explains each screen, for the ? button beside the name. */
 const helpTopic: Record<Tab, string> = {
   hunt: 'Choose a hunt', quests: 'Follow the ferry keeper', slayer: 'Take a Slayer task', shade: 'Train your gladiator',
-  pack: 'Arm your gladiator', workshop: 'Smithing', sutler: 'Trade at the Sutler', pit: 'Read the odds', gloam: 'Enter the Gloam', board: 'Find your rivals'
+  pack: 'Arm your gladiator', workshop: 'Smithing', sutler: 'Trade at the Sutler', pit: 'Read the odds', gloam: 'Enter the Gloam', catacombs: 'The Catacombs in Lanternfall', board: 'Find your rivals'
 };
 
-export type Tab = 'hunt' | 'quests' | 'slayer' | 'shade' | 'pack' | 'workshop' | 'sutler' | 'pit' | 'gloam' | 'board';
+export type Tab = 'hunt' | 'quests' | 'slayer' | 'shade' | 'pack' | 'workshop' | 'sutler' | 'pit' | 'gloam' | 'catacombs' | 'board';
 const tabs: NavTab[] = [
   { id: 'hunt', label: 'Hunt', icon: 'hunt', hint: 'Quests and the idle hunt' },
   { id: 'quests', label: 'Quests', icon: 'scroll', hint: 'Skill quests and new weapons' },
@@ -92,6 +93,7 @@ const tabs: NavTab[] = [
   { id: 'sutler', label: 'Sutler', icon: 'sutler', hint: 'Trade with the local sutler' },
   { id: 'pit', label: 'Cinder Pit', icon: 'pit', hint: 'Wager on duels' },
   { id: 'gloam', label: 'Gloam', icon: 'eye', hint: 'PK raids and the Vault' },
+  { id: 'catacombs', label: 'Catacombs', icon: 'stair', hint: 'Runs for XP and obols' },
   { id: 'board', label: 'Highscores', icon: 'board', hint: 'Rivals and ranks' }
 ];
 
@@ -136,7 +138,7 @@ function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: 
     if (seen && document.visibilityState === 'visible') game.act(s => { s.seen = seen; });
   });
   const shownTabs = tabs.filter(t => t.id !== 'slayer' || t.id === tab || skillOpen(shade, 'slayer'));
-  const waiting: Partial<Record<Tab, boolean>> = news(game.shade);
+  const waiting: Partial<Record<Tab, boolean>> = news(game.shade, game.now);
   const need = xpToNext(shade.level);
   const marks: Partial<Record<Tab, string>> = {};
   for (const t of tabs) if (waiting[t.id]) marks[t.id] = '!';
@@ -168,6 +170,7 @@ function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: 
       {detail && <ItemPage {...detail} game={game} say={say} />}
       {tab === 'pit' && <Pit game={game} say={say} onFreeBoutEnd={() => setWatchedFreePit(true)} />}
       {tab === 'gloam' && <Gloam game={game} say={say} />}
+      {tab === 'catacombs' && <Catacombs game={game} say={say} />}
       {tab === 'board' && <Board game={game} />}
       {toast && <div className="toast" role="status">{toast}</div>}
       {game.away && <Away report={game.away} game={game} />}

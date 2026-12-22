@@ -9,6 +9,8 @@ import { item } from './gear.ts';
 import { readyStoryKey } from './story.ts';
 import { PROTECT_CL } from './pk.ts';
 import { questReady } from './quests.ts';
+import { DELVE_LEVEL } from './catacombs.ts';
+import { energyFull } from './energy.ts';
 import type { Shade } from './shade.ts';
 
 export interface Seen {
@@ -28,6 +30,8 @@ export interface Seen {
   errands?: string[];
   /** Set once you have visited the Gloam after it opened. */
   gloam?: boolean;
+  /** You have seen the Catacombs with the Energy bar full. Cleared once it is not. */
+  delve?: boolean;
 }
 
 /** Gear you own, worn or packed, so swapping equipment is never news. Scrap is left out. */
@@ -42,6 +46,7 @@ function owned(shade: Shade) {
 }
 
 const gloamOpen = (shade: Shade) => combatLevel(shade.stats) >= PROTECT_CL;
+const delveFull = (shade: Shade, now: number) => shade.level >= DELVE_LEVEL && !shade.delve && energyFull(shade, now);
 const questDone = (shade: Shade) => questReady(shade, shade.crossingChapter ?? 0);
 const readyErrands = (shade: Shade) => [
   ...apprenticeships.filter(q => !skillOpen(shade, q.skill) && q.offered(shade) && q.ready(shade)).map(q => skillQuestId(q.skill)),
@@ -70,7 +75,7 @@ export function newItems(shade: Shade): string[] {
 }
 
 /** Which tabs have something you have not seen. */
-export function news(shade: Shade) {
+export function news(shade: Shade, now = shade.lastSeen) {
   const seen = shade.seen;
   const cart = blockedMine(shade), creel = blockedCreel(shade), anvil = blockedForge(shade);
   return {
@@ -78,6 +83,7 @@ export function news(shade: Shade) {
     quests: !!seen && readyErrands(shade).some(id => !seen.errands?.includes(id)),
     hunt: !!seen && ((questDone(shade) && seen.quest !== (shade.crossingChapter ?? 0)) || (!!readyStoryKey(shade) && seen.story !== readyStoryKey(shade))),
     pack: newItems(shade).length > 0,
+    catacombs: !!seen && !seen.delve && delveFull(shade, now),
     gloam: !!seen && gloamOpen(shade) && !seen.gloam
   };
 }
@@ -107,5 +113,7 @@ export function look(shade: Shade, tab: string): Seen | null {
   const marked = tab === 'quests' ? ready : (shade.seen.errands ?? []).filter(id => ready.includes(id));
   if (marked.length || shade.seen.errands) next.errands = marked;
   if (tab === 'gloam' && gloamOpen(shade)) next.gloam = true;
+  if (!energyFull(shade, shade.lastSeen)) delete next.delve;
+  else if (tab === 'catacombs' && delveFull(shade, shade.lastSeen)) next.delve = true;
   return JSON.stringify(next) === JSON.stringify(shade.seen) ? null : next;
 }

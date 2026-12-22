@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { SimFighter } from '../../rules/build.ts';
 import { CREATURES, DUNGEONS, type Run } from '../../rules/catacombs.ts';
+import { fmt } from '../format.ts';
 import { FighterPortrait } from '../FighterPortrait.tsx';
 import { HeldBoons } from './bits.tsx';
 import { Path } from './Doors.tsx';
@@ -16,7 +17,16 @@ function nearMiss(run: Run): string {
   return run.room ? `You walked out ${short} room${short > 1 ? 's' : ''} short of the ${boss}.` : 'You turned back at the top of the stair.';
 }
 
-export function Result({ run, champion, onAgain, onExit }: { run: Run; champion: SimFighter; onAgain: () => void; onExit: () => void }) {
+interface Props {
+  run: Run;
+  champion: SimFighter;
+  exit: string;
+  again?: { label: string; why?: string | null };
+  onAgain: () => void;
+  onExit: () => void;
+}
+
+export function Result({ run, champion, exit, again, onAgain, onExit }: Props) {
   const [minutes] = useState(() => `${Math.floor(Math.round(run.time) / 60)}:${String(Math.round(run.time) % 60).padStart(2, '0')}`);
   const cleared = run.end === 'fell' ? run.room - 1 : run.room;
   return (
@@ -32,9 +42,13 @@ export function Result({ run, champion, onAgain, onExit }: { run: Run; champion:
         <div><dt>Fighting</dt><dd>{minutes}</dd></div>
       </dl>
       <HeldBoons run={run} names />
+      {!run.practice && (
+        <p className="run-pay"><b>+{fmt(run.xp)} XP</b> · <b className="gold">+{fmt(run.gold)} obols</b>{run.end === 'fell' && <small>The fall cost half the obols.</small>}</p>
+      )}
       <div className="result-actions">
-        <button type="button" className="primary" onClick={onAgain}>Descend again</button>
-        <button type="button" onClick={onExit}>Change champion</button>
+        <button type="button" className="primary" disabled={!!again?.why} onClick={onAgain}>{again?.label ?? 'Descend again'}</button>
+        {again?.why && <small className="muted">{again.why}</small>}
+        <button type="button" onClick={onExit}>{exit}</button>
         <a href="#">Menu</a>
       </div>
     </div>

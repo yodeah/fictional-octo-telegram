@@ -236,8 +236,8 @@ test('a font heals at the door and leaves you at the next doors', () => {
 test('a cleared run pays its share, a fall halves the obols and walking out keeps them', () => {
   const cleared = walk(start(2, 8));
   assert.equal(cleared.end, 'cleared');
-  // 60% of the level's XP, to within the rounding of each room; obols a hoard can only add to.
-  assert.ok(Math.abs(cleared.xp - xpToNext(30) * .6) <= cleared.length, `${cleared.xp}`);
+  // The dungeon's share of the level's XP, to within the rounding of each room; obols a hoard can only add to.
+  assert.ok(Math.abs(cleared.xp - xpToNext(30) * DUNGEONS[2].xp) <= cleared.length, `${cleared.xp}`);
   assert.ok(cleared.gold >= goldPerKill(30) * 25 * .95, `${cleared.gold}`);
 
   const run = start(2, 8);

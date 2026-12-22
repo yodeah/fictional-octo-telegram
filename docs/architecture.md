@@ -168,9 +168,17 @@ step, or what the player sees will not be what the run records. Creature life an
 pay are tables at its top; bodies and weapons stay in `engine/data.js`. `tools/catacombs.ts` plays whole runs for
 balance and `tests/catacombs-balance.test.ts` keeps the clear rates in wide bands.
 
+`rules/delve.ts` is the run in Lanternfall: `shade.delve` is a `Run` plus the frozen `champion`, and
+`shade.catacombs` the record. `beginDelve()` spends Energy (`rules/energy.ts`, shared with `pk.ts`),
+`stepDelve()` saves each step and pays the run once when it ends (a step that isn't further on than the save is
+refused), and `resumeDelve()` fights out a room nobody is watching. `ui/catacombs/Lanternfall.tsx` is the tab;
+it hands `Run.tsx` every step through `game.act()` and sets `shade.delve = null` when the result is dismissed.
+A change to the sim changes how a saved room in progress comes out.
+
 The screens are in `ui/catacombs/`. `Practice.tsx` (the `#catacombs` route) picks the champion and dungeon and holds
 the run; it never writes the save, only its own localStorage key for the last choice. `Run.tsx` shows the screen for
-`run.phase` and hands every step back as a new `Run` object, knowing nothing about the save. `CatacombFight.tsx`
+`run.phase` and hands every step back as a new `Run` object, knowing nothing about the save (Lanternfall
+passes `embedded`, and its own button labels). `CatacombFight.tsx`
 plays the room with `useBout()`, then calls `finishRoom()`.
 
 The spectacle is all picture and reads the duel without changing it. `render.js` treats any bout with a creature in it

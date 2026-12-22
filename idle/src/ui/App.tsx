@@ -95,7 +95,7 @@ const shortcuts: { tab: Tab; label: string; art: string }[] = [
 
 // What the "!" marks in the game menu would show, so the start screen says why to come back.
 const waitingText: Partial<Record<Tab, string>> = {
-  hunt: 'a story chapter to claim', quests: 'a quest to turn in', pack: 'news in your Pack', workshop: 'a gathering job paused', gloam: 'the Gloam is open'
+  hunt: 'a story chapter to claim', quests: 'a quest to turn in', pack: 'news in your Pack', workshop: 'a gathering job paused', gloam: 'the Gloam is open', catacombs: 'your Energy is full'
 };
 
 function Menu() {
@@ -103,7 +103,7 @@ function Menu() {
   const marks: Partial<Record<Tab, string>> = {};
   const waiting: string[] = [];
   if (shade) {
-    const found: Partial<Record<Tab, boolean>> = news(shade);
+    const found: Partial<Record<Tab, boolean>> = news(shade, Date.now());
     for (const tab of Object.keys(waitingText) as Tab[]) if (found[tab]) { marks[tab] = '!'; waiting.push(waitingText[tab]!); }
     if (shade.unspent > 0) { marks.shade = String(shade.unspent); waiting.push(`${shade.unspent} stat point${shade.unspent > 1 ? 's' : ''} to spend`); }
   }
