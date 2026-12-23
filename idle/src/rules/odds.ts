@@ -24,3 +24,22 @@ export const trialBout = (sim: SimApi, shade: Shade, v: BotView, i: number, ally
   const seed = hash(`${shade.seed}:odds:${v.bot.id}:${i}`) >>> 0;
   return runBout(sim, withBoons(trialSlots(shade, v, ally), seed), seed, v.hunting.zone) === 0;
 };
+
+/** A rival with its trial wins, the obols a win pays you and the XP it earns. */
+export interface Scored { id: number; wins: number; gold: number; xp: number }
+
+/** Ids best to attack first: by expected gain in obols (win share × obols won minus loss share ×
+ * obols lost), ties by expected XP, so with empty purses a rival you can't beat doesn't lead. */
+export function rankRivals(rivals: Scored[], trials: number, lost: number): number[] {
+  const gain = (r: Scored) => r.wins * r.gold - (trials - r.wins) * lost;
+  return [...rivals].sort((a, b) => gain(b) - gain(a) || b.wins * b.xp - a.wins * a.xp).map(r => r.id);
+}
+
+/** Whether even the best of them loses to you no more than one practice bout in four. */
+export const allLikelyToBeatYou = (rivals: Scored[], trials: number) => rivals.length > 0 && rivals.every(r => r.wins * 4 <= trials);
+
+/** `items` in the order of `ids`; those not named there follow as they came. */
+export function inOrder<T>(items: T[], ids: number[], idOf: (item: T) => number): T[] {
+  const at = (item: T) => { const i = ids.indexOf(idOf(item)); return i < 0 ? ids.length : i; };
+  return [...items].sort((a, b) => at(a) - at(b));
+}

@@ -684,12 +684,12 @@ allows it. The wizard's codex is a spellcasting offhand.
   `100 × your CL`.
 - Every attack Bloodmarks you for 12 h. While marked you can't bank, and a raid that beats you takes
   25% (cap `250 × CL`).
-- **Target list** (`gloamTargets`): 12 shades, lowest level first: the 9 nearest by combat level, up to
+- **Target list** (`gloamTargets`): 12 shades: the 9 nearest by combat level, up to
   3 Bloodmarked ones within two brackets, then the next nearest. No more than 3 are marked unless there
   aren't enough others.
 - Beating a Bloodmarked rival takes 15% of their purse, at most `150 × their CL` (XP and Infamy are
   unchanged), and still marks you. A marked rival loses less than a marked you: see the plan §5.4–5.5.
-- Each target lists its primary weapon, shield and armor with stats. A secondary weapon or charm is
+- Each target lists, on tap, its primary weapon, shield and armor with stats. A secondary weapon or charm is
   never shown with stats (it would be on the model only). Bots carry neither yet.
 - **Alone or with your Sworn:** once you have a Sworn, a switch over the target list attacks 2v2: you
   and your Sworn against the target and their stand-in Sworn (CL − 5, gear a tier down). Your own Sworn
@@ -697,6 +697,11 @@ allows it. The wizard's codex is a spellcasting offhand.
 - A 2v2 win, from the list or the ladder, pays you 60% of the obols; XP and Infamy are unchanged.
 - Each target shows your record over 8 practice bouts, or 4 in 2v2 (`odds.ts`), in the same line-up as
   the attack but on other seeds.
+- **Order** (`rankRivals`): lowest level first while the trial bouts run, then once by expected take
+  (win share × obols won − loss share × obols lost), ties by expected XP (win share × XP). It holds
+  until the shades on the list or Alone / With your Sworn change; your own Sworn goes last in 2v2. The
+  best three show until Show all. If no rival is beaten in more than a quarter of the trial bouts, a
+  warning links to the Pack. Your Sworn, the Ladder and Raided start folded.
 - **Vault:** gold there can't be taken. Deposits cost 1%, withdrawals are free.
 - **Raids** (`raid.ts`): bots attack you as time passes, including while away. Driving one off pays
   obols and 3 Infamy. The last 10 can be rewatched. Each raid keeps the winner's share of life left;

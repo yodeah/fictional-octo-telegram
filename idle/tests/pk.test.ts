@@ -13,7 +13,7 @@ import {
   goldTaken, inRange, marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, swornCut, withdraw, MARK_HOURS, ENERGY_MAX, energyIn, claimDailyEnergy, DAILY_ENERGY
 } from '../src/rules/pk.ts';
 
-import { trialBout, trialCount, trialSlots } from '../src/rules/odds.ts';
+import { allLikelyToBeatYou, inOrder, rankRivals, trialBout, trialCount, trialSlots } from '../src/rules/odds.ts';
 import { swornCandidates, swornFighter, swornFor } from '../src/rules/ladder.ts';
 import { withBoons } from '../src/rules/boons.ts';
 import { hash } from '../src/rules/rng.ts';
@@ -213,4 +213,28 @@ test('a 2v2 win pays 60% of the obols and the same XP and Infamy', () => {
   assert.deepEqual([out.xp, out.infamy], [alone.xp, alone.infamy]);
   assert.equal(both.purse, 10000 + out.gold);
   assert.equal(both.pk!.taken, out.gold);
+});
+
+test('the Gloam lists the best expected take first, breaking ties by XP', () => {
+  const r = (id: number, wins: number, gold: number, xp = 100) => ({ id, wins, gold, xp });
+  // A sure small purse beats a rich long shot once losing costs obols.
+  const rivals = [r(1, 1, 1000), r(2, 8, 100), r(3, 4, 400), r(4, 0, 5000)];
+  assert.deepEqual(rankRivals(rivals, 8, 200), [2, 3, 1, 4]);
+  assert.deepEqual(rankRivals(rivals, 8, 0), [3, 1, 2, 4], 'with nothing to lose the long shot climbs');
+  assert.deepEqual(rankRivals([r(1, 4, 100, 50), r(2, 4, 100, 90)], 8, 10), [2, 1]);
+  assert.deepEqual(rankRivals([r(1, 0, 0, 900), r(2, 8, 0, 100)], 8, 0), [2, 1], 'empty purses: the one you can beat leads');
+});
+
+test('the Gloam warns when every rival is likely to beat you', () => {
+  const r = (wins: number) => ({ id: wins, wins, gold: 10, xp: 10 });
+  assert.ok(allLikelyToBeatYou([r(0), r(2)], 8));
+  assert.ok(!allLikelyToBeatYou([r(0), r(3)], 8));
+  assert.ok(allLikelyToBeatYou([r(1)], 4));
+  assert.ok(!allLikelyToBeatYou([r(2)], 4));
+  assert.ok(!allLikelyToBeatYou([], 8));
+});
+
+test('a settled Gloam order holds, with newcomers after it', () => {
+  assert.deepEqual(inOrder([1, 2, 3, 4], [3, 1], n => n), [3, 1, 2, 4]);
+  assert.deepEqual(inOrder([1, 2], [], n => n), [1, 2]);
 });

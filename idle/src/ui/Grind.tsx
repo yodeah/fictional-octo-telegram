@@ -187,7 +187,7 @@ function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: 
       {tab === 'sutler' && <div hidden={!!detail}><Sutler game={game} say={say} /></div>}
       {detail && <ItemPage {...detail} game={game} say={say} />}
       {tab === 'pit' && <Pit game={game} say={say} onFreeBoutEnd={() => setWatchedFreePit(true)} />}
-      {tab === 'gloam' && <Gloam game={game} say={say} />}
+      {tab === 'gloam' && <Gloam game={game} say={say} go={selectTab} />}
       {tab === 'catacombs' && <Catacombs game={game} say={say} />}
       {tab === 'board' && <Board game={game} />}
       {toast && <div className="toast" role="status">{toast}</div>}

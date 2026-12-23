@@ -346,6 +346,21 @@ body.locked { overflow: hidden; }
 .targets li { display: flex; align-items: center; gap: 10px; background: #170f0e; padding: 8px 10px; border-radius: 4px; }
 .targets li > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .targets li span { font-size: 12px; overflow-wrap: anywhere; }
+.targets li > details { flex: 1; min-width: 0; }
+.targets li > details > span { display: block; }
+.targets summary { display: grid; gap: 2px; cursor: pointer; list-style: none; }
+.targets summary::-webkit-details-marker { display: none; }
+.targets .more { color: var(--gold-hi); text-decoration: underline; }
+.targets .more::after { content: " ▸"; }
+.targets details[open] .more::after { content: " ▾"; }
+.show-all { margin-top: 8px; }
+.fold > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary h2 { margin: 0; }
+.fold > summary .muted { margin-inline-start: auto; font-size: 13px; }
+.fold > summary::after { content: "+"; color: var(--gold-hi); }
+.fold[open] > summary::after { content: "−"; }
+.fold[open] > summary { margin-bottom: 8px; }
 
 .loadout-layout {
   display: grid;

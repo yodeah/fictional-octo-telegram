@@ -18,12 +18,13 @@ import {
 import { runBout, type SimApi } from '../rules/pit.ts';
 import { withBoons } from '../rules/boons.ts';
 import {
-  attackSeed, botGoldTaken, botLoadout, bracket, cantAttack, deposit, factor, gloamTargets,
-  marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, swornCut, SWORN_SHARE, withdraw, energyIn, ENERGY_COST, ENERGY_HOURS, ENERGY_MAX, claimDailyEnergy, type AttackResult
+  attackSeed, botGoldTaken, botLoadout, bracket, cantAttack, deposit, gloamTargets,
+  failedAttack, marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, swornCut, SWORN_SHARE, withdraw, energyIn, ENERGY_COST, ENERGY_HOURS, ENERGY_MAX, claimDailyEnergy, type AttackResult
 } from '../rules/pk.ts';
 import type { RaidRecord } from '../rules/raid.ts';
-import { trialCount, trialSlots } from '../rules/odds.ts';
+import { allLikelyToBeatYou, inOrder, rankRivals, trialCount, trialSlots } from '../rules/odds.ts';
 import type { Game } from '../state/store.ts';
+import type { Tab } from './Grind.tsx';
 import { duration, fmt } from './format.ts';
 import { Icon } from './icons.tsx';
 import { Watch } from './Watch.tsx';
@@ -45,8 +46,10 @@ interface Show { title: string; slots: LineupSlot[]; map: string; seed: number; 
 
 // Alone or with your Sworn, kept while the app stays open.
 let chosenMode: LadderKind = '1v1';
+/** Targets shown before "Show all". */
+const BEST = 3;
 
-export function Gloam({ game, say }: { game: Game; say: (m: string | null) => void }) {
+export function Gloam({ game, say, go }: { game: Game; say: (m: string | null) => void; go: (tab: Tab) => void }) {
   const { shade, now } = game;
   const bots = useMemo(() => makeBots(shade.seed, shade.created), [shade.seed, shade.created]);
   useEffect(() => {
@@ -73,6 +76,23 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
   const pick = (next: LadderKind) => { chosenMode = next; setPicked(next); };
   const ally = mode === '2v2' && sworn ? swornFighter(sworn, bucket) : null;
   const odds = useOdds(shade, myCL < 10 ? [] : targets.map(t => t.v), ally);
+  // The list is ordered once, when its last odds are in, and then holds still until the shades on it
+  // (or who attacks) change, so a row doesn't move under your finger.
+  const [showAll, setShowAll] = useState(false);
+  const [order, setOrder] = useState({ key: '', ids: [] as number[], hopeless: false });
+  const rows = targets.map(t => {
+    const gold = botGoldTaken(t.purse, t.v.cl, t.marked);
+    return { ...t, id: t.v.bot.id, gold: ally ? swornCut(gold) : gold, xp: pkXp(myCL, t.v.cl), own: mode === '2v2' && sworn?.id === t.v.bot.id };
+  });
+  const listKey = `${mode}:${rows.map(r => r.id).sort((a, b) => a - b).join()}`;
+  const open = rows.filter(r => !r.own);
+  const scored = open.every(r => odds[r.id] !== undefined) ? open.map(r => ({ ...r, wins: odds[r.id] })) : null;
+  if (scored && order.key !== listKey) {
+    setOrder({ key: listKey, ids: rankRivals(scored, trialCount(ally), failedAttack(shade.purse, myCL)), hopeless: allLikelyToBeatYou(scored, trialCount(ally)) });
+  }
+  const sizing = order.key !== listKey;
+  const hopeless = scored ? allLikelyToBeatYou(scored, trialCount(ally)) : order.hopeless;
+  const ordered = inOrder(rows, order.ids, r => r.id);
 
   const attack = async (bot: Bot, mode: LadderKind = '1v1') => {
     const v = botAt(bot, Date.now());
@@ -147,32 +167,35 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
           {!sworn && <p className="fine">Recruit a Sworn below to attack 2v2.</p>}
           {mode === '2v2' && <p className="fine">2v2: {sworn!.name} fights beside you and keeps {Math.round((1 - SWORN_SHARE) * 100)}% of the obols. XP and Infamy stay the same.</p>}
         </>}
-        {myCL < 10 ? <p className="muted">Reach CL 10 to hunt in the Gloam.</p> : targets.length === 0 ? <p className="muted">No shades in range right now.</p> : (
+        {myCL < 10 ? <p className="muted">Reach CL 10 to hunt in the Gloam.</p> : targets.length === 0 ? <p className="muted">No shades in range right now.</p> : <>
+          <p className={!sizing && hopeless ? 'warn' : 'fine'} role="status">
+            {sizing ? 'Sizing them up…' : !hopeless ? 'Best expected take first.'
+              : <>Every rival here is likely to beat you. Better gear or a few levels first. <button type="button" className="linkish" onClick={() => go('pack')}>Open the Pack</button></>}
+          </p>
           <ul className="targets">
-            {targets.map(({ v, purse, marked: mk }) => {
-              const f = factor(myCL, v.cl);
-              const gold = botGoldTaken(purse, v.cl, mk);
-              const own = mode === '2v2' && sworn?.id === v.bot.id;
-              return (
-                <li key={v.bot.id}>
-                  <div>
-                    <strong>{v.bot.name}</strong>{mk && <span className="warn"> Bloodmarked</span>}
-                    <span className="muted">CL {v.cl} {v.bot.arch.name} · {zones.find(z => z.id === v.hunting.zone)?.name}</span>
-                    <span className="muted">Purse ~{fmt(purse)} · win {fmt(ally ? swornCut(gold) : gold)} obols{ally ? ' (your share)' : ''}, {fmt(pkXp(myCL, v.cl))} XP, {pkInfamy(myCL, v.cl)} Infamy{f === 0 ? ' (too weak to count)' : ''}</span>
-                    {ally && <span className="muted">Beside them: {swornFor(v.bot.name, v.level, shade.seed).name}</span>}
-                    <Gear loadout={botLoadout(v)} />
-                    <span className="odds">{own ? 'Your Sworn: attack them alone.' : odds[v.bot.id] === undefined ? 'Sizing them up…' : `${ally ? 'You two' : 'You'} won ${odds[v.bot.id]} of ${trialCount(ally)} trial bouts`}</span>
-                  </div>
-                  <button data-tutor="attack" className="primary" disabled={busy || own || pk.energy < ENERGY_COST} onClick={() => attack(v.bot, mode)}>Attack</button>
-                </li>
-              );
-            })}
+            {(showAll ? ordered : ordered.slice(0, BEST)).map(({ v, id, purse, gold, xp, own, marked: mk }) => (
+              <li key={id}>
+                <details>
+                  <summary>
+                    <span><strong>{v.bot.name}</strong>{mk && <span className="warn"> Bloodmarked</span>}</span>
+                    <span className="muted">CL {v.cl} {v.bot.arch.name} · <span className="more">Gear</span></span>
+                    <span className="odds">{own ? 'Your Sworn: attack them alone.' : odds[id] === undefined ? 'Sizing them up…' : `${ally ? 'You two' : 'You'} won ${odds[id]} of ${trialCount(ally)} trial bouts`}</span>
+                    <span className="muted">Win {fmt(gold)} obols{ally ? ' (your share)' : ''}, {fmt(xp)} XP, {pkInfamy(myCL, v.cl)} Infamy</span>
+                  </summary>
+                  <Gear loadout={botLoadout(v)} />
+                  <span className="muted">{zones.find(z => z.id === v.hunting.zone)?.name} · purse ~{fmt(purse)}</span>
+                  {ally && <span className="muted">Beside them: {swornFor(v.bot.name, v.level, shade.seed).name}</span>}
+                </details>
+                <button data-tutor="attack" className="primary" disabled={busy || own || pk.energy < ENERGY_COST} onClick={() => attack(v.bot, mode)}>Attack</button>
+              </li>
+            ))}
           </ul>
-        )}
-        <p className="fine">A loss costs you 5% of your purse, at most 100 × your CL. You only fight shades at your level or above. Energy returns one point every {ENERGY_HOURS} h up to {ENERGY_MAX}, and stops filling when full, so come back and spend it. The list is the shades nearest your level, lowest first, with up to three Bloodmarked ones close by, who pay half again as many obols. You can read a rival's primary weapon, shield and armor; a secondary weapon or charm would show on their model but never its stats, so a buffed blade can hide there. Trial bouts are practice with other dice: the real attack can go differently.</p>
+          {targets.length > BEST && <button type="button" className="wide show-all" aria-expanded={showAll} onClick={() => setShowAll(a => !a)}>{showAll ? 'Show the best three' : `Show all ${targets.length}`}</button>}
+        </>}
+        <p className="fine">A loss costs you 5% of your purse, at most 100 × your CL. You only fight shades at your level or above. Energy returns one point every {ENERGY_HOURS} h up to {ENERGY_MAX}, and stops filling when full, so come back and spend it. The list is the shades nearest your level, with up to three Bloodmarked ones close by, who pay half again as many obols. Once the trial bouts are in, the best expected take of obols comes first. You can read a rival's primary weapon, shield and armor; a secondary weapon or charm would show on their model but never its stats, so a buffed blade can hide there. Trial bouts are practice with other dice: the real attack can go differently.</p>
       </div>
-      <div className="card">
-        <h2>Your Sworn</h2>
+      <details className="card fold">
+        <summary><h2>Your Sworn</h2><span className="muted">{sworn ? sworn.name : 'None yet'}</span></summary>
         {sworn ? (
           <p className="muted">{sworn.name} (CL {swornCl} {sworn.arch.name}) fights beside you in 2v2 PK.</p>
         ) : (
@@ -192,9 +215,9 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
             })}
           </ul>
         )}
-      </div>
-      <div className="card">
-        <h2>The Ladder</h2>
+      </details>
+      <details className="card fold">
+        <summary><h2>The Ladder</h2><span className="muted">1v1 and 2v2</span></summary>
         <p className="muted">Beat whoever holds a rank to take it. 2v2 fights you and your Sworn against the target and their own companion.</p>
         {(() => {
           const last = botAt(ladder[LADDER_SIZE - 1], bucket);
@@ -232,10 +255,10 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
             </div>
           );
         })}
-      </div>
+      </details>
       {raids.length > 0 && (
-        <div className="card">
-          <h2>Raided</h2>
+        <details className="card fold">
+          <summary><h2>Raided</h2><span className="muted">{raids.length} {raids.length === 1 ? 'attack' : 'attacks'}</span></summary>
           <p className="muted">The last {raids.length} bot attacks while you were away.</p>
           <ul className="targets">
             {raids.map((r, i) => (
@@ -250,7 +273,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       )}
       {show && (
         <Watch title={show.title} slots={show.slots} map={show.map} seed={show.seed} again={false} onClose={() => setShow(null)}

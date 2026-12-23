@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 13:25 +0100 · The Gloam shows fair fights first
+
+The **Gloam** now opens on the three targets with the best expected take, worked out from the trial bouts, in short rows: tap **Gear** to see what a rival carries, or **Show all** for the rest. **Your Sworn**, **The Ladder** and **Raided** fold away, and if every rival is likely to beat you, the list says so and points to the Pack.
+
+**Check:** with combat level 10 or more, open the **Gloam**, wait for "Sizing them up…" to finish and try **Show all**.
+
 ### 2026-12-23 10:02 +0100 · See what a stat point does
 
 On **Shade**, each stat now says what one more point changes on your hunt, as XP an hour and life lost a kill, and how many points are missing for the next thing it opens: a weapon or armor metal, **Dash**, a spellbook, enchanting or a technique. With no points to spend, only the next unlock shows.
