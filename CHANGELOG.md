@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 07:53 +0100 · Sixteen ideas from a playtest
+
+Nothing in the game changes yet. A playthrough on phone and desktop turned up sixteen improvements, now queued: Back that steps through the screens, a real moment for level-ups and rare finds, safer selling, a bottom bar on phones and fairer obols from the forge are among them.
+
+**Check:** the list is in `ideas.md`, on the rows marked "playtest 2026-12-23".
+
 ### 2026-12-23 07:45 +0100 · Changelog on the start screen
 
 The start screen now has a **Changelog** at the bottom, folded shut until you open it. Each update from here on is listed with its time, a short summary and how to check it.
