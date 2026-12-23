@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 15:23 +0100 · Catacombs doors fit a phone screen
+
+On a phone held upright, everything about a chosen Catacombs door is now on screen, with the portraits beside the words. The doors stay where they are when you tap them, because the arena and the panel under it keep their size whatever you choose.
+
+**Check:** on a phone, open **Catacombs**, press **Descend** and tap each door and the stair; you should not need to scroll.
+
 ### 2026-12-23 15:10 +0100 · The fallen lie flat on the sand
 
 A beaten gladiator now lies with their shadow and blood under the body instead of at their feet. Their weapon drops flat beside them, whether it is a spear, greatsword, bow or staff, and a shield lies down with the arm.

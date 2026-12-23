@@ -245,9 +245,11 @@ export function useDoors({ run, arrives, onEnter, onLeave }: Props) {
             ))}
           </span>
         ) : <span className="door-font" style={{ color: BOONS.mending.color }} aria-hidden="true">♨</span>}
+        {/* A phone has no room for a name under each portrait, so they are listed with the text. */}
+        {door.creatures.length > 0 && <small className="door-names">{crowd(door).map(c => named(door, c)).join(', ')}</small>}
         {door.elite && <small className="warn">Elite: {traits[door.elite.trait]}.</small>}
         <small>{gives(run, door)}</small>
-        <small className="muted">Tap the door again to go in.</small>
+        <small className="muted">Tap again to enter.</small>
       </> : chosen === stair ? <>
         <strong>Walk out</strong>
         <small>End the run here and keep everything.</small>
