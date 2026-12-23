@@ -1,10 +1,10 @@
 ---
 title: Compact hunt list
-status: in-progress
+status: done
 depends_on: []
 priority: 6.7
 tokens: 6k
-tags: [open-issue, in-progress]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** choosing a hunt on a phone means comparing short rows, not scrolling through drop odds.
@@ -46,3 +46,21 @@ Measured 2026-12-23 at 375 px, in the Temple: the page is 4,266 px tall, the ene
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Look at all three locations, a risky enemy and one locked by Slayer. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `bcb1f17`, pushed and deployed; the live `/idle/` page serves the same script and styles as the local build.
+
+**Try:** `npm run build && npm run preview` in `idle/`, open Hunt, compare the rows, tap a name or portrait for every drop,
+then start a hunt from low in the list.
+
+Measured at 375 px in all three locations: rows are 107 px high (113 px with four warnings at once), the list starts at
+603 px for a new shade and 698 px at level 14 and up, and nothing overflows sideways. At 700 and 1280 px rows are 81 px.
+
+Differences from the issue:
+
+- "Far beyond you" stays on the row, in place of the life share.
+- A locked row shows "Locked" where the Hunt button was, beside its "Needs Slayer" warning.
+
+**Left unchecked:** a real phone, scrolling with reduced motion set, and the service worker: the Browser pane logged
+"An unknown error occurred when fetching the script" on the local preview, where no worker was registered.
