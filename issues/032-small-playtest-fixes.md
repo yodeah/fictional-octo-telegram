@@ -28,6 +28,7 @@ The other half of the old report, two "error fetching the script" messages in `f
 
 ## Watch out for
 
+- Issue 110 orders this list by expected gain afterwards. Only choose the 12 here; leave their layout alone.
 - `useOdds` runs trial bouts for every target shown, so keep 12.
 - A marked victim's payout is 25% of the purse, capped at 250 × level. Check with a day-20 shade that one win isn't worth more than an hour of hunting; lower the rate for bots if it is.
 

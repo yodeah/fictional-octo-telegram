@@ -15,6 +15,9 @@ Seen 2026-12-23: the page is 8,300 px tall on a phone. The list sorts by Bloodma
 shade (in poor gear) saw 1, 0, 2, 1 and 1 wins of 8 trial bouts before the first even fight, in sixth place.
 `useOdds` already works out those wins, but nothing sorts by them.
 
+Issue 032 decides which shades are in the list (the nearest, with at most three Bloodmarked). This issue only orders and
+folds them, so do 032 first and keep its choice.
+
 ## What to do, in `idle/src/ui/Gloam.tsx`
 
 1. Once all shown targets have odds, order them by expected gain: win share × obols won minus loss share × obols lost
