@@ -1,10 +1,10 @@
 ---
 title: Catacombs door details fit a phone screen
-status: open
+status: done
 depends_on: []
 priority: 6.7
 tokens: 3k
-tags: [open-issue, ready]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** on a phone, everything about the chosen Catacombs door is on screen, and the door doesn't move under the finger.
@@ -41,3 +41,20 @@ The strip is built in `idle/src/ui/catacombs/Doors.tsx` (`strip`) and styled at 
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors.  Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `8ce642f`, pushed and deployed; the live `/idle/` page serves the same build files as the local build.
+
+In portrait up to 760 px the strip is 130 px tall with 44 px portraits beside the text, and a room at rest fills
+exactly one screen, the arena taking what is left. To fit 375x667 inside Lanternfall the head is packed tighter:
+the room number and path share a line, and held boons are one row that swipes sideways.
+
+**Try:** `npm run build && npm run preview` in `idle/`, open `#catacombs` at phone size, press Descend and tap
+each door and the stair. The same from the Catacombs tab in Lanternfall.
+
+Measured at 375x812 and 375x667 in practice and in Lanternfall: fight, elite, font, hoard, boss and stair all fit
+with no page scroll, and a tap does not move the doors.
+
+Unchecked: a real iPhone (only an emulated viewport was used), and screens narrower than 375 px. The desktop and
+landscape layouts are unchanged.
