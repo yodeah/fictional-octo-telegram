@@ -1,10 +1,10 @@
 ---
 title: Bodies that lie on the sand
-status: open
+status: done
 depends_on: []
 priority: 6.7
 tokens: 6k
-tags: [open-issue, ready]
+tags: [done]
 source: fighting-ideas.md
 ---
 **Goal:** a fallen fighter lies on the sand: shadow and blood under the body, weapon flat beside it.
@@ -41,3 +41,19 @@ source: fighting-ideas.md
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Watch at least three bouts to the end in the Fight Sim (`fight.html`) and one hunt. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [fighting-ideas.md](../fighting-ideas.md).
+
+## Result
+
+Commit `9dcd2c9`, deployed to Pages; the live `/idle/` page serves the same build.
+
+**Try:** `npm run build && npm run preview` in `idle/`, open the Fight Sim, press **Begin duel** and look at the loser.
+
+A fighter's shadow slides 1.1 units along the fall and stretches to 1.6 by 0.6, the pool opens 1.2 units out once the
+body is down, and the weapon hand drops to the floor with the weapon flat. Shields lie down too. Creatures fold where
+they stand, so their shadow and pool move only .3 units, with a shorter, wider oval (1.2 by 0.8).
+
+**Checked:** tests, typecheck and build; dead frames on the sheet; Fight Sim deaths with seven weapons, a pack bout and
+two watched hunt kills at desktop and phone size. The preview browser refuses to register `sw.js`, which this change
+does not touch.
+
+**Left unchecked:** a Catacombs boss's slow fall, a catacomb run inside the app, and a real phone.
