@@ -1,10 +1,10 @@
 ---
 title: Protect rare finds from one-tap sales
-status: open
+status: done
 depends_on: []
 priority: 6.7
 tokens: 6k
-tags: [open-issue, ready]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** nothing valuable leaves the Pack by accident, and clearing out junk takes a few taps.
@@ -46,3 +46,26 @@ because `sellPrice` rounds each piece down. Fifteen spare bronze plates take fif
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Sell, undo and lock at both sizes. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `9e7e1ab`, deployed to GitHub Pages; the live `/idle/` page serves the new build.
+
+**Try:** in the Pack, sell something and tap **Undo**; sell a unique and answer the question; open an item's page and
+tap **Lock**; use **Sell spares** on a stack or **Sell all spares** above the list. Locally:
+`npm run build && npm run preview` in `idle/`.
+
+**Choices made:** the number on "Sell spares" and "Sell all spares" is the obols, as on "Sell". A lock is per item key,
+so every copy of that item in that metal is locked. A sale is rounded down once on its total, which also lifts low-tier
+scrap and fish a little (pacing tool: 90-day obols up by about 3% at most, levels unchanged).
+
+**Left unchecked:**
+
+- Tried in the desktop browser at 375x812 and 1280x800, not on a real phone. The sale question was answered by a
+  stub, so the system dialog itself was not seen.
+- Undo with too few obols is covered by a test only. Any later message replaces the Undo message, so buying something
+  within the 6 s removes the button.
+- Delivery quests and masterwork crafting can still use up a locked item: neither is a sale or salvage.
+- The preview console showed "An unknown error occurred when fetching the script" when registering the service worker;
+  `sw.js` answers 200 and neither it nor its registration changed here. The live page's console was not checked.
+- Issue 106 (forged copies with their own price) is not done, so Undo restores counts only.
