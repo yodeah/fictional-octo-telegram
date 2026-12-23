@@ -1,7 +1,9 @@
 // The one way the screens sell: ask before a rare piece goes, then offer Undo.
 
-import { itemName, salePrice } from '../rules/gear.ts';
+import { itemName } from '../rules/gear.ts';
 import { sellLots, undoSale, type Sale } from '../rules/sales.ts';
+import { packPrice } from '../rules/shop.ts';
+import type { Shade } from '../rules/shade.ts';
 import { rarityNames, rarityOf, uniqueOf } from '../rules/uniques.ts';
 import type { Game } from '../state/store.ts';
 import { fmt } from './format.ts';
@@ -9,11 +11,11 @@ import { fmt } from './format.ts';
 export interface ToastAction { label: string; run: () => void }
 export type Say = (message: string | null, action?: ToastAction) => void;
 
-function question(key: string, qty: number): string {
+function question(shade: Shade, key: string, qty: number): string {
   const rarity = rarityOf(key)!;
   const article = rarity === 'epic' ? 'an' : 'a';
   const what = `${qty > 1 ? `${qty} × ` : ''}${itemName(key)}`;
-  return `Sell ${what}, ${article} ${rarityNames[rarity]} ${uniqueOf(key) ? 'unique' : 'item'}, for ${fmt(salePrice(key, qty))} obols?`;
+  return `Sell ${what}, ${article} ${rarityNames[rarity]} ${uniqueOf(key) ? 'unique' : 'item'}, for ${fmt(packPrice(shade, key, qty))} obols?`;
 }
 
 function summary({ items, gold }: Sale): string {
@@ -26,7 +28,7 @@ function summary({ items, gold }: Sale): string {
 
 /** Sells these counts of Pack items. */
 export function trade(game: Game, say: Say, lots: Record<string, number>) {
-  for (const [key, qty] of Object.entries(lots)) if (rarityOf(key) && !confirm(question(key, qty))) return;
+  for (const [key, qty] of Object.entries(lots)) if (rarityOf(key) && !confirm(question(game.shade, key, qty))) return;
   let sale: Sale = { items: {}, gold: 0 };
   const error = game.act(s => {
     sale = sellLots(s, lots);

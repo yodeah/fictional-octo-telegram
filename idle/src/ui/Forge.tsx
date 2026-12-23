@@ -93,6 +93,7 @@ export function Forge({ game, say }: Props) {
   return <>
     <h3>Forge gear</h3>
     <p className="muted">{rankProgress(shade.smithingXp)} · Each rank opens the next metal. Each piece takes time at the anvil, and orders keep working while you hunt.</p>
+    <p className="muted">Forged gear is for wearing, not for selling: the Sutler pays little more than its scrap is worth.</p>
     <Slots game={game} say={say} />
     {full ? <p className="forge-why">{slots > 1 ? 'Both orders are busy. When one finishes, or if you cancel it, you can add another.' : 'The anvil is busy. When this order finishes, or if you cancel it, you can start another.'}</p> : <>
     <h4 className="forge-title">{orders ? 'Add a second order' : 'Start an order'}</h4>

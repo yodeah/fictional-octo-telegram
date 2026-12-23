@@ -2,7 +2,7 @@
 // than what is worn in its slot.
 
 import { item, slotOf } from './gear.ts';
-import { addItem, isLocked, removeItem, slotsUsed, PACK_SLOTS, type Shade } from './shade.ts';
+import { addItem, isLocked, removeItem, slotsUsed, takeForged, trimForged, PACK_SLOTS, type Shade } from './shade.ts';
 
 /** Whether a further copy of this item may be salvaged. */
 export function salvageable(shade: Shade, key: string): boolean {
@@ -31,7 +31,9 @@ export function salvageSpares(shade: Shade): number {
     // A new kind of scrap needs a slot of its own, which a spare's stack doesn't free.
     const scrap = scrapOf(key);
     if (!shade.pack[scrap] && slotsUsed(shade.pack) >= PACK_SLOTS) continue;
+    takeForged(shade, key, n);
     removeItem(shade.pack, key, n);
+    trimForged(shade, key);
     addItem(shade.pack, scrap, n);
     done += n;
   }

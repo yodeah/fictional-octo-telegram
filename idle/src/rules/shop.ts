@@ -3,7 +3,8 @@
 import { armors, helms, salePrice, shields, value, weapons } from './gear.ts';
 import { zones, type LocationId } from './enemies.ts';
 import { locationOf } from './locations.ts';
-import { addItem, isLocked, fits, refundTraining, removeItem, type Shade, type ShopState } from './shade.ts';
+import { addItem, forgedInPack, isLocked, fits, refundTraining, removeItem, takeForged, type Shade, type ShopState } from './shade.ts';
+import { forgedPrice } from './trades.ts';
 
 export const STOCK = 5;
 const DAY = 86400000;
@@ -70,12 +71,20 @@ export function buy(shade: Shade, key: string, now: number): string | null {
   return null;
 }
 
+/** What `qty` copies from the Pack would sell for. Forged ones go first and pay little. */
+export function packPrice(shade: Shade, key: string, qty: number): number {
+  const forged = Math.min(qty, forgedInPack(shade, key));
+  return forged * forgedPrice(key) + salePrice(key, qty - forged);
+}
+
 /** Sells up to `qty` from the Pack and returns the obols. A locked item or a sale worth nothing stays. */
 export function sell(shade: Shade, key: string, qty = 1): number {
   if (isLocked(shade, key)) return 0;
   const n = Math.min(qty, shade.pack[key] ?? 0);
-  const gold = n > 0 ? salePrice(key, n) : 0;
-  if (gold <= 0 || !removeItem(shade.pack, key, n)) return 0;
+  const gold = n > 0 ? packPrice(shade, key, n) : 0;
+  if (gold <= 0) return 0;
+  takeForged(shade, key, n);
+  removeItem(shade.pack, key, n);
   shade.purse += gold;
   return gold;
 }

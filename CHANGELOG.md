@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 19:37 +0100 · Loot is worth more than the anvil
+
+The Sutler now pays far less for raw scrap, and gear you forged yourself sells for little more than its scrap, so forge to wear it. Looted and bought gear sells at the same price as before, and the obols you already have stay yours. A forged piece stays forged when you wear, reinforce or enchant it.
+
+**Check:** forge a piece in **Workshop**, open it in **Pack** and compare its Sell price with a looted one; the anvil says it too.
+
 ### 2026-12-23 15:55 +0100 · Compare hunts at a glance
 
 Hunt rows are short now, with a larger portrait on its zone's painting, one line of rates, and the rarest unique you still lack from that enemy with its odds. The list sits above the location card, and tapping **Hunt** brings the running hunt into view. Fight and rest time and every drop are on the enemy's card.

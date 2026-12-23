@@ -11,7 +11,7 @@ import { Icon } from './icons.tsx';
 import { salvageSpares, spares } from '../rules/salvage.ts';
 import { autoEquip } from '../rules/farm.ts';
 import { buyGem, EXCHANGE_LEVEL, exchangeOpen, listings, untilExchange } from '../rules/exchange.ts';
-import { buy, buyLantern, LANTERN_LEVEL, LANTERN_PRICE, lethePrice, stockFor, sutlers, untilReset } from '../rules/shop.ts';
+import { packPrice, buy, buyLantern, LANTERN_LEVEL, LANTERN_PRICE, lethePrice, stockFor, sutlers, untilReset } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
 import { ItemLink, killsGain, LETHE, suggestions, type ItemSource } from './ItemView.tsx';
@@ -91,7 +91,7 @@ export function Pack({ game, say }: Props) {
   const used = slotsUsed(shade.pack);
   const spareLots = spares(shade);
   const spare = Object.values(spareLots).reduce((a, b) => a + b, 0);
-  const spareValue = Object.entries(spareLots).reduce((sum, [k, n]) => sum + salePrice(k, n), 0);
+  const spareValue = Object.entries(spareLots).reduce((sum, [k, n]) => sum + packPrice(shade, k, n), 0);
   // Keep the arrival badge for this Pack visit, even after the tab acknowledges it.
   const fresh = useRef(new Set<string>()).current;
   for (const key of newItems(shade)) fresh.add(key);
@@ -198,8 +198,8 @@ export function Pack({ game, say }: Props) {
                   }}>Try on</button>}
                   {slot === 'weapon' && <button disabled={!qualified} onClick={() => say(game.act(s => equip(s, key, 'reserve')))}>As secondary</button>}
                   {!socketed(key) && !locked && <div className="sell-actions">
-                    <button disabled={!salePrice(key, 1)} onClick={() => trade(game, say, { [key]: 1 })}>Sell · {fmt(salePrice(key, 1))}</button>
-                    {extra > 0 && <button disabled={!salePrice(key, extra)} onClick={() => trade(game, say, { [key]: extra })}>Sell spares · {fmt(salePrice(key, extra))}</button>}
+                    <button disabled={!packPrice(shade, key, 1)} onClick={() => trade(game, say, { [key]: 1 })}>Sell · {fmt(packPrice(shade, key, 1))}</button>
+                    {extra > 0 && <button disabled={!packPrice(shade, key, extra)} onClick={() => trade(game, say, { [key]: extra })}>Sell spares · {fmt(packPrice(shade, key, extra))}</button>}
                   </div>}
                 </div>
               </li>;

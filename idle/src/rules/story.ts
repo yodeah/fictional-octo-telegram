@@ -4,7 +4,7 @@
 
 import { enemyById, type Enemy, type LocationId } from './enemies.ts';
 import { itemCount } from './gear.ts';
-import { note, removeItem, type Shade } from './shade.ts';
+import { note, removeItem, takeForged, type Shade } from './shade.ts';
 
 export type ChapterId = 'ember' | 'gate';
 
@@ -145,7 +145,10 @@ export function winDuel(shade: Shade, id: ChapterId): string | null {
 export function claimStep(shade: Shade, id: ChapterId, at: LocationId, now: number): string | null {
   const c = chapterById(id), step = currentStep(shade, c);
   if (!step || at !== c.zone || !stepReady(shade, c)) return `${c.title} is not ready to claim here.`;
-  if (step.goal.kind === 'deliver') removeItem(shade.pack, step.goal.item, step.goal.qty);
+  if (step.goal.kind === 'deliver') {
+    takeForged(shade, step.goal.item, step.goal.qty);
+    removeItem(shade.pack, step.goal.item, step.goal.qty);
+  }
   const p = progress(shade, id);
   const next = p.step + 1, last = next >= c.steps.length;
   save(shade, id, { step: next, count: 0, won: false });

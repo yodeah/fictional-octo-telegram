@@ -98,12 +98,12 @@ test('selling spares leaves one, and never offers a rare or worked piece', () =>
 
 test('a sale is rounded on its total, and nothing is given away', () => {
   assert.equal(salePrice('scrap.1', 1), 0);
-  assert.equal(salePrice('scrap.1', 476), 142);
+  assert.equal(salePrice('scrap.1', 476), 17);
   const s = armed(), before = s.purse;
   s.pack = { 'scrap.1': 476 };
   assert.equal(sell(s, 'scrap.1'), 0);
   assert.deepEqual(sellLots(s, { 'scrap.1': 3 }), { items: {}, gold: 0 });
   assert.equal(s.pack['scrap.1'], 476);
-  assert.deepEqual(sellLots(s, { 'scrap.1': 476 }), { items: { 'scrap.1': 476 }, gold: 142 });
-  assert.equal(s.purse, before + 142);
+  assert.deepEqual(sellLots(s, { 'scrap.1': 476 }), { items: { 'scrap.1': 476 }, gold: 17 });
+  assert.equal(s.purse, before + 17);
 });

@@ -14,7 +14,7 @@ import { rarityOf, uniqueOf } from './uniques.ts';
 import { salvageable, scrapOf } from './salvage.ts';
 import { assignTask, countKill, onTask, slayerAllows } from './slayer.ts';
 import { pendingFood, rationHeal } from './supplies.ts';
-import { addItem, combatOf, equip, fits, note, removeItem, spendByPreset, type Shade } from './shade.ts';
+import { addItem, combatOf, equip, fits, note, removeItem, trimForged, spendByPreset, type Shade } from './shade.ts';
 
 export const LOOT_SECONDS = 3;
 export const REST_RATE = .024;         // share of max HP healed per second between fights
@@ -338,6 +338,7 @@ export function fall(shade: Shade, enemy: Enemy, at: number, report: Report) {
     const lost = Math.min(n, shade.pack[key] ?? 0);
     if (!lost) continue;
     removeItem(shade.pack, key, lost);
+    trimForged(shade, key);
     items += lost;
     if (report.drops[key]) {
       report.drops[key] -= Math.min(lost, report.drops[key]);

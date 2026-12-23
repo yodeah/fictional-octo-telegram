@@ -1,8 +1,8 @@
 import { skillOpen } from './skillUnlocks.ts';
-import { item, itemName, MAX_PLUS, MAX_TIER, withPlus } from './gear.ts';
+import { item, itemName, MAX_PLUS, MAX_TIER, SCRAP_SELL, socketed, value, withPlus } from './gear.ts';
 import { errandDone, FORGE_QUEUE_QUEST, learnedPatterns } from './errands.ts';
 import { Rng } from './rng.ts';
-import { addItem, carryLock, fits, note, removeItem, type Shade } from './shade.ts';
+import { addForged, addItem, carryLock, fits, note, removeItem, reworkForged, type Shade } from './shade.ts';
 
 export const MINING_INTERVAL = 6000;
 export const METAL_COST = 4;
@@ -29,6 +29,20 @@ export function startMining(shade: Shade, tier: number, now: number) {
 
 /** Most pieces one order can ask for. */
 export const FORGE_BATCH = 10;
+
+/**
+ * What the Sutler pays for one forged piece: 1.5 times the raw sale value of the scrap it took, the
+ * reinforcing included, and never under 1 obol.
+ */
+export function forgedPrice(key: string): number {
+  const it = item(key);
+  if (!it || !('tier' in it) || socketed(key)) return 0;
+  const weapon = it.kind === 'weapon' ? it : null;
+  // Quest weapons (the ones that move like another) take double scrap.
+  let scrap = (weapon?.def.base ? 2 : 1) * METAL_COST;
+  for (let plus = 1; plus <= (weapon?.plus ?? 0); plus++) scrap += reinforceCost(plus);
+  return Math.max(1, Math.round(1.5 * SCRAP_SELL * value(`scrap.${it.tier}`) * scrap));
+}
 
 /** Seconds one piece takes on the anvil: longer for better metal, and double for a quest weapon. */
 export const forgeSeconds = (tier: number, cost = METAL_COST) => Math.round((12 + 6 * tier) * cost / METAL_COST);
@@ -105,6 +119,7 @@ export function forgeWork(shade: Shade, from: number, to: number, made: Record<s
     if (!fits(shade.pack, key)) { o.nextAt = to; break; }
     const at = o.nextAt;
     addItem(shade.pack, key);
+    addForged(shade, key);
     shade.smithingXp = (shade.smithingXp ?? 0) + 20 * o.tier;
     made[key] = (made[key] ?? 0) + 1;
     o.made++;
@@ -145,6 +160,7 @@ export function reinforce(shade: Shade, key: string, now: number) {
   const broke = plan.risky && rng.chance(breakChance(plan.target));
   shade.rng = rng.state;
   removeItem(shade.pack, plan.material, plan.cost);
+  const forged = reworkForged(shade, key, !!equipped);
   if (!equipped) removeItem(shade.pack, key);
   const xp = 20 * plan.tier * plan.target;
   if (broke) {
@@ -156,6 +172,7 @@ export function reinforce(shade: Shade, key: string, now: number) {
   }
   if (equipped) shade.equip[equipped] = plan.result;
   else addItem(shade.pack, plan.result);
+  if (forged) addForged(shade, plan.result);
   carryLock(shade, key, plan.result);
   shade.smithingXp = (shade.smithingXp ?? 0) + xp;
   note(shade, now, plan.risky ? 'rare' : 'info', `Reinforced ${itemName(plan.result)}.`);

@@ -1,4 +1,4 @@
-import { addItem, fits, note, removeItem, type Shade } from './shade.ts';
+import { addItem, fits, note, removeItem, takeForged, type Shade } from './shade.ts';
 import { FERRY_CHARM } from './gear.ts';
 
 export const crossing = [
@@ -23,7 +23,10 @@ export function claimCrossing(shade: Shade, chapter: number, now: number) {
     if (!fits(shade.pack, FERRY_CHARM)) return 'Make room for the Ferry Bell in your Pack.';
     addItem(shade.pack, FERRY_CHARM);
   }
-  if (chapter === 1) removeItem(shade.pack, 'buckler@1');
+  if (chapter === 1) {
+    takeForged(shade, 'buckler@1');
+    removeItem(shade.pack, 'buckler@1');
+  }
   const quest = crossing[chapter];
   shade.purse += quest.reward;
   shade.earned += quest.reward;

@@ -272,6 +272,10 @@ The same build is resolved two different ways.
 - Item keys are `type@tier`; a reinforced weapon adds `+N` (`sword@3+2`, `rules/gear.ts`). +0 has no suffix, so
   old saves are unchanged. Reinforcement adds `PLUS_POWER` per level to weapon power in both combat models
   and draws from `shade.rng`, so a failed gamble can't be rerolled by reloading.
+- Forged and looted copies share an item key. `shade.forged` counts the forged copies owned, in the Pack or
+  worn (`rules/shade.ts`). Anything that removes gear from the Pack calls `takeForged()` first, or
+  `trimForged()` after losing looted copies, and anything that changes a key calls `reworkForged()` and
+  `addForged()`. A missed call lets a later looted copy sell at the forged price. Undoing a sale restores the count.
 - Item art is keyed by item key in `ui/art/items/`. Reinforcements use the base item’s art.
   Exact metal paintings take precedence. Helm art and other gear with a distinct arena palette keep
   those colors across tiers. Other shared paintings can pick up a metal finish.

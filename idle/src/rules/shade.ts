@@ -63,6 +63,8 @@ export interface Shade {
   pack: Record<string, number>;
   /** Item keys the player has locked: never sold or salvaged. */
   locked?: string[];
+  /** Forged copies owned (in the Pack or worn), by item key: they sell for little (rules/trades.ts). */
+  forged?: Record<string, number>;
   hunt: string | null;   // enemy id
   huntStartKills?: number;
   /** What a risky hunt has won since it began: lost if the shade falls (rules/farm.ts). */
@@ -202,6 +204,45 @@ export function removeItem(pack: Record<string, number>, key: string, qty = 1): 
   pack[key] -= qty;
   if (pack[key] === 0) delete pack[key];
   return true;
+}
+
+const wornCopies = (shade: Shade, key: string) => Object.values(shade.equip).filter(k => k === key).length;
+
+/**
+ * Forged copies among those in the Pack. A worn copy counts as a forged one first, so putting a piece on
+ * and taking it off again leaves it forged.
+ */
+export const forgedInPack = (shade: Shade, key: string) =>
+  Math.max(0, Math.min(shade.pack[key] ?? 0, (shade.forged?.[key] ?? 0) - wornCopies(shade, key)));
+
+/** Sets the forged count, never above the copies the shade still owns. */
+export function setForged(shade: Shade, key: string, count: number) {
+  const n = Math.min(count, (shade.pack[key] ?? 0) + wornCopies(shade, key));
+  if (n > 0) (shade.forged ??= {})[key] = n;
+  else if (shade.forged) delete shade.forged[key];
+}
+
+/** Call after copies are lost: the count can't outlive them. */
+export const trimForged = (shade: Shade, key: string) => setForged(shade, key, shade.forged?.[key] ?? 0);
+
+/** Call before up to `qty` copies leave the Pack: the forged ones go first. Returns how many of them were. */
+export function takeForged(shade: Shade, key: string, qty = 1): number {
+  const n = Math.min(qty, forgedInPack(shade, key));
+  if (n > 0) setForged(shade, key, shade.forged![key] - n);
+  return n;
+}
+
+export const addForged = (shade: Shade, key: string) => setForged(shade, key, (shade.forged?.[key] ?? 0) + 1);
+
+/**
+ * The anvil and the Rite change an item's key, so a forged copy has to stay forged under the new one.
+ * Call before the old copy leaves; true means it was forged, so add the new key with addForged.
+ */
+export function reworkForged(shade: Shade, key: string, worn: boolean): boolean {
+  if (!worn) return takeForged(shade, key) > 0;
+  const n = shade.forged?.[key] ?? 0;
+  setForged(shade, key, n - 1);
+  return n > 0;
 }
 
 export const isLocked = (shade: { locked?: string[] }, key: string) => !!shade.locked?.includes(key);

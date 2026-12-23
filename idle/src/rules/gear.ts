@@ -457,8 +457,11 @@ export function value(key: string): number {
   return Math.max(10, round10(120 * 2.2 ** (it.tier - 1) * it.def.factor * (it.kind === 'weapon' ? (1 + .25 * it.plus) * (it.enchant ? 1.4 : 1) : 1)));
 }
 
-/** Gear sells at 40% of its price; raw scrap at 5%, so a day of mining pays about what a day of hunting does. */
-export const SCRAP_SELL = .05;
+/**
+ * Looted and bought gear sells at 40% of its price, raw scrap at 0.6%. A miner makes 14,400 scrap a day and
+ * reaches the best metal in minutes, so a higher rate buries what hunting pays. Forged gear: trades.ts.
+ */
+export const SCRAP_SELL = .006;
 /** What a sale of `qty` pieces pays. Rounded down once, on the total, so cheap stacks are still worth something. */
 export const salePrice = (key: string, qty: number) =>
   socketed(key) ? 0 : Math.floor((item(key)?.kind === 'scrap' ? SCRAP_SELL : .4) * (value(key) * qty));

@@ -3,7 +3,7 @@
 
 import { ENCHANT_MAGIC, ENCHANT_QUEST } from './enchant.ts';
 import { itemName } from './gear.ts';
-import { addItem, fits, note, removeItem, type Shade } from './shade.ts';
+import { addItem, fits, note, removeItem, takeForged, type Shade } from './shade.ts';
 import { slayerLevel } from './slayer.ts';
 import { skillLevel } from './trades.ts';
 
@@ -123,6 +123,7 @@ export function completeErrand(shade: Shade, id: string, now: number): string | 
     if (!fits(pack, reward)) return 'Make room in your pack for the reward.';
     addItem(pack, reward);
   }
+  for (const [key, qty] of Object.entries(errand.deliver)) takeForged(shade, key, qty);
   shade.pack = pack;
   shade.purse += errand.obols;
   shade.earned += errand.obols;

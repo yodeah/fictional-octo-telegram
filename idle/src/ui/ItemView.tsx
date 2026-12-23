@@ -1,12 +1,13 @@
 import { useEffect, useRef, type MouseEventHandler, type PointerEventHandler } from 'react';
-import { describe, item, itemName, requirement, salePrice, slotOf, socketed, value } from '../rules/gear.ts';
+import { describe, item, itemName, requirement, slotOf, socketed, value } from '../rules/gear.ts';
 import { enemies, enemyById, enemyCombatant } from '../rules/enemies.ts';
 import { QUICK_KILLS, shadeHunt } from '../rules/farm.ts';
 import { locationOf } from '../rules/locations.ts';
-import { equip, fits, isLocked, setLock, type Shade } from '../rules/shade.ts';
+import { equip, fits, forgedInPack, isLocked, setLock, type Shade } from '../rules/shade.ts';
 import { spareCopies } from '../rules/sales.ts';
 import { trade, type Say } from './sales.ts';
-import { buy, drinkLethe, lethePrice, stockFor, sutlers } from '../rules/shop.ts';
+import { buy, drinkLethe, lethePrice, packPrice, stockFor, sutlers } from '../rules/shop.ts';
+import { forgedPrice } from '../rules/trades.ts';
 import type { Game } from '../state/store.ts';
 import { illustration } from './GuideArt.ts';
 import { fmt } from './format.ts';
@@ -155,6 +156,9 @@ export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${sour
   const locked = isLocked(shade, itemKey);
   const owned = count > 0 || Object.values(shade.equip).includes(itemKey);
   const extra = spareCopies(shade, itemKey);
+  // The forged copies this page speaks of: those in the Pack, or the one worn when the Pack has none.
+  const forged = source !== 'pack' ? 0 : count ? forgedInPack(shade, itemKey) : shade.forged?.[itemKey] ?? 0;
+  const sellValue = forged && !count ? forgedPrice(itemKey) : packPrice(shade, itemKey, 1);
   const requirementInfo = requirement(itemKey);
   const merchant = sutlers[locationOf(shade)];
   const soldHere = merchant.items.includes(itemKey);
@@ -183,7 +187,8 @@ export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${sour
         {count > 0 && <p className="muted">{count} in Pack</p>}
         {soldHere && <p className="muted">{stock} in stock at {merchant.name} · {fmt(price)} obols</p>}
         {source === 'sutler' && it && !soldHere && <p className="muted">{merchant.name} does not carry this item.</p>}
-        {it && (socketed(itemKey) ? <p className="muted">Cannot be sold. Rare and kept for good.</p> : <p className="muted">{salePrice(itemKey, 1) ? `Sell value ${fmt(salePrice(itemKey, 1))} obols` : 'Worth under 1 obol each: sell a stack.'}</p>)}
+        {it && (socketed(itemKey) ? <p className="muted">Cannot be sold. Rare and kept for good.</p> : <p className="muted">{sellValue ? `Sell value ${fmt(sellValue)} obols` : 'Worth under 1 obol each: sell a stack.'}</p>)}
+        {forged > 0 && <p className="muted">{forged < count && `${forged} of ${count} forged, sold first. `}Forged gear is for wearing: it sells for little more than its scrap.</p>}
         {locked && <p className="gold">Locked: it can’t be sold or salvaged.</p>}
         {lethe && <p className="muted">Price rises with your level · {fmt(price)} obols</p>}
         <div className="item-actions">
@@ -191,8 +196,8 @@ export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${sour
           {source === 'pack' && count > 0 && asReserve && <button disabled={!!asReserve.reason} onClick={() => say(game.act(s => equip(s, itemKey, 'reserve')))}>As secondary</button>}
           {source === 'pack' && owned && <button aria-pressed={locked} onClick={() => say(game.act(s => setLock(s, itemKey, !locked)))}>{locked ? 'Unlock' : 'Lock'}</button>}
           {source === 'pack' && count > 0 && !socketed(itemKey) && !locked && <div className="sell-actions">
-            <button disabled={!salePrice(itemKey, 1)} onClick={() => trade(game, say, { [itemKey]: 1 })}>Sell one · {fmt(salePrice(itemKey, 1))}</button>
-            {extra > 0 && <button disabled={!salePrice(itemKey, extra)} onClick={() => trade(game, say, { [itemKey]: extra })}>Sell spares · {fmt(salePrice(itemKey, extra))}</button>}
+            <button disabled={!packPrice(shade, itemKey, 1)} onClick={() => trade(game, say, { [itemKey]: 1 })}>Sell one · {fmt(packPrice(shade, itemKey, 1))}</button>
+            {extra > 0 && <button disabled={!packPrice(shade, itemKey, extra)} onClick={() => trade(game, say, { [itemKey]: extra })}>Sell spares · {fmt(packPrice(shade, itemKey, extra))}</button>}
           </div>}
           {source === 'sutler' && soldHere && <button className="primary" disabled={!canBuy} onClick={() =>
             say(game.act((s, now) => buy(s, itemKey, now)) ?? `Bought ${itemLabel(itemKey)}. Equip it from your Pack.`)}>Buy · {fmt(price)}</button>}
