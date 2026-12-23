@@ -1,10 +1,10 @@
 ---
 title: Forge status chip on Hunt
-status: open
+status: done
 depends_on: []
 priority: 6.7
 tokens: 3k
-tags: [open-issue, ready]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** the Hunt screen says what the anvil is doing, and the two queued orders can swap places.
@@ -39,3 +39,17 @@ The forge works while you hunt (`forgeWork` in `idle/src/rules/trades.ts`), but 
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Update the forge lines in `docs/mechanics.md` and the Encyclopedia. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `b5a261c`, pushed and deployed (Pages run 51347448470); the live `/idle/` page serves the new build.
+
+**Try:** `npm run build && npm run preview` in `idle/`. With Smithing open, start forging and open Hunt: the line under
+What next counts down and opens Smithing. Fill the Pack and it reads "Anvil paused: Pack full" and opens the Pack.
+With The Second Anvil done and two orders queued, press **Swap orders**.
+
+- The time on Hunt is for the order in hand (`forgeLeft` on that order alone), not the whole queue.
+- The line says which piece is on the anvil ("1 of 4"), while the Smithing banner counts pieces made ("0/4").
+- Checked at 375x812 and 1280x800 with a test save edited to open Smithing and fill the Pack.
+- Console: the only error on a clean load was service worker registration, which this browser pane refuses;
+  offline caching was therefore not checked.
