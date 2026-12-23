@@ -344,6 +344,14 @@ export type Item =
 export const MAX_PLUS = 9;
 /** Extra weapon power per reinforcement level: +9 adds 27%, about five metals' worth. */
 export const PLUS_POWER = .03;
+/** Scrap of the weapon's own metal needed to reach a reinforcement level. */
+export const reinforceCost = (target: number) => 2 * target;
+/** All the scrap a weapon took to reach a reinforcement level. */
+export const reinforceScrap = (plus: number) => {
+  let total = 0;
+  for (let target = 1; target <= plus; target++) total += reinforceCost(target);
+  return total;
+};
 
 /**
  * Parses an item key: type@tier for gear (weapons may add +N for reinforcement, then ~id for an
@@ -462,9 +470,19 @@ export function value(key: string): number {
  * reaches the best metal in minutes, so a higher rate buries what hunting pays. Forged gear: trades.ts.
  */
 export const SCRAP_SELL = .006;
-/** What a sale of `qty` pieces pays. Rounded down once, on the total, so cheap stacks are still worth something. */
-export const salePrice = (key: string, qty: number) =>
-  socketed(key) ? 0 : Math.floor((item(key)?.kind === 'scrap' ? SCRAP_SELL : .4) * (value(key) * qty));
+/** What scrap worked into a piece adds to its sale: 1.5 times what it would sell for raw, unrounded. */
+export const workedScrapPrice = (tier: number, scrap: number) => 1.5 * SCRAP_SELL * value(`scrap.${tier}`) * scrap;
+/**
+ * What a sale of `qty` pieces pays. Rounded down once, on the total, so cheap stacks are still worth something.
+ * A reinforced or enchanted weapon pays as the plain one plus the scrap reinforcing took, not 40% of its value.
+ */
+export function salePrice(key: string, qty: number): number {
+  const it = item(key);
+  if (!it || socketed(key)) return 0;
+  if (it.kind === 'scrap') return Math.floor(SCRAP_SELL * (value(key) * qty));
+  if (it.kind !== 'weapon') return Math.floor(.4 * (value(key) * qty));
+  return Math.floor((.4 * value(`${it.type}@${it.tier}`) + workedScrapPrice(it.tier, reinforceScrap(it.plus))) * qty);
+}
 export const sellPrice = (key: string) => salePrice(key, 1);
 
 /** Gear and charms take a pack slot each; materials and food stack to 999. */

@@ -277,6 +277,10 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
   (checked with `tools/pacing.js`). A sale of those is rounded down once, on its total (476 bronze scrap pays
   17 obols), and a sale worth 0 is refused. Loot the Sutler takes because the Pack is full is still priced
   piece by piece.
+- **Reinforced and enchanted weapons** sell as the plain weapon (40% of its value) plus 1.5 times the raw sale
+  value of the scrap reinforcing took, rounded down on the total: a looted Lantern-gold sword pays 11,972
+  plain and 12,319 at +8. Enchanting adds nothing to the sale. The value used elsewhere (the Sutler's price,
+  ranking finds) still rises with both.
 - **Forged gear** sells for 1.5 times the raw sale value of the scrap it took (reinforcing included), at least
   1 obol: a Lantern-gold plate pays 19, a looted one 16,764. The save counts forged copies per item name
   (`shade.forged`); they are sold, salvaged and delivered first. A worn copy counts as a forged one first, so

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 19:41 +0100 · Reinforce to hit harder, not to sell
+
+Reinforcing or enchanting a looted weapon no longer multiplies what the Sutler pays for it. A reworked weapon now sells for the plain weapon's price plus a little for the scrap reinforcing took, and nothing for an enchantment. Plain loot, forged gear and the obols you already have are unchanged.
+
+**Check:** reinforce a looted weapon in **Workshop**, then open it in **Pack** and compare its Sell value with a plain one of the same metal.
+
 ### 2026-12-23 19:37 +0100 · Loot is worth more than the anvil
 
 The Sutler now pays far less for raw scrap, and gear you forged yourself sells for little more than its scrap, so forge to wear it. Looted and bought gear sells at the same price as before, and the obols you already have stay yours. A forged piece stays forged when you wear, reinforce or enchant it.

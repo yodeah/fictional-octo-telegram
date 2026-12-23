@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { salePrice, sellPrice } from '../src/rules/gear.ts';
+import { reinforceScrap, salePrice, SCRAP_SELL, sellPrice, value, withEnchant, withPlus } from '../src/rules/gear.ts';
 import { emptyReport, stow } from '../src/rules/farm.ts';
 import { sellLots, spareCopies, undoSale } from '../src/rules/sales.ts';
 import { salvageable, salvageSpares, spares } from '../src/rules/salvage.ts';
@@ -106,4 +106,16 @@ test('a sale is rounded on its total, and nothing is given away', () => {
   assert.equal(s.pack['scrap.1'], 476);
   assert.deepEqual(sellLots(s, { 'scrap.1': 476 }), { items: { 'scrap.1': 476 }, gold: 17 });
   assert.equal(s.purse, before + 17);
+});
+
+test('reinforcing a looted weapon adds no more than 1.5 times its scrap to the sale', () => {
+  for (let tier = 1; tier <= 8; tier++) for (let plus = 1; plus <= 9; plus++) for (const qty of [1, 3]) {
+    const plain = `sword@${tier}`, worked = withPlus(plain, plus);
+    const raw = SCRAP_SELL * value(`scrap.${tier}`) * reinforceScrap(plus) * qty;
+    const raise = salePrice(worked, qty) - salePrice(plain, qty);
+    assert.ok(raise >= 0 && raise <= 1.5 * raw, `${worked} x${qty}: ${raise} over ${raw} of scrap`);
+    assert.equal(salePrice(withEnchant(worked, 'ember'), qty), salePrice(worked, qty));
+  }
+  assert.equal(sellPrice('sword@8+8'), 12319);
+  assert.ok(value('sword@8+8') > 2 * value('sword@8'), 'only the sale changes');
 });

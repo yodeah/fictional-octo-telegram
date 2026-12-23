@@ -1,5 +1,5 @@
 import { skillOpen } from './skillUnlocks.ts';
-import { item, itemName, MAX_PLUS, MAX_TIER, SCRAP_SELL, socketed, value, withPlus } from './gear.ts';
+import { item, itemName, MAX_PLUS, MAX_TIER, reinforceCost, reinforceScrap, socketed, withPlus, workedScrapPrice } from './gear.ts';
 import { errandDone, FORGE_QUEUE_QUEST, learnedPatterns } from './errands.ts';
 import { Rng } from './rng.ts';
 import { addForged, addItem, carryLock, fits, note, removeItem, reworkForged, type Shade } from './shade.ts';
@@ -39,9 +39,8 @@ export function forgedPrice(key: string): number {
   if (!it || !('tier' in it) || socketed(key)) return 0;
   const weapon = it.kind === 'weapon' ? it : null;
   // Quest weapons (the ones that move like another) take double scrap.
-  let scrap = (weapon?.def.base ? 2 : 1) * METAL_COST;
-  for (let plus = 1; plus <= (weapon?.plus ?? 0); plus++) scrap += reinforceCost(plus);
-  return Math.max(1, Math.round(1.5 * SCRAP_SELL * value(`scrap.${it.tier}`) * scrap));
+  const scrap = (weapon?.def.base ? 2 : 1) * METAL_COST + reinforceScrap(weapon?.plus ?? 0);
+  return Math.max(1, Math.round(workedScrapPrice(it.tier, scrap)));
 }
 
 /** Seconds one piece takes on the anvil: longer for better metal, and double for a quest weapon. */
@@ -131,9 +130,6 @@ export function forgeWork(shade: Shade, from: number, to: number, made: Record<s
   }
   if (queue && !queue.length) delete shade.forge;
 }
-
-/** Scrap of the weapon's own metal needed to reach a reinforcement level. */
-export const reinforceCost = (target: number) => 2 * target;
 
 /** Chance the blade shatters when reinforced one level past your Smithing rank. */
 export const breakChance = (target: number) => .1 + .02 * target;

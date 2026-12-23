@@ -1,10 +1,10 @@
 ---
 title: Reinforcing loot no longer multiplies what it sells for
-status: open
+status: in-progress
 depends_on: [106]
 priority: 7.5
 tokens: 4k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: ideas.md
 ---
 **Goal:** reinforcing is for hitting harder, not for turning cheap scrap into obols.
