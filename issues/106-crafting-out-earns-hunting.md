@@ -1,10 +1,10 @@
 ---
 title: Crafting out-earns hunting many times over
-status: open
+status: done
 depends_on: []
 priority: 6.3
 tokens: 8k
-tags: [open-issue, ready]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** crafting is a fair second income, not one that makes hunting and every price in the game pointless.
@@ -61,3 +61,35 @@ Run single profiles side by side, each takes seconds: `node tools/pacing.js --da
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Sell scrap, a looted piece and a forged piece once in the preview. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `4fba4b7`, pushed and live on GitHub Pages (run 51408808576, `/idle/` serves `index-DLS4uGA3.js`).
+
+Day 14, seed 7, obols held, the same with `--crafts 0` and `12` unless two figures are shown: attentive blade 1.17M
+(unchanged), miner and smith only 0.61M (daily 0.52M), crafts instead of buying 1.57M, every trade 1.57M / 0.91M,
+fisher 0.61M / 0.26M. At day 30 the crafting hunter holds 4.55M against the blade's 3.56M.
+
+**Differs from the plan above**
+
+- `SCRAP_SELL` is .006, not .015: at .015 the crafting hunter still held 2.1 times the blade's obols.
+- A worn forged copy stays in `shade.forged` and counts as the forged one first. Dropping it on wearing, as written
+  above, would let Equip then Remove restore the full price. Undoing a sale also restores the count.
+- A forged piece pays at least 1 obol, so a single bronze one can still be sold.
+
+**What to try:** `npm run build && npm run preview` in `idle/`. Forge a piece in Workshop, open it in Pack and compare
+its Sell price with a looted one; wear it, take it off and check the price stays low.
+
+**Checked:** `npm test` (273 pass; the only edit after that run was one line of wording on the item page),
+`npm run typecheck`, `npm run build`, and the preview at 375x812 and 1280x800: a new shade, a hunt, a Fight Sim bout to
+the end, one forged sword, one looted sword and spare scrap sold. The one console error was the built-in browser
+refusing to register the service worker.
+
+**Left unchecked or open**
+
+- Undo, reinforcing and enchanting a forged piece are covered by tests only, not clicked through. The new
+  Encyclopedia text was not read in the preview.
+- Gear forged before this change sells as looted: the save never recorded which it was.
+- A level 1 miner who reaches the best metal in minutes still earns about 46,000 a day, several times a level 1
+  hunter. That is the skill curve (issue 059).
+- Reinforcing looted weapons still multiplies their sale price: queued as issue 118.

@@ -4,7 +4,7 @@ status: open
 depends_on: [106]
 priority: 7.5
 tokens: 4k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: ideas.md
 ---
 **Goal:** reinforcing is for hitting harder, not for turning cheap scrap into obols.

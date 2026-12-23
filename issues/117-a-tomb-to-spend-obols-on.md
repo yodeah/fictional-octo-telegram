@@ -4,7 +4,7 @@ status: open
 depends_on: [106]
 priority: 1.6
 tokens: 25k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: ideas.md
 ---
 **Goal:** obols keep a purpose for months, in a place the player builds and likes to look at.
