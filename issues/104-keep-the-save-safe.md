@@ -1,10 +1,10 @@
 ---
 title: Keep the save safe
-status: in-progress
+status: done
 depends_on: []
 priority: 10.0
 tokens: 4k
-tags: [open-issue, in-progress]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** a player never loses weeks of play to one damaged or evicted browser entry.
@@ -48,3 +48,19 @@ the bottom of `ShadeSheet.tsx`), but only an Encyclopedia page mentions them.
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Break the save by hand on a test shade, not on a real one. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `84079e2`, deployed to GitHub Pages; the live `/idle/` page serves that build.
+
+Also fixed: Delete this shade did not stick, because the closing game screen saved the shade again.
+
+**Try:** `npm run build && npm run preview` in `idle/`. On a throwaway origin, go to the title menu, set
+`ash-and-obol.shade.v1` to `{broken` in the browser's storage, open `#grind` and restore the copy. With a shade of level
+10 or higher, open Hunt, then **Copy a save code** or **Dismiss** on the note.
+
+**Left unchecked:**
+- Not tried on a real phone, Safari or Firefox, and `persist()` was refused in the preview browser.
+- The clipboard buttons (copy a code, copy the damaged save) and restoring from a pasted code were not clicked.
+- The preview pane was hidden, so the Fight Sim bout was run with a stand-in animation timer.
+- A second open tab of the game still autosaves and can write back over a deleted or damaged save.
