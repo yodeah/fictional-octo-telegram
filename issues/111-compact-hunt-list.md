@@ -3,16 +3,46 @@ title: Compact hunt list
 status: open
 depends_on: []
 priority: 6.7
+tokens: 6k
 tags: [open-issue, ready]
 source: ideas.md
 ---
-A compact hunt list. **(playtest 2026-12-23)** Hunt is 4,266 px tall on a phone and the enemy list starts at 1,275 px. Rows are 178 to 355 px because up to eleven drop odds stack in a narrow column, and the six portraits are too small to tell apart. Give each enemy a larger portrait on its zone's painting, one line of rates and danger, and the rarest drop still missing; the rest opens on tap, where the drop list already is.
+**Goal:** choosing a hunt on a phone means comparing short rows, not scrolling through drop odds.
 
-Impact 4, estimated 6k tokens. The backlog suggests `claude-sonnet-5-6`.
+## What happens now
 
-Done when:
+Measured 2026-12-23 at 375 px, in the Temple: the page is 4,266 px tall, the enemy list starts at 1,275 px, and its rows are
+178 to 355 px high. Up to eleven drop odds stack in a narrow column. The portraits are 31 px and look alike.
 
-- Rows are at most about 110 px at 375 px wide, and all six Temple enemies fit in two screens.
-- Risk, Slayer locks, quick kills and tasks still show without a tap.
-- After Hunt is tapped, the live hunt card comes into view.
-- Its row is removed from [ideas.md](../ideas.md).
+## What to do, in `idle/src/ui/Hunt.tsx`, `HuntScene.tsx` and `style.css`
+
+1. Give each row a 64 px portrait on its zone's painting (`stageArt`, as `.enemy-scene` does), the name and level, one line of
+   "XP/h · obols/h · 36% life", and the button. Drop fight and rest seconds from the row.
+2. Keep these in the row when they apply: Risky or Deadly with its chance, Needs Slayer, Your task, Quick kills, Draws your
+   secondary.
+3. Replace the drop strip with one picture: the rarest named unique of that enemy (`uniqueDrops`, `rarityOf`) that is neither
+   in the Pack nor worn, with its odds. With none left, show its scrap.
+4. Move what you removed into `EnemyDetails`, which opens from the name and portrait already: fight and rest time, weapon, and
+   every drop with its odds.
+5. After Hunt is tapped, scroll the `.card.current` card into view, without motion when reduced motion is set.
+6. Move the hunt list above the location card (`Descent`), so it starts within the first screen and a half.
+
+## Watch out for
+
+- The tutorial uses `data-tutor="hunt"` on the first safe button and scrolls to it. Check lesson 1.
+- `EnemyPortrait` paints a strip that CSS animates; its canvas size and the `steps(4)` animation belong together.
+- Forge and Garden rows have longer names and purple or gold uniques. Check all three locations.
+- Desktop rows should stay one line high.
+
+## Done when
+
+- At 375 px every row is at most 120 px high, also with a warning, and nothing is cut off or overflows sideways.
+- All six Temple enemies fit in two phone screens.
+- Every fact that left the row is in the enemy's card.
+- Tapping Hunt shows the running hunt.
+
+## Checks
+
+In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
+console errors. Look at all three locations, a risky enemy and one locked by Slayer. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
+this idea's row from [ideas.md](../ideas.md).

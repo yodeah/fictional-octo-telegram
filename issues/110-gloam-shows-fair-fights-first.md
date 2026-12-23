@@ -3,17 +3,45 @@ title: Gloam shows fair fights first
 status: open
 depends_on: []
 priority: 7.5
+tokens: 4k
 tags: [open-issue, ready]
 source: ideas.md
 ---
-The Gloam shows fair fights first. **(playtest 2026-12-23)** The target list sorts by Bloodmark and level, so a level 34 shade in bronze saw 1, 0, 2, 1, 1 and only then 4 wins out of 8 trial bouts, and the page runs 8,300 px on a phone. The trial results are already there: sort by them, show the best three opened up and fold the rest, the ladder rungs and the raids.
+**Goal:** the first rivals a player sees in the Gloam are ones worth attacking.
 
-Impact 3, estimated 4k tokens. The backlog suggests `claude-sonnet-5-6`.
+## What happens now
 
-Done when:
+Seen 2026-12-23: the page is 8,300 px tall on a phone. The list sorts by Bloodmark, then level, then purse, so a level 34
+shade (in poor gear) saw 1, 0, 2, 1 and 1 wins of 8 trial bouts before the first even fight, in sixth place.
+`useOdds` already works out those wins, but nothing sorts by them.
 
-- Once the trial bouts are in, targets are ordered by win chance times reward, without rows jumping under a finger.
-- Rows are compact, with gear shown on tap; Bloodmarked stays as a tag.
-- When every target is a likely loss, a line says so and points to gear or hunting.
+## What to do, in `idle/src/ui/Gloam.tsx`
+
+1. Once all shown targets have odds, order them by expected gain: win share × obols won minus loss share × obols lost
+   (`goldTaken`, `failedAttack`). Break ties by XP. Keep the logic in a pure function in `rules/odds.ts`.
+2. Until then keep today's order and show "Sizing them up…". Reorder once, when the last odds arrive, and not again until
+   the list itself changes. A row must not move while a finger is on its way to Attack.
+3. Make rows compact: name, level and style, wins of 8, what a win pays, Attack. Gear opens on tap. Bloodmarked stays as a tag.
+4. Show the best three, with "Show all 12" below.
+5. If the best target wins 2 of 8 or fewer, say so above the list: "Every rival here is likely to beat you. Better gear or a
+   few levels first." Link to the Pack.
+6. Fold "Your Sworn", "The Ladder" (1v1 and 2v2) and "Raided" with `<details>`. Leave Energy, the Vault and Targets open.
+
+## Watch out for
+
+- The tutorial flashes `data-tutor="attack"` on the first enabled Attack button. It must still find one.
+- `targets` is rebuilt every 10 s from the bots' state. Key your order by the bots' ids and don't re-sort on each rebuild.
+- Trial bouts use other seeds than the real attack. Keep the sentence that says so.
+
+## Done when
+
+- The even fight above comes first, and nothing moves after the one reorder.
 - The page is under 3,000 px at 375 px wide with everything folded.
-- Its row is removed from [ideas.md](../ideas.md).
+- Attack, Recruit, Challenge and Watch all still work.
+- A test covers the order, ties and the "likely to beat you" case.
+
+## Checks
+
+In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
+console errors. Attack one rival and watch the bout to its end. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
+this idea's row from [ideas.md](../ideas.md).

@@ -3,16 +3,45 @@ title: Show what a stat point does
 status: open
 depends_on: []
 priority: 7.5
+tokens: 4k
 tags: [open-issue, ready]
 source: ideas.md
 ---
-Show what a stat point does. **(playtest 2026-12-23)** Shade offers +1 on five stats with a line of help each, but nothing says what a point changes. For someone new to stats the choice is a guess, and it costs a Draught of Lethe to undo. Beside each +1, show its effect on the current hunt and the next thing it unlocks.
+**Goal:** a new player can see what a stat point does before spending it.
 
-Impact 3, estimated 4k tokens. The backlog suggests `claude-sonnet-5-6`.
+## What happens now
 
-Done when:
+`idle/src/ui/ShadeSheet.tsx` shows five stats with one line of help and +1 / +5 buttons. Nothing says what a point changes,
+and undoing a choice costs a Draught of Lethe.
 
-- With points to spend, each stat shows the change to XP an hour (or "safer") on the current hunt, worked out with `shadeHunt`.
-- It names the next unlock, such as "Iron weapons in 2".
-- It is worked out only when gear, stats or the hunt change, not on every tick.
-- Its row is removed from [ideas.md](../ideas.md).
+## What to do
+
+1. Add a pure function in `idle/src/rules/`, for example `statPreview(shade, stat)`. It copies the shade, adds one point and
+   compares `shadeHunt` before and after against the current hunt, or against the strongest safe enemy here when idle.
+   Return the change in XP an hour in percent and the change in `hurtShare` (life a kill takes).
+2. Under each stat, show the result in one short line: "+1.8% XP/h", "3% less life lost a kill", or "Nothing on this hunt".
+   Say which hunt it was measured on once, above the list.
+3. Name the next unlock with the points missing: the next weapon metal for the stat its style uses, the next armor metal for
+   Defence (`tiers`, `requirement`), Dash at 10 (`DASH_STAT`), the spellbooks (`magic.ts`) and enchanting at Magic 30. The next
+   technique is there already (`nextTechnique`). Show only the nearest of them all.
+
+## Watch out for
+
+- Use the same trick as `huntComparison` in `ItemView.tsx` so the first ten quick kills don't distort the figures.
+- The page redraws four times a second. Use `useMemo` keyed on stats, gear, hunt, level and food.
+- Weapon metals need the damage stat, not Attack. Read `requirement()`, don't assume.
+- Show one decimal under 10%, and never "+0.0%".
+
+## Done when
+
+- With points to spend, a blade shade sees a gain on Strength and Attack, less life lost on Defence, and "Nothing on this
+  hunt" on Magic.
+- With no points left the preview is hidden and the next unlock stays.
+- The rows don't get taller than about 100 px at 375 px wide.
+- A test covers a blade, a bow and a staff shade.
+
+## Checks
+
+In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
+console errors. Spend a point and see the lines change. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
+this idea's row from [ideas.md](../ideas.md).
