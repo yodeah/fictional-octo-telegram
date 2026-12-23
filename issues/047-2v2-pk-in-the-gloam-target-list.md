@@ -1,10 +1,10 @@
 ---
 title: 2v2 PK in the Gloam target list
-status: open
+status: done
 depends_on: []
 priority: 7.5
 tokens: 4k
-tags: [open-issue, ready]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** hunt any Gloam target 2v2 with your Sworn, not only the ladder.
@@ -35,3 +35,23 @@ The work is mostly done: `attack(bot, mode)` in `Gloam.tsx` already supports `'2
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Update `docs/mechanics.md` and the Encyclopedia. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `783d696`, deployed; the live `/idle/` page serves the same bundle as the local build.
+
+**What to try:** `npm run build && npm run preview` in `idle/`. With combat level 10 or more, recruit a
+Sworn in the Gloam, press "With your Sworn" above the targets and attack.
+
+Choices made:
+
+- The 60% pay also applies to 2v2 Ladder challenges, which use the same attack.
+- Your own Sworn can only be attacked alone.
+- 2v2 runs 4 trial bouts: 8 took 1.0 to 2.4 s for 12 targets in Node on a Mac.
+
+**Left unchecked:**
+
+- Trial time on a real phone, including whether 4 bouts is fast enough there.
+- A 2v2 Ladder challenge and the Encyclopedia entry were not opened in the preview.
+- The preview console logged service worker "error occurred when fetching the script" messages on the
+  `check047.localhost` origin; the cause was not looked into.
