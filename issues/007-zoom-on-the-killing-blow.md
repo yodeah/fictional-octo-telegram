@@ -1,10 +1,10 @@
 ---
 title: Zoom on the killing blow
-status: open
+status: done
 depends_on: []
 priority: 6.7
 tokens: 3k
-tags: [open-issue, ready]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** the camera leans in on the killing blow for about a second, then eases back to the wide shot.
@@ -41,3 +41,27 @@ and caps zoom at 2.45 (portrait) or 1.18 (wide), so it pulls back at the moment 
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Watch at least three bouts to the end in the Fight Sim (`fight.html`) and one hunt. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `2cd029d`, pushed and live on GitHub Pages.
+
+**Try:** `npm run build && npm run preview` in `idle/`, open the Fight Sim, press **Begin duel** and watch the last
+blow. **Watch a kill** on Hunt shows it too.
+
+Changed from the plan above:
+
+- Portrait zoom is 3.5, not 2.9: the shot before a melee kill is already 2.85, so 2.9 could not be seen. Wide is 1.6.
+- The shot follows the fallen body, which the blow slides up to a few units, and leans at most half a unit toward
+  the killer. A fixed midpoint left the body cut off or framed bare sand after a ranged kill.
+- The camera closes in faster than in the boss introduction, because the slow motion slows it too.
+- After a kill the portrait "keep both in view" clamp stays off, or the zoom out would snap instead of easing.
+
+**Checked:** tests, typecheck and build; zoom and framing sampled in Fight Sim 1v1, 2v2 and pack bouts at 375x812
+and 1280x800 (frames stepped by script), the live hunt, a watched hunt bout and its **Skip**. Kills that leave the
+bout running keep the normal framing.
+
+**Unchecked:** how it feels at real frame rate on a phone, and whether the portrait close-up looks soft there; a
+Catacombs room in the app (the Fight Sim pack stood in); reduced motion (read in the code only). At 2× speed the
+zoom lasts about half as long. The preview browser logged a service worker fetch error on `http://[::1]`; this
+change does not touch the service worker.
