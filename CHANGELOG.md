@@ -6,6 +6,12 @@ Nothing in the game changes yet. A playthrough on phone and desktop turned up si
 
 **Check:** the list is in `ideas.md`, on the rows marked "playtest 2026-12-23".
 
+### 2026-12-23 07:49 +0100 · Solid fire on the garden column
+
+The bowl on the Elysian garden's middle column now burns with a solid orange flame like the braziers around it, not a washed-out white blob.
+
+**Check:** open the **Fight Sim**, choose the **Elysian garden** map and look at the top of the middle column.
+
 ### 2026-12-23 07:45 +0100 · Changelog on the start screen
 
 The start screen now has a **Changelog** at the bottom, folded shut until you open it. Each update from here on is listed with its time, a short summary and how to check it.

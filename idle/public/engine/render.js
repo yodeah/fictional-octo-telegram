@@ -1814,14 +1814,10 @@
     }
   }
 
+  // The whole column's bowl burns with the same solid fire as the braziers beside it.
   function sacredFlame(o, tall) {
-    const x = sx(o.x), top = sy(o.y, tall) - .68 * unit;
-    const wave = k => Math.sin(clock * (6 + k * 2) + k * 2);
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    glow(x, top - unit * .3, unit * 1.1, '255,210,120', .45 + wave(0) * .05);
-    tongue(x, top, unit * .22, unit * (.6 + wave(1) * .08), unit * wave(2) * .06, 'rgba(255,200,90,.85)');
-    tongue(x, top, unit * .11, unit * (.36 + wave(3) * .06), unit * wave(0) * .04, 'rgba(255,250,220,.95)');
+    flames(sx(o.x), sy(o.y, tall) - .68 * unit, unit * .7, o.x, '255,140,40', '212,70,18', '255,160,34');
     ctx.restore();
   }
 
@@ -3775,31 +3771,36 @@
     glow(0, 0, unit * 2.7, hue, (t.washLight ? .34 : .2) + Math.sin(clock * 7 + x) * .03);
     ctx.restore();
     ctx.drawImage(brazierSprite, px - unit, py - unit * 1.6, unit * 2, unit * 2);
-    const top = py - unit * 1.08;
+    flames(px, py - unit * 1.08, unit, x, hue, outer, inner);
+  }
+
+  // The fire of a brazier or bowl: u is its scale and x sets its flicker apart from the others.
+  function flames(px, top, u, x, hue, outer, inner) {
+    const t = theme();
     const wave = k => Math.sin(clock * (7 + k * 2) + x * 3 + k * 2);
     ctx.save();
     ctx.globalCompositeOperation = outer && t.washLight ? 'source-over' : 'lighter';
-    glow(px, top - unit * .4, unit * 1.2, hue, outer ? .4 : .5);
+    glow(px, top - u * .4, u * 1.2, hue, outer ? .4 : .5);
     const edge = () => {
       if (!outer) return;
       ctx.strokeStyle = `rgba(${outer.split(',').map(v => Math.round(v * .5))},.8)`;
-      ctx.lineWidth = unit * .045;
+      ctx.lineWidth = u * .045;
       ctx.stroke();
     };
     if (outer) ctx.globalCompositeOperation = 'source-over';
     const body = outer ? `rgb(${outer})` : `rgba(${hue},.8)`, side = outer ? body : `rgba(${hue},.65)`;
-    tongue(px - unit * .18, top, unit * .16, unit * (.62 + wave(2) * .14), -unit * (.08 + wave(0) * .05), side);
+    tongue(px - u * .18, top, u * .16, u * (.62 + wave(2) * .14), -u * (.08 + wave(0) * .05), side);
     edge();
-    tongue(px + unit * .2, top, unit * .15, unit * (.55 + wave(3) * .14), unit * (.07 + wave(2) * .05), side);
+    tongue(px + u * .2, top, u * .15, u * (.55 + wave(3) * .14), u * (.07 + wave(2) * .05), side);
     edge();
-    tongue(px, top, unit * .36, unit * (.95 + wave(0) * .12), unit * wave(1) * .1, body);
+    tongue(px, top, u * .36, u * (.95 + wave(0) * .12), u * wave(1) * .1, body);
     edge();
-    if (outer) tongue(px, top, unit * .25, unit * (.72 + wave(2) * .09), unit * wave(3) * .07, `rgb(${inner})`);
-    tongue(px, top, unit * (outer ? .13 : .19), unit * (outer ? .42 : .55) + unit * wave(3) * .08, unit * wave(2) * .06,
+    if (outer) tongue(px, top, u * .25, u * (.72 + wave(2) * .09), u * wave(3) * .07, `rgb(${inner})`);
+    tongue(px, top, u * (outer ? .13 : .19), u * (outer ? .42 : .55) + u * wave(3) * .08, u * wave(2) * .06,
       outer ? t.flameCore : 'rgba(235,255,250,.9)');
     for (let i = 0; i < 3; i++) {
       const rise = (clock * .7 + i / 3 + x) % 1;
-      glow(px + unit * Math.sin(rise * 7 + i) * .25, top - unit * (.6 + rise * 1.1), unit * .1, inner ?? hue, 1 - rise);
+      glow(px + u * Math.sin(rise * 7 + i) * .25, top - u * (.6 + rise * 1.1), u * .1, inner ?? hue, 1 - rise);
     }
     ctx.restore();
   }
