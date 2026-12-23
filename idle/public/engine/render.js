@@ -2998,6 +2998,42 @@
 
   const thrills = { hit: .12, block: .08, stagger: .3, wallslam: .4, shieldbreak: .35, freeze: .25, death: 1.6 };
 
+  // Weapons whose blows crush: they land on a flat face, a knob or a shaft.
+  const crushers = new Set(['mace', 'maul', 'hammer', 'flail', 'sling', 'staff', 'fists', 'forge-hammer', 'crook']);
+
+  // What kind of blow a 'hit' event landed: 'cut', 'point', 'blunt' or 'magic'.
+  function blowKind(e, duel) {
+    if (e.style === 'magic') return 'magic';
+    if (e.kick) return 'blunt';
+    const f = duel.fighters[e.by];
+    // A shot can land long after its shooter has moved on to something else.
+    if (e.style === 'ranged') return f.weapon === 'sling' ? 'blunt' : 'point';
+    const a = f.action;
+    // A boss's leap and chain are casts.
+    if (a?.kind === 'bash' || a?.kind === 'cast') return 'blunt';
+    const key = a?.weapon || f.weapon;
+    // The war hammer's Spike is the one point on a crushing weapon.
+    if (a?.alt && weapons[key].alt.pierce) return 'point';
+    if (crushers.has(key)) return 'blunt';
+    return a?.clip === 'disengage' || (a?.shape || weapons[key].shape) === 'thrust' ? 'point' : 'cut';
+  }
+
+  // The mark a cut, point or blunt blow leaves where it lands. It stays small, so the wound shows.
+  function blowMark(kind, e, who, team) {
+    const size = (e.heavy || e.critical ? 1.4 : 1) * (e.glance ? .65 : 1);
+    const rgb = e.glance ? '150,162,170' : looks[team].glow;
+    impacts.push({
+      kind, x: who.x, y: who.y, z: 1.2, dirX: e.dirX, dirY: e.dirY, size, rgb, glance: e.glance,
+      tilt: rand(.3, .6) * (Math.random() < .5 ? -1 : 1), age: 0, life: kind === 'blunt' ? .13 : .22
+    });
+    if (kind !== 'blunt') return;
+    // Dust kicked up all round the feet, thrown along the blow.
+    for (let i = e.glance ? 6 : Math.round(16 * size); i > 0; i--) {
+      spray(who.x + rand(-.45, .45), who.y + rand(-.3, .3), .08, 1, ['#8f8470', '#b7ab93', '#d8c49c'],
+        { dirX: e.dirX, dirY: e.dirY, speed: 3, up: 1.1, gravity: 3.5, size: .085, life: .45 });
+    }
+  }
+
   function onEvent(e, duel) {
     inPack = isPack(duel);
     const who = duel.fighters[e.who];
@@ -3026,8 +3062,11 @@
       } else {
         spray(who.x, who.y, 1.2, 22, [e.color || '#fff', '#ffffff'], { speed: 4, gravity: 3, glowing: true, size: .07 });
       }
-      rings.push({ x: who.x, y: who.y, z: 1.15, r: .2, to: e.heavy || e.critical ? 1.4 : .85, age: 0, life: .2, color: rgb });
-      impacts.push({ x: who.x, y: who.y, z: 1.2, size: e.heavy || e.critical ? 2.1 : 1.3, turn: rand(0, 6.3), age: 0, life: .17, rgb: looks[duel.fighters[e.by].team].glow });
+      const kind = blowKind(e, duel), team = duel.fighters[e.by].team;
+      if (kind === 'magic') {
+        rings.push({ x: who.x, y: who.y, z: 1.15, r: .2, to: e.heavy || e.critical ? 1.4 : .85, age: 0, life: .2, color: rgb });
+        impacts.push({ x: who.x, y: who.y, z: 1.2, size: e.heavy || e.critical ? 2.1 : 1.3, turn: rand(0, 6.3), age: 0, life: .17, rgb: looks[team].glow });
+      } else blowMark(kind, e, who, team);
       jolt(e.heavy ? .22 : e.critical ? .16 : .07);
     } else if (e.type === 'block') {
       spray(e.x, e.y, 1.15, e.perfect ? 30 : 14, ['#ffe9a8', '#ffb63f', '#fff'], { dirX: -e.dirX, dirY: -e.dirY, speed: 4, glowing: true, size: .05, life: .3 });
@@ -3527,6 +3566,61 @@
     }
   }
 
+  // Drawn over the blood in normal blending, turned so that +x is the way the blow travels on screen.
+  function drawBlow(hit, t) {
+    const along = Math.atan2(sy(hit.y + hit.dirY) - sy(hit.y), sx(hit.x + hit.dirX) - sx(hit.x));
+    const size = unit * hit.size;
+    const core = hit.glance ? '#c3ccd1' : '#fff6e8';
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = (1 - t * t) * (hit.glance ? .8 : 1);
+    ctx.translate(sx(hit.x), sy(hit.y, hit.z));
+    ctx.rotate(along);
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(40,4,16,.75)';
+    ctx.lineWidth = Math.max(1, unit * .035);
+    ctx.fillStyle = core;
+    ctx.shadowColor = `rgba(${hit.rgb},1)`;
+    ctx.shadowBlur = unit * .22;
+    const paint = () => { ctx.stroke(); ctx.fill(); };
+    if (hit.kind === 'cut') {
+      // A slash across the body, drawn from one end to the other and thinning as it fades.
+      ctx.rotate(Math.PI / 2 + hit.tilt);
+      const half = size * .7, end = -half + half * 2 * ease(Math.min(1, .35 + t * 3));
+      const mid = (end - half) / 2, wide = size * .11 * (1 - t * .7), bow = size * .2;
+      ctx.beginPath();
+      ctx.moveTo(-half, 0);
+      ctx.quadraticCurveTo(mid, -bow - wide, end, 0);
+      ctx.quadraticCurveTo(mid, -bow + wide, -half, 0);
+      paint();
+    } else if (hit.kind === 'point') {
+      // A bright dot where the point went in, with a short streak back along the thrust.
+      const r = size * .13 * (1 - t * .45), tail = size * (1 - t * .6);
+      ctx.beginPath();
+      ctx.moveTo(-tail, 0);
+      ctx.lineTo(0, -r * .7);
+      ctx.lineTo(0, r * .7);
+      ctx.closePath();
+      paint();
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      paint();
+    } else {
+      // A short flat flash, lying level whichever way the blow came: squat where a slash is long.
+      ctx.translate(-size * .18, 0);
+      ctx.rotate(-along);
+      const wide = size * .56 * ease(Math.min(1, .5 + t * 2)), high = size * .2 * (1 - t * .5);
+      ctx.beginPath();
+      for (let i = 0; i < 14; i++) {
+        const a = i / 14 * Math.PI * 2, reach = i % 2 ? .5 : 1;
+        ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * wide * reach, Math.sin(a) * high * reach);
+      }
+      ctx.closePath();
+      paint();
+    }
+    ctx.restore();
+  }
+
   function drawTrails() {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -3589,6 +3683,7 @@
     }
     for (const hit of impacts) {
       const t = hit.age / hit.life;
+      if (hit.kind === 'cut' || hit.kind === 'point' || hit.kind === 'blunt') { drawBlow(hit, t); continue; }
       if (hit.kind) {
         // Drawn across the blow's line in screen space.
         const ex = sx(hit.x + hit.dirX) - sx(hit.x), ey = sy(hit.y + hit.dirY) - sy(hit.y);
@@ -4420,5 +4515,5 @@
     root.addEventListener('resize', resize);
   }
 
-  root.HadesRender = { init, draw, onEvent, reset, resize, places, screen, route, colors: looks };
+  root.HadesRender = { init, draw, onEvent, blowKind, reset, resize, places, screen, route, colors: looks };
 })(this);

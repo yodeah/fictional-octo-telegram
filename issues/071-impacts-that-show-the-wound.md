@@ -1,10 +1,10 @@
 ---
 title: Impacts that show the wound
-status: open
+status: in-progress
 depends_on: []
 priority: 6.7
 tokens: 6k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: fighting-ideas.md
 ---
 **Goal:** the mark at the point of impact shows what kind of blow landed: a cut, a point or a crush.

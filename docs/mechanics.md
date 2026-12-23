@@ -587,6 +587,11 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
 - In a bout with creatures (also `?preset=pack`) ordinary hits don't pause; a kill pauses 0.07 s and the last one
   plays in slow motion, longer for a boss. The camera leans in on the blow that ends any watched bout and eases back
   (not with reduced motion). Hits on one target within 0.2 s show as one number.
+- In every watched bout the mark where a blow lands shows its kind, and changes nothing else. A thrust or shot leaves
+  a dot and a short streak; a mace, maul, hammer, flail, sling, staff or creature's crushing blow, a kick or a shield
+  bash leaves a flat flash and dust at the feet; every other melee blow leaves a slash. A lunging or stabbing second attack
+  (the war hammer's Spike too) marks as a thrust. Magic keeps its ring and burst. Heavy and critical marks are 1.4×
+  as large, a glance's is smaller and grey.
 
 | Boon | Common | Rare | Epic |
 | --- | --- | --- | --- |

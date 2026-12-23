@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 14:56 +0100 · Blows leave the mark of their weapon
+
+Where a blow lands you now see what struck: a thin slash for a cut, a bright point with a short streak for a thrust or a shot, and a flat flash with dust at the feet for a crushing blow. The old ring and star stay on magic only, so the wound shows.
+
+**Check:** open the **Fight Sim**, give one fighter a **Spear**, then a **Falx**, then a **War maul**, and watch the hits.
+
 ### 2026-12-23 14:42 +0100 · See the anvil from Hunt
 
 While an order is on the anvil, **Hunt** shows one line under **What next** with the piece in hand and the time the order has left; tap it to open Smithing. If your Pack is full it reads **Anvil paused** and opens the Pack. With two orders queued, **Swap orders** trades their places: the piece in hand starts over.
