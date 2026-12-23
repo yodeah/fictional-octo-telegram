@@ -7,9 +7,33 @@ tokens: 8k
 tags: [open-issue, ready]
 source: fighting-ideas.md
 ---
-Hit reactions by weapon: a thrust makes the target fold at the point, a mace rocks the head, an axe turns the shoulders. Heavy weapons already shift weight; thrusts and bolts do not
+**Goal:** a struck fighter reacts to the kind of blow: folds over a thrust, rocks from a crush, turns with a cut.
 
-Impact 3, estimated 8k tokens. The backlog suggests `gpt-6.2-astra` medium.
+## What happens now
 
-Done when it works in the game and its row is removed from [fighting-ideas.md](../fighting-ideas.md). If the game already does
-this, remove the row, say so under Result and mark the issue done.
+`onEvent` in `render.js` stores a reaction of 1–16: eight directions, plus 8 for heavy blows and kicks. `posture` in `sprites.js` (`anim === 'hurt'`)
+turns that into lean, side and yaw. The weapon doesn't matter, so an arrow and a mace give the same flinch. The pose lasts 0.16 s over 6 frames.
+
+## What to do
+
+1. Classify the blow as `cut`, `point` or `blunt`. If issue 071 is done, reuse its `blowKind`; otherwise add it as described there.
+2. Pass the kind with the direction, as `${sector}${kind[0]}` or a number offset, through `reactions` → `animation` → `posture`.
+3. Poses, on top of today's direction math: `point` folds at the waist (more lean and crouch, hands drop); `blunt` rocks the head (`p.loll`) and drives the body
+   back a step; `cut` turns the shoulders (`p.yaw`) with the blow. Heavy keeps its 1.3× force.
+4. Hold the pose a little longer for heavy blows (0.22 s), so it can be seen.
+
+## Watch out for
+
+- Every kind multiplies the possible `hurt` frames by three. Quantize point and blunt to 4 directions to keep the cache small.
+- `trapWound` also sets a reaction with `direction: 1`; it must still work.
+- Presentation only: `sim.js` stays as it is.
+
+## Done when
+
+- At 0.5× speed in the Fight Sim, a spear, a mace and an axe give three reactions you can name without seeing the weapon.
+
+## Checks
+
+In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
+console errors. Watch at least three bouts to the end in the Fight Sim (`fight.html`) and one hunt. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
+this idea's row from [fighting-ideas.md](../fighting-ideas.md).

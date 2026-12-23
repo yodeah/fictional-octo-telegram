@@ -7,9 +7,37 @@ tokens: 3k
 tags: [open-issue, ready]
 source: ideas.md
 ---
-A short camera zoom on the killing blow (the hit-stop and 0.3× slow motion are already in)
+**Goal:** the camera leans in on the killing blow for about a second, then eases back to the wide shot.
 
-Impact 2, estimated 3k tokens. The backlog suggests `gpt-6.2-sol` low.
+## What happens now
 
-Done when it works in the game and its row is removed from [ideas.md](../ideas.md). If the game already does
-this, remove the row, say so under Result and mark the issue done.
+The hit-stop (0.14 s) and slow motion (1.1 s at 0.3×) already run: `FightView.tsx` `useBout` and
+`engine/main.js` `handleEvents` start them on the `death` event that settles `duel.winner`. The camera does the
+opposite of a zoom: `aimCamera` in `idle/public/engine/render.js` adds `sprawl` 1.5 as soon as there is a winner
+and caps zoom at 2.45 (portrait) or 1.18 (wide), so it pulls back at the moment of the kill.
+
+## What to do
+
+1. In `onEvent`, on a `death` with `duel.winner !== null`, remember the point between killer and fallen
+   (`{ x, y, age: 0 }`). Clear it in `reset()`.
+2. Age it in `updateEffects` with real frame time. Slow motion scales `dt` by 0.3, so 0.35 s of `dt` is about 1.1 s on screen.
+3. In `aimCamera`, while it is young, use the existing `close` branch (built for the boss introduction): aim at that
+   point with zoom about 2.9 in portrait and 1.6 wide. After it, the current framing takes over through the same easing.
+4. In a pack, only the kill that ends the room zooms.
+
+## Watch out for
+
+- The `close` branch is already skipped for `reducedMotion`; keep that.
+- Skipping a bout sends only its deaths to `onEvent`, so the zoom must also look right when it starts from a wide shot.
+- The portrait branch at the end clamps zoom so both fighters fit. The `close` branch returns before it; keep it that way.
+
+## Done when
+
+- The last kill is visibly closer than the shot before it at 375x812 and 1280x800, and both bodies are back in frame within 2 s.
+- Kills that don't end the bout leave the camera alone.
+
+## Checks
+
+In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
+console errors. Watch at least three bouts to the end in the Fight Sim (`fight.html`) and one hunt. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
+this idea's row from [ideas.md](../ideas.md).

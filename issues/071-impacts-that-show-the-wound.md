@@ -7,9 +7,40 @@ tokens: 6k
 tags: [open-issue, ready]
 source: fighting-ideas.md
 ---
-Impacts that show the wound. **(visual review 2026-12-22)** The white ring in `onEvent` sits on the struck torso and hides the contact, and every weapon gets the same ring. Use a thin slash along the cut, a point for thrusts and a low dust burst for blunt blows
+**Goal:** the mark at the point of impact shows what kind of blow landed: a cut, a point or a crush.
 
-Impact 4, estimated 6k tokens. The backlog suggests `gpt-6.2-astra` medium.
+## What happens now
 
-Done when it works in the game and its row is removed from [fighting-ideas.md](../fighting-ideas.md). If the game already does
-this, remove the row, say so under Result and mark the issue done.
+In `idle/public/engine/render.js` `onEvent`, every `hit` pushes the same two things at the torso (z 1.15–1.2): a white ring
+that grows to 0.85 or 1.4 units, and a round `burstArt` star of size 1.3 or 2.1. They cover the wound for 0.17–0.2 s, and a
+rapier looks like a maul. The `impacts` drawing code already has two shaped kinds, `shield` and `cross`, to copy from.
+
+## What to do
+
+1. Add a helper `blowKind(e, duel)` in `render.js`. The attacker's action is still set when the event arrives, so read
+   `duel.fighters[e.by].action` (`shape`, `weapon`, `alt`, `kind`):
+   - `point`: shape `thrust`, clip `disengage`, and any arrow, bolt or thrown weapon.
+   - `blunt`: `e.kick`, `kind === 'bash'`, and mace, maul, hammer, flail, sling and staff blows.
+   - `cut`: every other melee blow. `magic`: `e.style === 'magic'`, which keeps today's ring and star.
+2. Draw them as new `impacts` kinds: `cut` a thin tapered slash across the body, turned by `e.dirX/dirY`; `point` a small
+   bright dot with a short streak along the blow; `blunt` a low dust burst at the feet (use `spray` with sand colors) and a short flat flash.
+3. Drop the white ring for cut, point and blunt. Criticals and heavy blows scale the new mark instead (about 1.4×).
+4. Keep the blood, damage number and `jolt` lines as they are.
+
+## Watch out for
+
+- Projectiles outlive the shooter's action. For `e.style === 'ranged'` don't read the action; use the fighter's weapon.
+- Glances should draw a smaller, greyer mark.
+- Don't add fields to sim events: `tests/sim-identity.test.ts` hashes every event of 100 bouts.
+- Export or place `blowKind` so issues 080 and 075 can reuse it.
+
+## Done when
+
+- Side by side at 375x812, a spear, a falx and a maul leave three clearly different marks, and the wound stays visible.
+- Packs in the Catacombs still read (many hits at once).
+
+## Checks
+
+In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
+console errors. Watch at least three bouts to the end in the Fight Sim (`fight.html`) and one hunt. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
+this idea's row from [fighting-ideas.md](../fighting-ideas.md).

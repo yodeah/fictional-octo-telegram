@@ -7,9 +7,35 @@ tokens: 4k
 tags: [open-issue, ready]
 source: fighting-ideas.md
 ---
-A dead caster's bolt kills the winner. **(signature review 2026-12-03)** A spell or arrow still in flight when its shooter dies can land after `duel.winner` is set, so the winner dies too and the Fight Sim logs a second death after VICTORY (12 of 60 seeded Stormcaller's rod mirrors). Drop a dead owner's projectiles, or stop them once the bout is decided, as `stepDots` now does for bleeds
+**Goal:** once a bout is decided, nothing still in the air can kill the winner.
 
-Impact 2, estimated 4k tokens. The backlog suggests `claude-sonnet-5-5`.
+## What happens now
 
-Done when it works in the game and its row is removed from [fighting-ideas.md](../fighting-ideas.md). If the game already does
-this, remove the row, say so under Result and mark the issue done.
+`stepProjectiles` in `idle/public/engine/sim.js` keeps striking after `duel.winner` is set, and `strike` lets a dead attacker's projectile
+through (`attacker.dead && !hit.projectile`). `FightView` and `main.js` keep stepping for the fall, so the winner can drop dead after VICTORY.
+Measured at level 60 in seeded mirrors, 3 s after the end: Stormcaller's rod 5 of 40, reed wand 5 of 40, staff 2 of 40, bow 2 of 40,
+longbow 1 of 40. Bleeds were fixed the same way before: `stepDots` clears them once `duel.winner !== null`.
+
+## What to do
+
+1. In `stepProjectiles`, skip the strike when `duel.winner !== null`. Let the shot fly on and end at a wall as it does now, so it
+   doesn't vanish in mid-air.
+2. Keep the 2v2 rule: while the bout is undecided, a dead shooter's arrow still hits.
+3. Check the other late sources in the same pass and fix any that still hurt a winner: boss casts and pools (`stepWarnings`,
+   `releaseCast`) and an action already in its active frames (`meleeContact`). `stepTraps` already goes idle.
+4. Add a test: 60 seeded Stormcaller's rod mirrors and 60 bow mirrors, stepped 3 s past the end, have exactly one death each.
+
+## Watch out for
+
+- The result of a bout must not change, only what happens after it. `tests/sim-identity.test.ts` stops at the winner, so its HASH must stay the same.
+- Watched raids and Gloam attacks replay from a seed; they stay identical for the same reason.
+
+## Done when
+
+- The new test passes, and the Fight Sim log never prints a second death after the bout is won.
+
+## Checks
+
+In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
+console errors. Watch at least three bouts to the end in the Fight Sim (`fight.html`) and one hunt. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
+this idea's row from [fighting-ideas.md](../fighting-ideas.md).

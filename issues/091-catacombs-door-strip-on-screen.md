@@ -7,8 +7,37 @@ tokens: 3k
 tags: [open-issue, ready]
 source: ideas.md
 ---
-On a 375x812 phone the strip that says what is behind a Catacombs door runs off the bottom of the screen, so "Tap the door again to go in" and often the reward are out of sight. Make the whole strip visible without moving the door under the player's finger.
+**Goal:** on a phone, everything about the chosen Catacombs door is on screen, and the door doesn't move under the finger.
 
-Impact 2, estimated 3k tokens.
+## What happens now
 
-Done when it works in the game and its row is removed from [ideas.md](../ideas.md).
+Measured in practice mode at 375x812 (room 1): the arena ends at y 628 and `.door-strip` starts at 636. It is 76 px tall when
+empty, 180 px for a fight door and 236 px for an elite door, so it ends at 816 or 872 on an 812 px screen. "Tap the door again
+to go in" is the last line, so it is what gets cut. In Lanternfall the tab bar and the "Banked" line take more room.
+
+The strip is built in `idle/src/ui/catacombs/Doors.tsx` (`strip`) and styled at `.door-strip` and `.creature-portrait` (72 px) in
+`idle/src/ui/style.css`. The arena height is `.resting .catacomb-arena canvas { height: min(52dvh, 150vw) }` in portrait.
+
+## What to do
+
+1. In portrait under 760 px, lay the strip out in two columns: creature portraits (44 px) on the left, text on the right.
+   Shorten the last line to "Tap again to enter".
+2. Give the strip a fixed height that fits the tallest door (about 130 px), so choosing a door never changes the layout.
+3. Set the resting arena height from what is left: `calc(100dvh - header - strip - tab bar)`, not below 40dvh.
+4. Keep the full text for screen readers: it is already on each door button's `aria-label`.
+
+## Watch out for
+
+- The door buttons are placed from the drawn frame, so a changed canvas height moves them correctly only if nothing else shifts after it.
+- Check both practice (`#catacombs`) and a run inside Lanternfall, which has the extra header, banked line and tab bar.
+
+## Done when
+
+- At 375x812 and 375x667 the whole strip is visible for fight, elite, font, hoard, boss and stair, in both places, with no scrolling.
+- The doors' positions are the same before and after a tap.
+
+## Checks
+
+In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
+console errors.  Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
+this idea's row from [ideas.md](../ideas.md).
