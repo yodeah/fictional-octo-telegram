@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 09:46 +0100 · The away report leads with your best find
+
+**While you were away** now opens with your rare, epic and legendary finds, painted in their frames, then your kills, XP and obols. Other loot and repeat raids by one rival fold into single lines, and the report ends with links to what is waiting while **Back to it** stays in view.
+
+**Check:** play until your shade is hunting, close the game for a few hours and open it again.
+
 ### 2026-12-23 09:30 +0100 · The Gloam offers rivals near your level
 
 The **Gloam** target list now shows the shades closest to your combat level, lowest first, with at most three **Bloodmarked** ones among them; before, they could fill the whole list. Beating a marked rival now takes half again as many obols.

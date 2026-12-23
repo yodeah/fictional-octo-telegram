@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { awayLinks, byBestFind, foldRaids } from '../rules/away.ts';
 import { combatLevel } from '../rules/combat.ts';
 import { xpToNext, MAX_LEVEL } from '../rules/curve.ts';
 import { locationOf } from '../rules/locations.ts';
@@ -9,6 +10,7 @@ import { closestRaid, type RaidRecord } from '../rules/raid.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import { look, news } from '../rules/seen.ts';
 import { newShade, type Shade } from '../rules/shade.ts';
+import { rarityNames, rarityOf, uniqueOf } from '../rules/uniques.ts';
 import { load, save, storedSave, useGame, wipe, type AwayReport, type Game } from '../state/store.ts';
 import { defaultAppearance, hairColors, skinTones, type Appearance } from '../rules/appearance.ts';
 import { shadeFighter } from '../rules/build.ts';
@@ -23,7 +25,7 @@ import { Hunt } from './Hunt.tsx';
 import { Quests } from './Quests.tsx';
 import { Slayer } from './Slayer.tsx';
 import { NavDrawer, type NavTab } from './NavDrawer.tsx';
-import { ItemLink, ItemPage, mostValuableDrop } from './ItemView.tsx';
+import { ItemLink, ItemPage } from './ItemView.tsx';
 import { Pack, Sutler } from './Pack.tsx';
 import { Pit } from './Pit.tsx';
 import { Gloam } from './Gloam.tsx';
@@ -189,7 +191,7 @@ function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: 
       {tab === 'catacombs' && <Catacombs game={game} say={say} />}
       {tab === 'board' && <Board game={game} />}
       {toast && <div className="toast" role="status">{toast}</div>}
-      {game.away && <Away report={game.away} game={game} />}
+      {game.away && <Away report={game.away} game={game} go={selectTab} />}
     </main>
   );
 }
@@ -205,66 +207,80 @@ function closenessLine(r: RaidRecord): string {
   return r.won ? ` You had ${left}% of your life left.` : ` They had ${left}% of their life left.`;
 }
 
-function Away({ report, game }: { report: AwayReport; game: Game }) {
+function Away({ report, game, go }: { report: AwayReport; game: Game; go: (tab: Tab) => void }) {
   const capped = report.seconds > offlineCap(game.shade);
-  const drops = Object.entries(report.drops).filter(([key]) => !stacks(key));
-  const scrap = Object.entries(report.drops).filter(([key]) => stacks(key));
-  const highlight = mostValuableDrop((drops.length ? drops : scrap).map(([key]) => key));
+  const loot = Object.entries(report.drops);
+  const finds = loot.map(([key]) => key).filter(key => rarityOf(key)).sort(byBestFind);
+  // Gear before stacks of scrap and supplies.
+  const other = loot.filter(([key]) => !rarityOf(key)).sort(([a], [b]) => Number(stacks(a)) - Number(stacks(b)));
   const sold = Object.values(report.sold).reduce((a, b) => a + b, 0);
   const [watch, setWatch] = useState<RaidRecord | null>(null);
   const closest = closestRaid(report.raids);
+  const rivals = foldRaids(report.raids.filter(r => r !== closest));
+  const links = awayLinks(game.shade, game.now);
+  const raidItem = (r: RaidRecord, i: number) => <li key={i}>{raidLine(r)} <button onClick={() => setWatch(r)}>Watch</button></li>;
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="away-title">
-      <div className="card">
-        <h2 id="away-title">While you were away</h2>
-        <p className="muted">{duration(report.seconds)}{capped ? ` (your shade stopped after ${offlineCap(game.shade) / 3600} h)` : ''}</p>
-        {report.kills > 0 ? (
+      <div className="card away">
+        <div className="away-body">
+          <h2 id="away-title">While you were away</h2>
+          <p className="muted">{duration(report.seconds)}{capped ? ` (your shade stopped after ${offlineCap(game.shade) / 3600} h)` : ''}</p>
+          {report.toLevel > report.fromLevel && <p className="away-level">Level <b>{report.fromLevel} → {report.toLevel}</b>, +{report.points} point{report.points > 1 ? 's' : ''}{game.shade.auto ? ' (auto-spent)' : ''}</p>}
+          {finds.length > 0 && <ul className="summary away-finds" aria-label="Rare finds">
+            {finds.map(key => <li key={key} className={`loot-highlight rarity-${rarityOf(key)}`}>
+              <ItemLink source="pack" itemKey={key} detail={`${rarityNames[rarityOf(key)!]}${uniqueOf(key) ? ' unique' : ''} · ${fmt(report.drops[key])} kept`} onClick={event => {
+                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) game.dismissAway();
+              }} />
+            </li>)}
+          </ul>}
+          {report.kills > 0 ? (
+            <dl className="away-figures">
+              <div><dt>Kills</dt><dd>{fmt(report.kills)}</dd></div>
+              <div><dt>XP</dt><dd>+{fmt(report.xp)}</dd></div>
+              <div><dt>Obols</dt><dd>+{fmt(report.gold)}</dd></div>
+            </dl>
+          ) : !Object.keys(report.gathered).length && !Object.keys(report.forged ?? {}).length && !report.raids.length && <p>Your shade was resting.</p>}
+          {report.stopped && <p className="warn">{report.stopped}</p>}
           <ul className="summary">
-            <li><b>{fmt(report.kills)}</b> kills</li>
-            <li><b>+{fmt(report.xp)}</b> XP</li>
-            {report.toLevel > report.fromLevel && <li>Level <b>{report.fromLevel} → {report.toLevel}</b>, +{report.points} points{game.shade.auto ? ' (auto-spent)' : ''}</li>}
-            <li><b>+{fmt(report.gold)}</b> obols</li>
-            {!!report.salvaged && <li>Salvaged <b>{fmt(report.salvaged)}</b> spare item{report.salvaged > 1 ? 's' : ''} into scrap</li>}
             {report.movedTo && <li>Moved on to hunt <b>{report.movedTo}</b></li>}
             {!!report.equipped?.length && <li>Put on <b>{[...new Set(report.equipped)].map(itemName).join(', ')}</b></li>}
             {report.eaten > 0 && <li><b>{fmt(report.eaten)}</b> meals eaten</li>}
             {report.tasks > 0 && <li><b>{report.tasks}</b> Slayer task{report.tasks > 1 ? 's' : ''} complete</li>}
-            {highlight && <li className="loot-highlight">
-              <ItemLink source="pack" itemKey={highlight} detail={`${fmt(report.drops[highlight])} kept`} onClick={event => {
-                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) game.dismissAway();
-              }} />
-            </li>}
-            {drops.filter(([key]) => key !== highlight).map(([key, n]) => <li key={key}>{n > 1 ? `${n} × ` : ''}{itemName(key)}</li>)}
-            {scrap.filter(([key]) => key !== highlight).map(([key, n]) => <li key={key} className="muted">{n} × {itemName(key)}</li>)}
-            {sold > 0 && <li className="muted">Pack full: sold {sold} item{sold > 1 ? 's' : ''} to the Sutler for {fmt(report.soldFor)} obols</li>}
+            {!!report.salvaged && <li>Salvaged <b>{fmt(report.salvaged)}</b> spare item{report.salvaged > 1 ? 's' : ''} into scrap</li>}
+            {sold > 0 && <li>Pack full: sold {sold} item{sold > 1 ? 's' : ''} to the Sutler for {fmt(report.soldFor)} obols</li>}
           </ul>
-        ) : !Object.keys(report.gathered).length && !Object.keys(report.forged ?? {}).length && !report.raids.length && <p>Your shade was resting.</p>}
-        {Object.keys(report.forged ?? {}).length > 0 && <ul className="summary" aria-label="Forged gear">
-          {Object.entries(report.forged ?? {}).map(([key, qty]) => <li key={key}>Forged {fmt(qty)} × {itemName(key)}</li>)}
-        </ul>}
-        {Object.keys(report.gathered).length > 0 && <ul className="summary" aria-label="Gathered supplies">
-          {Object.entries(report.gathered).map(([key, qty]) => <li key={key}>Gathered {fmt(qty)} × {itemName(key)}</li>)}
-        </ul>}
-        {report.stopped && <p className="warn">{report.stopped}</p>}
-        {closest && (
-          <div className="raid-highlight">
-            <div>
-              <strong>{report.raids.length > 1 ? 'Closest raid' : 'Raided'}: {closest.bot} <span className="muted">CL {closest.cl}</span></strong>
-              <small>{closest.won ? `You drove them off: +${fmt(closest.gold)} obols, +${closest.infamy} Infamy.` : closest.draw ? 'A standstill.' : `They took ${fmt(-closest.gold)} obols.`}{closenessLine(closest)}</small>
+          {other.length > 0 && <details className="away-fold">
+            <summary>Other loot ({fmt(other.reduce((sum, [, n]) => sum + n, 0))})</summary>
+            <ul className="summary">
+              {other.map(([key, n]) => <li key={key}>{n > 1 ? `${fmt(n)} × ` : ''}{itemName(key)}</li>)}
+            </ul>
+          </details>}
+          {Object.keys(report.forged ?? {}).length > 0 && <ul className="summary" aria-label="Forged gear">
+            {Object.entries(report.forged ?? {}).map(([key, qty]) => <li key={key}>Forged {fmt(qty)} × {itemName(key)}</li>)}
+          </ul>}
+          {Object.keys(report.gathered).length > 0 && <ul className="summary" aria-label="Gathered supplies">
+            {Object.entries(report.gathered).map(([key, qty]) => <li key={key}>Gathered {fmt(qty)} × {itemName(key)}</li>)}
+          </ul>}
+          {closest && (
+            <div className="raid-highlight">
+              <div>
+                <strong>{report.raids.length > 1 ? 'Closest raid' : 'Raided'}: {closest.bot} <span className="muted">CL {closest.cl}</span></strong>
+                <small>{closest.won ? `You drove them off: +${fmt(closest.gold)} obols, +${closest.infamy} Infamy.` : closest.draw ? 'A standstill.' : `They took ${fmt(-closest.gold)} obols.`}{closenessLine(closest)}</small>
+              </div>
+              <button className="primary" onClick={() => setWatch(closest)}>Watch it</button>
             </div>
-            <button className="primary" onClick={() => setWatch(closest)}>Watch it</button>
-          </div>
-        )}
-        {report.raids.length > 1 && (
-          <ul className="summary raids">
-            {report.raids.filter(r => r !== closest).map((r, i) => (
-              <li key={i}>
-                {raidLine(r)}
-                <button onClick={() => setWatch(r)}>Watch</button>
-              </li>
-            ))}
-          </ul>
-        )}
+          )}
+          {rivals.map(rival => rival.raids.length > 1
+            ? <details className="away-fold" key={rival.bot}>
+              <summary>{rival.bot} ×{rival.raids.length}: {rival.gold < 0 ? '−' : '+'}{fmt(Math.abs(rival.gold))} obols</summary>
+              <ul className="summary raids">{rival.raids.map(raidItem)}</ul>
+            </details>
+            : <ul className="summary raids" key={rival.bot}>{rival.raids.map(raidItem)}</ul>)}
+          {links.length > 0 && <nav className="away-next" aria-label="Waiting for you">
+            <h3>Waiting for you</h3>
+            {links.map(link => <button key={link.label} onClick={() => { game.dismissAway(); go(link.tab); }}>{link.label} →</button>)}
+          </nav>}
+        </div>
         <button className="primary" onClick={game.dismissAway}>Back to it</button>
       </div>
       {watch && (

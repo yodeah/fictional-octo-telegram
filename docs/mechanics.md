@@ -705,7 +705,11 @@ formula (about 26% of cards were still one-sided in sim trials; 62% with a singl
 ## World and interface
 
 - 240 bot shades climb the same curve and fill the highscores and the Gloam (`bots.ts`).
-- Away report on return; "!" marks in the game menu and on the start screen show what is new (`seen.ts`).
+- Away report on return (`away.ts`): time away and levels, then finds with a rarity (legendary, epic, rare),
+  then kills, XP and obols. Other loot is folded, raids by one rival are folded with their net obols, and the
+  report ends with up to three links: stat points to spend, a quest or story step ready, a better hunt, full
+  Energy (Catacombs from level 5 with no run open, else the Gloam).
+- "!" marks in the game menu and on the start screen show what is new (`seen.ts`).
 - Fight Sim (`fight.html`): free 1v1 and 2v2 bouts. `?dev` shows the art-comparison links.
 - Encyclopedia and an optional tutorial.
 - One save on the device, no server. A save code (`AO1.` plus the save as base64) moves it between devices; importing replaces the save and stops autosave until the page reloads (`saveCode.ts`).

@@ -21,20 +21,6 @@ export const LETHE = 'lethe';
 export const itemLabel = (key: string) => key === LETHE ? 'Draught of Lethe' : itemName(key);
 export const itemHref = (source: ItemSource, key: string) => `#grind/${source}/item/${encodeURIComponent(key)}`;
 
-/** Prefer the highest-value find, keeping the first when values tie. */
-export function mostValuableDrop(keys: string[]): string | undefined {
-  let best: string | undefined;
-  let bestValue = 0;
-  for (const key of keys) {
-    const price = value(key);
-    if (price > bestValue) {
-      best = key;
-      bestValue = price;
-    }
-  }
-  return best;
-}
-
 const art = import.meta.glob<string>('./art/items/*.jpg', { eager: true, import: 'default', query: '?url' });
 const itemImage = (key: string) => art[`./art/items/${key}-2.5d.jpg`] ?? art[`./art/items/${key}.jpg`];
 const glyph: Record<string, IconName> = { weapon: 'hunt', shield: 'arena', armor: 'shade', head: 'shade', charm: 'bell', scrap: 'forge', supply: 'fish', essence: 'lantern', lethe: 'lantern' };

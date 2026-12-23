@@ -1,6 +1,6 @@
 ---
 title: Away report leads with the best find
-status: open
+status: in-progress
 depends_on: []
 priority: 8.0
 tokens: 5k

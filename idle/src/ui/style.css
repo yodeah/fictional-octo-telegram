@@ -235,6 +235,25 @@ button.danger { border-color: #8a2d2d; color: #ffb3a8; margin-top: 10px; }
 .raid-highlight small { color: var(--muted); }
 .modal .raid-highlight .primary { margin-top: 0; width: auto; flex: none; }
 
+/* Away report: the report scrolls and "Back to it" stays at the foot of the card. */
+.modal .card.away { display: flex; flex-direction: column; overflow: hidden; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }
+.away-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.modal .card.away > .primary { flex: none; }
+.away-level { margin: 0; color: #d7c8ff; }
+.away-finds li.rarity-rare strong { color: #7fb2ee; }
+.away-finds li.rarity-epic strong { color: #c99af0; }
+.away-finds li.rarity-legendary strong { color: #f6c560; }
+.away-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; text-align: center; }
+.away-figures div { background: #170f0e; padding: 6px; border-radius: 4px; }
+.away-figures dt { font-size: 11px; color: var(--muted); }
+.away-figures dd { margin: 0; font-weight: 700; font-size: 17px; overflow-wrap: anywhere; }
+.away-fold { margin-top: 10px; border-top: 1px solid #54382f; }
+.away-fold summary { padding: 10px 0 4px; cursor: pointer; }
+.away-fold .summary { margin-top: 0; padding-left: 10px; }
+.away-next { display: grid; gap: 8px; margin-top: 14px; }
+.away-next h3 { margin: 0; }
+.away-next button { min-height: 44px; text-align: left; }
+
 .follow { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 44px; font-size: 13px; }
 .follow input { flex: none; width: 18px; height: 18px; margin: 0; }
 .shortcuts .badge { position: absolute; top: 3px; right: 3px; margin: 0; }
