@@ -4,7 +4,7 @@ status: open
 depends_on: [103]
 priority: 5.7
 tokens: 7k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: ideas.md
 ---
 **Goal:** the screens a player uses most are one thumb-tap away on a phone and always in sight on a desktop.

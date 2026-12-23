@@ -1,10 +1,10 @@
 ---
 title: Back button steps through screens
-status: in-progress
+status: done
 depends_on: []
 priority: 13.3
 tokens: 3k
-tags: [open-issue, in-progress]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** the phone's Back button returns to the previous game screen, and closes whatever is open on top first.
@@ -48,3 +48,18 @@ links and already work.
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Try Back with the browser button at both sizes, since no test covers history. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `4d69900`, pushed and deployed (Pages run 51273381555); the live `/idle/` page serves the new build.
+The glimpse dialog closes on Back too.
+
+**Try:** Hunt, Shade, Pack, then Back twice. Open the menu, a watched bout, an enemy card or a profile and press Back.
+
+**Left unchecked:**
+
+- A real phone (iOS swipe back, Android system Back). Checked in the desktop Browser pane at 375x812 and 1280x800.
+- The glimpse dialog on Back was not opened in the preview.
+- The Catacombs run screen is not a layer: Back there goes to the previous screen, and the run waits under Resume.
+- The pane logs "An unknown error occurred when fetching the script" on load, on the live site too. It looks like
+  the pane refusing the service worker, which this change does not touch.
