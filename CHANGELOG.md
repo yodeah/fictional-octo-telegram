@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 14:42 +0100 · See the anvil from Hunt
+
+While an order is on the anvil, **Hunt** shows one line under **What next** with the piece in hand and the time the order has left; tap it to open Smithing. If your Pack is full it reads **Anvil paused** and opens the Pack. With two orders queued, **Swap orders** trades their places: the piece in hand starts over.
+
+**Check:** with Smithing unlocked, start forging and open **Hunt**; with two orders, press **Swap orders** in the Workshop.
+
 ### 2026-12-23 14:36 +0100 · The camera leans in on the killing blow
 
 When the blow that ends a bout lands, the camera now closes in on the falling gladiator for about a second, then eases back to show the arena. It happens in watched bouts, the live hunt, the Catacombs and the Fight Sim; kills that leave the bout running don't move the camera, and reduced motion turns it off.

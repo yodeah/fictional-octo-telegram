@@ -4,7 +4,7 @@ import { completeErrand, errandOffered, errandReady, errands, FORGE_QUEUE_QUEST 
 import { advance, catchUp } from '../src/rules/farm.ts';
 import { news, look } from '../src/rules/seen.ts';
 import { newShade, type Shade } from '../src/rules/shade.ts';
-import { cancelForge, FORGE_BATCH, forgeBlocked, forgeSeconds, forgeSlots, queueForge, skillLevel } from '../src/rules/trades.ts';
+import { cancelForge, FORGE_BATCH, forgeBlocked, forgeSeconds, forgeSlots, queueForge, skillLevel, swapForge } from '../src/rules/trades.ts';
 import { fill } from './fill.ts';
 
 const DAY = 86400000;
@@ -94,6 +94,48 @@ test('cancelling returns the scrap for unmade pieces and starts the next order',
   assert.equal(cancelForge(s, 0, 0), null);
   assert.equal(s.forge, undefined);
   assert.equal(s.pack['scrap.1'], 60 - 24 + 12 + 4);
+});
+
+test('swapping two orders starts the new piece in hand over and keeps what was made', () => {
+  const s = smithAt();
+  s.quests!.push(FORGE_QUEUE_QUEST);
+  queueForge(s, 1, 'sword', 5, 0);
+  queueForge(s, 1, 'buckler', 2, 0);
+  advance(s, 2 * SWORD_MS / 1000, 2 * SWORD_MS);
+  const scrap = s.pack['scrap.1'], at = 2 * SWORD_MS + 1000;
+  assert.equal(swapForge(s, at), null);
+  assert.deepEqual(s.forge!.map(o => [o.type, o.qty, o.made]), [['buckler', 2, 0], ['sword', 5, 2]]);
+  assert.equal(s.forge![0].nextAt, at + s.forge![0].ms);
+  assert.equal(s.forge![1].nextAt, undefined);
+  assert.equal(s.pack['scrap.1'], scrap);
+  assert.equal(s.pack['sword@1'], 2);
+  assert.equal(swapForge(s, at), null, 'and back again');
+  assert.equal(s.forge![0].nextAt, at + SWORD_MS, 'the sword in hand starts from the beginning');
+  assert.equal(swapForge(s, at), null);
+  advance(s, 60, at + 60_000);
+  assert.equal(s.pack['buckler@1'], 2);
+  assert.equal(s.pack['sword@1'], 3, 'the order moved back carries on after the first is done');
+});
+
+test('cancelling after a swap refunds the order that was picked', () => {
+  const s = smithAt();
+  s.quests!.push(FORGE_QUEUE_QUEST);
+  queueForge(s, 1, 'sword', 5, 0);
+  queueForge(s, 1, 'buckler', 2, 0);
+  advance(s, SWORD_MS / 1000, SWORD_MS);
+  swapForge(s, SWORD_MS);
+  assert.equal(cancelForge(s, 1, SWORD_MS), null);
+  assert.equal(s.pack['scrap.1'], 60 - 28 + 16, 'four unmade swords');
+  assert.equal(s.forge![0].type, 'buckler');
+});
+
+test('one order or none cannot be swapped', () => {
+  const s = smithAt();
+  assert.ok(swapForge(s, 0));
+  queueForge(s, 1, 'sword', 2, 0);
+  const before = JSON.stringify(s);
+  assert.ok(swapForge(s, 1000));
+  assert.equal(JSON.stringify(s), before);
 });
 
 test('a full Pack pauses the anvil without banking the wait, and marks the Workshop', () => {

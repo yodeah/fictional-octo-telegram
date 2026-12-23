@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { errands, errandOffered, FORGE_QUEUE_QUEST } from '../rules/errands.ts';
 import { armors, itemName, requirement, shields, tiers, weapons } from '../rules/gear.ts';
-import { cancelForge, FORGE_BATCH, forgeBlocked, forgeLeft, forgeSeconds, forgeSlots, queueForge, recipes, skillLevel } from '../rules/trades.ts';
+import { cancelForge, FORGE_BATCH, forgeBlocked, forgeLeft, forgeSeconds, forgeSlots, queueForge, recipes, skillLevel, swapForge } from '../rules/trades.ts';
 import type { ForgeOrder, Shade } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { duration } from './format.ts';
@@ -58,7 +58,13 @@ function Slots({ game, say }: Props) {
     {orders.length === 0 && <p className="forge-empty">The anvil is cold. Choose a recipe below and start an order, then go hunt while it works.</p>}
     {orders.length > 0 && <ul className="forge-orders">{orders.map((o, i) => <Order key={`${o.started}-${i}`} {...{ game, say }} order={o} index={i} />)}</ul>}
     {slots > 1 && orders.length === 1 && <p className="forge-slot-open">Second slot free. Add another order below and it starts when this one is done.</p>}
-    {orders.length === 2 && <p className="forge-total">Whole queue done in {duration(left)}.</p>}
+    {orders.length === 2 && <>
+      <p className="forge-total">Whole queue done in {duration(left)}.</p>
+      <div className="forge-swap">
+        <button onClick={() => say(game.act(swapForge) ?? 'Orders swapped.')}>Swap orders</button>
+        <span>The piece in hand starts over. Finished pieces stay.</span>
+      </div>
+    </>}
     {slots === 1 && <p className="forge-locked">{offered
       ? <>A second order slot is waiting: <a href="#grind/quests">The Second Anvil</a> is in Quests.</>
       : <>Come back after your second day: the smith has a quest that opens a second order slot.</>}</p>}

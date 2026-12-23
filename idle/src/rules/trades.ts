@@ -82,6 +82,16 @@ export function cancelForge(shade: Shade, index: number, now: number) {
   return null;
 }
 
+/** Trades the places of the two orders. The piece in hand starts over; finished pieces stay. */
+export function swapForge(shade: Shade, now: number) {
+  if (shade.forge?.length !== 2) return 'Swapping takes two orders.';
+  const [first, second] = shade.forge;
+  delete first.nextAt;
+  second.nextAt = now + second.ms;
+  shade.forge = [second, first];
+  return null;
+}
+
 /**
  * Works the anvil from `from` to `to` (ms): each piece lands in the Pack when its time is up and the next
  * starts at once, first order first. A piece with no room waits, and the wait is not worked off later.

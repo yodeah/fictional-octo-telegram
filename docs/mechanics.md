@@ -362,8 +362,11 @@ Mining, Smithing, Fishing and Cooking rank 1–8; rank is `1 + √(XP / 40)`.
   cancelling returns the scrap for the pieces not yet made (the piece in hand loses its time only). Pieces land
   in the Pack one at a time, while hunting and while away (`catchUp`, same 24 h or 48 h cap). With no room the
   piece waits, the wait is not worked off later, and the Workshop shows a !. **Queue:** one order at a time at
-  first; The Second Anvil (below) opens a second, which starts the moment the first finishes. Reinforcing and
-  setting gems are instant.
+  first; The Second Anvil (below) opens a second, which starts the moment the first finishes. With two orders,
+  **Swap orders** trades their places: the piece in hand loses its time, finished pieces and paid scrap stay with
+  their order. **On Hunt:** one line under What next names the order in hand, the piece it is on and the time that
+  order still needs, and opens Smithing; while the Pack has no room it reads "Anvil paused: Pack full" and opens
+  the Pack. Reinforcing and setting gems are instant.
 - **Gems and sockets** (`gear.ts`, `exchange.ts`): a socketed weapon keeps its sockets through reinforcing
   and enchanting. A gem in a socket is permanent. Ruby +6% power, Sapphire +8% accuracy, Onyx +3% power
   and +4% accuracy; three rubies add 18%, under a +9 reinforcement's 27%. Socketed weapons can't be sold

@@ -22,8 +22,9 @@ import { ItemArt, ItemLink } from './ItemView.tsx';
 import { mostValuableDrop } from '../rules/away.ts';
 import { FED_SHARE, FOOD_HEAL } from '../rules/supplies.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
+import { forgeBlocked, forgeLeft } from '../rules/trades.ts';
 import { stageArt } from './LocationArt.ts';
-import type { WorkshopStation } from './workshopRoutes.ts';
+import { workshopHref, type WorkshopStation } from './workshopRoutes.ts';
 import { useBackCloses } from './useBackCloses.ts';
 
 type Go = (tab: 'shade' | 'board' | 'pack' | 'quests' | 'sutler' | 'workshop', station?: WorkshopStation) => void;
@@ -50,6 +51,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
     <section className="stack">
       {current ? <Current key={current.id} game={game} enemy={current} inspect={() => setInspected(current)} /> : ashore ? <Shore shade={shade} now={game.now} /> : null}
       <NextSteps game={game} say={say} go={go} />
+      <ForgeStatus shade={shade} now={game.now} />
       <CodeReminder level={shade.level} go={go} />
       <Descent game={game} say={say} />
       {here !== 'temple' && <StoryChapter game={game} say={say} zone={here} />}
@@ -128,6 +130,17 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
       </div>
     </section>
   );
+}
+
+// One line on what the anvil is doing: the order in hand, or that it has stopped for want of room.
+function ForgeStatus({ shade, now }: { shade: Shade; now: number }) {
+  const order = shade.forge?.[0];
+  if (!order || !skillOpen(shade, 'smithing')) return null;
+  if (forgeBlocked(shade)) return <a className="forge-status warn" href="#grind/pack" onClick={() => window.scrollTo(0, 0)}>Anvil paused: Pack full</a>;
+  const left = forgeLeft({ ...shade, forge: [order] }, now);
+  return <a className="forge-status" href={workshopHref('smithing')}>
+    Forging {order.made + 1} of {order.qty} {itemName(`${order.type}@${order.tier}`)} · {duration(left)} left
+  </a>;
 }
 
 function CodeReminder({ level, go }: { level: number; go: Go }) {

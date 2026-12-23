@@ -990,6 +990,10 @@ button.danger:hover:enabled { background: #571d23; }
 .forge-time, .forge-total, .forge-locked, .forge-slot-open, .forge-empty, .forge-why { color: var(--muted); font-size: 13px; }
 .forge-order .forge-time { margin: 2px 0 0; }
 .forge-slot-open { color: var(--ghost); }
+.forge-swap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.forge-swap span { color: var(--muted); font-size: 13px; }
+.forge-status { display: flex; align-items: center; min-height: 44px; padding: 6px 12px; border: 1px solid #775042; border-left: 3px solid var(--gold); border-radius: 3px; background: #19151c; font-size: 14px; }
+.forge-status.warn { border-left-color: var(--red); }
 .forge-empty, .forge-locked { padding: 8px 10px; border-left: 2px solid var(--line); background: #1c1620; }
 .forge-title { margin: 18px 0 6px; font-size: 15px; color: var(--gold-hi); }
 .forge-qty { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; flex-wrap: wrap; }
