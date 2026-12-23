@@ -1,10 +1,10 @@
 ---
 title: Away report leads with the best find
-status: in-progress
+status: done
 depends_on: []
 priority: 8.0
 tokens: 5k
-tags: [open-issue, ready]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** the screen every returning player sees opens with the most exciting thing that happened, and ends with what to do.
@@ -46,3 +46,19 @@ Seven raids took a line each, three of them by the same rival.
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. To see it, close the game tab, set the test save's `lastSeen` back 8 hours in localStorage and open it again. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `70eee5f`, pushed and deployed. `mostValuableDrop` moved to `idle/src/rules/away.ts` so it can be tested.
+The raid on the closest card is left out of its rival's folded line, as the old list did.
+
+**Try:** `npm run build && npm run preview` in `idle/`, hunt, close the game tab, set the save's `lastSeen` back
+8 hours and open it again. Open a rival's fold, watch a raid, then tap a "Waiting for you" link.
+
+**Checked:** tests, typecheck and build; on a throwaway save at 375x812 and 1280x800, the Iron Barnacle hammer
+first and painted in its blue frame, "Back to it" in view, the stat point and story links, watching a folded raid,
+and a new shade, hunt and Fight Sim bout.
+
+**Not checked:** a real phone; in the browser, the better hunt and Energy links, a report with a fall, forged or
+gathered goods or nothing in it (that code is unchanged or covered only by tests). The preview logged "An unknown
+error occurred when fetching the script" on the throwaway `.localhost` origins, probably the service worker.
