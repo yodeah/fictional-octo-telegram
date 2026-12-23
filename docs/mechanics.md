@@ -541,7 +541,7 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
 
 - Life and damage multiply a stock enemy of the champion's level, then the dungeon's scale, which climbs from
   0.85× in room 1 to 1.15× at the boss. Damage is then 0.65× against a blade, 1.3× against a bow and 1.05×
-  against a staff, and eased below level 30 (at level 10: 0.80× blade, 0.62× bow, 0.76× staff).
+  against a staff, and eased below level 30 (at level 10: 0.90× blade, 0.62× bow, 0.76× staff).
 - Rooms: fight (weight 60; two waves, three past halfway), elite (18; one elite and a hound, always a boon),
   font (12; heals 35%, no fight), hoard (10; one hard wave, double obols). Room 1 is a fight, elites and hoards
   come after the first third, no font or elite twice running, the room before the boss is a font, and the boss
@@ -583,7 +583,7 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
 | Heavy Hand (damage) | +12% | +18% | +26% |
 | Stone Skin (less damage taken) | 10% | 15% | 20% |
 | Long Breath (max life, healed at once) | +15% | +22% | +30% |
-| Grave Mending (more healing a room) | 5% | 8% | 12% |
+| Grave Mending (more healing a room) | 8% | 12% | 17% |
 | Giant's Bane (elite and boss life) | −12% | −18% | −25% |
 | Ferryman's Favor (obols; not in practice) | +40% | +60% | +90% |
 | Ember Stride (burn) | 40% | 60% | 85% |

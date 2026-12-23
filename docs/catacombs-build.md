@@ -20,9 +20,19 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 | C6b Traps | done | see `issues/089` | Five traps that hurt both sides. See the notes below |
 | C6d Bosses of II and III | done | see `issues/090` | The Bellows Keeper and the Pale Warden. See the notes below |
 | C7 Lanternfall: Energy and rewards | done | see `issues/005` | The `#grind/catacombs` tab pays. See the notes below |
-| C8 Playtest and tune | not started | | Next |
+| C8 Playtest and tune | done | see `issues/006` | Finished. See the notes below |
 
-**Next:** C8. **Left broken or unfinished:** nothing. Step 9's iPhone frame rate is still to be read.
+**Next:** nothing; the stages are finished. Step 9's iPhone frame rate is still to be read.
+
+**From C8:**
+
+- Melee easing below level 30 went from 0.8 to 0.9 and Grave Mending from 5/8/12% to 8/12/17%. Figures are in
+  `catacombs.md`. Whether a run is worth its Energy waits for the user in `issues/100`.
+- `tools/catacombs.ts --boon=<id>` weighs one boon, and `tally()` takes any champion.
+- Play-through was partial: four dungeon I runs through the screens (mostly skipped) and a few watched rooms of
+  I and III, not five of each. Seen: on a portrait phone the door details run off the screen and the camera
+  pulls far out (both queued); room 1 of dungeon I is over in seconds and can't hurt.
+- The prototype folder is deleted; steps in C1 that mention it are history.
 
 **From C7:**
 

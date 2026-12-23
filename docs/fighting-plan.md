@@ -212,8 +212,8 @@ reads at arena size, and one signature move.
 
 - Follow the `enemyLook` pattern (`quarryLooks` in `build.ts`, `quarryPalettes` and `quarryHead` in
   `sprites.js`). Keep the art direction: gory at the point of impact, brief, no close-ups.
-- Beasts (hounds, wraiths, a three-headed gate dog) are a separate, larger job in `ideas.md`;
-  leave them until a batch has shipped.
+- Beasts (hounds, wraiths, a three-headed gate dog) were built as the Catacombs creatures;
+  they need nothing from this plan.
 - Each look needs its Hunt portrait, Encyclopedia entry and the Slayer/quest cards that mention it.
 - **Tests:** every enemy in `enemies.ts` has either an own look or a documented reason to share
   (test fails on a new enemy with neither); silhouette check by zone; sim identity unchanged

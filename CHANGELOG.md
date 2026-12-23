@@ -1,5 +1,10 @@
 # Ash & Obol update log
 
+## 2026-12-23
+
+- Low-level melee champions find the Catacombs a little harder: below level 30, creatures hit them nearer to full strength. A level 10 blade was clearing the deeper dungeons far more often than anyone else.
+- The **Grave Mending** boon heals more after each room (8, 12 and 17% instead of 5, 8 and 12%). It was worth far less than any other.
+
 ## 2026-12-22
 
 - The Catacombs are open in **Lanternfall**. A new **Catacombs** tab sends your own shade down for XP and obols: a run costs 2 Energy (the same Energy the Gloam spends), the Flooded Stair opens at level 5 and each clear opens the next dungeon. You fight with the gear you walked in with while your hunt carries on. Cleared rooms bank their pay, walking out keeps it, a fall halves the obols, and a run left mid-fight is fought to its end. A clear pays 2, 3 or 4% of a level by dungeon. The tab shows Energy, locks, your best depth and Resume, and gets a "!" when Energy is full.

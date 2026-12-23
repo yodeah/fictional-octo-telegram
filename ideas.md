@@ -43,19 +43,22 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Redraw the seven older weapons (sword, spear, mace, greatsword, crossbow, bow, staff) at the champions' detail | 3 | 32k | 0.9 | `gpt-6.2-astra` high |
 | Replace the code-painted fighters with artist-drawn sprite sheets | 5 | 60k+ | 0.8 | `gpt-6.2-astra` high |
 | Brotherhoods (clans) with a shared Vault, clan PK wars and a clan board; needs the server | 4 | 60k | 0.7 | `gpt-6.2-astra` high |
-| Beast enemies (ash hounds, wraiths, a three-headed gate dog) with new baked sprites | 4 | 60k | 0.7 | `gpt-6.2-astra` high |
 
 ## For Claude
 
 | Idea | Impact | Est. tokens | Score | Model |
 | --- | --- | --- | --- | --- |
+| Make a Catacombs run worth its Energy (waits for a decision; see issue 100) | 4 | 5k | 8.0 | `claude-sonnet-5-5` |
 | Forge status on Hunt: a one-line "Forging 4/10 Bronze sword, 2 m left" chip with a link to the anvil, and a reorder button that swaps the two orders | 2 | 3k | 6.7 | `claude-sonnet-5-5` |
+| Catacombs door details fit a phone screen. On a 375x812 phone the strip that says what is behind a Catacombs door runs off the bottom of the screen, so "Tap the door again to go in" and often the reward are out of sight. Make the whole strip visible without moving the door under the player's finger. | 2 | 3k | 6.7 | `claude-sonnet-5-5` |
 | Defence on risky hunts. **(found 2026-12-11)** Fall chance follows the share of life a kill takes, so a no-Defence build that kills faster falls less: at level 40 on the Forge Thrall, 6% a kill against 13% for a Defence-heavy build. Let Defence or armor cut the fall chance, so a sturdy build is the safer one to push into risky hunts | 3 | 5k | 6.0 | `claude-sonnet-5-5` |
 | Levelling is too fast. **(pacing tool, 90 days)** Every attentive build reaches level 100 by day 70 (level 25 on day 3, level 50 on day 11), and even a daily check-in reaches it by day 73. Slow the late curve so the 90-day player is still climbing | 4 | 8k | 5.0 | `claude-sonnet-5-5` |
 | Idle hunt weapon balance. **(build review 2026-12-03)** The idle formula now favours two-handers: at level 40 the falx kills about 25% faster than the next common melee weapon and The Last Harvest tops every weapon, while the war hammer and sling trail. Add an idle-hunt check like `idle/tools/arena-balance.ts` that keeps every weapon within a band, and pull the falx back and the hammer and sling up | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Measure ENGAGE in the sim: watched kills take 1.3–1.9× the idle formula's time-to-kill, so the 0.5 swing share is high | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Blood magic as a fourth spellbook: the engine already has Drain, Surge and Pact, but nothing in the game uses them | 3 | 6k | 5.0 | `claude-sonnet-5-5` |
 | Small fixes from the playtest. **(playtest 2026-11-30)** `fight.html` logs two "unknown error … fetching the script" messages (probably the service worker on 127.0.0.1; confirm), and every Gloam target may still read "Bloodmarked" in some saves; check | 1 | 2k | 5.0 | `claude-sonnet-5-5` |
+| Gate Hound fire leaves burning floor. After Unchained, Three-Head Fire leaves burning floor. The design asked for it and it was never built; `addPool()` in `sim.js` is what it would use. Rerun `node tools/catacombs.ts` and keep dungeon I in its band. | 2 | 4k | 5.0 | `claude-sonnet-5-5` |
+| Daily Energy bonus from the Catacombs tab. The +2 daily Energy is only claimed by visiting the Gloam. Claim it on the Lanternfall Catacombs tab too, once a day in all. | 1 | 2k | 5.0 | `claude-sonnet-5-5` |
 | Cook while away: a hearth that cooks the creel on a timer, so long hunts need less tapping | 3 | 7k | 4.3 | `claude-sonnet-5-5` |
 | Dress some hunt enemies and Gloam bots in the ten new armors (bone lamellar on the Drowned Centurion, vestments on the Ember Cultist, rime robe on the Frost Revenant), so they drop as loot and show up on rivals. Re-check hunt odds after | 2 | 5k | 4.0 | `claude-sonnet-5-5` |
 | Techniques on hunts. **(build review 2026-12-03)** Techniques only work in arena bouts, so building Strength and Defence for Shield Bash, or Magic for Echo, does nothing for hunting. Give each technique a small idle-hunt effect (Sure Cut raises the glance share, Heavy Hand adds damage against armor, Ward trims damage taken) and show it on the Techniques page | 4 | 10k | 4.0 | `claude-sonnet-5-5` |
@@ -64,6 +67,9 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Shareable bout codes: a seed plus both builds, so anyone can watch a fight | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
 | Elite spawns: about 1 kill in 25 is a Hardened, Burning or Swift variant with more XP and sure scrap | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
 | Reinforce shields and armor too (+1 to +9 defense, same break rule as weapons) | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
+| Catacomb first-clear trophies. The first clear of each dungeon in Lanternfall gives a named unique as a trophy. | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
+| Catacomb cursed door. A door that carries a penalty for the rest of the run in exchange for a better boon. | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
+| Closer Catacombs camera on portrait phones. On a portrait phone the camera pulls far out while the champion and the creatures are on opposite sides of a room, so they are tiny. Keep the champion and the nearest creatures readable without losing floor warnings. | 3 | 8k | 3.8 | `claude-sonnet-5-5` |
 | Highscores for Mining, Smithing, Fishing, Cooking and Slayer against the bot world | 3 | 9k | 3.3 | `claude-sonnet-5-5` |
 | Slayer superiors: a rare stronger version of a task enemy with bonus XP and essence, like RuneScape's | 3 | 9k | 3.3 | `claude-sonnet-5-5` |
 | More hats: helms as hunt loot, a few on hunt enemies and Gloam bots, more head pieces (a wolf-head hood, a laurel, a full-face murmillo helm) and a head slot in the Fight Sim's champion builder. Hats are Sutler-only today | 3 | 9k | 3.3 | `claude-sonnet-5-5` |
@@ -73,11 +79,14 @@ explanations say what was seen, so the impact can be judged without replaying.
 | 2v2 PK in the Gloam's regular target list, not just the Ladder (same recruited Sworn, so you can grind Infamy 2v2 too) | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | Memory fragments: rare zone drops that are Encyclopedia pages of the shade's life; a full set gives a charm | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | A bestiary. **(playtest 2026-11-30)** Nothing rewards a 30–40 year old completionist after the story ends. Give each enemy an Encyclopedia page with your kill count, first kill date and a line of lore, and small permanent bonuses at 100 and 1,000 kills (+1% XP against it, a title). The kill counts already exist | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
+| Catacomb pair boons. Holding two particular boons (such as Ember Stride and Storm Chain) unlocks a stronger third. | 3 | 10k | 3.0 | `claude-sonnet-5-5` |
 | Combos between second attacks: a shield hook, leg wrap or hamstring sets up a follow-up the AI chains (a free chop, a lunge), with a combo callout | 4 | 14k | 2.9 | `claude-sonnet-5-5` |
 | Unique collection page. **(items-100, 2026-12-11)** With 130 named uniques, the Encyclopedia can no longer list them all in one paragraph. Add a Collection page: every unique as a card grouped by zone and enemy, owned ones painted, unseen ones silhouetted with their odds, and a count per rarity | 3 | 12k | 2.5 | `claude-sonnet-5-5` |
 | Pin one unfinished quest. Show its current objective and progress on Hunt and the relevant trade screen | 3 | 12k | 2.5 | `claude-sonnet-5-5` |
 | Show each item's stats (damage, speed, defense, mobility) as a tooltip or line in the Fight Sim's loadout row | 2 | 8k | 2.5 | `claude-sonnet-5-5` |
 | Bounties: put obols on a marked shade's head; bots claim them too | 3 | 12k | 2.5 | `claude-sonnet-5-5` |
+| Daily Catacombs seed with a best-run board. One shared seed a day, with a board of the best runs against the bot world. | 3 | 12k | 2.5 | `claude-sonnet-5-5` |
+| Ranked Catacombs depths past III. Harder, ranked depths below the Pale Descent. | 3 | 12k | 2.5 | `claude-sonnet-5-5` |
 | Rebalance the older weapons: the axe, mace and greatsword win only 15–25% against Varro's own gladius | 2 | 10k | 2.0 | `claude-sonnet-5-5` |
 | Find why some 1v1 loadouts (a sword or war hammer main) still run past 150 s now and then | 2 | 10k | 2.0 | `claude-sonnet-5-5` |
 | Feats (achievements) with titles shown on the highscores | 3 | 15k | 2.0 | `claude-sonnet-5-5` |
@@ -93,4 +102,3 @@ explanations say what was seen, so the impact can be judged without replaying.
 | Grave-digging, a gathering skill: materials for crafting, with its own XP and highscore board | 4 | 35k | 1.1 | `claude-sonnet-5-5` |
 | The Pale Coliseum: a ladder of named NPC gladiators climbed one rung at a time (plan §6) | 4 | 40k | 1.0 | `claude-opus-5-5` |
 | The Ledger: a player market with buy and sell orders and bot market makers (plan stage 9) | 4 | 70k | 0.6 | `claude-opus-5-5` |
-| **The Catacombs**, a Hades-style run mode: 5–15 rooms, a choice of doors and boons, packs of creatures and a boss. Designed and split into eight stages in [docs/catacombs-build.md](docs/catacombs-build.md); start at its Status block | 5 | 600k over 8 stages | 0.1 | `claude-sonnet-5-6` |

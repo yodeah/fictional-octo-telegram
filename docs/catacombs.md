@@ -1,10 +1,8 @@
 # The Catacombs: design
 
-A roguelike run mode for Ash & Obol, planned 2026-12-22 against `0e92ba6`. **Built so far: the creature art,
-packs, waves and boss phases in the sim (`fight.html?preset=pack`), the run rules (`rules/catacombs.ts`) and the
-practice mode (`#catacombs`) with its staged fights, boss spells shuffled rooms and doors on the map, and the
-Lanternfall tab (`#grind/catacombs`) with Energy and rewards.** [catacombs-build.md](catacombs-build.md) is the step-by-step build guide, with the current
-status and the prompt for the next agent. When a part ships, `docs/mechanics.md` takes over its numbers.
+A roguelike run mode for Ash & Obol, planned 2026-12-22 against `0e92ba6`. The MVP is built and tuned: practice (`#catacombs`) and Lanternfall (`#grind/catacombs`).
+`docs/mechanics.md` has the numbers the game uses; this file says why. [catacombs-build.md](catacombs-build.md)
+records how it was built.
 
 ## The mode in one paragraph
 
@@ -130,7 +128,7 @@ warning on the floor that the champion can dodge, on the same rule as traps. Pha
 
 | Boss | Close | Spells | Phases |
 | --- | --- | --- | --- |
-| **I · The Gate Hound** (three-headed dog) | Maw | **Dread Howl**: a wide ring; anyone caught flees for 1.2 s. **Three-Head Fire**: a fan of three fireballs. **Gate Leap**: jumps onto a marked circle | 60% calls hounds, 30% chains snap: faster, and the fire fan leaves burning floor |
+| **I · The Gate Hound** (three-headed dog) | Maw | **Dread Howl**: a wide ring; anyone caught flees for 1.2 s. **Three-Head Fire**: a fan of three fireballs. **Gate Leap**: jumps onto a marked circle | 60% calls hounds, 30% chains snap: faster |
 | **II · The Bellows Keeper** (a furnace-bellied smith) | Hammer | **Slag Toss**: lobbed molten iron that leaves a burning pool. **Stoke**: lights every vent in a marked line. **Hot Chain**: drags the champion in | 60% the vents run on their own, 30% throws three pools |
 | **III · The Pale Warden** (a hooded keeper with a lantern staff) | Staff | **Grave Light**: slow soul bolts that follow. **Judgement**: pillars of light on marked spots. **Cold Gaze**: a cone that roots for 1.0 s | 60% calls wisps, 30% blinks away when rushed |
 
@@ -150,7 +148,7 @@ roguelike part of the mode never happens. Set `DRY_STEP` to 0 to go back to a fl
 | Heavy Hand | +12% damage | +18% | +26% | rules |
 | Stone Skin | take 10% less | 15% | 20% | rules (lowers monster power) |
 | Long Breath | +15% max life, healed at once | +22% | +30% | rules |
-| Grave Mending | heal 5% more after each room | 8% | 12% | rules |
+| Grave Mending | heal 8% more after each room | 12% | 17% | rules |
 | Giant's Bane | elites and the boss have 12% less life | 18% | 25% | rules |
 | Ferryman's Favor | +40% obols | +60% | +90% | rules |
 | Ember Stride | first blow after a dash burns for 40% | 60% | 85% | engine, exists |
@@ -182,8 +180,11 @@ roguelike part of the mode never happens. Set `DRY_STEP` to 0 to go back to a fl
 
 Half is spread over the rooms before the boss and half is paid for the boss. The plan began at 40 / 60 / 80%.
 With four or five runs a day that brought level 50 far more than 10% sooner in `tools/pacing.js`, so the XP was
-cut to a twentieth (stage C7). At the new figures a run pays much less XP than the Gloam: two won attacks pay 60% of
-a level or more. Whether that is worth 2 Energy is a question for C8. First-clear trophies come after the MVP.
+cut to a twentieth (stage C7).
+
+**Open question: is a run worth 2 Energy?** Not for progress. A clear pays 2–4% of a level, a won Gloam attack
+30% or more for 1 Energy, the obols are small and nothing drops. The choices change the game's pacing or
+economy, so they wait for a decision: [issue 100](../issues/100-catacombs-pay.md).
 
 ## Making it fun to watch
 
@@ -228,45 +229,35 @@ then multiplies both. Elite traits: **Burning** (its bites burn), **Shielded** (
 
 ## What was measured
 
-`node tools/catacombs.ts` in `idle/` plays whole runs on the real rules. 200 runs for each figure, sample
-champions with their path's gear, the simple door and boon policy described in the tool. Measured with the room
-pool (stage C6).
+`node tools/catacombs.ts` in `idle/` plays whole runs on the real rules, 200 runs a figure, with the simple door
+and boon policy described in the tool. Measured in stage C8 with the sample champions; the level 10 blade row
+was rerun after its easing changed. Grave Mending was raised afterwards.
 
 | Clear rate, level 10 / 30 / 60 / 90 | Blade | Bow | Staff | Target |
 | --- | --- | --- | --- | --- |
-| I | 91 / 86 / 90 / 88% | 82 / 91 / 86 / 83% | 81 / 91 / 84 / 77% | 80–95% |
-| II | 70 / 55 / 55 / 56% | 63 / 61 / 60 / 60% | 55 / 66 / 63 / 53% | 40–65% |
-| III | 33 / 24 / 27 / 20% | 34 / 32 / 26 / 24% | 42 / 38 / 32 / 27% | 25–50% |
+| I | 83 / 86 / 90 / 88% | 82 / 91 / 86 / 83% | 81 / 91 / 84 / 77% | 80–95% |
+| II | 64 / 57 / 56 / 51% | 52 / 68 / 61 / 55% | 37 / 57 / 59 / 55% | 40–65% |
+| III | 45 / 42 / 39 / 34% | 50 / 32 / 30 / 26% | 43 / 30 / 32 / 28% | 25–50% |
 
-- Measured again with traps (stage C6b): nothing moved by more than about 6 points. III for a blade at level 90 (20%)
-  and a bow at level 90 (24%), and I for a staff at level 90 (77%), are now just outside. Left for C8.
-- The varied floors moved II up for a blade and down a little for a bow and a staff, so it sits closer to its
-  target than before. Left outside: II for a blade at level 10 and III for a blade at level 30. Left for C8.
-- The median boss fight is 38–45 s for a bow, 44–51 s for a staff and 43–61 s for a blade (40–70 s wanted).
-- At level 30 the champion gets out of most floor warnings they notice; Three-Head Fire catches them most often.
-- The 2.5% a second damage rise after 45 s still counts from the start of the bout, so most boss fights now reach it.
+- Left as they are, all within the noise of 200 runs: II for a staff at level 10 (37%) and a bow at level 30
+  (68%), I for a staff at level 90 (77%). Easing a low-level staff more would lift II to 41% but III to 56%.
+- The median boss fight is 34–45 s for a bow, 36–48 s for a staff and 51–66 s for a blade (40–70 s wanted). The
+  short ones are the Keeper against a bow or a staff. More Keeper life would push a blade past 70 s.
+- **A real shade clears more often than a sample one.** With the gear `tools/pacing.js` shades own (relic charm
+  and unique weapon included), at levels 30–90 a blade cleared III 51–67% and a bow with its bow 35–75%. A shade that never
+  bought a weapon for its style did worse (staff build holding a mace: III 21% at level 30). The samples carry
+  no charm. This was left alone: gear you earn should show.
+- **Boons**, III at level 30, each held at Common from the start, average of the three champions, over 35%
+  with none: Blood Thirst +15, Long Breath +14, Heavy Hand +12, Stone Skin +10, Ash Ward +9, Red Fury +7,
+  Storm Chain, Ember Stride and Giant's Bane +6, Swift Shade +6 (nothing for a blade), Grave Mending +2.
+  Mending went from 5 / 8 / 12% to 8 / 12 / 17%, which makes it about +5. Ferryman's Favor pays obols only.
 - **Balance sits on a cliff.** A few percent of creature damage moves III by ten points. Change one number at a
   time and use 200 runs before believing a difference under 10 points.
 - **Creature damage differs by champion.** A bow takes the most (1.3×) because creatures rarely reach it, a blade
   the least (0.65×). Low levels are eased, the bow most.
 
-- **With the three bosses (stage C6d),** 100 runs each, levels 10 / 30 / 60 / 90:
-
-| Clear rate | Blade | Bow | Staff | Target |
-| --- | --- | --- | --- | --- |
-| II | 77 / 58 / 54 / 54% | 54 / 73 / 61 / 57% | 38 / 53 / 52 / 59% | 40–65% |
-| III | 60 / 42 / 35 / 33% | 46 / 31 / 29 / 26% | 43 / 34 / 30 / 31% | 25–50% |
-
-  Outside the targets: II for a blade at level 10, a bow at level 30 and a staff at level 10. The median Keeper or
-  Warden fight is 55–66 s for a blade, but 34–47 s for a bow and 37–47 s for a staff, some just under the 40 s
-  wanted. Left for C8. I is unchanged by C6d.
-
 **Drawing cost.** A creature frame takes 3–4 ms to paint once with software drawing, then comes from the cache.
-Six fighters needed 281–409 cached frames of the 1,400 allowed. Speed on a real phone is **not measured**;
-stage C5 checks it.
-
-**What the prototype got wrong,** and the build must fix: health bars pile up far above their owners,
-the boss hides the champion, and all creatures carry the blue team ring and dash pips.
+Six fighters needed 281–409 cached frames of the 1,400 allowed. Speed on a real phone is **not measured**.
 
 ## Research notes
 
@@ -286,6 +277,6 @@ readers, so the Hades points rest on fan sources and search excerpts. Every numb
 
 ## After the MVP
 
-In rough order of value: first-clear trophies as named uniques, pair boons
-(holding Ember and Storm unlocks a stronger third), a cursed door (a penalty for a better boon), a
-daily shared seed with a best-run board, and ranked depths past III.
+Queued in `ideas.md` and `issues/`: first-clear trophies, pair boons, a cursed door, a daily shared seed, ranked
+depths past III, the Gate Hound's burning floor, a closer camera on portrait phones and door details that fit
+the screen.

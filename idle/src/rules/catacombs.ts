@@ -105,7 +105,7 @@ export const DEPTH: [number, number] = [.85, 1.15];
 /** A low-level stock enemy is stronger against a shade of its level, so creature damage is eased:
  * by `ease` at level `from` and below, fading to nothing at level `to`. A bow suffers most down there. */
 export const LOW_LEVEL: { ease: Record<Style, number>; from: number; to: number } =
-  { ease: { melee: .8, ranged: .62, magic: .76 }, from: 10, to: 30 };
+  { ease: { melee: .9, ranged: .62, magic: .76 }, from: 10, to: 30 };
 const lowLevel = (level: number, style: Style) => {
   const { from, to } = LOW_LEVEL, ease = LOW_LEVEL.ease[style];
   return ease + (1 - ease) * Math.min(1, Math.max(0, (level - from) / (to - from)));
@@ -192,7 +192,7 @@ export const BOONS: Record<BoonId, BoonDef> = {
   heavy: boon('Heavy Hand', '#ffb05a', [.12, .18, .26], v => `+${pct(v)} damage.`),
   stone: boon('Stone Skin', '#b9b3a6', [.1, .15, .2], v => `Take ${pct(v)} less damage.`),
   breath: boon('Long Breath', '#8fd27a', [.15, .22, .3], v => `+${pct(v)} maximum life, healed at once.`),
-  mending: boon('Grave Mending', '#7ad6a8', [.05, .08, .12], v => `Heal ${pct(v)} more after each room.`),
+  mending: boon('Grave Mending', '#7ad6a8', [.08, .12, .17], v => `Heal ${pct(v)} more after each room.`),
   bane: boon("Giant's Bane", '#c59bff', [.12, .18, .25], v => `Elites and the boss have ${pct(v)} less life.`),
   favor: boon("Ferryman's Favor", '#ffd66b', [.4, .6, .9], v => `+${pct(v)} obols.`),
   ember: boon('Ember Stride', '#ff8a3a', [.4, .6, .85], v => `The first blow after a dash burns for ${pct(v)}.`),
