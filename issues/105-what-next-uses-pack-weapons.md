@@ -1,10 +1,10 @@
 ---
 title: What next uses the weapon in your Pack
-status: in-progress
+status: done
 depends_on: []
 priority: 10.0
 tokens: 2k
-tags: [open-issue, in-progress]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** "What next" on Hunt offers the better weapon you already own instead of sending you to buy one.
@@ -43,3 +43,17 @@ shade is bare-handed.
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Equip from the card once on each size. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `3e77988`, pushed and deployed; the live `/idle/` page serves the new build.
+
+**Try:** `npm run build && npm run preview` in `idle/`. Hold a weaker weapon than one in the Pack that your stats allow, open
+**Hunt** and tap **Equip** on the What next card.
+
+**Checked:** `npm test` (239 pass), `npm run typecheck`, `npm run build`, Equip from the card at 375x812 (no hunt) and
+1280x800 (hunting), and one Fight Sim bout to the end.
+
+**Left unchecked:** the "makes this hunt safe" text was not seen in the preview, and nothing was tried on a real phone. The
+console showed three "error occurred when fetching the script" messages from an earlier page load on the throwaway origin;
+none came from the page under test.
