@@ -1,10 +1,10 @@
 ---
 title: Impacts that show the wound
-status: in-progress
+status: done
 depends_on: []
 priority: 6.7
 tokens: 6k
-tags: [open-issue, in-progress]
+tags: [done]
 source: fighting-ideas.md
 ---
 **Goal:** the mark at the point of impact shows what kind of blow landed: a cut, a point or a crush.
@@ -44,3 +44,20 @@ rapier looks like a maul. The `impacts` drawing code already has two shaped kind
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Watch at least three bouts to the end in the Fight Sim (`fight.html`) and one hunt. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [fighting-ideas.md](../fighting-ideas.md).
+
+## Result
+
+Commit `0e1d0ab`, deployed; the live `/idle/` page serves the new build.
+
+**Try:** `npm run build && npm run preview` in `idle/`, open the **Fight Sim**, give fighters a Spear, a Falx and a War maul,
+and watch the hits.
+
+`blowKind(e, duel)` is in `render.js` and on `HadesRender`, for issues 080 and 075. Two calls the issue didn't spell out:
+a maul's Haft jab marks as blunt although it is a thrust (the hammer's Spike stays a point), and boss melee casts
+(leap, chain) mark as blunt. A spear's Shaft sweep and a trident's Leg sweep mark as cuts, as "every other melee blow".
+
+Checked: tests, typecheck, build; Fight Sim bouts to the end and a pack at 375x812 and 1280x800; a watched hunt at
+both sizes. The side-by-side of spear, falx and maul was staged with magnified crops in the preview.
+
+**Left unchecked:** a real phone, and the Catacombs tab itself (packs were watched in `fight.html?preset=pack`). The only
+console error was the preview pane refusing to register the service worker, which this change doesn't touch.
