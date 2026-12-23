@@ -1,10 +1,10 @@
 ---
 title: Show what a stat point does
-status: in-progress
+status: done
 depends_on: []
 priority: 7.5
 tokens: 4k
-tags: [open-issue, in-progress]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** a new player can see what a stat point does before spending it.
@@ -45,3 +45,18 @@ and undoing a choice costs a Draught of Lethe.
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Spend a point and see the lines change. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `7f5d224`, deployed to GitHub Pages (run 51293655337); the live `/idle/` page serves the new build.
+
+**Try:** `npm run build && npm run preview` in `idle/`, open Shade with a point to spend, press +1 on Strength and watch
+its lines change. With no points left only the next unlock shows.
+
+- "Show only the nearest of them all" is read per stat: each row names its own nearest unlock, replacing the technique line.
+- A point that makes a risky hunt safe reads "Makes this hunt safe" instead of a drop in XP from losing the risk bonus.
+- Rows measure 85 to 102 px at 375 px wide.
+- Checked in the preview: a new blade shade at 375x812 and 1280x800. Bow and staff shades, risky hunts and food are
+  covered by the rules only (tests for bow and staff; none for risky hunts or food).
+- The preview console showed one error, the service worker failing to register on the throwaway `check109.localhost`
+  origin. Not checked on a real phone or on the live page beyond the build it serves.
