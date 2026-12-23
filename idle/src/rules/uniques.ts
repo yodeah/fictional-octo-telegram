@@ -311,5 +311,13 @@ export function rarityOf(key: string): Rarity | null {
 export const uniqueDrops = (enemyId: string) => uniques.flatMap(u =>
   u.source.from === 'drop' && u.source.enemy.includes(enemyId) ? [{ key: u.key, chance: u.source.chance }] : []);
 
+/** The rarest named unique an enemy drops that is in none of `held`, in any metal or reinforcement. */
+export function rarestMissing(enemyId: string, held: string[]) {
+  const have = new Set(held.map(uniqueOf));
+  const rank = (key: string) => Object.keys(rarityNames).indexOf(rarityOf(key)!);
+  return uniqueDrops(enemyId).filter(line => !have.has(uniqueOf(line.key)))
+    .sort((a, b) => rank(b.key) - rank(a.key) || a.chance - b.chance)[0];
+}
+
 /** Whether a weapon type is a named unique (and so never sold, salvaged or given to bots). */
 export const uniqueWeapon = (type: string) => byType.has(type) && Object.hasOwn(weapons, type);

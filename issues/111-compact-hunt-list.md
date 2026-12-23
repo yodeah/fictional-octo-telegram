@@ -1,10 +1,10 @@
 ---
 title: Compact hunt list
-status: open
+status: in-progress
 depends_on: []
 priority: 6.7
 tokens: 6k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: ideas.md
 ---
 **Goal:** choosing a hunt on a phone means comparing short rows, not scrolling through drop odds.

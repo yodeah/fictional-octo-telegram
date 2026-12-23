@@ -150,13 +150,12 @@ button.danger { border-color: #8a2d2d; color: #ffb3a8; margin-top: 10px; }
 .facts dd { margin: 0; font-weight: 700; }
 .facts dd small { display: inline; }
 .enemies, .items, .log, .stats, .gear, .summary { list-style: none; margin: 10px 0 0; padding: 0; }
-.enemies li, .items li, .gear li, .stats li {
+.items li, .gear li, .stats li {
   display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-top: 1px solid #54382f;
 }
-.enemies li > div:first-child, .items li > div:first-child, .gear li > div, .stats li > div:first-child { flex: 1; min-width: 0; }
+.items li > div:first-child, .gear li > div, .stats li > div:first-child { flex: 1; min-width: 0; }
 .enemies li.on { background: #382018; }
 .enemies li.danger strong { color: var(--muted); }
-.rates { display: grid; text-align: right; font-size: 12px; }
 .tag { font-size: 11px; color: #ffb3a8; border: 1px solid #8a2d2d; padding: 2px 6px; border-radius: 3px; }
 .log li { padding: 4px 0; border-top: 1px solid #493028; font-size: 13px; }
 .log time { color: var(--muted); font-size: 11px; margin-right: 6px; }
@@ -529,7 +528,6 @@ dialog.shade-profile::backdrop { background: #041014d9; }
 }
 .creation-look { display:grid; grid-template-columns:minmax(0,1fr) minmax(120px,.75fr); gap:12px; align-items:center; }
 .creation-look label + label { margin-top:6px; }
-.enemy-label { --enemy-thumb: 36px; --enemy-gap: 7px; }
 .enemy-inspect, .enemy-title {
   border: 0;
   background: transparent;
@@ -538,13 +536,11 @@ dialog.shade-profile::backdrop { background: #041014d9; }
   white-space: normal;
   text-align: left;
 }
-.enemy-inspect { display: flex; align-items: center; gap: var(--enemy-gap); min-height: 44px; }
+.enemy-inspect { min-height: 40px; line-height: 1.3; }
 .enemy-inspect strong, .enemy-title { text-decoration: underline; text-underline-offset: 3px; }
 .enemy-inspect:hover:enabled, .enemy-title:hover:enabled { color: var(--gold-hi); background: transparent; }
 .enemy-title { min-height: 44px; }
-.enemy-info { margin-inline-start: calc(var(--enemy-thumb) + var(--enemy-gap)); }
-.enemy-portrait { width:36px; height:36px; flex:none; overflow:hidden; background:linear-gradient(#46333a,#181418); border-radius:4px; }
-.enemy-inspect .enemy-portrait { width: var(--enemy-thumb); }
+.enemy-portrait { display:block; width:64px; height:64px; flex:none; overflow:hidden; background:linear-gradient(#46333a,#181418) center 80% / auto 220%; border-radius:4px; }
 .enemy-portrait canvas { display:block; width:400%; height:100%; animation:enemy-idle 1.4s steps(4,end) infinite; }
 .enemy-portrait.still { width: 54px; height: 54px; }
 .enemy-portrait.still canvas { width: 100%; animation: none; }
@@ -570,6 +566,7 @@ dialog.enemy-profile::backdrop { background: #041014d9; }
 .enemy-scene { background: #181418 center / cover; border: 1px solid var(--line); border-radius: 4px; }
 .enemy-plate { display: block; width: 100%; height: auto; }
 .enemy-profile-content h3 { margin-top: 0; }
+.enemy-profile-content .facts { margin: 0 0 12px; }
 .enemy-loot { list-style: none; margin: 0; padding: 0; }
 .enemy-loot li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid #54382f; }
 .enemy-loot .item-art { width: 38px; height: 38px; flex: 0 0 38px; }
@@ -580,7 +577,6 @@ dialog.enemy-profile::backdrop { background: #041014d9; }
 .arena-host.hunt-arena canvas { height:100%; max-height:none; }
 .hunt-expanded[open] { box-sizing:border-box; display:flex; flex-direction:column; justify-content:center; gap:10px; position:fixed; inset:0;
   width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:16px; border:none; color:var(--text); background:var(--ink); }
-@media(max-width:430px){ .enemies li { gap:5px; } .enemy-label { --enemy-thumb: 31px; } .enemy-portrait { width:31px; height:36px; } .enemies .tag { max-width:60px; } }
 .hunt-expanded .hunt-arena { width:min(100%,125vh); align-self:center; }
 .hunt-preview > .hunt-arena { max-width:615px; margin-inline:auto; }
 @media (max-width: 760px) and (orientation: portrait) {
@@ -806,7 +802,7 @@ html.drawer-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .drawer, .drawer.open, .drawer-scrim { transition: none; } }
 /* Risky hunts: above the danger line, a chance to fall and lose the run */
 .enemies li.risky strong { color: #ffc9a8; }
-.enemies .risk { display: block; font-weight: 700; }
+.enemies .risk { font-weight: 700; }
 .risk-btn { border-color: #b4483c; color: #ffd0c2; background: #4a1c1f; }
 .risk-run { margin: 8px 0 0; padding: 8px 10px; border: 1px solid #8a2d2d; border-radius: 6px; background: #2a1416; font-size: 13px; }
 .shore { border-left-color: #6fa7b4; }
@@ -940,12 +936,30 @@ button.danger:hover:enabled { background: #571d23; }
   .descent-route [aria-current] { box-shadow: inset 2px 0 var(--location-light); }
 }
 
-/* Some of an enemy's drops, shown on its hunt row. */
-.enemies .drops { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; }
-.enemies .drop { display: inline-flex; align-items: center; gap: 2px; }
-.enemies .drop .item-art { width: 22px; height: 22px; flex: none; }
-.enemies .drop .item-art img { width: 22px; height: 22px; }
-.enemies .drop small { display: inline; font-size: .72rem; color: var(--muted); }
+/* A hunt row: the portrait, the name and Hunt, one line of rates, then warnings beside the one drop. */
+.enemies li {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr) 76px; grid-template-areas: "face name act" "face rates rates" "drop notes notes";
+  column-gap: 8px; row-gap: 2px; align-items: start; padding: 8px 6px; border-top: 1px solid #54382f;
+}
+.enemy-face { grid-area: face; padding: 0; border: 0; background: transparent; line-height: 0; }
+.enemies .enemy-inspect { grid-area: name; align-self: end; justify-self: start; }
+.enemy-rates { grid-area: rates; font-size: 11.5px; line-height: 16px; color: var(--text); }
+.enemy-notes { grid-area: notes; display: flex; flex-wrap: wrap; column-gap: 10px; line-height: 15px; }
+.enemy-notes small { font-size: 11.5px; line-height: inherit; }
+.enemy-drop { grid-area: drop; display: flex; align-items: center; justify-content: center; gap: 3px; }
+.enemy-drop .item-art { width: 24px; height: 24px; flex: none; }
+.enemy-drop .item-art img { width: 100%; height: 100%; }
+.enemy-drop small { font-size: 11px; }
+.enemies .enemy-go, .enemies .tag { grid-area: act; align-self: center; justify-self: stretch; text-align: center; }
+.enemies .enemy-go { min-height: 40px; padding-inline: 4px; }
+@media (min-width: 700px) {
+  .enemies li {
+    grid-template-columns: 64px minmax(240px, 1.2fr) minmax(0, 1fr) 80px 88px; grid-template-areas: "face name notes drop act" "face rates notes drop act";
+    column-gap: 12px;
+  }
+  .enemy-notes, .enemy-drop { align-self: center; }
+}
+.current { scroll-margin-top: 4.5rem; }
 
 /* A rival's visible gear in the Gloam target list. */
 .targets .gear-line { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px; }

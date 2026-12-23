@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 15:55 +0100 · Compare hunts at a glance
+
+Hunt rows are short now, with a larger portrait on its zone's painting, one line of rates, and the rarest unique you still lack from that enemy with its odds. The list sits above the location card, and tapping **Hunt** brings the running hunt into view. Fight and rest time and every drop are on the enemy's card.
+
+**Check:** open **Hunt**, compare the enemies, tap a name to see all of its drops, then start a hunt from low in the list.
+
 ### 2026-12-23 15:42 +0100 · Undo a sale and lock what you love
 
 Every sale from the Pack can now be undone for a few seconds, and selling a rare, epic or legendary piece asks first. Lock an item on its page so it can't be sold or salvaged, and clear out copies with **Sell spares** or **Sell all spares**. A big stack of cheap scrap is now priced on its total, so it is worth something.

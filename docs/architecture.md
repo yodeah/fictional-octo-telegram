@@ -325,7 +325,7 @@ The same build is resolved two different ways.
 - Named uniques: their numbers are ordinary `rules/gear.ts` entries (weapons with `base`, helms with
   `unique: true`, and `relics`, keyed `relic.<id>` and parsed as charms with a `relic` def).
   `rules/uniques.ts` is pure data: rarity, lore and source for each, `uniqueDrops()` for
-  `dropTable()`, and `rarityOf()` for the UI. `rules/masterworks.ts` crafts four of them in one action.
+  `dropTable()`, and `rarityOf()` and `rarestMissing()` for the UI. `rules/masterworks.ts` crafts four of them in one action.
   A unique weapon's arena look is `questGear[type]` in `sprites.js`; a unique helm is `hats[type]`.
   The hundred inventory paintings added on 2026-12-11 use SVG rendered to `ui/art/items/<type>.jpg`
   by `tools/item-art.mjs` (headless Chrome and `sips`). `ItemView` prefers `*-2.5d.jpg` paintings

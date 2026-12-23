@@ -55,8 +55,11 @@ points (`shade.ts`).
   run's obols and items, ends the hunt and bars hunting for 5 minutes. Only Slayer rank still locks a hunt.
 - **Food:** starting a hunt eats one chosen food. For that hunt it heals half its value after every
   kill (see Food below). Switching targets keeps the meal; stopping or falling ends it.
-- Hunt rows show a few drop icons and odds. Open an enemy's name or portrait to see a larger image
-  and a selection of named drops with their individual chances per kill.
+- Hunt rows show XP and obols an hour, the share of life a kill takes, any warnings, and one drop with
+  its odds: the enemy's rarest named unique that is neither in the Pack nor worn, or its scrap once
+  none is left. Rows of enemies far above your level show "Far beyond you" instead of the life share.
+  Open an enemy's name or portrait to see a larger image, fight and rest time and every drop with its
+  chance per kill. Starting a hunt from a row scrolls to the running hunt.
 - **Follow the best hunt** (optional): after each level, moves to the safe enemy in the same location
   paying at least 5% more XP. It never travels, leaves a risky hunt or drops a Slayer task.
 - **What next** (`next.ts`): a better hunt or the next enemy too strong, a weapon step, and one quest

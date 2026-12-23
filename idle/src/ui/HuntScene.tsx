@@ -5,6 +5,7 @@ import { enemyTier, zones, type Enemy } from '../rules/enemies.ts';
 import { quarryLooks } from '../rules/build.ts';
 import type { Shade } from '../rules/shade.ts';
 import { useBackCloses } from './useBackCloses.ts';
+import { stageArt } from './LocationArt.ts';
 
 const enemySpec = (e: Enemy): SpriteSpec => ({
   team: 1, kit: e.kit, enemyLook: quarryLooks[e.id], armor: e.armor, weapon: e.weapon, spare: e.weapon,
@@ -42,8 +43,8 @@ export const EnemyPortrait = memo(function EnemyPortrait({ enemy, still = false,
           return;
         }
         for (let i = 0; i < 4; i++) {
-          ctx.save(); ctx.beginPath(); ctx.rect(i * 80, 0, 80, 80); ctx.clip();
-          paint(ctx, Sprites, enemySpec(enemy), .8, 'run', null, i / 4, i * 80 + 36, 70, 25);
+          ctx.save(); ctx.beginPath(); ctx.rect(i * 160, 0, 160, 160); ctx.clip();
+          paint(ctx, Sprites, enemySpec(enemy), .8, 'run', null, i / 4, i * 160 + 72, 140, 50);
           ctx.restore();
         }
       }).catch(() => {});
@@ -52,7 +53,8 @@ export const EnemyPortrait = memo(function EnemyPortrait({ enemy, still = false,
     return () => { alive = false; observer.disconnect(); };
   }, [enemy, still, large]);
   if (large) return <canvas className="enemy-plate" ref={ref} width={480} height={330} role="img" aria-label={`Portrait of ${enemy.name}`} />;
-  return <span className={still ? "enemy-portrait still" : "enemy-portrait"} aria-hidden="true"><canvas ref={ref} width={still ? 80 : 320} height={80} /></span>;
+  if (still) return <span className="enemy-portrait still" aria-hidden="true"><canvas ref={ref} width={80} height={80} /></span>;
+  return <span className="enemy-portrait" aria-hidden="true" style={{ backgroundImage: `url("${stageArt[enemy.zone]}")` }}><canvas ref={ref} width={640} height={160} /></span>;
 });
 
 // Seconds: one attack, the fall, when the body starts to fade, how long that takes, and the next

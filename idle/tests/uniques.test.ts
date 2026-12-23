@@ -8,6 +8,7 @@ import { completeErrand, errands } from '../src/rules/errands.ts';
 import { helms, item, itemName, relics, requirement, sellPrice, slotOf, weapons } from '../src/rules/gear.ts';
 import { craftMasterwork, masterworks } from '../src/rules/masterworks.ts';
 import { salvageable } from '../src/rules/salvage.ts';
+import { rarestMissing, uniqueDrops } from '../src/rules/uniques.ts';
 import { equip, newShade } from '../src/rules/shade.ts';
 import { sutlers } from '../src/rules/shop.ts';
 import { buyWare, slayerWares } from '../src/rules/slayer.ts';
@@ -145,4 +146,15 @@ test('unique relics and helms stay inside their rarity budgets', () => {
       if (u.source.from === 'drop' && u.source.chance > 1 / 3000) assert.ok(h.power <= 1.07, `${type} is too strong for a common drop`);
     }
   }
+});
+
+test('a hunt row shows the rarest named unique still missing', () => {
+  const held: string[] = [];
+  let next = rarestMissing('reaper', held);
+  assert.equal(next.key, 'relic.sparrow'); // legendary, and the longest odds
+  // Any reinforced, socketed or other-metal copy counts as having it.
+  held.push('harvest@7+2', 'relic.sparrow');
+  assert.ok(!['harvest@7', 'relic.sparrow'].includes(rarestMissing('reaper', held).key));
+  while ((next = rarestMissing('reaper', held))) held.push(next.key);
+  assert.equal(new Set(held.map(k => k.split('+')[0])).size, uniqueDrops('reaper').length);
 });
