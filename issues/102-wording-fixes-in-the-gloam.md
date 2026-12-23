@@ -1,9 +1,9 @@
 ---
 title: Wording fixes in the Gloam
-status: open
+status: in-progress
 depends_on: []
 priority: 20.0
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: ideas.md
 ---
 Wording fixes in the Gloam. **(playtest 2026-12-23)** A lost attack reads "Pell the Quiet beat you off and took 1,400 obols", and raids say "You beat off Senna Bonelamp". Both read as a sex joke in the middle of a fight. Say "drove you off" and "drove off". The Infamy board also still says your raids "open with PK in a coming update", which shipped long ago.

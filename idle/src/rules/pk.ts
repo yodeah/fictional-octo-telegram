@@ -135,7 +135,7 @@ export function resolveAttack(shade: Shade, bot: Bot, winner: number | null, now
     result.gold = -failedAttack(shade.purse, myCL);
     shade.purse += result.gold;
     pk.lost++;
-    note(shade, now, 'info', `${bot.name} (CL ${v.cl}) beat you off in the Gloam and took ${-result.gold} obols.`);
+    note(shade, now, 'info', `${bot.name} (CL ${v.cl}) drove you off in the Gloam and took ${-result.gold} obols.`);
   } else {
     note(shade, now, 'info', `You and ${bot.name} fought to a standstill in the Gloam.`);
   }

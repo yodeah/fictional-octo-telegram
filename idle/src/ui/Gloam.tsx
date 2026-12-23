@@ -229,7 +229,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
                 <div>
                   <strong>{r.bot}</strong> <span className="muted">CL {r.cl}</span>
                   <span className="muted">{new Date(r.at).toLocaleString()}</span>
-                  <span className={r.won ? 'muted' : 'warn'}>{r.won ? `You beat them off: +${fmt(r.gold)} obols, +${r.infamy} Infamy`
+                  <span className={r.won ? 'muted' : 'warn'}>{r.won ? `You drove them off: +${fmt(r.gold)} obols, +${r.infamy} Infamy`
                     : r.draw ? 'A standstill' : `They took ${fmt(-r.gold)} obols`}</span>
                 </div>
                 <button onClick={() => setWatchRaid(r)}>Watch</button>
@@ -241,11 +241,11 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
       {show && (
         <Watch title={show.title} slots={show.slots} map={show.map} seed={show.seed} again={false} onClose={() => setShow(null)}
           verdict={() => show.result.won ? `You beat ${show.foe}: +${fmt(show.result.gold)} obols, +${fmt(show.result.xp)} XP, +${show.result.infamy} Infamy.`
-            : show.result.draw ? `A standstill with ${show.foe}.` : `${show.foe} beat you off and took ${fmt(-show.result.gold)} obols.`} />
+            : show.result.draw ? `A standstill with ${show.foe}.` : `${show.foe} drove you off and took ${fmt(-show.result.gold)} obols.`} />
       )}
       {watchRaid && (
         <Watch title={`${watchRaid.bot} vs ${shade.name}`} slots={watchRaid.slots} map={watchRaid.map} seed={watchRaid.seed} again={false} onClose={() => setWatchRaid(null)}
-          verdict={() => watchRaid.won ? `You beat off ${watchRaid.bot}: +${fmt(watchRaid.gold)} obols, +${watchRaid.infamy} Infamy.`
+          verdict={() => watchRaid.won ? `You drove off ${watchRaid.bot}: +${fmt(watchRaid.gold)} obols, +${watchRaid.infamy} Infamy.`
             : watchRaid.draw ? `A standstill with ${watchRaid.bot}.` : `${watchRaid.bot} beat you and took ${fmt(-watchRaid.gold)} obols.`} />
       )}
     </section>

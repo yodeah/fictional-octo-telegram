@@ -92,7 +92,7 @@ export function Board({ game }: { game: Game }) {
         {board === 'pit'
           ? <p className="fine">Net winnings in the Cinder Pit: obols returned minus obols staked, with each shade's biggest single win beneath. Shades who never bet sit at zero. Place your own wagers in the Pit.</p>
           : board === 'infamy'
-          ? <p className="fine">Infamy is PK points: won by raiding other shades in the Gloam, about 10 a win and 3 for beating off a raid. Bots have been raiding for months; your own raids open with PK in a coming update.</p>
+          ? <p className="fine">Infamy is PK points, won in the Gloam: about 10 for beating a shade you attack, more against a higher level, and 3 for driving off an attack on you. Bots have been fighting there for months.</p>
           : <p className="fine">{world.total} shades. Bots farm around the clock at their own pace, so the board moves while you are away.</p>}
       </div>
       {profile && <ShadeProfile {...profile} close={() => setProfile(null)} />}

@@ -79,7 +79,7 @@ function applyRaid(shade: Shade, bot: Bot, view: BotView, winner: number | null,
     record.infamy = DEFENCE_INFAMY;
     shade.purse += record.gold;
     shade.infamy = (shade.infamy ?? 0) + record.infamy;
-    note(shade, at, 'rare', `You beat off ${bot.name} (CL ${view.cl}) in the Gloam: +${record.gold} obols, +${record.infamy} Infamy.`);
+    note(shade, at, 'rare', `You drove off ${bot.name} (CL ${view.cl}) in the Gloam: +${record.gold} obols, +${record.infamy} Infamy.`);
   } else if (winner === 0) {
     record.gold = -goldTaken(shade.purse, combatLevel(shade.stats), marked(shade, at));
     shade.purse += record.gold;

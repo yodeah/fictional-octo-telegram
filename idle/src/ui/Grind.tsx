@@ -178,7 +178,7 @@ function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: 
   );
 }
 
-const raidLine = (r: RaidRecord) => r.won ? `You beat off ${r.bot} (CL ${r.cl}): +${fmt(r.gold)} obols, +${r.infamy} Infamy.`
+const raidLine = (r: RaidRecord) => r.won ? `You drove off ${r.bot} (CL ${r.cl}): +${fmt(r.gold)} obols, +${r.infamy} Infamy.`
   : r.draw ? `A standstill with ${r.bot} (CL ${r.cl}).`
     : `${r.bot} (CL ${r.cl}) raided you and took ${fmt(-r.gold)} obols.`;
 
@@ -234,7 +234,7 @@ function Away({ report, game }: { report: AwayReport; game: Game }) {
           <div className="raid-highlight">
             <div>
               <strong>{report.raids.length > 1 ? 'Closest raid' : 'Raided'}: {closest.bot} <span className="muted">CL {closest.cl}</span></strong>
-              <small>{closest.won ? `You beat them off: +${fmt(closest.gold)} obols, +${closest.infamy} Infamy.` : closest.draw ? 'A standstill.' : `They took ${fmt(-closest.gold)} obols.`}{closenessLine(closest)}</small>
+              <small>{closest.won ? `You drove them off: +${fmt(closest.gold)} obols, +${closest.infamy} Infamy.` : closest.draw ? 'A standstill.' : `They took ${fmt(-closest.gold)} obols.`}{closenessLine(closest)}</small>
             </div>
             <button className="primary" onClick={() => setWatch(closest)}>Watch it</button>
           </div>
@@ -253,7 +253,7 @@ function Away({ report, game }: { report: AwayReport; game: Game }) {
       </div>
       {watch && (
         <Watch title={`${watch.bot} vs ${game.shade.name}`} slots={watch.slots} map={watch.map} seed={watch.seed} again={false} onClose={() => setWatch(null)}
-          verdict={() => watch.won ? `You beat off ${watch.bot}: +${fmt(watch.gold)} obols, +${watch.infamy} Infamy.`
+          verdict={() => watch.won ? `You drove off ${watch.bot}: +${fmt(watch.gold)} obols, +${watch.infamy} Infamy.`
             : watch.draw ? `A standstill with ${watch.bot}.` : `${watch.bot} beat you and took ${fmt(-watch.gold)} obols.`} />
       )}
     </div>

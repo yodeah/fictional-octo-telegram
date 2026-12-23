@@ -684,7 +684,7 @@ allows it. The wizard's codex is a spellcasting offhand.
   never shown with stats (it would be on the model only). Bots carry neither yet.
 - Each target shows your record over 8 practice bouts (`odds.ts`), on other seeds than the attack.
 - **Vault:** gold there can't be taken. Deposits cost 1%, withdrawals are free.
-- **Raids** (`raid.ts`): bots attack you as time passes, including while away. Beating one off pays
+- **Raids** (`raid.ts`): bots attack you as time passes, including while away. Driving one off pays
   obols and 3 Infamy. The last 10 can be rewatched. Each raid keeps the winner's share of life left;
   the away report offers the closest decided raid to watch first.
 - **Ladder** (`ladder.ts`): top 10 for 1v1 and 2v2; beat the holder to take the rank. 2v2 needs a

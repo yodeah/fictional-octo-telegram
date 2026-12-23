@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 07:55 +0100 · Plainer words in the Gloam
+
+A lost attack now says your rival **drove you off**, and a raid you win says you **drove off** the attacker. The Infamy board note no longer promises raiding as a future update.
+
+**Check:** open **Highscores**, choose **Infamy** and read the note under the table. Attack a shade in the **Gloam** (combat level 10) to see the new result lines.
+
 ### 2026-12-23 07:53 +0100 · Sixteen ideas from a playtest
 
 Nothing in the game changes yet. A playthrough on phone and desktop turned up sixteen improvements, now queued: Back that steps through the screens, a real moment for level-ups and rare finds, safer selling, a bottom bar on phones and fairer obols from the forge are among them.
