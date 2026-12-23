@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 09:30 +0100 · The Gloam offers rivals near your level
+
+The **Gloam** target list now shows the shades closest to your combat level, lowest first, with at most three **Bloodmarked** ones among them; before, they could fill the whole list. Beating a marked rival now takes half again as many obols.
+
+**Check:** with a gladiator of combat level 10 or more, open the **Gloam** and compare the levels and the "win" obols under **Targets**.
+
 ### 2026-12-23 08:42 +0100 · Every plan checked against the game
 
 Nothing in the game changes yet. Every planned improvement that can be built now has full instructions, checked against the game or measured first. Six were already done or no longer a problem, and one turned out to be a real fault: for mid-level shades the **Gloam** lists only Bloodmarked rivals, so that fix moves to the top.

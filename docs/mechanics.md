@@ -681,8 +681,11 @@ allows it. The wizard's codex is a spellcasting offhand.
   `100 × your CL`.
 - Every attack Bloodmarks you for 12 h. While marked you can't bank, and a raid that beats you takes
   25% (cap `250 × CL`).
-- Rivals shown as Bloodmarked sort first. Attacking one gives the normal reward and still marks you.
-  The original design says otherwise (plan §5.4–5.5).
+- **Target list** (`gloamTargets`): 12 shades, lowest level first: the 9 nearest by combat level, up to
+  3 Bloodmarked ones within two brackets, then the next nearest. No more than 3 are marked unless there
+  aren't enough others.
+- Beating a Bloodmarked rival takes 15% of their purse, at most `150 × their CL` (XP and Infamy are
+  unchanged), and still marks you. A marked rival loses less than a marked you: see the plan §5.4–5.5.
 - Each target lists its primary weapon, shield and armor with stats. A secondary weapon or charm is
   never shown with stats (it would be on the model only). Bots carry neither yet.
 - Each target shows your record over 8 practice bouts (`odds.ts`), on other seeds than the attack.

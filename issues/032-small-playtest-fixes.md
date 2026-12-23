@@ -1,10 +1,10 @@
 ---
 title: Gloam shows only Bloodmarked targets
-status: open
+status: in-progress
 depends_on: []
 priority: 10.0
 tokens: 3k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: ideas.md
 ---
 **Goal:** the Gloam's target list shows a mix of shades again, not twelve Bloodmarked ones.

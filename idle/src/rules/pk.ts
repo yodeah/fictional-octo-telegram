@@ -55,6 +55,11 @@ export function goldTaken(purse: number, victimCL: number, isMarked: boolean): n
   const [rate, cap] = isMarked ? [.25, 250] : [.1, 100];
   return Math.floor(Math.min(rate * purse, cap * victimCL));
 }
+/** What you take from a bot. Its Bloodmark raises that by half, less than the 2.5× you lose when
+ * marked: at the full rate a typical marked win was worth more than an hour of hunting. */
+export function botGoldTaken(purse: number, victimCL: number, isMarked: boolean): number {
+  return isMarked ? Math.floor(Math.min(.15 * purse, 150 * victimCL)) : goldTaken(purse, victimCL, false);
+}
 /** A failed attacker drops 5% of the purse to the defender, at most 100 × the attacker's CL. */
 export const failedAttack = (purse: number, attackerCL: number) => Math.floor(Math.min(.05 * purse, 100 * attackerCL));
 
@@ -91,6 +96,34 @@ export function botMarkedUntil(bot: Bot, now: number): number {
 }
 export const botMarked = (bot: Bot, now: number) => botMarkedUntil(bot, now) > now;
 
+export interface Target { v: BotView; purse: number; marked: boolean }
+export const TARGET_COUNT = 12;
+const NEAREST = 9, MARKED_MAX = 3;
+
+/** The shades the Gloam offers: the nearest by combat level, with room kept for a few Bloodmarked
+ * ones within two brackets, lowest level first. Marked shades beyond that only fill empty places. */
+export function gloamTargets(bots: Bot[], now: number, myCL: number, robbed: Record<number, number>): Target[] {
+  const near = bots.map(b => botAt(b, now))
+    .filter((v): v is BotView => !!v && !botProtected(v, now) && inRange(myCL, v.cl))
+    .map(v => ({ v, purse: botPurse(v, now, robbed[v.bot.id]), marked: botMarked(v.bot, now) }))
+    .sort((x, y) => x.v.cl - y.v.cl || y.purse - x.purse);
+  const picked = new Set<Target>();
+  let markedCount = 0;
+  const take = (from: Target[], size: number, markedMax = MARKED_MAX) => {
+    for (const t of from) {
+      if (picked.size >= size) return;
+      if (picked.has(t) || (t.marked && markedCount >= markedMax)) continue;
+      picked.add(t);
+      if (t.marked) markedCount++;
+    }
+  };
+  take(near, NEAREST);
+  take(near.filter(t => t.marked && t.v.cl - myCL <= 2 * bracket(myCL)), TARGET_COUNT);
+  take(near, TARGET_COUNT);
+  take(near, TARGET_COUNT, TARGET_COUNT);
+  return near.filter(t => picked.has(t));
+}
+
 /** Why you can't attack this bot now, or null. */
 export function cantAttack(shade: Shade, v: BotView, now: number): string | null {
   const pk = pkState(shade, now);
@@ -121,7 +154,7 @@ export function resolveAttack(shade: Shade, bot: Bot, winner: number | null, now
   pk.markedUntil = now + MARK_HOURS * HOUR;
   const result: AttackResult = { won: winner === 0, draw: winner === null, gold: 0, xp: 0, infamy: 0, seed, n };
   if (winner === 0) {
-    result.gold = goldTaken(botPurse(v, now, pk.robbed[bot.id]), v.cl, false);
+    result.gold = botGoldTaken(botPurse(v, now, pk.robbed[bot.id]), v.cl, botMarked(bot, now));
     result.xp = pkXp(myCL, v.cl);
     result.infamy = pkInfamy(myCL, v.cl);
     pk.robbed[bot.id] = now;

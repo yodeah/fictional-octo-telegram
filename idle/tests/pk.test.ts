@@ -9,7 +9,7 @@ import { xpToNext } from '../src/rules/curve.ts';
 import type { PkState } from '../src/rules/shade.ts';
 import { runBout, type SimApi } from '../src/rules/pit.ts';
 import {
-  attackSeed, botFighter, botMarked, botMarkedUntil, botProtected, botPurse, bracket, deposit, factor, failedAttack,
+  attackSeed, botFighter, botGoldTaken, gloamTargets, botMarked, botMarkedUntil, botProtected, botPurse, bracket, deposit, factor, failedAttack,
   goldTaken, inRange, marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, withdraw, MARK_HOURS, ENERGY_MAX, energyIn, claimDailyEnergy, DAILY_ENERGY
 } from '../src/rules/pk.ts';
 
@@ -151,4 +151,34 @@ test('attacking with bonus Energy above the cap spends one point and keeps the r
   assert.equal(s.pk!.energy, ENERGY_MAX + DAILY_ENERGY - 1);
   assert.equal(pkState(s, now + HOUR).energy, ENERGY_MAX + DAILY_ENERGY - 1, 'still above the cap, nothing trimmed');
   assert.equal(energyIn(s, now + HOUR), 0, 'no timer runs while at or above the cap');
+});
+
+test('the Gloam offers the nearest shades, with a few marked ones among them', () => {
+  let seen = 0;
+  for (const level of [12, 20, 30]) for (let seed = 1; seed <= 5; seed++) for (let q = 0; q < 4; q++) {
+    const now = T0 + q * 6 * HOUR, bots = makeBots(seed, now - 100 * HOUR);
+    const myCL = combatLevel(shadeAt(level).stats);
+    const list = gloamTargets(bots, now, myCL, {});
+    const levels = bots.map(b => botAt(b, now)).filter(v => v && !botProtected(v, now) && inRange(myCL, v.cl)).map(v => v!.cl);
+    assert.equal(list.length, Math.min(12, levels.length));
+    assert.equal(new Set(list.map(t => t.v.bot.id)).size, list.length, 'no duplicates');
+    assert.ok(list.filter(t => t.marked).length <= list.length / 3, `marked at level ${level}, seed ${seed}`);
+    assert.equal(list[0].v.cl, Math.min(...levels), 'the nearest shade is in it');
+    assert.deepEqual(list.map(t => t.v.cl), list.map(t => t.v.cl).sort((a, b) => a - b));
+    seen += list.filter(t => t.marked).length;
+  }
+  assert.ok(seen > 0, 'marked shades still appear');
+});
+
+test('a Bloodmarked rival pays more, in the list and in the bout', () => {
+  assert.equal(botGoldTaken(10000, 40, false), 1000);
+  assert.equal(botGoldTaken(10000, 40, true), 1500);
+  assert.equal(botGoldTaken(100000, 40, true), 6000);
+  const bots = makeBots(1, T0 - 100 * HOUR);
+  const myCL = combatLevel(shadeAt(20).stats);
+  const t = gloamTargets(bots, T0, myCL, {}).find(x => x.marked && x.purse > 100)!;
+  const out = resolveAttack(shadeAt(20), t.v.bot, 0, T0);
+  assert.ok(typeof out !== 'string');
+  assert.equal(out.gold, botGoldTaken(t.purse, t.v.cl, true));
+  assert.ok(out.gold > goldTaken(t.purse, t.v.cl, false));
 });

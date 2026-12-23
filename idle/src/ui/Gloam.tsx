@@ -18,7 +18,7 @@ import {
 import { runBout, type SimApi } from '../rules/pit.ts';
 import { withBoons } from '../rules/boons.ts';
 import {
-  attackSeed, botFighter, botLoadout, botMarked, botProtected, botPurse, bracket, cantAttack, deposit, factor, goldTaken, inRange,
+  attackSeed, botFighter, botGoldTaken, botLoadout, bracket, cantAttack, deposit, factor, gloamTargets,
   marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, withdraw, energyIn, ENERGY_COST, ENERGY_HOURS, ENERGY_MAX, claimDailyEnergy, type AttackResult
 } from '../rules/pk.ts';
 import type { RaidRecord } from '../rules/raid.ts';
@@ -63,10 +63,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
   const swornCl = sworn ? botAt(sworn, bucket)?.cl : null;
   const swornCandidatesList = useMemo(() => swornCandidates(bots, bucket, myCL), [bots, bucket, myCL]);
   const recruit = (bot: Bot) => { game.act(s => { recruitSworn(s, bot.id); }); setPickingSworn(false); };
-  const targets = useMemo(() => bots.map(b => botAt(b, bucket)).filter(v => !!v && !botProtected(v, bucket) && inRange(myCL, v.cl))
-    .map(v => ({ v: v!, purse: botPurse(v!, bucket, pk.robbed[v!.bot.id]), marked: botMarked(v!.bot, bucket) }))
-    .sort((x, y) => (y.marked ? 1 : 0) - (x.marked ? 1 : 0) || Math.abs(x.v.cl - myCL) - Math.abs(y.v.cl - myCL) || y.purse - x.purse)
-    .slice(0, 12), [bots, bucket, myCL, pk.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const targets = useMemo(() => gloamTargets(bots, bucket, myCL, pk.robbed), [bots, bucket, myCL, pk.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const ladder = useMemo(() => ladderBots(bots, bucket), [bots, bucket]);
   const odds = useOdds(shade, myCL < 10 ? [] : targets.map(t => t.v));
 
@@ -145,7 +142,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
                   <div>
                     <strong>{v.bot.name}</strong>{mk && <span className="warn"> Bloodmarked</span>}
                     <span className="muted">CL {v.cl} {v.bot.arch.name} · {zones.find(z => z.id === v.hunting.zone)?.name}</span>
-                    <span className="muted">Purse ~{fmt(purse)} · win {fmt(goldTaken(purse, v.cl, false))} obols, {fmt(pkXp(myCL, v.cl))} XP, {pkInfamy(myCL, v.cl)} Infamy{f === 0 ? ' (too weak to count)' : ''}</span>
+                    <span className="muted">Purse ~{fmt(purse)} · win {fmt(botGoldTaken(purse, v.cl, mk))} obols, {fmt(pkXp(myCL, v.cl))} XP, {pkInfamy(myCL, v.cl)} Infamy{f === 0 ? ' (too weak to count)' : ''}</span>
                     <Gear loadout={botLoadout(v)} />
                     <span className="odds">{odds[v.bot.id] === undefined ? 'Sizing them up…' : `You won ${odds[v.bot.id]} of ${TRIAL_BOUTS} trial bouts`}</span>
                   </div>
@@ -155,7 +152,7 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
             })}
           </ul>
         )}
-        <p className="fine">A loss costs you 5% of your purse, at most 100 × your CL. You only fight shades at your level or above. Energy returns one point every {ENERGY_HOURS} h up to {ENERGY_MAX}, and stops filling when full, so come back and spend it. Bloodmarked shades show first. You can read a rival's primary weapon, shield and armor; a secondary weapon or charm would show on their model but never its stats, so a buffed blade can hide there. Trial bouts are practice with other dice: the real attack can go differently.</p>
+        <p className="fine">A loss costs you 5% of your purse, at most 100 × your CL. You only fight shades at your level or above. Energy returns one point every {ENERGY_HOURS} h up to {ENERGY_MAX}, and stops filling when full, so come back and spend it. The list is the shades nearest your level, lowest first, with up to three Bloodmarked ones close by, who pay half again as many obols. You can read a rival's primary weapon, shield and armor; a secondary weapon or charm would show on their model but never its stats, so a buffed blade can hide there. Trial bouts are practice with other dice: the real attack can go differently.</p>
       </div>
       <div className="card">
         <h2>Your Sworn</h2>
