@@ -2,7 +2,7 @@
 
 ### 2026-12-23 08:42 +0100 · Every plan checked against the game
 
-Nothing in the game changes yet. Every planned improvement that can be built now has full instructions, checked against the game or measured first. Seven were already done or no longer a problem, and one turned out to be a real fault: for mid-level shades the **Gloam** lists only Bloodmarked rivals, so that fix moves to the top.
+Nothing in the game changes yet. Every planned improvement that can be built now has full instructions, checked against the game or measured first. Six were already done or no longer a problem, and one turned out to be a real fault: for mid-level shades the **Gloam** lists only Bloodmarked rivals, so that fix moves to the top.
 
 **Check:** open `ideas.md` and look at the first rows and the **Issue** column.
 
