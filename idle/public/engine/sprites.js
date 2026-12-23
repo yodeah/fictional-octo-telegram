@@ -26,6 +26,9 @@
   let sized = false;
   let res = 80;           // pixels per world unit
   let baked = 0, bakeTime = 0;
+  // Set while a fallen body is baked, so blades, bow limbs and cords lie on the sand instead of
+  // turning toward the camera or hanging.
+  let lying = false;
 
   const makeCanvas = () => document.createElement('canvas');
   const work = makeCanvas(), mask = makeCanvas(), solid = makeCanvas();
@@ -206,7 +209,7 @@
     // A flail's chain hangs at rest, starts to swing in the windup and flies straight out in the blow.
     if (weapon === 'flail') {
       p.fling = anim === 'windup' ? .25 + .45 * ease(t) : anim === 'active' ? 1 : anim === 'recover' ? 1 - .85 * ease(t)
-        : anim === 'run' ? .15 + Math.abs(wave) * .1 : 0;
+        : anim === 'run' ? .15 + Math.abs(wave) * .1 : anim === 'dead' ? ease(t) : 0;
     }
     return p;
   }
@@ -326,6 +329,22 @@
       j.handR = add(j.shoulderR, span.map(v => v * reach));
     }
     const support = supportGrips[spec.weapon];
+    // A fallen hand lets its weapon down: the hand drops to the floor beside the body and the weapon
+    // lies flat, its point splayed out past the feet. A shield arm drops on the other side.
+    function dropGear() {
+      const fall = p.fall;
+      // A point on the floor: toward the killer and to the right of them, in world units.
+      const floor = (ahead, right, up) => [ahead * c - right * sn, ahead * sn + right * c, up];
+      const settle = (v, to) => {
+        const size = mix(Math.hypot(...v), SIZE, fall), turned = lerp(v, to, fall);
+        return turned.map(x => x * size / (Math.hypot(...turned) || 1));
+      };
+      j.handR = lerp(j.handR, floor(-1.25, .85, .07), fall);
+      if (spec.shield) j.handL = lerp(j.handL, floor(-1.5, -.8, .1), fall);
+      const splay = .45;
+      j.aim = settle(j.aim, floor(Math.cos(splay) * SIZE, Math.sin(splay) * SIZE, 0));
+      j.side = settle(j.side, floor(-Math.sin(splay) * SIZE, Math.cos(splay) * SIZE, 0));
+    }
     const gripping = !spec.shield && support !== undefined && anim !== 'dead';
     if (spec.shield) {
       const forward = (wide ? .52 : .4) - p.droop * .14 + (shape === 'bash' ? p.lunge : 0);
@@ -336,6 +355,7 @@
     } else {
       j.handL = P(shift + .12 - st * .3 + p.swing * .1, fine ? -.42 : -.48, .9 + tall * .6 + p.bob + (anim === 'run' ? .1 : 0));
     }
+    if (p.fall) dropGear();
     // Champions keep their elbows in and down, close to the ribs, instead of flaring them out.
     j.elbowL = add(lerp(j.shoulderL, j.handL, .5), fine ? vector(-.12, -.09, -.22) : vector(-.14, -.2, -.1));
     j.elbowR = add(lerp(j.shoulderR, j.handR, .5), fine ? vector(-.12, .09, -.22) : vector(-.14, .2, -.1));
@@ -1098,7 +1118,7 @@
     } else if (spec.shield === 'kite') {
       const pt = (u, v, k = 1) => add(handL, r.vector(.12 + u * k * .16, u * k * .43, v * k * .66));
       const edge = k => [[0,1], [.68,.91], [1,.60], [.87,-.05], [.43,-.73], [0,-1.24], [-.43,-.73], [-.87,-.05], [-1,.60], [-.68,.91]].map(([u,v]) => pt(u,v,k));
-      const front = Math.sin(facing + .36) > -.2;
+      const front = r.p.fall > .5 || Math.sin(facing + .36) > -.2;
       poly(edge(1), '#e3b65f'); poly(edge(.9), front ? '#9a303e' : '#643e31');
       if (front) {
         poly([pt(0,.86),pt(.16,.18),pt(0,-1.02),pt(-.13,.18)], '#ffcc76');
@@ -1118,7 +1138,7 @@
       const a = i / 16 * Math.PI * 2;
       return add(j.handL, vector(forward, Math.cos(a) * wide * scale, Math.sin(a) * tall * scale));
     });
-    const front = Math.sin(facing) > -.25;
+    const front = r.p.fall > .5 || Math.sin(facing) > -.25;
     poly(ring(1.05, .06), metal.gold);
     const round = spec.shield === 'round';
     poly(ring(.84, .09), !front || round ? '#4c2f2a' : look.main);
@@ -1558,7 +1578,11 @@
     let face = cross(A, CAM);
     const size = Math.hypot(...face);
     let U = up;
-    if (cant && size > 1e-3) {
+    if (lying) {
+      // A dropped bow lies on its side, limbs along the floor.
+      const k = Math.hypot(...side) || 1;
+      U = side.map(v => v / k);
+    } else if (cant && size > 1e-3) {
       face = face.map(v => v / size);
       // Keep the top limb up; if that's a tie, cant it toward the drawing hand.
       if (d(face, up) + .3 * d(face, side) / (Math.hypot(...side) || 1) < 0) face = face.map(v => -v);
@@ -2088,7 +2112,7 @@
   function flatAcross(aim, side) {
     const s = Math.hypot(...aim) || 1, k = Math.hypot(...side) || 1;
     const F = cross(aim.map(v => v / s), CAM), n = Math.hypot(...F);
-    if (n < .25) return side;
+    if (lying || n < .25) return side;
     const sign = F[0] * side[0] + F[1] * side[1] + F[2] * side[2] < 0 ? -1 : 1;
     return F.map(v => v / n * k * sign);
   }
@@ -2392,7 +2416,8 @@
         // Three turns over the windup, flat over the head.
         const a = c.whirl * Math.PI * 2 * 3;
         pouch = add(hand, add(add(scale(A, Math.cos(a) * R), scale(S, Math.sin(a) * R)), [0, 0, .04]));
-      } else if (c.whip > 0) pouch = add(hand, add(scale(A, R * .95), [0, 0, -R * .3 * (1 - c.whip)]));
+      } else if (lying) pouch = add(hand, scale(A, R * .95));
+      else if (c.whip > 0) pouch = add(hand, add(scale(A, R * .95), [0, 0, -R * .3 * (1 - c.whip)]));
       else pouch = add(hand, add(scale(A, R * .18 * (1 + c.raise)), [0, 0, -R * (1 - c.raise * .5)]));
       if (c.whirl >= 0 && c.raise > .5 && !masking) {
         // A pale motion trail along the circle behind the pouch sells the spin.
@@ -2645,7 +2670,9 @@
     const W = spec.shield === 'scutum' ? .49 : .42, T = .64;
     // Curved like a half cylinder: the middle bulges toward the enemy.
     // Held angled around the front of the body, inner edge forward, so it never shows edge-on.
-    const pt = (u, v, scale = 1, depth = 0) => add(add(j.handL, vector(.05 + (1 - u * u) * .08 + u * W * scale * .38 + depth, u * W * scale * .92, 0)), [0, 0, v * T * scale]);
+    // The board's own upright, which topples with the body.
+    const rise = r.p.fall ? vector(0, 0, 1).map(x => x / SIZE) : [0, 0, 1];
+    const pt = (u, v, scale = 1, depth = 0) => add(add(j.handL, vector(.05 + (1 - u * u) * .08 + u * W * scale * .38 + depth, u * W * scale * .92, 0)), rise.map(x => x * v * T * scale));
     const edge = (scale, depth = 0) => {
       const points = [];
       for (let i = 0; i <= 8; i++) points.push(pt(-1 + i / 4 * .5 * 1, .97, scale, depth));
@@ -2655,7 +2682,7 @@
       return points;
     };
     // Which face the camera sees depends on the shield's own turn, not just the body's.
-    const front = Math.sin(facing + .36) > -.2;
+    const front = r.p.fall > .5 || Math.sin(facing + .36) > -.2;
     // The board's thickness: a darker copy set back behind the face.
     poly(edge(1.04, front ? -.06 : .06), '#3a2414');
     poly(edge(1.04), c.bronze);
@@ -4066,6 +4093,7 @@
     const facing = direction / DIRECTIONS * Math.PI * 2;
     const art = monsters[spec.monster]?.(facing, anim, t, spec.elite, shape);
     const r = art || rig(spec, facing, anim, shape, t);
+    lying = !art && r.p.fall > .5;
     const box = art ? boxOf(art.points, art.pad) : bounds(spec, r);
     const w = Math.ceil((box.right - box.left) * res), h = Math.ceil((box.bottom - box.top) * res);
     ox = -box.left * res;

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 15:10 +0100 · The fallen lie flat on the sand
+
+A beaten gladiator now lies with their shadow and blood under the body instead of at their feet. Their weapon drops flat beside them, whether it is a spear, greatsword, bow or staff, and a shield lies down with the arm.
+
+**Check:** open the **Fight Sim**, press **Begin duel** and look at the loser once the bout ends.
+
 ### 2026-12-23 14:56 +0100 · Blows leave the mark of their weapon
 
 Where a blow lands you now see what struck: a thin slash for a cut, a bright point with a short streak for a thrust or a shot, and a flat flash with dust at the feet for a crushing blow. The old ring and star stay on magic only, so the wound shows.

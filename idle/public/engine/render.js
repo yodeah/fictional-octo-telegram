@@ -2376,10 +2376,13 @@
   // 0 as a creature starts to climb out of the floor, 1 once it is up.
   const emerged = (duel, f) => f.spawnUntil > duel.time ? 1 - (f.spawnUntil - duel.time) / .5 : 1;
 
+  // Seconds a body takes to fall; a boss goes down slowly.
+  const fallTime = f => isBoss(f) ? 1.8 : .6;
+
   // Which baked animation and moment shows the fighter's current state.
   function animation(duel, f) {
     const fall = fallen.get(f.index);
-    if (fall) return ['dead', null, fall.age / (isBoss(f) ? 1.8 : .6)];
+    if (fall) return ['dead', null, fall.age / fallTime(f)];
     if (f.frozenUntil > duel.time) return ['idle', null, 0];
     if (f.stunnedUntil > duel.time) return ['stun', null, duel.time * 1.1];
     if (f.leap) return ['dash', null, .5];
@@ -2906,8 +2909,19 @@
     const rgb = looks[f.team].glow;
     const size = f.size ?? 1;
     ctx.fillStyle = 'rgba(0,12,18,.46)';
+    // A falling body takes its shadow with it: the oval slides from the feet to the middle of the
+    // body and stretches along the fall. A creature folds where it stood, so its shadow barely moves.
+    const fall = fallen.get(f.index);
+    const down = fall ? ease(Math.min(1, fall.age / fallTime(f))) : 0;
+    const [out, long, wide] = f.kit.monster ? [.3, 1.2, .8] : [1.1, 1.6, .6];
+    ctx.save();
+    ctx.translate(sx(f.x + (fall?.x ?? 0) * out * down * size), sy(f.y + (fall?.y ?? 0) * out * down * size));
+    // Turned on the floor first, then foreshortened with it.
+    ctx.scale(1, K);
+    if (fall) ctx.rotate(Math.atan2(fall.y, fall.x));
     ctx.beginPath();
-    ctx.ellipse(sx(f.x), sy(f.y), unit * .62 * size, unit * .62 * size * K, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, unit * mix(.62, long, down) * size, unit * mix(.62, wide, down) * size, 0, 0, Math.PI * 2);
+    ctx.restore();
     ctx.fill();
     if (f.dead) return;
     // Creatures wear no team ring: only the champion does, so they stand out in a crowd.
@@ -3236,7 +3250,7 @@
     } else if (e.type === 'signature') {
       signatureEffect(e, duel, duel.fighters[e.target]);
     } else if (e.type === 'death') {
-      fallen.set(e.who, { x: e.dirX, y: e.dirY, age: 0 });
+      fallen.set(e.who, { x: e.dirX, y: e.dirY, age: 0, bleeds: e.style !== 'magic' });
       if (duel.winner !== null && !finisher) {
         // A little toward the killer and no more: the body falls the other way and needs the room,
         // and halfway to a distant caster is bare sand.
@@ -3246,7 +3260,6 @@
       }
       if (e.style !== 'magic') {
         spray(who.x, who.y, 1.2, e.heavy ? 90 : 55, bloods, { dirX: e.dirX, dirY: e.dirY, speed: e.heavy ? 7 : 4.5, up: 3.5, stain: true, size: .09, life: 1.1 });
-        pools.push({ x: who.x + e.dirX * .8, y: who.y + e.dirY * .8, r: .1, to: rand(.9, 1.25) });
       }
       if (isBoss(who)) {
         for (let i = 0; i < 4; i++) rings.push({ x: who.x, y: who.y, z: .05, r: .4, to: 3 + i, age: -i * .3, life: .7, color: i % 2 ? '#ff6a5a' : '#c88aff' });
@@ -3558,7 +3571,14 @@
       g.shots = g.shots.filter(s => s.age < (g.swift ? .34 : .22));
     }
     ghosts = ghosts.filter(g => g.left > 0 || g.shots.length);
-    for (const fall of fallen.values()) fall.age += dt;
+    for (const [index, fall] of fallen) {
+      fall.age += dt;
+      // The pool opens once the body is down, under its torso. Paint can't be moved afterwards.
+      if (!fall.bleeds || fall.age <= .5) continue;
+      fall.bleeds = false;
+      const f = duel.fighters[index], out = f.kit.monster ? .3 * (f.size ?? 1) : 1.2;
+      pools.push({ x: f.x + fall.x * out, y: f.y + fall.y * out, r: .1, to: rand(.9, 1.25) });
+    }
     for (const pool of pools) {
       if (pool.r >= pool.to) continue;
       pool.r += dt * .5;
