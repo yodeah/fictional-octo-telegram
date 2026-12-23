@@ -3,16 +3,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadHades } from '../fight/FightView.tsx';
 import type { BotView } from '../rules/bots.ts';
-import { TRIAL_BOUTS, trialBout, trialSlots } from '../rules/odds.ts';
+import type { SimFighter } from '../rules/build.ts';
+import { trialBout, trialCount, trialSlots } from '../rules/odds.ts';
 import type { SimApi } from '../rules/pit.ts';
 import type { Shade } from '../rules/shade.ts';
 
 /** Practice wins by bot id, filled in as they are fought. */
-export function useOdds(shade: Shade, targets: BotView[]): Record<number, number> {
-  // Keyed by both builds, so new gear, a level or a spent point fights the trials again.
+export function useOdds(shade: Shade, targets: BotView[], ally: SimFighter | null = null): Record<number, number> {
+  // Keyed by the whole line-up, so new gear, a level, a spent point or bringing your Sworn fights
+  // the trials again.
   const cache = useRef(new Map<string, number>()).current;
   const [, redraw] = useState(0);
-  const keys = targets.map(v => JSON.stringify(trialSlots(shade, v)));
+  const keys = targets.map(v => JSON.stringify(trialSlots(shade, v, ally)));
   const wanted = keys.join('|');
 
   useEffect(() => {
@@ -22,10 +24,10 @@ export function useOdds(shade: Shade, targets: BotView[]): Record<number, number
       for (const [n, v] of targets.entries()) {
         if (cache.has(keys[n])) continue;
         let wins = 0;
-        for (let i = 0; i < TRIAL_BOUTS; i++) {
+        for (let i = 0; i < trialCount(ally); i++) {
           await new Promise(next => setTimeout(next, 0));
           if (!alive) return;
-          if (trialBout(sim, shade, v, i)) wins++;
+          if (trialBout(sim, shade, v, i, ally)) wins++;
         }
         cache.set(keys[n], wins);
         redraw(x => x + 1);

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 09:49 +0100 · Attack any Gloam target with your Sworn
+
+A switch above the **Gloam** targets lets you attack **Alone** or **With your Sworn**, 2v2 against the target and their own Sworn, with trial odds to match. A 2v2 win, on the list or the Ladder, pays you 60% of the obols and the same XP and Infamy.
+
+**Check:** with combat level 10 or more, recruit a Sworn in the **Gloam**, press **With your Sworn** and attack a target.
+
 ### 2026-12-23 09:46 +0100 · The away report leads with your best find
 
 **While you were away** now opens with your rare, epic and legendary finds, painted in their frames, then your kills, XP and obols. Other loot and repeat raids by one rival fold into single lines, and the report ends with links to what is waiting while **Back to it** stays in view.

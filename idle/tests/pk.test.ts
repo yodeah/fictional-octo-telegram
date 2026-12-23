@@ -10,8 +10,13 @@ import type { PkState } from '../src/rules/shade.ts';
 import { runBout, type SimApi } from '../src/rules/pit.ts';
 import {
   attackSeed, botFighter, botGoldTaken, gloamTargets, botMarked, botMarkedUntil, botProtected, botPurse, bracket, deposit, factor, failedAttack,
-  goldTaken, inRange, marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, withdraw, MARK_HOURS, ENERGY_MAX, energyIn, claimDailyEnergy, DAILY_ENERGY
+  goldTaken, inRange, marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, swornCut, withdraw, MARK_HOURS, ENERGY_MAX, energyIn, claimDailyEnergy, DAILY_ENERGY
 } from '../src/rules/pk.ts';
+
+import { trialBout, trialCount, trialSlots } from '../src/rules/odds.ts';
+import { swornCandidates, swornFighter, swornFor } from '../src/rules/ladder.ts';
+import { withBoons } from '../src/rules/boons.ts';
+import { hash } from '../src/rules/rng.ts';
 
 const HOUR = 3600000, T0 = Date.UTC(2026, 10, 28, 12);
 const sim = createRequire(import.meta.url)('../public/engine/sim.js') as SimApi;
@@ -181,4 +186,31 @@ test('a Bloodmarked rival pays more, in the list and in the bout', () => {
   assert.ok(typeof out !== 'string');
   assert.equal(out.gold, botGoldTaken(t.purse, t.v.cl, true));
   assert.ok(out.gold > goldTaken(t.purse, t.v.cl, false));
+});
+
+test('a 2v2 attack and its practice bouts use the same line-up', () => {
+  const s = shadeAt(30), bots = makeBots(s.seed, s.created), myCL = combatLevel(s.stats);
+  const v = gloamTargets(bots, T0, myCL, {})[0].v;
+  const ally = swornFighter(swornCandidates(bots, T0, myCL).find(b => b.id !== v.bot.id)!, T0)!;
+  const slots = trialSlots(s, v, ally);
+  assert.deepEqual(slots.map(x => x.team), [0, 0, 1, 1]);
+  assert.deepEqual(slots.map(x => x.name), [s.name, ally.name, v.bot.name, swornFor(v.bot.name, v.level, s.seed).name]);
+  assert.equal(trialSlots(s, v).length, 2, 'alone stays 1v1');
+  const seed = hash(`${s.seed}:odds:${v.bot.id}:0`) >>> 0;
+  assert.equal(trialBout(sim, s, v, 0, ally), runBout(sim, withBoons(slots, seed), seed, v.hunting.zone) === 0);
+  assert.equal(trialCount(ally), 4); assert.equal(trialCount(null), 8);
+});
+
+test('a 2v2 win pays 60% of the obols and the same XP and Infamy', () => {
+  const bots = makeBots(1, T0 - 100 * HOUR);
+  const myCL = combatLevel(shadeAt(20).stats);
+  const t = gloamTargets(bots, T0, myCL, {}).find(x => x.purse > 100)!;
+  const alone = resolveAttack(shadeAt(20), t.v.bot, 0, T0), both = shadeAt(20);
+  const out = resolveAttack(both, t.v.bot, 0, T0, true);
+  assert.ok(typeof alone !== 'string' && typeof out !== 'string');
+  assert.equal(out.gold, swornCut(alone.gold));
+  assert.equal(out.gold, Math.floor(alone.gold * .6));
+  assert.deepEqual([out.xp, out.infamy], [alone.xp, alone.infamy]);
+  assert.equal(both.purse, 10000 + out.gold);
+  assert.equal(both.pk!.taken, out.gold);
 });

@@ -24,6 +24,9 @@ export const MARK_HOURS = 12;
 export const PROTECT_HOURS = 72;
 export const PROTECT_CL = 10;
 export const VAULT_FEE = .01;
+/** Share of a 2v2 win's obols that is yours; your Sworn keeps the rest. */
+export const SWORN_SHARE = .6;
+export const swornCut = (gold: number) => Math.floor(gold * SWORN_SHARE);
 
 
 export const marked = (shade: Shade, now: number) => (shade.pk?.markedUntil ?? 0) > now;
@@ -140,7 +143,7 @@ export const attackSeed = (shade: Shade) => hash(`${shade.seed}:pk:${shade.pk?.n
 export interface AttackResult { won: boolean; draw: boolean; gold: number; xp: number; infamy: number; seed: number; n: number }
 
 /** Spends energy, marks you (unless the target is marked) and applies the bout's result. */
-export function resolveAttack(shade: Shade, bot: Bot, winner: number | null, now: number): AttackResult | string {
+export function resolveAttack(shade: Shade, bot: Bot, winner: number | null, now: number, withSworn = false): AttackResult | string {
   const v = botAt(bot, now);
   if (!v) return 'That shade is not in the world yet.';
   const why = cantAttack(shade, v, now);
@@ -154,7 +157,8 @@ export function resolveAttack(shade: Shade, bot: Bot, winner: number | null, now
   pk.markedUntil = now + MARK_HOURS * HOUR;
   const result: AttackResult = { won: winner === 0, draw: winner === null, gold: 0, xp: 0, infamy: 0, seed, n };
   if (winner === 0) {
-    result.gold = botGoldTaken(botPurse(v, now, pk.robbed[bot.id]), v.cl, botMarked(bot, now));
+    const gold = botGoldTaken(botPurse(v, now, pk.robbed[bot.id]), v.cl, botMarked(bot, now));
+    result.gold = withSworn ? swornCut(gold) : gold;
     result.xp = pkXp(myCL, v.cl);
     result.infamy = pkInfamy(myCL, v.cl);
     pk.robbed[bot.id] = now;

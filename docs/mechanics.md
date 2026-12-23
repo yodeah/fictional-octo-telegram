@@ -688,7 +688,12 @@ allows it. The wizard's codex is a spellcasting offhand.
   unchanged), and still marks you. A marked rival loses less than a marked you: see the plan §5.4–5.5.
 - Each target lists its primary weapon, shield and armor with stats. A secondary weapon or charm is
   never shown with stats (it would be on the model only). Bots carry neither yet.
-- Each target shows your record over 8 practice bouts (`odds.ts`), on other seeds than the attack.
+- **Alone or with your Sworn:** once you have a Sworn, a switch over the target list attacks 2v2: you
+  and your Sworn against the target and their stand-in Sworn (CL − 5, gear a tier down). Your own Sworn
+  can only be attacked alone. The choice lasts until the app is reloaded.
+- A 2v2 win, from the list or the ladder, pays you 60% of the obols; XP and Infamy are unchanged.
+- Each target shows your record over 8 practice bouts, or 4 in 2v2 (`odds.ts`), in the same line-up as
+  the attack but on other seeds.
 - **Vault:** gold there can't be taken. Deposits cost 1%, withdrawals are free.
 - **Raids** (`raid.ts`): bots attack you as time passes, including while away. Driving one off pays
   obols and 3 Infamy. The last 10 can be rewatched. Each raid keeps the winner's share of life left;

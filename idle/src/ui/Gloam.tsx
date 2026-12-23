@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useOdds } from './useOdds.ts';
 import { loadHades } from '../fight/FightView.tsx';
 import { botAt, makeBots, type Bot } from '../rules/bots.ts';
-import { lineup, lineup2v2, shadeFighter, type LineupSlot } from '../rules/build.ts';
+import { shadeFighter, type LineupSlot } from '../rules/build.ts';
 import { combatLevel } from '../rules/combat.ts';
 import { describe, itemName } from '../rules/gear.ts';
 import { ItemArt } from './ItemView.tsx';
@@ -18,11 +18,11 @@ import {
 import { runBout, type SimApi } from '../rules/pit.ts';
 import { withBoons } from '../rules/boons.ts';
 import {
-  attackSeed, botFighter, botGoldTaken, botLoadout, bracket, cantAttack, deposit, factor, gloamTargets,
-  marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, withdraw, energyIn, ENERGY_COST, ENERGY_HOURS, ENERGY_MAX, claimDailyEnergy, type AttackResult
+  attackSeed, botGoldTaken, botLoadout, bracket, cantAttack, deposit, factor, gloamTargets,
+  marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, swornCut, SWORN_SHARE, withdraw, energyIn, ENERGY_COST, ENERGY_HOURS, ENERGY_MAX, claimDailyEnergy, type AttackResult
 } from '../rules/pk.ts';
 import type { RaidRecord } from '../rules/raid.ts';
-import { TRIAL_BOUTS } from '../rules/odds.ts';
+import { trialCount, trialSlots } from '../rules/odds.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
 import { Icon } from './icons.tsx';
@@ -42,6 +42,9 @@ function Gear({ loadout }: { loadout: { weapon: string | null; shield: string | 
 }
 
 interface Show { title: string; slots: LineupSlot[]; map: string; seed: number; result: AttackResult; foe: string }
+
+// Alone or with your Sworn, kept while the app stays open.
+let chosenMode: LadderKind = '1v1';
 
 export function Gloam({ game, say }: { game: Game; say: (m: string | null) => void }) {
   const { shade, now } = game;
@@ -65,7 +68,11 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
   const recruit = (bot: Bot) => { game.act(s => { recruitSworn(s, bot.id); }); setPickingSworn(false); };
   const targets = useMemo(() => gloamTargets(bots, bucket, myCL, pk.robbed), [bots, bucket, myCL, pk.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const ladder = useMemo(() => ladderBots(bots, bucket), [bots, bucket]);
-  const odds = useOdds(shade, myCL < 10 ? [] : targets.map(t => t.v));
+  const [picked, setPicked] = useState(chosenMode);
+  const mode: LadderKind = sworn ? picked : '1v1';
+  const pick = (next: LadderKind) => { chosenMode = next; setPicked(next); };
+  const ally = mode === '2v2' && sworn ? swornFighter(sworn, bucket) : null;
+  const odds = useOdds(shade, myCL < 10 ? [] : targets.map(t => t.v), ally);
 
   const attack = async (bot: Bot, mode: LadderKind = '1v1') => {
     const v = botAt(bot, Date.now());
@@ -74,18 +81,17 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
     if (why) return say(why);
     const companion = mode === '2v2' ? (sworn && swornFighter(sworn, Date.now())) : null;
     if (mode === '2v2' && !companion) return say('Recruit a Sworn first.');
+    if (mode === '2v2' && sworn?.id === bot.id) return say(`${bot.name} is your Sworn.`);
     setBusy(true);
     try {
       const sim = (await loadHades()).Sim as unknown as SimApi;
       const seed = attackSeed(shade), map = v.hunting.zone;
-      const slots = withBoons(mode === '2v2'
-        ? lineup2v2(shadeFighter(shade), companion!, botFighter(v), swornFor(bot.name, v.level, shade.seed))
-        : lineup(shadeFighter(shade), botFighter(v)), seed);
+      const slots = withBoons(trialSlots(shade, v, companion), seed);
       const winner = runBout(sim, slots, seed, map);
       const rank = ladderRankOf(bots, Date.now(), bot.id);
       let out: AttackResult | string = '';
       const error = game.act((s, t) => {
-        out = resolveAttack(s, bot, winner, t);
+        out = resolveAttack(s, bot, winner, t, mode === '2v2');
         if (typeof out !== 'string' && out.won && rank) claimLadderRank(s, mode, rank);
         return typeof out === 'string' ? out : null;
       });
@@ -133,20 +139,31 @@ export function Gloam({ game, say }: { game: Game; say: (m: string | null) => vo
       </div>
       <div className="card">
         <h2>Targets</h2>
+        {myCL >= 10 && <>
+          <div className="seg" role="group" aria-label="Who attacks">
+            <button type="button" aria-pressed={mode === '1v1'} className={mode === '1v1' ? 'on' : ''} onClick={() => pick('1v1')}>Alone</button>
+            <button type="button" aria-pressed={mode === '2v2'} className={mode === '2v2' ? 'on' : ''} disabled={!sworn} onClick={() => pick('2v2')}>With your Sworn</button>
+          </div>
+          {!sworn && <p className="fine">Recruit a Sworn below to attack 2v2.</p>}
+          {mode === '2v2' && <p className="fine">2v2: {sworn!.name} fights beside you and keeps {Math.round((1 - SWORN_SHARE) * 100)}% of the obols. XP and Infamy stay the same.</p>}
+        </>}
         {myCL < 10 ? <p className="muted">Reach CL 10 to hunt in the Gloam.</p> : targets.length === 0 ? <p className="muted">No shades in range right now.</p> : (
           <ul className="targets">
             {targets.map(({ v, purse, marked: mk }) => {
               const f = factor(myCL, v.cl);
+              const gold = botGoldTaken(purse, v.cl, mk);
+              const own = mode === '2v2' && sworn?.id === v.bot.id;
               return (
                 <li key={v.bot.id}>
                   <div>
                     <strong>{v.bot.name}</strong>{mk && <span className="warn"> Bloodmarked</span>}
                     <span className="muted">CL {v.cl} {v.bot.arch.name} · {zones.find(z => z.id === v.hunting.zone)?.name}</span>
-                    <span className="muted">Purse ~{fmt(purse)} · win {fmt(botGoldTaken(purse, v.cl, mk))} obols, {fmt(pkXp(myCL, v.cl))} XP, {pkInfamy(myCL, v.cl)} Infamy{f === 0 ? ' (too weak to count)' : ''}</span>
+                    <span className="muted">Purse ~{fmt(purse)} · win {fmt(ally ? swornCut(gold) : gold)} obols{ally ? ' (your share)' : ''}, {fmt(pkXp(myCL, v.cl))} XP, {pkInfamy(myCL, v.cl)} Infamy{f === 0 ? ' (too weak to count)' : ''}</span>
+                    {ally && <span className="muted">Beside them: {swornFor(v.bot.name, v.level, shade.seed).name}</span>}
                     <Gear loadout={botLoadout(v)} />
-                    <span className="odds">{odds[v.bot.id] === undefined ? 'Sizing them up…' : `You won ${odds[v.bot.id]} of ${TRIAL_BOUTS} trial bouts`}</span>
+                    <span className="odds">{own ? 'Your Sworn: attack them alone.' : odds[v.bot.id] === undefined ? 'Sizing them up…' : `${ally ? 'You two' : 'You'} won ${odds[v.bot.id]} of ${trialCount(ally)} trial bouts`}</span>
                   </div>
-                  <button data-tutor="attack" className="primary" disabled={busy || pk.energy < ENERGY_COST} onClick={() => attack(v.bot)}>Attack</button>
+                  <button data-tutor="attack" className="primary" disabled={busy || own || pk.energy < ENERGY_COST} onClick={() => attack(v.bot, mode)}>Attack</button>
                 </li>
               );
             })}
