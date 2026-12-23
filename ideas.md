@@ -29,7 +29,6 @@ explanations say what was seen, so the impact can be judged without replaying. R
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
-| A short camera zoom on the killing blow (the hit-stop and 0.3× slow motion are already in) | 2 | 3k | 6.7 | `gpt-6.2-sol` low | [007](issues/007-zoom-on-the-killing-blow.md) ready |
 | Synthesized sound for swings, hits, blocks, dashes and deaths, with a mute button. **(playtest 2026-11-30)** The game is silent; for a gory arena that is the single biggest gap in feel, and it is what makes a 15–20 year old watch a second kill. Add a crowd roar on a stagger or kill and a short death sting | 5 | 12k | 4.2 | `gpt-6.2-sol` medium | [008](issues/008-synthesized-combat-sound-with-a-mute-button.md) ready |
 | Cap the sprite cache by size and warm the fighters before a 2v2. **(measured 2026-12-23)** One baked fighter frame takes about 0.42 MB on a phone and the cache keeps 1,400 of them, up to about 590 MB. Also scale ambient effects to the frame time | 4 | 10k | 4.0 | `gpt-6.2-sol` medium | [009](issues/009-profile-and-speed-up-2v2-bouts-on-phones.md) ready |
 | Map hazards: a fighter knocked against the forge pit's edge is burned for a few points, with a flash | 3 | 8k | 3.8 | `gpt-6.2-sol` medium | [010](issues/010-forge-pit-edge-burns-fighters.md) ready |

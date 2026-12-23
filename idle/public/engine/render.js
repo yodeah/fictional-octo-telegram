@@ -36,6 +36,9 @@
   const shown = [];
   let vignette, fallArt, mistArt, shaftArt, shadeArt;
   let excitement = 0;
+  // The blow that settled the bout, which the camera leans in on: { who, dx, dy, age }.
+  let finisher = null;
+  const FINISH = .35; // seconds of bout time, about 1.1 s on screen in the slow motion
   const bursts = new Map();
   let impacts = [];
   // When each fighter last blocked or parried, for the braced pose.
@@ -3195,6 +3198,13 @@
       signatureEffect(e, duel, duel.fighters[e.target]);
     } else if (e.type === 'death') {
       fallen.set(e.who, { x: e.dirX, y: e.dirY, age: 0 });
+      if (duel.winner !== null && !finisher) {
+        // A little toward the killer and no more: the body falls the other way and needs the room,
+        // and halfway to a distant caster is bare sand.
+        const by = duel.fighters[e.by] ?? who, part = Math.min(.5, .5 / (Math.hypot(by.x - who.x, by.y - who.y) || 1));
+        // Held as an offset from the fallen, whose body the blow still slides along the sand.
+        finisher = { who, dx: (by.x - who.x) * part, dy: (by.y - who.y) * part, age: 0 };
+      }
       if (e.style !== 'magic') {
         spray(who.x, who.y, 1.2, e.heavy ? 90 : 55, bloods, { dirX: e.dirX, dirY: e.dirY, speed: e.heavy ? 7 : 4.5, up: 3.5, stain: true, size: .09, life: 1.1 });
         pools.push({ x: who.x + e.dirX * .8, y: who.y + e.dirY * .8, r: .1, to: rand(.9, 1.25) });
@@ -3480,6 +3490,7 @@
       jolt(.08);
     }
     clock += dt;
+    if (finisher) finisher.age += dt;
     shake = Math.max(0, shake - dt * 1.4);
     // After a kill the crowd keeps cheering for a while.
     excitement = Math.max(0, excitement - dt * (fallen.size ? .22 : .8));
@@ -4136,17 +4147,20 @@
     const tx = clamp((left + right) / 2, -roomX, roomX);
     const ty = clamp((top + bottom) / 2, -roomY, roomY);
     const follow = 1 - Math.exp(-dt * 3);
-    if (close && !reducedMotion) {
-      const near = 1 - Math.exp(-dt * 6), by = portrait ? 2.6 : 1.7;
-      camera.x += (clamp(close.x, -roomX - 3, roomX + 3) - camera.x) * near;
-      camera.y += (clamp(close.y * K - 1.2, -roomY - 2, roomY) - camera.y) * near;
+    const kill = finisher && finisher.age < FINISH ? { x: finisher.who.x + finisher.dx, y: finisher.who.y + finisher.dy } : null, at = close || kill;
+    if (at && !reducedMotion) {
+      // The slow motion slows the camera too, so it leans in on a kill faster.
+      const near = 1 - Math.exp(-dt * (close ? 6 : 9)), by = close ? (portrait ? 2.6 : 1.7) : portrait ? 3.5 : 1.6;
+      camera.x += (clamp(at.x, -roomX - 3, roomX + 3) - camera.x) * near;
+      camera.y += (clamp(at.y * K - 1.2, -roomY - 2, roomY) - camera.y) * near;
       camera.zoom += (by - camera.zoom) * near;
       return;
     }
     camera.x += (tx - camera.x) * follow;
     camera.y += (ty - camera.y) * follow;
     camera.zoom += (zoom - camera.zoom) * follow;
-    if (portrait) {
+    // After the zoom on a kill the camera eases back out; the clamp would snap it there.
+    if (portrait && !(finisher && !reducedMotion)) {
       // Follow a dash smoothly, but give a retreating fighter room immediately at either edge.
       const halfWidth = Math.max(right - camera.x, camera.x - left);
       const halfHeight = Math.max(bottom - camera.y + .55, camera.y - top - .55);
@@ -4392,6 +4406,7 @@
     casts = [];
     particles = []; floaters = []; trails = []; ghosts = []; rings = []; pools = []; impacts = []; braced.clear(); marks = new Map(); sigCalled = new Map();
     fallen.clear();
+    finisher = null;
     shake = shakeX = shakeY = 0;
     excitement = 0;
     Object.assign(camera, { x: 0, y: 0, zoom: 1 });

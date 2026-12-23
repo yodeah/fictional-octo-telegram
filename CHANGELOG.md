@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 14:36 +0100 · The camera leans in on the killing blow
+
+When the blow that ends a bout lands, the camera now closes in on the falling gladiator for about a second, then eases back to show the arena. It happens in watched bouts, the live hunt, the Catacombs and the Fight Sim; kills that leave the bout running don't move the camera, and reduced motion turns it off.
+
+**Check:** open the **Fight Sim**, press **Begin duel** and watch the last blow.
+
 ### 2026-12-23 13:25 +0100 · The Gloam shows fair fights first
 
 The **Gloam** now opens on the three targets with the best expected take, worked out from the trial bouts, in short rows: tap **Gear** to see what a rival carries, or **Show all** for the rest. **Your Sworn**, **The Ladder** and **Raided** fold away, and if every rival is likely to beat you, the list says so and points to the Pack.

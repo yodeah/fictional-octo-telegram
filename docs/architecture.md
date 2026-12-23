@@ -186,7 +186,8 @@ plays the room with `useBout()`, then calls `finishRoom()`.
 
 The spectacle is all picture and reads the duel without changing it. `render.js` treats any bout with a creature in it
 as a pack: entrances, creature and boss bars, the outline round a covered champion, merged numbers, boon auras, the
-howl and the boss's chains, and a camera that leaves the dead behind. `draw()` takes `walk`, `intro`, `fade` and
+howl and the boss's chains, and a camera that leaves the dead behind. In any bout the camera leans in on the death
+that settles it, for 0.35 s of bout time. `draw()` takes `walk`, `intro`, `fade` and
 `bare` for staging. `useBout({ staged: true })` holds the sim while the champion walks in and the boss is introduced.
 
 The doors are part of the arena. `Run.tsx` mounts one `CatacombFight` per room and keeps it through the fight, the

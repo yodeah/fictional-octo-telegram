@@ -582,7 +582,8 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
   1.8× faster until the first blow lands. The champion walks in (0.45 s), and the boss
   gets a 2 s introduction. None of this changes the bout.
 - In a bout with creatures (also `?preset=pack`) ordinary hits don't pause; a kill pauses 0.07 s and the last one
-  plays in slow motion, longer for a boss. Hits on one target within 0.2 s show as one number.
+  plays in slow motion, longer for a boss. The camera leans in on the blow that ends any watched bout and eases back
+  (not with reduced motion). Hits on one target within 0.2 s show as one number.
 
 | Boon | Common | Rare | Epic |
 | --- | --- | --- | --- |
