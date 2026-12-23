@@ -1,10 +1,10 @@
 ---
 title: Gloam shows fair fights first
-status: open
+status: done
 depends_on: []
 priority: 7.5
 tokens: 4k
-tags: [open-issue, ready]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** the first rivals a player sees in the Gloam are ones worth attacking.
@@ -48,3 +48,18 @@ folds them, so do 032 first and keep its choice.
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Attack one rival and watch the bout to its end. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `13b12a4`, pushed and live on GitHub Pages. Auto mode first blocked the worker's commit and deploy, so they ran
+after the user approved them.
+
+**Try:** `npm run build && npm run preview` in `idle/`, then open the Gloam with a combat level 10 or higher shade.
+
+**Checked:** typecheck, 255 tests and build. In the preview at 375x812: one reorder, 1,914 px folded, Attack watched to
+its end, Recruit, 2v2, Challenge, a raid's Watch and the Pack link; 1280x800 layout; a new shade's hunt and a Fight Sim
+bout. The only console error left on the right address was the pane's known service worker fetch error.
+
+**Open:** the order is by expected obols, as written above, so with a full purse a richer 3 of 8 can sit above a 4 of 8
+with few obols. Ties go to XP times win share, so with empty purses a rival you can't beat doesn't lead. The tutorial's
+Attack flash was not replayed.
