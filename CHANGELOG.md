@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 08:42 +0100 · Every plan checked against the game
+
+Nothing in the game changes yet. Every planned improvement that can be built now has full instructions, checked against the game or measured first. Seven were already done or no longer a problem, and one turned out to be a real fault: for mid-level shades the **Gloam** lists only Bloodmarked rivals, so that fix moves to the top.
+
+**Check:** open `ideas.md` and look at the first rows and the **Issue** column.
+
 ### 2026-12-23 08:29 +0100 · What next looks in your Pack
 
 When a better weapon is already in your **Pack**, the **What next** card on **Hunt** now names it and offers **Equip** right there, instead of sending you to forge or buy one. While you hunt it also shows how many more kills an hour it gives.

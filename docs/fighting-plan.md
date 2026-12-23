@@ -23,8 +23,8 @@ Read from `idle/public/engine/` and `idle/src/rules/`:
   (`safe`), so a free second charge is a free second escape.
 - **Armor.** Eighteen types: scale, mantle, plate, leather, robes, segmentata, cuirass, pelt, mail,
   linothorax, bonemail, hide, cloak, gambeson, shroud, vestment, rimerobe and habit. The renderer
-  has a look for all but leather (`armorLooks` in `sprites.js`); leather is also the fallback for "no
-  armor". There is one look per type, so Bronze and Obsidian plate draw the same. Armor changes
+  has a look for each (`armorLooks` in `sprites.js`, leather in the body drawing), and a shade without
+  armor is drawn bare (`appearance.bare`). There is one look per type, so Bronze and Obsidian plate draw the same. Armor changes
   numbers and a coat of color, and does not change how a fighter moves.
 - **Enemies.** 20 enemies on 13 kits. Five have their own look (Mire Lurker, Cinder Husk, Pale
   Banshee, Chained Gaoler, the Tollkeeper) and both Pit Champions have painted champion sprites. The other 13
@@ -181,8 +181,7 @@ Implementation notes:
 1. **Audit** with the contact sheet (F1): list which armors have distinct torso, shoulder, hip and
    head treatment on shade, Varro and Cassian bodies, whether helmets render at all, and which of
    the eight types read as the same silhouette at arena size.
-2. **Leather and "no armor"** get separate looks: bare skin with a wrap for none; stitched
-   leather with straps for leather.
+2. **Leather and "no armor"** have separate looks. Done.
 3. **Tier looks:** rivets, trim and tint from the metal (iron, grave-steel, obsidian…), driven by
    the item's tier. This is the same tier already passed to weapons as `weaponTier`.
 4. **New armor types** (each needs `gear.ts` stats and resistance triangle numbers, a look in
