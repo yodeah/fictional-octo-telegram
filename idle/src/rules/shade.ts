@@ -61,6 +61,8 @@ export interface Shade {
   purse: number;
   equip: Loadout;
   pack: Record<string, number>;
+  /** Item keys the player has locked: never sold or salvaged. */
+  locked?: string[];
   hunt: string | null;   // enemy id
   huntStartKills?: number;
   /** What a risky hunt has won since it began: lost if the shade falls (rules/farm.ts). */
@@ -200,6 +202,23 @@ export function removeItem(pack: Record<string, number>, key: string, qty = 1): 
   pack[key] -= qty;
   if (pack[key] === 0) delete pack[key];
   return true;
+}
+
+export const isLocked = (shade: { locked?: string[] }, key: string) => !!shade.locked?.includes(key);
+
+export function setLock(shade: Shade, key: string, on: boolean) {
+  const rest = (shade.locked ?? []).filter(k => k !== key);
+  shade.locked = on ? [...rest, key] : rest;
+}
+
+/**
+ * The anvil and the Rite change an item's key, so its lock moves to the new one (none if it broke).
+ * Call once the Pack and slots are updated: copies still under the old key stay locked.
+ */
+export function carryLock(shade: Shade, from: string, to: string | null) {
+  if (!isLocked(shade, from)) return;
+  if (!shade.pack[from] && !Object.values(shade.equip).includes(from)) setLock(shade, from, false);
+  if (to) setLock(shade, to, true);
 }
 
 /** Puts on an item from the pack, in its own slot or, for a weapon, as the secondary. Returns an error to show, or null. */

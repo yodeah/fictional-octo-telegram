@@ -27,6 +27,7 @@ import { Slayer } from './Slayer.tsx';
 import { NavDrawer, type NavTab } from './NavDrawer.tsx';
 import { ItemLink, ItemPage } from './ItemView.tsx';
 import { Pack, Sutler } from './Pack.tsx';
+import type { Say, ToastAction } from './sales.ts';
 import { Pit } from './Pit.tsx';
 import { Gloam } from './Gloam.tsx';
 import { ShadeSheet } from './ShadeSheet.tsx';
@@ -143,13 +144,14 @@ function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: 
       if (location.hash === '#grind') history.replaceState(history.state, '', '#grind/hunt');
     }
   }, [start]);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; action?: ToastAction } | null>(null);
   useEffect(() => {
     if (!toast) return;
-    const id = setTimeout(() => setToast(null), 2600);
+    // Longer when there is something to tap.
+    const id = setTimeout(() => setToast(null), toast.action ? 6000 : 2600);
     return () => clearTimeout(id);
   }, [toast]);
-  const say = (message: string | null) => { if (message) setToast(message); };
+  const say: Say = (message, action) => { if (message) setToast({ message, action }); };
   // Acknowledge the state this tab rendered. Catch-up can add more during act().
   const seen = game.ready && !game.away ? look(game.shade, tab) : null;
   useEffect(() => {
@@ -190,7 +192,10 @@ function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: 
       {tab === 'gloam' && <Gloam game={game} say={say} go={selectTab} />}
       {tab === 'catacombs' && <Catacombs game={game} say={say} />}
       {tab === 'board' && <Board game={game} />}
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {toast && <div className="toast" role="status">
+        <span>{toast.message}</span>
+        {toast.action && <button onClick={toast.action.run}>{toast.action.label}</button>}
+      </div>}
       {game.away && <Away report={game.away} game={game} go={selectTab} />}
     </main>
   );

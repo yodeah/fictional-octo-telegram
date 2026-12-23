@@ -2,12 +2,13 @@
 // than what is worn in its slot.
 
 import { item, slotOf } from './gear.ts';
-import { addItem, removeItem, slotsUsed, PACK_SLOTS, type Shade } from './shade.ts';
+import { addItem, isLocked, removeItem, slotsUsed, PACK_SLOTS, type Shade } from './shade.ts';
 
 /** Whether a further copy of this item may be salvaged. */
 export function salvageable(shade: Shade, key: string): boolean {
   const it = item(key);
   if (!it || (it.kind !== 'weapon' && it.kind !== 'shield' && it.kind !== 'armor' && it.kind !== 'head')) return false;
+  if (isLocked(shade, key)) return false;
   if (it.kind === 'weapon' && (it.plus || it.enchant || it.sockets || it.def.champion || it.def.base)) return false;
   if (it.kind === 'head' && it.def.unique) return false;
   const slot = slotOf(key)!;

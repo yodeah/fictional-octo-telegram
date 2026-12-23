@@ -225,8 +225,10 @@ button.danger { border-color: #8a2d2d; color: #ffb3a8; margin-top: 10px; }
 /* Overlays */
 .toast {
   position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
-  background: #0f2c33; border: 1px solid var(--gold); padding: 9px 16px; border-radius: 6px; box-shadow: 0 8px 24px #000a; max-width: 90vw;
+  background: #0f2c33; border: 1px solid var(--gold); padding: 9px 16px; border-radius: 6px; box-shadow: 0 8px 24px #000a;
+  width: max-content; max-width: 90vw; display: flex; align-items: center; gap: 12px;
 }
+.toast button { flex: none; min-height: 40px; color: var(--gold-hi); font-weight: 800; }
 .modal { position: fixed; inset: 0; background: #000b; display: grid; place-items: center; padding: 16px; z-index: 30; }
 .modal .card { max-width: 420px; width: 100%; max-height: 90vh; overflow: auto; border-left-color: var(--gold-hi); }
 .summary li { padding: 4px 0; border-top: 1px solid #54382f; }
@@ -672,6 +674,11 @@ dialog.enemy-profile::backdrop { background: #041014d9; }
 .item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .item-grid .item-actions { justify-content: flex-end; }
 .item-grid .item-actions button, .pack-slot-item button { font-size: 12px; padding: 4px 8px; }
+/* Selling stands apart from the buttons that keep an item. */
+.sell-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; margin-left: 12px; }
+.spare-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.item-page .sell-actions { width: 100%; justify-content: flex-start; margin: 10px 0 0; }
+.lock-mark { display: inline-block; margin-left: 5px; color: var(--gold-hi); vertical-align: -2px; }
 .shop-grid .item-actions { justify-content: space-between; }
 .item-suggestions {
   margin: 11px 0;
@@ -746,6 +753,7 @@ dialog.enemy-profile::backdrop { background: #041014d9; }
 .shop-grid .item-actions small { text-align: right; }
 @media (max-width: 520px) {
   .item-grid .item-actions { flex-shrink: 0; max-width: 105px; flex-direction: column; align-items: end; }
+  .item-grid .sell-actions { flex-direction: column; align-items: end; margin: 14px 0 0; }
   .item-actions button { min-height: 28px; }
 }
 

@@ -2,7 +2,7 @@ import { skillOpen } from './skillUnlocks.ts';
 import { item, itemName, MAX_PLUS, MAX_TIER, withPlus } from './gear.ts';
 import { errandDone, FORGE_QUEUE_QUEST, learnedPatterns } from './errands.ts';
 import { Rng } from './rng.ts';
-import { addItem, fits, note, removeItem, type Shade } from './shade.ts';
+import { addItem, carryLock, fits, note, removeItem, type Shade } from './shade.ts';
 
 export const MINING_INTERVAL = 6000;
 export const METAL_COST = 4;
@@ -149,12 +149,14 @@ export function reinforce(shade: Shade, key: string, now: number) {
   const xp = 20 * plan.tier * plan.target;
   if (broke) {
     if (equipped) shade.equip[equipped] = null;
+    carryLock(shade, key, null);
     shade.smithingXp = (shade.smithingXp ?? 0) + Math.round(xp / 2);
     note(shade, now, 'info', `${itemName(key)} shattered on the anvil.`);
     return null;
   }
   if (equipped) shade.equip[equipped] = plan.result;
   else addItem(shade.pack, plan.result);
+  carryLock(shade, key, plan.result);
   shade.smithingXp = (shade.smithingXp ?? 0) + xp;
   note(shade, now, plan.risky ? 'rare' : 'info', `Reinforced ${itemName(plan.result)}.`);
   return null;

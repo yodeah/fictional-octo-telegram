@@ -2,7 +2,7 @@
 // suffix on the weapon's key (rules/gear.ts) and a weapon holds one at a time.
 
 import { enchants, item, itemName, withEnchant, type EnchantId } from './gear.ts';
-import { addItem, fits, note, removeItem, type Shade } from './shade.ts';
+import { addItem, carryLock, fits, note, removeItem, type Shade } from './shade.ts';
 
 export const ENCHANT_QUEST = 'rite';
 export const ENCHANT_MAGIC = 30;
@@ -41,6 +41,7 @@ export function enchant(shade: Shade, key: string, id: EnchantId, now: number): 
     addItem(pack, plan.result);
   } else shade.equip[slot] = plan.result;
   shade.pack = pack;
+  carryLock(shade, key, plan.result);
   shade.purse -= plan.obols;
   note(shade, now, 'rare', `Enchanted ${itemName(plan.result)}.`);
   return null;

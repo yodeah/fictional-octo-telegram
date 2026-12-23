@@ -1,10 +1,12 @@
 import { useEffect, useRef, type MouseEventHandler, type PointerEventHandler } from 'react';
-import { describe, item, itemName, requirement, sellPrice, slotOf, socketed, value } from '../rules/gear.ts';
+import { describe, item, itemName, requirement, salePrice, slotOf, socketed, value } from '../rules/gear.ts';
 import { enemies, enemyById, enemyCombatant } from '../rules/enemies.ts';
 import { QUICK_KILLS, shadeHunt } from '../rules/farm.ts';
 import { locationOf } from '../rules/locations.ts';
-import { equip, fits, type Shade } from '../rules/shade.ts';
-import { buy, drinkLethe, lethePrice, sell, stockFor, sutlers } from '../rules/shop.ts';
+import { equip, fits, isLocked, setLock, type Shade } from '../rules/shade.ts';
+import { spareCopies } from '../rules/sales.ts';
+import { trade, type Say } from './sales.ts';
+import { buy, drinkLethe, lethePrice, stockFor, sutlers } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { illustration } from './GuideArt.ts';
 import { fmt } from './format.ts';
@@ -136,7 +138,7 @@ export function suggestions(shade: Shade, keys: string[], source: ItemSource) {
 }
 
 export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${source}`, backLabel = source === 'pack' ? 'Pack' : 'Sutler' }: {
-  itemKey: string; source: ItemSource; game: Game; say: (m: string | null) => void; backHref?: string; backLabel?: string;
+  itemKey: string; source: ItemSource; game: Game; say: Say; backHref?: string; backLabel?: string;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -150,6 +152,9 @@ export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${sour
   const slot = slotOf(itemKey);
   const worn = slot ? shade.equip[slot] : null;
   const count = shade.pack[itemKey] ?? 0;
+  const locked = isLocked(shade, itemKey);
+  const owned = count > 0 || Object.values(shade.equip).includes(itemKey);
+  const extra = spareCopies(shade, itemKey);
   const requirementInfo = requirement(itemKey);
   const merchant = sutlers[locationOf(shade)];
   const soldHere = merchant.items.includes(itemKey);
@@ -178,12 +183,17 @@ export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${sour
         {count > 0 && <p className="muted">{count} in Pack</p>}
         {soldHere && <p className="muted">{stock} in stock at {merchant.name} · {fmt(price)} obols</p>}
         {source === 'sutler' && it && !soldHere && <p className="muted">{merchant.name} does not carry this item.</p>}
-        {it && (socketed(itemKey) ? <p className="muted">Cannot be sold. Rare and kept for good.</p> : <p className="muted">Sell value {fmt(sellPrice(itemKey))} obols</p>)}
+        {it && (socketed(itemKey) ? <p className="muted">Cannot be sold. Rare and kept for good.</p> : <p className="muted">{salePrice(itemKey, 1) ? `Sell value ${fmt(salePrice(itemKey, 1))} obols` : 'Worth under 1 obol each: sell a stack.'}</p>)}
+        {locked && <p className="gold">Locked: it can’t be sold or salvaged.</p>}
         {lethe && <p className="muted">Price rises with your level · {fmt(price)} obols</p>}
         <div className="item-actions">
           {source === 'pack' && count > 0 && slot && <button className="primary" disabled={!!preview?.reason} onClick={() => say(game.act(s => equip(s, itemKey)))}>Equip</button>}
           {source === 'pack' && count > 0 && asReserve && <button disabled={!!asReserve.reason} onClick={() => say(game.act(s => equip(s, itemKey, 'reserve')))}>As secondary</button>}
-          {source === 'pack' && count > 0 && !socketed(itemKey) && <button onClick={() => game.act(s => { sell(s, itemKey); })}>Sell one · {fmt(sellPrice(itemKey))}</button>}
+          {source === 'pack' && owned && <button aria-pressed={locked} onClick={() => say(game.act(s => setLock(s, itemKey, !locked)))}>{locked ? 'Unlock' : 'Lock'}</button>}
+          {source === 'pack' && count > 0 && !socketed(itemKey) && !locked && <div className="sell-actions">
+            <button disabled={!salePrice(itemKey, 1)} onClick={() => trade(game, say, { [itemKey]: 1 })}>Sell one · {fmt(salePrice(itemKey, 1))}</button>
+            {extra > 0 && <button disabled={!salePrice(itemKey, extra)} onClick={() => trade(game, say, { [itemKey]: extra })}>Sell spares · {fmt(salePrice(itemKey, extra))}</button>}
+          </div>}
           {source === 'sutler' && soldHere && <button className="primary" disabled={!canBuy} onClick={() =>
             say(game.act((s, now) => buy(s, itemKey, now)) ?? `Bought ${itemLabel(itemKey)}. Equip it from your Pack.`)}>Buy · {fmt(price)}</button>}
           {source === 'sutler' && lethe && <button className="primary" disabled={shade.purse < price} onClick={() => {

@@ -1,14 +1,17 @@
 import { useMemo, useRef, useState } from 'react';
-import { armorMul, gems, item, offhandSpell, statNames, styleStat, itemName, requirement, sellPrice, slotOf, socketed, value } from '../rules/gear.ts';
+import { armorMul, gems, item, offhandSpell, statNames, styleStat, itemName, requirement, salePrice, slotOf, socketed, value } from '../rules/gear.ts';
 import { shadeFighter } from '../rules/build.ts';
 import { locationInfo, locationOf } from '../rules/locations.ts';
 import { newItems } from '../rules/seen.ts';
 import { ChampionPreview } from './ChampionPreview.tsx';
-import { equip, fits, PACK_SLOTS, slotsUsed, swapWeapons, unequip, type EquipSlot } from '../rules/shade.ts';
+import { equip, fits, isLocked, PACK_SLOTS, slotsUsed, swapWeapons, unequip, type EquipSlot } from '../rules/shade.ts';
+import { spareCopies } from '../rules/sales.ts';
+import { trade, type Say } from './sales.ts';
+import { Icon } from './icons.tsx';
 import { salvageSpares, spares } from '../rules/salvage.ts';
 import { autoEquip } from '../rules/farm.ts';
 import { buyGem, EXCHANGE_LEVEL, exchangeOpen, listings, untilExchange } from '../rules/exchange.ts';
-import { buy, buyLantern, LANTERN_LEVEL, LANTERN_PRICE, lethePrice, sell, stockFor, sutlers, untilReset } from '../rules/shop.ts';
+import { buy, buyLantern, LANTERN_LEVEL, LANTERN_PRICE, lethePrice, stockFor, sutlers, untilReset } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
 import { ItemLink, killsGain, LETHE, suggestions, type ItemSource } from './ItemView.tsx';
@@ -35,7 +38,9 @@ const replaced = (shade: Shade, trial: Trial) => {
 };
 const order = { weapon: 0, shield: 1, head: 2, armor: 3, charm: 4, scrap: 5, supply: 6 };
 type Category = keyof typeof order;
-type Props = { game: Game; say: (m: string | null) => void };
+type Props = { game: Game; say: Say };
+
+const LockMark = () => <span className="lock-mark" role="img" aria-label="Locked" title="Locked"><Icon name="lock" size={14} /></span>;
 
 const sortKey = (key: string) => {
   const it = item(key);
@@ -80,10 +85,13 @@ export function Pack({ game, say }: Props) {
   });
   const keys = Object.keys(shade.pack).sort((a, b) => sortKey(a) - sortKey(b) || itemName(a).localeCompare(itemName(b)));
   const visible = keys.filter(k => filter === 'all' || item(k)?.kind === filter);
-  const scrap = keys.filter(k => item(k)?.kind === 'scrap');
-  const scrapValue = scrap.reduce((sum, k) => sum + sellPrice(k) * shade.pack[k], 0);
+  const scrap = keys.filter(k => item(k)?.kind === 'scrap' && !isLocked(shade, k));
+  const scrapLots = Object.fromEntries(scrap.map(k => [k, shade.pack[k]]));
+  const scrapValue = scrap.reduce((sum, k) => sum + salePrice(k, shade.pack[k]), 0);
   const used = slotsUsed(shade.pack);
-  const spare = Object.values(spares(shade)).reduce((a, b) => a + b, 0);
+  const spareLots = spares(shade);
+  const spare = Object.values(spareLots).reduce((a, b) => a + b, 0);
+  const spareValue = Object.entries(spareLots).reduce((sum, [k, n]) => sum + salePrice(k, n), 0);
   // Keep the arrival badge for this Pack visit, even after the tab acknowledges it.
   const fresh = useRef(new Set<string>()).current;
   for (const key of newItems(shade)) fresh.add(key);
@@ -100,7 +108,7 @@ export function Pack({ game, say }: Props) {
     const target = held === slot || slot === 'reserve' && held === 'weapon';
     const changing = !!fitting?.shade && (shown!.as ?? slotOf(shown!.key)) === slot;
     return <li key={slot} data-pack-drop={slot} className={[target && 'drop-ready', changing && 'trying'].filter(Boolean).join(' ') || undefined}>
-      <div className="pack-slot-name">{slots[slot]}</div>
+      <div className="pack-slot-name">{slots[slot]}{key && isLocked(shade, key) && <LockMark />}</div>
       {key ? <div className="pack-slot-item">
         <ItemLink source="pack" itemKey={key} onPointerDown={e => drag.start(e, { from: 'equipped', key, slot })} />
         <button aria-label={`Remove ${slots[slot].toLowerCase()}`} onClick={() => say(game.act(s => unequip(s, slot)))}>Remove</button>
@@ -155,11 +163,14 @@ export function Pack({ game, say }: Props) {
           Put on upgrades for my hunt
         </label>
         <p className="fine">When loot or a level makes Pack gear safer or faster for your current hunt, your shade wears it, even while you are away.</p>
-        {spare > 0 && <button onClick={() => {
-          let n = 0;
-          const error = game.act(s => { n = salvageSpares(s); });
-          say(error ?? `Salvaged ${n} spare${n > 1 ? 's' : ''} into scrap.`);
-        }}>Salvage {spare} spare{spare > 1 ? 's' : ''} now</button>}
+        {spare > 0 && <div className="spare-actions">
+          <button onClick={() => {
+            let n = 0;
+            const error = game.act(s => { n = salvageSpares(s); });
+            say(error ?? `Salvaged ${n} spare${n > 1 ? 's' : ''} into scrap.`);
+          }}>Salvage {spare} spare{spare > 1 ? 's' : ''} now</button>
+          <button disabled={!spareValue} onClick={() => trade(game, say, spareLots)}>Sell all spares · {fmt(spareValue)}</button>
+        </div>}
         <Suggestions game={game} keys={keys} source="pack" />
         {keys.length > 0 && <Categories options={['weapon', 'shield', 'head', 'armor', 'charm', 'scrap', 'supply']} selected={filter} select={setFilter} />}
         {keys.length === 0 ? <p className="muted">Loot from your hunts and gear from the Workshop land here.</p>
@@ -169,12 +180,15 @@ export function Pack({ game, say }: Props) {
               const slot = slotOf(key);
               const need = requirement(key);
               const qualified = !need || shade.stats[need.stat] >= need.minimum;
+              const locked = isLocked(shade, key);
+              const extra = spareCopies(shade, key);
               return <li key={key}>
                 <ItemLink source="pack" itemKey={key}
                   onPointerDown={slot && qualified ? e => drag.start(e, { from: 'pack', key, slot }) : undefined}
                   detail={<>{shade.pack[key] > 1 && `×${shade.pack[key]} · `}
                     {need ? <span className={qualified ? '' : 'warn'}>Requires {need.label}</span> : item(key)?.kind === 'supply' ? 'Supplies' : 'Smithing material'}
-                    {fresh.has(key) && <em className="badge" title="New">!</em>}</>} />
+                    {fresh.has(key) && <em className="badge" title="New">!</em>}
+                    {locked && <LockMark />}</>} />
                 <div className="item-actions">
                   {slot && <button data-tutor={slot === 'weapon' ? 'equip' : undefined} disabled={!qualified}
                     onClick={() => say(game.act(s => equip(s, key)))}>Equip</button>}
@@ -183,13 +197,16 @@ export function Pack({ game, say }: Props) {
                     if (trial?.key !== key) document.querySelector('.paper-doll')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                   }}>Try on</button>}
                   {slot === 'weapon' && <button disabled={!qualified} onClick={() => say(game.act(s => equip(s, key, 'reserve')))}>As secondary</button>}
-                  {!socketed(key) && <button onClick={() => game.act(s => { sell(s, key); })}>Sell · {fmt(sellPrice(key))}</button>}
+                  {!socketed(key) && !locked && <div className="sell-actions">
+                    <button disabled={!salePrice(key, 1)} onClick={() => trade(game, say, { [key]: 1 })}>Sell · {fmt(salePrice(key, 1))}</button>
+                    {extra > 0 && <button disabled={!salePrice(key, extra)} onClick={() => trade(game, say, { [key]: extra })}>Sell spares · {fmt(salePrice(key, extra))}</button>}
+                  </div>}
                 </div>
               </li>;
             })}
           </ul>
         )}
-        {scrap.length > 0 && <button className="sell-scrap" onClick={() => game.act(s => { for (const k of scrap) sell(s, k, s.pack[k]); })}>
+        {scrap.length > 0 && <button className="sell-scrap" disabled={!scrapValue} onClick={() => trade(game, say, scrapLots)}>
           Sell all scrap · {fmt(scrapValue)} obols
         </button>}
       </div>

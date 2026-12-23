@@ -3,7 +3,7 @@
 
 import { gemIds, gems, item, itemName, withGem, type GemId } from './gear.ts';
 import { hash } from './rng.ts';
-import { addItem, fits, note, removeItem, type Shade } from './shade.ts';
+import { addItem, carryLock, fits, note, removeItem, type Shade } from './shade.ts';
 
 export const EXCHANGE_LEVEL = 10;
 const DAY = 24 * 3600000;
@@ -58,6 +58,7 @@ export function socketGem(shade: Shade, weaponKey: string, gem: GemId, now: numb
   if (!slot) { removeItem(pack, weaponKey); addItem(pack, result); }
   else shade.equip[slot] = result;
   shade.pack = pack;
+  carryLock(shade, weaponKey, result);
   note(shade, now, 'rare', `Set a ${gems[gem].name} in ${itemName(result)}.`);
   return { result };
 }

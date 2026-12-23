@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 15:42 +0100 · Undo a sale and lock what you love
+
+Every sale from the Pack can now be undone for a few seconds, and selling a rare, epic or legendary piece asks first. Lock an item on its page so it can't be sold or salvaged, and clear out copies with **Sell spares** or **Sell all spares**. A big stack of cheap scrap is now priced on its total, so it is worth something.
+
+**Check:** open **Pack**, sell something and tap **Undo**; open another item's page, tap **Lock** and go back to see the small lock and no Sell button.
+
 ### 2026-12-23 15:23 +0100 · Catacombs doors fit a phone screen
 
 On a phone held upright, everything about a chosen Catacombs door is now on screen, with the portraits beside the words. The doors stay where they are when you tap them, because the arena and the panel under it keep their size whatever you choose.

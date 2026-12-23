@@ -269,7 +269,9 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
   The Ferry Bell is +2 Defence. The Gaoler's hood is +12% damage on your Slayer task, hunts only.
 - Eight quest and Slayer weapons move like a common one and hit harder. Champion weapons (gladius,
   sica, pilum, composite bow) only drop from Champions.
-- Sell price is 40% of value for gear; raw scrap sells at 5% of its value, so a day of mining pays about what a day of hunting does (checked with `tools/pacing.js`).
+- Sell price is 40% of value for gear; raw scrap sells at 5% of its value, so a day of mining pays about what a day of hunting does (checked with `tools/pacing.js`). A sale is rounded down once, on its total
+  (476 bronze scrap pays 142 obols), and a sale worth 0 is refused. Loot the Sutler takes because the Pack is
+  full is still priced piece by piece.
 
 ## Pack (`shade.ts`, `salvage.ts`)
 
@@ -278,7 +280,14 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
   the shade moving and turning. Selecting an angle stops the walk.
 - **Salvage** (optional): a further looted copy of a weapon, shield, hat or armor you already hold becomes
   1 scrap, if it is no better in metal than what you wear in that slot. One of each is kept. Nothing
-  reinforced, enchanted or from a Champion is salvaged. A button salvages spares already held.
+  reinforced, enchanted or from a Champion is salvaged. A button salvages spares already held, and **Sell all
+  spares** sells the same list.
+- **Selling** (`sales.ts`): **Sell spares** on a stack leaves one; it is not offered for anything with a rarity,
+  reinforced or enchanted. Selling anything with a rarity asks first. Every sale can be undone for 6 s, unless
+  its obols are spent or the Pack is full.
+- **Lock** (item page, `shade.locked`): a locked item can't be sold or salvaged, by a button or as new loot.
+  Locks are per item name and metal, so every copy shares one, and reinforcing, enchanting or setting a gem
+  carries it to the new item. Delivery quests and crafting can still use a locked item.
 - **Auto-equip** (optional, `farm.ts` `autoEquip`): after a new kind of item lands or a level, puts on
   Pack gear that is a clear upgrade for the current hunt. Safe beats dangerous, then kills an hour. An
   empty slot takes anything that helps (or keeps the rate and takes less damage); worn gear is
@@ -373,7 +382,7 @@ Mining, Smithing, Fishing and Cooking rank 1–8; rank is `1 + √(XP / 40)`.
   or salvaged, and a full Pack keeps one anyway. Gems are set at the Smithing station.
 - **Grand Exchange** (Sutler tab, level 10): the only place gems are sold. Each UTC day every gem has
   0 to 3 (Onyx 0 to 2) for sale at its base price (Ruby and Sapphire 4,000, Onyx 7,000) from −15% to +25%.
-  Gems sell back to nobody; a socketed weapon can never be sold.
+  A gem still in your Pack sells for 1,000; a socketed weapon can never be sold.
 - **Reinforcing:** +1 to +9, each +3% weapon power, costs `2 × target` scrap of the weapon's metal.
   Safe up to your Smithing rank. One step past it breaks the weapon with chance `10% + 2% × target`.
 - **Cooking** (`supplies.ts`): burns 33% at the fish's own rank, 11 points less per rank above. 6 × tier
