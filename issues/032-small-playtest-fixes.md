@@ -1,10 +1,10 @@
 ---
 title: Gloam shows only Bloodmarked targets
-status: in-progress
+status: done
 depends_on: []
 priority: 10.0
 tokens: 3k
-tags: [open-issue, in-progress]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** the Gloam's target list shows a mix of shades again, not twelve Bloodmarked ones.
@@ -41,3 +41,16 @@ The other half of the old report, two "error fetching the script" messages in `f
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Update the Gloam numbers in `docs/mechanics.md` and the Encyclopedia. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `8f52b72`, deployed; the live `/idle/` page serves the new build (`assets/index-_KQwLIba.js`).
+
+**Try:** with a combat level 10 or higher shade, open the Gloam. Targets are listed lowest level first, with at most three Bloodmarked ones, and a marked one shows a higher "win" figure.
+
+**Payout check:** at the full 25% (cap 250 × level), the median marked win was 1.3 to 1.7 hours of the best safe hunting, so bots use 15% (cap 150 × level). The player still loses 25% when marked.
+
+**Left unchecked or open:**
+- At 15% the median marked win is about 0.8 to 1.3 hours of hunting, and the richest are about 3 hours or more. Unmarked wins at 10% already passed an hour in roughly a quarter to a third of samples; that was not changed.
+- A winning marked attack was checked by test only; the bout played in the preview was a loss.
+- The preview pane logs "An unknown error occurred when fetching the script" and registers no service worker, on every origin tried. Not checked in a normal browser.
