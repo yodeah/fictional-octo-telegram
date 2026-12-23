@@ -1,10 +1,10 @@
 ---
 title: Show what a stat point does
-status: open
+status: in-progress
 depends_on: []
 priority: 7.5
 tokens: 4k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: ideas.md
 ---
 **Goal:** a new player can see what a stat point does before spending it.

@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { exportCode, importCode } from '../rules/saveCode.ts';
 import { combatLevel, throughArmor } from '../rules/combat.ts';
 import { activeBook, grimoires, manaCapacity, type Book } from '../rules/magic.ts';
 import { MAX_STAT, pointsAt } from '../rules/curve.ts';
 import { stopHunt } from '../rules/farm.ts';
+import { nextUnlock, previewHunt, previewText, statPreview } from '../rules/statPreview.ts';
+import { locationOf } from '../rules/locations.ts';
+import { rationHeal } from '../rules/supplies.ts';
 import { describe, item, itemName, statNames, type StatKey } from '../rules/gear.ts';
-import { branches, dashCharges, DASH_STAT, dashStats, milestone, missingRanks } from '../rules/milestones.ts';
 import { allocate, choosePreset, combatOf, presets, refundTraining, unequip, type EquipSlot, type Preset } from '../rules/shade.ts';
 import { quietCodeReminder, replaceSave, type Game } from '../state/store.ts';
 import { fmt } from './format.ts';
@@ -32,12 +34,15 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
   const bonus = (k: StatKey) => charm && charm.kind === 'charm' ? charm.relic ? charm.relic.bonus[k] ?? 0 : charm.stat === k ? charm.amount : 0 : 0;
   const book = activeBook(shade.book, shade.stats.m);
   const mana = manaCapacity(shade.stats.m + bonus('m'));
-  const dashLocked = dashCharges(shade.stats) === 0;
-  const nextTechnique = (key: StatKey) => {
-    if (dashLocked && dashStats.some(stat => stat === key)) return `Dash at ${DASH_STAT}`;
-    const next = branches[key].ids.map(milestone).find(node => missingRanks(shade.stats, node.rank).length);
-    return next ? `${next.name} at ${next.rank[key]}` : null;
-  };
+  // The sheet redraws four times a second, so the trial hunts run only when something they read changes.
+  const measuredOn = JSON.stringify([shade.stats, shade.equip, shade.book, shade.level, shade.hunt, locationOf(shade), rationHeal(shade), shade.task?.enemy, shade.slayerXp]);
+  const preview = useMemo(() => {
+    if (!shade.unspent) return null;
+    const { enemy, current } = previewHunt(shade);
+    const lines = {} as Record<StatKey, string>;
+    for (const k of Object.keys(statNames) as StatKey[]) lines[k] = shade.stats[k] < MAX_STAT ? previewText(statPreview(shade, k, enemy)) : '';
+    return { enemy, current, lines };
+  }, [measuredOn, !shade.unspent]);
   function rebuild() {
     say(game.act(s => {
       if (!s.freeRebuild) return 'Your free rebuild has already been used.';
@@ -54,15 +59,21 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
           <a className="tech-link" href={techniquesHref()}><Icon name="dash" size={20} />Techniques</a>
           <span className={shade.unspent ? 'points on' : 'points'}>{shade.unspent} point{shade.unspent === 1 ? '' : 's'} to spend</span>
         </div>
+        {preview && <p className="fine">What one more point does, measured on {preview.current
+          ? <>your {preview.enemy.name} hunt.</> : <>{preview.enemy.name}, the strongest safe enemy here.</>}</p>}
         <ul className="stats">
           {(Object.keys(statNames) as StatKey[]).map(k => {
-            const next = nextTechnique(k);
+            const next = nextUnlock(shade, k);
+            const unlock = next && `${next.name} in ${next.points} point${next.points === 1 ? '' : 's'}`;
             return <li key={k}>
-              <div><strong>{statNames[k]}</strong><small>{statHelp[k]}</small>
-                {next && <small><a href={techniquesHref(k)}>{next}</a></small>}</div>
+              <div><strong>{statNames[k]}</strong><small>{statHelp[k]}</small></div>
               <b className="value">{shade.stats[k]}{bonus(k) ? <em> +{bonus(k)}</em> : null}</b>
               <button data-tutor="stat" disabled={!shade.unspent || shade.stats[k] >= MAX_STAT} onClick={() => game.act(s => { allocate(s, k, 1); })}>+1</button>
               <button disabled={shade.unspent < 2 || shade.stats[k] >= MAX_STAT} onClick={() => game.act(s => { allocate(s, k, 5); })}>+5</button>
+              {(preview?.lines[k] || next) && <div className="stat-effect">
+                {preview?.lines[k] && <small className={preview.lines[k] === 'Nothing on this hunt' ? undefined : 'gain'}>{preview.lines[k]}</small>}
+                {next && <small>{next.technique ? <a href={techniquesHref(k)}>{unlock}</a> : unlock}</small>}
+              </div>}
             </li>;
           })}
         </ul>

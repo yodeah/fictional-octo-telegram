@@ -18,6 +18,9 @@ points (`shade.ts`).
 - 8 points to start and 1 a level, into Attack, Strength, Defence, Ranged and Magic. Level 100 has 107 total points to spend.
 - Life is `150 + 3 × level`.
 - Combat level (CL): `(Attack + Defence + best damage stat + half the other two) / 3`.
+- With points to spend, Shade shows what one more point in each stat changes in XP an hour and in life
+  lost a kill, on the current hunt or, when idle, the strongest safe enemy here, past the quick first
+  kills (`statPreview.ts`). Each stat also names its nearest unlock and the points missing.
 - Spend all as Blade, Tank, Archer or Mage splits points by a preset. Points can also be spent
   automatically on level-up. A new shade's first preset button also sets the automatic choice.
 - Draught of Lethe (`10 × level²` obols) refunds every point; gear you no longer qualify for goes to the Pack.

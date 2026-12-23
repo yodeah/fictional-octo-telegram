@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 10:02 +0100 · See what a stat point does
+
+On **Shade**, each stat now says what one more point changes on your hunt, as XP an hour and life lost a kill, and how many points are missing for the next thing it opens: a weapon or armor metal, **Dash**, a spellbook, enchanting or a technique. With no points to spend, only the next unlock shows.
+
+**Check:** open **Shade** with a point to spend, press **+1** beside your weapon's stat and watch its lines change.
+
 ### 2026-12-23 09:49 +0100 · Attack any Gloam target with your Sworn
 
 A switch above the **Gloam** targets lets you attack **Alone** or **With your Sworn**, 2v2 against the target and their own Sworn, with trial odds to match. A 2v2 win, on the list or the Ladder, pays you 60% of the obols and the same XP and Infamy.
