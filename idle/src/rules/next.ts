@@ -2,12 +2,12 @@
 
 import { enemies, enemyById, type Enemy, type LocationId } from './enemies.ts';
 import { errandDone, errandOffered, errandReady, errands } from './errands.ts';
-import { QUICK_KILLS, shadeHunt, WORTH_MOVING } from './farm.ts';
+import { bestSwap, QUICK_KILLS, shadeHunt, WORTH_MOVING } from './farm.ts';
 import { item, MAX_TIER, requirement, styleStat, tiers, type StatKey } from './gear.ts';
 import { locationOpen } from './locations.ts';
 import { activeChapter, currentStep, stepGoal, stepReady } from './story.ts';
 import { crossing, questReady } from './quests.ts';
-import type { Shade } from './shade.ts';
+import { equip, type Shade } from './shade.ts';
 import { apprenticeships, skillOpen } from './skillUnlocks.ts';
 import { slayerAllows } from './slayer.ts';
 
@@ -34,10 +34,34 @@ export function nextHunt(shade: Shade): HuntStep | null {
 
 export type GearStep =
   | { kind: 'equip' }
+  | { kind: 'wear'; key: string; gain?: number; madeSafe?: boolean }
   | { kind: 'wield'; tier: number; name: string }
   | { kind: 'train'; name: string; stat: StatKey; need: number; have: number };
 
-/** The next weapon metal: one the shade can already hold, or the stat it takes to reach it. */
+/**
+ * A better weapon already in the Pack: quicker kills on the current hunt, or with no hunt a higher
+ * metal in the same style.
+ */
+function packWeapon(shade: Shade): GearStep | null {
+  const keys = Object.keys(shade.pack).filter(k => item(k)?.kind === 'weapon');
+  const enemy = shade.hunt ? enemyById(shade.hunt) : undefined;
+  if (enemy) {
+    const best = bestSwap(shade, enemy, keys);
+    return best && { kind: 'wear', ...best };
+  }
+  const worn = item(shade.equip.weapon!);
+  if (worn?.kind !== 'weapon') return null;
+  let best: string | null = null, tier: number = worn.tier;
+  for (const key of keys) {
+    const it = item(key);
+    if (it?.kind !== 'weapon' || it.def.style !== worn.def.style || it.tier <= tier) continue;
+    if (equip({ ...shade, equip: { ...shade.equip }, pack: { ...shade.pack } }, key)) continue;
+    best = key; tier = it.tier;
+  }
+  return best ? { kind: 'wear', key: best } : null;
+}
+
+/** A better weapon from the Pack, else the next metal: one the shade can already hold, or the stat it takes. */
 export function nextGear(shade: Shade): GearStep | null {
   const held = shade.equip.weapon ? item(shade.equip.weapon) : null;
   const weapon = held?.kind === 'weapon' ? held : null;
@@ -49,6 +73,8 @@ export function nextGear(shade: Shade): GearStep | null {
     return it?.kind === 'weapon' && !!need && shade.stats[need.stat] >= need.minimum;
   };
   if (!weapon && Object.keys(shade.pack).some(usable)) return { kind: 'equip' };
+  const owned = weapon && packWeapon(shade);
+  if (owned) return owned;
   const have = shade.stats[stat], worn = weapon?.tier ?? 0;
   let reach = 0;
   for (let t = 1; t <= MAX_TIER; t++) if (tiers[t]!.threshold <= have) reach = t;

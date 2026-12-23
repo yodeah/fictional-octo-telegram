@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
 import { nextGear, nextHunt, nextQuest } from '../rules/next.ts';
 import { startHunt, travel } from '../rules/farm.ts';
-import { statNames } from '../rules/gear.ts';
+import { itemName, statNames } from '../rules/gear.ts';
 import { locationInfo, locationOf } from '../rules/locations.ts';
+import { equip } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { fmt } from './format.ts';
 
@@ -10,7 +12,10 @@ type Go = (tab: 'shade' | 'pack' | 'quests' | 'sutler') => void;
 export function NextSteps({ game, say, go }: { game: Game; say: (m: string | null) => void; go: Go }) {
   const { shade } = game;
   const here = locationOf(shade);
-  const hunt = nextHunt(shade), gear = nextGear(shade), quest = nextQuest(shade);
+  // The game ticks four times a second; the weapon step only changes with gear, Pack, stats, hunt or kit.
+  const gearKey = JSON.stringify([shade.equip, shade.pack, shade.stats, shade.level, shade.hunt, shade.task?.enemy, shade.rations, shade.fed, shade.book]);
+  const gear = useMemo(() => nextGear(shade), [gearKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hunt = nextHunt(shade), quest = nextQuest(shade);
   const ashore = (shade.shore ?? 0) > game.now;
   if (!hunt && !gear && !quest) return null;
   const away = (zone: typeof here) => <button onClick={() => say(game.act((s, now) => travel(s, zone, now)))}>Travel</button>;
@@ -30,6 +35,11 @@ export function NextSteps({ game, say, go }: { game: Game; say: (m: string | nul
         {gear.kind === 'equip' ? <>
           <div><strong>Arm yourself</strong><small>A weapon is waiting in your Pack.</small></div>
           <button onClick={() => go('pack')}>Pack</button>
+        </> : gear.kind === 'wear' ? <>
+          <div><strong>{itemName(gear.key)}</strong>
+            <small>In your Pack · {gear.madeSafe ? 'makes this hunt safe'
+              : gear.gain === undefined ? 'a better metal' : `+${Math.round(gear.gain * 100)}% kills an hour`}</small></div>
+          <button onClick={() => say(game.act(s => equip(s, gear.key)))}>Equip</button>
         </> : gear.kind === 'wield' ? <>
           <div><strong>{gear.name} weapon</strong>
             <small>You can wield one. {gear.tier <= 3 ? 'Forge it or buy it from a sutler.' : 'Forge it in the Workshop.'}</small></div>

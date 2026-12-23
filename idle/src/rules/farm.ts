@@ -118,14 +118,10 @@ export function followHunt(shade: Shade, at: number): Enemy | null {
 export const AUTO_EQUIP_GAIN = 1.02;
 
 /**
- * With auto-equip on, puts on Pack gear that is a clear upgrade for the current hunt: safe beats
- * dangerous, then more kills an hour. Takes the best swap, then looks again, so a new weapon and
- * the shield it allows can both go on. Returns what it put on.
+ * The item among `keys` that most clearly improves the hunt against `enemy`, each tried on a copy of the
+ * shade: safe beats dangerous, then more kills an hour. `gain` is the share of extra kills.
  */
-export function autoEquip(shade: Shade, at: number): string[] {
-  const enemy = shade.autoEquip && shade.hunt ? enemyById(shade.hunt) : undefined;
-  if (!enemy) return [];
-  const foe = enemyCombatant(enemy);
+export function bestSwap(shade: Shade, enemy: Enemy, keys = Object.keys(shade.pack), foe: Combatant = enemyCombatant(enemy)) {
   const score = (s: Shade) => {
     const info = shadeHunt({ ...s, kills: Math.max(s.kills, QUICK_KILLS) }, enemy, foe);
     return { safe: !info.dangerous, rate: info.killsPerHour, hurt: info.hurtShare };
@@ -134,19 +130,31 @@ export function autoEquip(shade: Shade, at: number): string[] {
   // Filling an empty slot only has to help; replacing worn gear has to beat it by AUTO_EQUIP_GAIN.
   const beats = (next: Score, bar: Score, gain: number) => next.safe !== bar.safe ? next.safe
     : next.rate > bar.rate * gain || (next.rate >= bar.rate && next.hurt < bar.hurt && gain === 1);
+  const now = score(shade);
+  let best: string | null = null, bestScore: Score | null = null;
+  for (const key of keys) {
+    const slot = slotOf(key);
+    if (!slot || shade.equip[slot] === key) continue;
+    const trial = { ...shade, equip: { ...shade.equip }, pack: { ...shade.pack } };
+    if (equip(trial, key)) continue;
+    const next = score(trial);
+    if (!beats(next, now, shade.equip[slot] ? AUTO_EQUIP_GAIN : 1)) continue;
+    if (!bestScore || beats(next, bestScore, 1)) { best = key; bestScore = next; }
+  }
+  return best ? { key: best, gain: bestScore!.rate / now.rate - 1, madeSafe: bestScore!.safe && !now.safe } : null;
+}
+
+/**
+ * With auto-equip on, puts on Pack gear that is a clear upgrade for the current hunt. Takes the best
+ * swap, then looks again, so a new weapon and the shield it allows can both go on. Returns what it put on.
+ */
+export function autoEquip(shade: Shade, at: number): string[] {
+  const enemy = shade.autoEquip && shade.hunt ? enemyById(shade.hunt) : undefined;
+  if (!enemy) return [];
+  const foe = enemyCombatant(enemy);
   const put: string[] = [];
   for (let pass = 0; pass < 5; pass++) {
-    const now = score(shade);
-    let best: string | null = null, bestScore: Score | null = null;
-    for (const key of Object.keys(shade.pack)) {
-      const slot = slotOf(key);
-      if (!slot || shade.equip[slot] === key) continue;
-      const trial = { ...shade, equip: { ...shade.equip }, pack: { ...shade.pack } };
-      if (equip(trial, key)) continue;
-      const next = score(trial);
-      if (!beats(next, now, shade.equip[slot] ? AUTO_EQUIP_GAIN : 1)) continue;
-      if (!bestScore || beats(next, bestScore, 1)) { best = key; bestScore = next; }
-    }
+    const best = bestSwap(shade, enemy, Object.keys(shade.pack), foe)?.key;
     if (!best || equip(shade, best)) break;
     put.push(best);
     note(shade, at, 'info', `Put on ${itemName(best)}.`, best);

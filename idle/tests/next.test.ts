@@ -66,3 +66,29 @@ test('a Slayer task is not abandoned', () => {
   s.task = { enemy: 'shade', left: 5, total: 5 };
   assert.equal(betterHunt(s), null);
 });
+
+test('a better weapon in the Pack is offered before one has to be bought', () => {
+  const s = newShade('Ada', 'blade', 0, 1);
+  s.stats.s = 20;
+  s.equip.weapon = 'sword@1';
+  s.pack = { 'sword@2': 4, 'sword@3': 1 };
+  // No hunt: the highest metal the stats allow.
+  assert.deepEqual(nextGear(s), { kind: 'wear', key: 'sword@3' });
+  s.hunt = 'shade';
+  const step = nextGear(s)!;
+  assert.equal(step.kind, 'wear');
+  assert.ok(step.kind === 'wear' && step.key === 'sword@3' && step.gain! >= .02);
+  assert.equal(equip(s, 'sword@3'), null);
+  assert.notEqual(nextGear(s)!.kind, 'wear');
+});
+
+test('a Pack weapon the stats do not allow, or a worse one, is not offered', () => {
+  const s = newShade('Ada', 'blade', 0, 1);
+  s.stats.s = 10;
+  s.equip.weapon = 'sword@2';
+  s.pack = { 'sword@3': 1, 'sword@1': 1 };
+  for (const hunt of [null, 'shade']) {
+    s.hunt = hunt;
+    assert.equal(nextGear(s)!.kind, 'train');
+  }
+});

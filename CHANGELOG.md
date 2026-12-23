@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 08:29 +0100 · What next looks in your Pack
+
+When a better weapon is already in your **Pack**, the **What next** card on **Hunt** now names it and offers **Equip** right there, instead of sending you to forge or buy one. While you hunt it also shows how many more kills an hour it gives.
+
+**Check:** keep a stronger weapon in the Pack than the one you hold, open **Hunt** and tap **Equip** on the card.
+
 ### 2026-12-23 08:17 +0100 · Your save is harder to lose
 
 The game now keeps a **backup copy** of your gladiator and asks the browser not to clear the save. If the save cannot be read, you can restore the copy or a save code instead of starting from nothing. From level 10, **Hunt** now and then reminds you to copy a save code, and deleting a shade now stays deleted.

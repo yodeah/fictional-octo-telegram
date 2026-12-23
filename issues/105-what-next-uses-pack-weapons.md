@@ -1,10 +1,10 @@
 ---
 title: What next uses the weapon in your Pack
-status: open
+status: in-progress
 depends_on: []
 priority: 10.0
 tokens: 2k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: ideas.md
 ---
 **Goal:** "What next" on Hunt offers the better weapon you already own instead of sending you to buy one.

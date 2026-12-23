@@ -56,8 +56,11 @@ points (`shade.ts`).
   and a selection of named drops with their individual chances per kill.
 - **Follow the best hunt** (optional): after each level, moves to the safe enemy in the same location
   paying at least 5% more XP. It never travels, leaves a risky hunt or drops a Slayer task.
-- **What next** (`next.ts`): a better hunt or the next enemy too strong, the next weapon metal, and
-  one quest step.
+- **What next** (`next.ts`): a better hunt or the next enemy too strong, a weapon step, and one quest
+  step. The weapon step offers, with an Equip button, the Pack weapon the stats allow that gives at
+  least 2% more kills an hour on the current hunt (or makes a risky hunt safe) without making a safe
+  one risky; with no hunt, a higher metal of the same style. Failing that, it names the next weapon
+  metal. Bare-handed, it sends you to the Pack.
 
 ### Enemies and drops
 
