@@ -8,8 +8,22 @@ After each coherent change passes verification, create a Git commit for it.
 
 ## Update log and deployment
 
-- Record each meaningful update in `CHANGELOG.md` in the same commit when possible. Put the newest entries first and describe what players can see or do.
-- After verifying each meaningful update, push the relevant commits, deploy to GitHub Pages and confirm the live `/idle/` page serves the new build before reporting completion.
+- Every commit gets its own entry in `CHANGELOG.md`, in that same commit. Commits that only update `issues/` need none.
+  The entry goes above all older ones and has a timestamp (date and time with time zone, from `date`), a 2–3 sentence
+  summary of what players can see or do, and how to check it:
+
+  ```
+  ### 2026-12-23 07:42 +0100 · Short title
+
+  Two or three sentences.
+
+  **Check:** what to open and what to look for.
+  ```
+
+  The game's start screen is built from these entries (`date '+%F %H:%M %z'` prints the timestamp), so write them
+  for players. The dated bullet lists below them are older and stay as they are.
+- Push and deploy after each step: once a commit is verified, push it, deploy to GitHub Pages and confirm the live
+  `/idle/` page serves the new build, before starting the next step or reporting completion.
 - The Pages workflow runs on `swords-and-sandals` and builds Ash & Obol from `claude/idle-rpg-6210f4`. After pushing the game branch, run `gh workflow run pages.yml --ref swords-and-sandals` and follow the run through deployment.
 
 ## One game

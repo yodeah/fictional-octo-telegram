@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { changelogEntries } from './src/rules/changelog.ts';
 
 // The Fight Sim (public/fight.html) and the arena engine (public/engine/) are plain scripts that Vite
 // serves and copies as they are. This plugin writes the service worker that precaches every file, so
@@ -14,6 +15,20 @@ function listFiles(dir: string): string[] {
     const path = join(dir, name);
     return statSync(path).isDirectory() ? listFiles(path) : [path];
   });
+}
+
+// The start screen's changelog, read from the repository's CHANGELOG.md, so an entry is written once.
+function changelog(): Plugin {
+  const file = resolve(import.meta.dirname, '../CHANGELOG.md');
+  return {
+    name: 'changelog',
+    resolveId: id => id === 'virtual:changelog' ? '\0virtual:changelog' : undefined,
+    load(id) {
+      if (id !== '\0virtual:changelog') return;
+      this.addWatchFile(file);
+      return `export default ${JSON.stringify(changelogEntries(readFileSync(file, 'utf8')))};`;
+    }
+  };
 }
 
 function offline(): Plugin {
@@ -85,7 +100,7 @@ function fresh(href) {
 
 export default defineConfig({
   base: './',
-  plugins: [react(), offline()],
+  plugins: [react(), changelog(), offline()],
   server: { port: 8163, strictPort: true },
   preview: { port: 8164, strictPort: true },
   build: { target: 'es2022' }

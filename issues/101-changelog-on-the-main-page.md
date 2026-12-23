@@ -1,9 +1,9 @@
 ---
 title: Changelog on the game's main page
-status: open
+status: in-progress
 depends_on: []
 priority: 200
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: AGENTS.md
 ---
 

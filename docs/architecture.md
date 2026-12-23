@@ -378,6 +378,9 @@ unrated sim on purpose, run `node tools/hades-balance.js` and update the hash.
 - `npm run build` writes `dist/`. A plugin in `vite.config.ts` generates `sw.js`, which precaches
   every built and `public/` file. Hashed assets are cache-first; everything else is network-first.
   The worker registers only in production builds.
+- The start screen's changelog comes from the repository's `CHANGELOG.md`: a plugin in `vite.config.ts`
+  reads it at build time (`virtual:changelog`, parsed by `rules/changelog.ts`), so only entries with a
+  timestamped `###` heading are shown.
 - Tests are `node --test` on the TypeScript directly, so imports keep their `.ts` extension and
   TypeScript syntax must be erasable (no enums or parameter properties).
 - Pages is built by `.github/workflows/pages.yml` on the **`swords-and-sandals`** branch, which

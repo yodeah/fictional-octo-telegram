@@ -82,6 +82,18 @@ button.danger { border-color: #8a2d2d; color: #ffb3a8; margin-top: 10px; }
   content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, #140e16f5, #140e1630);
 }
 .menu footer { text-align: center; color: var(--muted); margin-top: 18px; font-size: 12px; }
+.changelog { margin-top: 14px; background: var(--panel); border: 1px solid #63504a; border-radius: 3px; overflow-wrap: anywhere; }
+.changelog summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 12px; cursor: pointer;
+  font: bold 18px var(--serif); color: #ffdf9e; }
+.changelog summary::after { content: "+"; }
+.changelog[open] summary::after { content: "−"; }
+.changelog summary::-webkit-details-marker { display: none; }
+.changelog summary span { margin-inline-start: auto; align-self: center; font: 12px system-ui, sans-serif; color: var(--muted); }
+.changelog ol { list-style: none; margin: 0; padding: 0 12px; }
+.changelog li { border-top: 1px solid #54382f; padding: 10px 0; max-width: 72ch; }
+.changelog time { font-size: 12px; color: var(--muted); }
+.changelog h2 { margin: 2px 0 0; font: bold 16px var(--serif); color: var(--gold-hi); }
+.changelog p { margin: 6px 0 0; font-size: 14px; }
 @media(max-width:540px) { .shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media(min-width:700px) {
   .menu { padding-top: 26px; }

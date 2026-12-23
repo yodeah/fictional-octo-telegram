@@ -1,9 +1,16 @@
 # Ash & Obol update log
 
-## 2026-12-23
+### 2026-12-23 07:45 +0100 · Changelog on the start screen
 
-- Low-level melee champions find the Catacombs a little harder: below level 30, creatures hit them nearer to full strength. A level 10 blade was clearing the deeper dungeons far more often than anyone else.
-- The **Grave Mending** boon heals more after each room (8, 12 and 17% instead of 5, 8 and 12%). It was worth far less than any other.
+The start screen now has a **Changelog** at the bottom, folded shut until you open it. Each update from here on is listed with its time, a short summary and how to check it.
+
+**Check:** open the start screen, scroll to the bottom and tap **Changelog**.
+
+### 2026-12-23 07:42 +0100 · Catacombs tuned for low levels
+
+Low-level melee champions find the Catacombs a little harder: below level 30, creatures hit them nearer to full strength. The **Grave Mending** boon heals 8, 12 and 17% after each room instead of 5, 8 and 12%.
+
+**Check:** in the **Catacombs** practice mode, pick a champion at level 10, take Grave Mending when it is offered and watch the health you get back after a room.
 
 ## 2026-12-22
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import entries from 'virtual:changelog';
 import { news } from '../rules/seen.ts';
 import { load } from '../state/store.ts';
 import { Practice } from './catacombs/Practice.tsx';
@@ -93,6 +94,28 @@ const shortcuts: { tab: Tab; label: string; art: string }[] = [
   { tab: 'board', art: ranks, label: 'Ranks' }
 ];
 
+// Collapsed until asked for, so it never pushes the ways to play off the start screen.
+function Changelog() {
+  return (
+    <details className="changelog">
+      <summary>Changelog <span>Latest {entries[0]?.time.slice(0, 10)}</span></summary>
+      <ol>
+        {entries.map(e => (
+          <li key={e.time + e.title}>
+            <time dateTime={e.time.replace(' ', 'T').replace(' ', '')}>{e.time}</time>
+            <h2>{e.title}</h2>
+            {e.paragraphs.map(p => <p key={p}>{marked(p)}</p>)}
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+// The changelog's only Markdown: **bold** and `code`.
+const marked = (text: string) => text.split(/(\*\*[^*]+\*\*|`[^`]+`)/).map((part, i) =>
+  part.startsWith('**') ? <b key={i}>{part.slice(2, -2)}</b> : part.startsWith('`') ? <code key={i}>{part.slice(1, -1)}</code> : part);
+
 // What the "!" marks in the game menu would show, so the start screen says why to come back.
 const waitingText: Partial<Record<Tab, string>> = {
   hunt: 'a story chapter to claim', quests: 'a quest to turn in', pack: 'news in your Pack', workshop: 'a gathering job paused', gloam: 'the Gloam is open', catacombs: 'your Energy is full'
@@ -139,6 +162,7 @@ function Menu() {
         <a href="#grind/tutorial"><img src={tutorial} alt="" /><span>Optional tutorial</span></a>
       </nav>
       <Install />
+      <Changelog />
       <footer>Everything runs on this device and works offline.</footer>
     </main>
   );
