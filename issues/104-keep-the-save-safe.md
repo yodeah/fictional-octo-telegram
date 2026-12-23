@@ -1,10 +1,10 @@
 ---
 title: Keep the save safe
-status: open
+status: in-progress
 depends_on: []
 priority: 10.0
 tokens: 4k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: ideas.md
 ---
 **Goal:** a player never loses weeks of play to one damaged or evicted browser entry.

@@ -7,7 +7,7 @@ import { stopHunt } from '../rules/farm.ts';
 import { describe, item, itemName, statNames, type StatKey } from '../rules/gear.ts';
 import { branches, dashCharges, DASH_STAT, dashStats, milestone, missingRanks } from '../rules/milestones.ts';
 import { allocate, choosePreset, combatOf, presets, refundTraining, unequip, type EquipSlot, type Preset } from '../rules/shade.ts';
-import { replaceSave, type Game } from '../state/store.ts';
+import { quietCodeReminder, replaceSave, type Game } from '../state/store.ts';
 import { fmt } from './format.ts';
 import { SkillHeading } from './SkillCard.tsx';
 import { spellbookArt } from './GuideArt.ts';
@@ -163,7 +163,7 @@ function SaveCode({ game, say }: { game: Game; say: (m: string | null) => void }
   const [pasted, setPasted] = useState('');
   const copy = async () => {
     const code = exportCode(game.shade);
-    try { await navigator.clipboard.writeText(code); say('Save code copied. Paste it into Import on your other device.'); }
+    try { await navigator.clipboard.writeText(code); quietCodeReminder(); say('Save code copied. Paste it into Import on your other device.'); }
     catch { setPasted(code); say('Could not copy automatically. The code is in the box: select it and copy.'); }
   };
   const restore = () => {

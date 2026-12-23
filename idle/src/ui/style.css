@@ -1063,3 +1063,9 @@ button.danger:hover:enabled { background: #571d23; }
 .run-stats dd { margin: 0; font-weight: 700; font-size: 18px; }
 .result-actions { display: grid; gap: 8px; margin-top: 16px; }
 .result-actions a { display: flex; align-items: center; justify-content: center; }
+
+/* Save safety: the note on Hunt and the card for a save that can't be read. */
+.code-reminder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #624b65; border-left: 3px solid var(--gold-hi); font-size: 14px; }
+.code-reminder p { flex: 1 1 220px; margin: 0; }
+.damaged-save { max-width: 560px; margin-left: auto; margin-right: auto; }
+.damaged-save textarea { width: 100%; min-width: 0; overflow-wrap: anywhere; background: #110d0c; color: inherit; }

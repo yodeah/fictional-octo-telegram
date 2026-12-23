@@ -4,42 +4,54 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { loadHades } from '../fight/FightView.tsx';
 import { makeBots, type Bot } from '../rules/bots.ts';
-import { catchUp, stopHunt, type Report } from '../rules/farm.ts';
-import { restoreLocation } from '../rules/locations.ts';
+import { catchUp, type Report } from '../rules/farm.ts';
 import type { SimApi } from '../rules/pit.ts';
 import { catchUpWithRaids, type RaidRecord } from '../rules/raid.ts';
-import { seenNow } from '../rules/seen.ts';
 import { restock } from '../rules/shop.ts';
-import { note, restoreTraining, stowUnqualified, type Shade } from '../rules/shade.ts';
+import { nextBackup, readShade, remindDue, saveState, type SaveState } from '../rules/saveSafe.ts';
+import { note, type Shade } from '../rules/shade.ts';
 
 const KEY = 'ash-and-obol.shade.v1';
+const BACKUP_KEY = 'ash-and-obol.shade.backup.v1';
+const REMINDER_KEY = 'ash-and-obol.code-reminder.v1';
 // A gap longer than this between ticks counts as time away and gets a summary.
 const AWAY_SECONDS = 90;
 
+const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+
 export function load(): Shade | null {
+  const raw = read(KEY);
+  if (raw === null) return null;
+  const shade = readShade(raw);
+  if (shade) keepBackup(raw, shade);
+  return shade;
+}
+
+/** Whether there is no save, a good one or one that can't be read, and the backup if so. */
+export const storedSave = (): SaveState => saveState(read(KEY), read(BACKUP_KEY));
+
+function keepBackup(raw: string, shade: Shade) {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
-    const shade = JSON.parse(raw) as Shade;
-    if (!shade || shade.v !== 1 || typeof shade.level !== 'number') return null;
-    restoreLocation(shade);
-    if (restoreTraining(shade) && shade.hunt) {
-      stopHunt(shade);
-      note(shade, shade.lastSeen, 'info', 'Your hunt ended safely while your training was adjusted. Open Shade for a free rebuild.');
-    }
-    stowUnqualified(shade);
-    shade.seen ??= seenNow(shade);
-    return shade;
-  } catch {
-    return null;
-  }
+    const backup = nextBackup(raw, shade, read(BACKUP_KEY), Date.now());
+    if (backup) localStorage.setItem(BACKUP_KEY, backup);
+  } catch { /* A full storage must not stop the game. */ }
+}
+
+export const codeReminderDue = (level: number) => remindDue(level, read(REMINDER_KEY), Date.now());
+
+/** Keeps the save code note away for a while: it was dismissed, or a code was just copied. */
+export function quietCodeReminder() {
+  try { localStorage.setItem(REMINDER_KEY, String(Date.now())); } catch { /* The note just comes back. */ }
 }
 
 /** Set while a save code is being restored, so the running game's autosave can't overwrite it. */
 let replacing = false;
 
+/** Deleted shades. The game saves once more as it closes, which must not bring one back. */
+const deleted = new WeakSet<Shade>();
+
 export function save(shade: Shade) {
-  if (replacing) return true;
+  if (replacing || deleted.has(shade)) return true;
   try { localStorage.setItem(KEY, JSON.stringify(shade)); return true; } catch { return false; }
 }
 
@@ -50,8 +62,10 @@ export function replaceSave(shade: Shade) {
   return true;
 }
 
-export function wipe() {
+export function wipe(shade?: Shade) {
+  if (shade) deleted.add(shade);
   localStorage.removeItem(KEY);
+  localStorage.removeItem(BACKUP_KEY);
 }
 
 export interface AwayReport extends Report { raids: RaidRecord[] }

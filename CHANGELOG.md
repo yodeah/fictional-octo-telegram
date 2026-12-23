@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 08:17 +0100 · Your save is harder to lose
+
+The game now keeps a **backup copy** of your gladiator and asks the browser not to clear the save. If the save cannot be read, you can restore the copy or a save code instead of starting from nothing. From level 10, **Hunt** now and then reminds you to copy a save code, and deleting a shade now stays deleted.
+
+**Check:** with a level 10 gladiator, open **Hunt** and tap **Copy a save code** in the note. The **Encyclopedia** page "Keeping your save safe" explains the backup.
+
 ### 2026-12-23 08:10 +0100 · Back steps through the screens
 
 Your phone's **Back** button now returns to the screen you were on before, and no longer drops you at the title menu. With the menu, a watched bout, an enemy card, a shade's profile, a glimpse or the full-screen hunt open, Back closes only that.

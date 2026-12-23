@@ -703,3 +703,5 @@ formula (about 26% of cards were still one-sided in sim trials; 62% with a singl
 - Fight Sim (`fight.html`): free 1v1 and 2v2 bouts. `?dev` shows the art-comparison links.
 - Encyclopedia and an optional tutorial.
 - One save on the device, no server. A save code (`AO1.` plus the save as base64) moves it between devices; importing replaces the save and stops autosave until the page reloads (`saveCode.ts`).
+- A backup copy of the save is renewed at most once a day when the game reads it. A save that can't be read offers that copy, a save code, copying the damaged text, or starting over (asks first). The game asks the browser to keep its storage. Deleting a shade deletes the backup.
+- From level 10, Hunt shows a save code note until it is dismissed or a code is copied, then not again for 14 days (`saveSafe.ts`).

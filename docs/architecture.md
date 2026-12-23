@@ -15,7 +15,7 @@ Everything runs in the browser. There is no server. Paths are under `idle/`.
 ```
 index.html → src/main.tsx → ui/App.tsx          hash routes: menu, #grind[/tab], item details, #encyclopedia, #catacombs
                               │
-                 ui/*  ──act()──▶  state/store.ts ──▶ localStorage (one save)
+                 ui/*  ──act()──▶  state/store.ts ──▶ localStorage (one save and its backup)
                    │                    │
                    │                    ▼
                    │               rules/*          pure TypeScript, no DOM, no React
@@ -241,6 +241,11 @@ The same build is resolved two different ways.
   `pointBudget` marker distinguishes old training from the one-point curve. Older saves
   get a proportional conversion, a one-time rebuild, and a refund for any open Pit wager.
   Import uses the same path on reload. Optional fields need defaults for old saves.
+- `rules/saveSafe.ts` reads a stored save from its text and tells none, ok and damaged apart. `load()` writes
+  `ash-and-obol.shade.backup.v1` as `{ at, save }` from a save that has just read properly, at most once a
+  day (sooner if the copy is unreadable or another gladiator's). `Grind` shows `ui/DamagedSave.tsx` for a
+  damaged save, so nothing writes over it without asking. `wipe()` removes both entries.
+- `ash-and-obol.code-reminder.v1` holds when the save code note on Hunt was last dismissed or a code copied.
 - `useGame()` ticks every 250 ms and saves every 5 s and on hide. Live and offline progress run the
   same `advance()`. Offline time is capped at 24 h.
 - Catching up moves `lastSeen`, and raids need the sim, so `useGame()` waits for the engine before its

@@ -9,13 +9,14 @@ import { closestRaid, type RaidRecord } from '../rules/raid.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import { look, news } from '../rules/seen.ts';
 import { newShade, type Shade } from '../rules/shade.ts';
-import { load, save, useGame, wipe, type AwayReport, type Game } from '../state/store.ts';
+import { load, save, storedSave, useGame, wipe, type AwayReport, type Game } from '../state/store.ts';
 import { defaultAppearance, hairColors, skinTones, type Appearance } from '../rules/appearance.ts';
 import { shadeFighter } from '../rules/build.ts';
 import { ChampionPreview } from './ChampionPreview.tsx';
 import { lessons } from './Encyclopedia.tsx';
 import { TutorialBar } from './Tutorial.tsx';
 import { Board } from './Board.tsx';
+import { DamagedSave } from './DamagedSave.tsx';
 import { Catacombs } from './catacombs/Lanternfall.tsx';
 import { duration, fmt } from './format.ts';
 import { Hunt } from './Hunt.tsx';
@@ -37,8 +38,14 @@ export function Grind({ start, itemKey, station, branch }: { start?: Tab | 'tuto
   const [shade, setShade] = useState<Shade | null>(() => load());
   // A newly woken shade starts on the guided tour; it can be left at any step.
   const [fresh, setFresh] = useState(false);
+  // A save that is there but can't be read is never written over without asking.
+  const [damaged, setDamaged] = useState(() => {
+    const stored = storedSave();
+    return stored.state === 'damaged' ? stored : null;
+  });
+  if (!shade && damaged) return <DamagedSave raw={damaged.raw} backup={damaged.backup} onStartOver={() => { wipe(); setDamaged(null); }} />;
   if (!shade) return <NewShade onCreate={s => { save(s); setFresh(true); setShade(s); }} />;
-  return <Playing key={shade.created} shade={shade} start={fresh && !start ? 'tutorial' : start} itemKey={itemKey} station={station} branch={branch} onDelete={() => { wipe(); setShade(null); }} />;
+  return <Playing key={shade.created} shade={shade} start={fresh && !start ? 'tutorial' : start} itemKey={itemKey} station={station} branch={branch} onDelete={() => { wipe(shade); setShade(null); }} />;
 }
 
 function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
@@ -100,6 +107,8 @@ const tabs: NavTab[] = [
 
 function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: Shade; start?: Tab | 'tutorial'; itemKey?: string; station?: WorkshopStation; branch?: Branch; onDelete: () => void }) {
   const game = useGame(shade);
+  // Ask the browser not to clear the save when space runs short. A refusal changes nothing.
+  useEffect(() => { navigator.storage?.persist?.().catch(() => {}); }, []);
   const [tab, setTab] = useState<Tab>(() => start && start !== 'tutorial' && tabs.some(t => t.id === start) ? start : 'hunt');
   const source = start === 'workshop' && station ? 'pack' : start === 'pack' || start === 'sutler' ? start : null;
   const detail = source && itemKey ? {

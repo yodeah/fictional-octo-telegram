@@ -6,7 +6,7 @@ import { followHunt, phase, QUICK_KILLS, quickKill, RISK_BONUS, shadeHunt, start
 import { fishNames, itemName, weapons } from '../rules/gear.ts';
 import { locationInfo, locationOf } from '../rules/locations.ts';
 import { combatOf, type Shade } from '../rules/shade.ts';
-import type { Game } from '../state/store.ts';
+import { codeReminderDue, quietCodeReminder, type Game } from '../state/store.ts';
 import { useWorld } from './Board.tsx';
 import { clock, duration, fmt } from './format.ts';
 import { Watch } from './Watch.tsx';
@@ -49,6 +49,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
     <section className="stack">
       {current ? <Current key={current.id} game={game} enemy={current} inspect={() => setInspected(current)} /> : ashore ? <Shore shade={shade} now={game.now} /> : null}
       <NextSteps game={game} say={say} go={go} />
+      <CodeReminder level={shade.level} go={go} />
       <Descent game={game} say={say} />
       {here !== 'temple' && <StoryChapter game={game} say={say} zone={here} />}
       <div className="card zone">
@@ -125,6 +126,23 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
         </ul>
       </div>
     </section>
+  );
+}
+
+function CodeReminder({ level, go }: { level: number; go: Go }) {
+  const [dismissed, setDismissed] = useState(false);
+  if (dismissed || !codeReminderDue(level)) return null;
+  const open = () => {
+    go('shade');
+    // The save code card sits at the bottom of the Shade screen.
+    setTimeout(() => document.querySelector('.save-code')?.scrollIntoView({ block: 'center' }));
+  };
+  return (
+    <div className="code-reminder" role="note">
+      <p>Your shade lives only on this device.</p>
+      <button type="button" onClick={open}>Copy a save code</button>
+      <button type="button" onClick={() => { quietCodeReminder(); setDismissed(true); }}>Dismiss</button>
+    </div>
   );
 }
 
