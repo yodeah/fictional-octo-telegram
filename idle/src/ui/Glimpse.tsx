@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import livingArena from './art/crossing/living-arena.jpg';
 import { illustration } from './GuideArt.ts';
+import { useBackCloses } from './useBackCloses.ts';
 
 export type GlimpseId = 'crossing' | 'ember' | 'gate';
 
@@ -35,6 +36,7 @@ export function GlimpseScene({ name, id = 'crossing' }: { name: string; id?: Gli
 }
 
 export function Glimpse({ name, id = 'crossing', onClose }: { name: string; id?: GlimpseId; onClose: () => void }) {
+  useBackCloses(true, onClose);
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const el = dialog.current!;

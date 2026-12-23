@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { FightView, type BoutEnd } from '../fight/FightView.tsx';
 import type { LineupSlot } from '../rules/build.ts';
 import { boonsOf } from '../rules/boons.ts';
+import { useBackCloses } from './useBackCloses.ts';
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const speeds = [1, 2, .5];
@@ -33,6 +34,7 @@ export function Watch({ title, slots, map, verdict, note, onClose, again = true,
   const [skip, setSkip] = useState(0);
   const finished = useCallback((result: BoutEnd) => { setEnd(result); onEnd?.(result); }, [onEnd]);
 
+  useBackCloses(true, onClose);
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const el = dialog.current!;

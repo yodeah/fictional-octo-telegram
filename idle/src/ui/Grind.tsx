@@ -28,6 +28,7 @@ import { Pit } from './Pit.tsx';
 import { Gloam } from './Gloam.tsx';
 import { ShadeSheet } from './ShadeSheet.tsx';
 import { Techniques } from './Techniques.tsx';
+import { onLayerEntry } from './useBackCloses.ts';
 import { Watch } from './Watch.tsx';
 import { Workshop } from './Workshop.tsx';
 import { stationLabel, workshopHref, type WorkshopStation } from './workshopRoutes.ts';
@@ -108,7 +109,10 @@ function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: 
     setTab(next);
     const hash = next === 'workshop' ? workshopHref(nextStation) : `#grind/${next}`;
     if (location.hash !== hash) {
-      history.replaceState(null, '', hash);
+      // A new screen gets its own history entry. It takes over the open drawer's entry instead,
+      // and a tour link or bare #grind that only needs tidying is replaced.
+      const tidy = location.hash === '#grind/tutorial' || (location.hash === '#grind' && next === tab);
+      history[onLayerEntry() || tidy ? 'replaceState' : 'pushState'](null, '', hash);
       dispatchEvent(new HashChangeEvent('hashchange'));
     }
   }
@@ -117,13 +121,16 @@ function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: 
   function visitLesson(index: number | null) {
     setLesson(index);
     if (index !== null) selectTab(lessons[index].tab, lessons[index].station);
-    if (location.hash === '#grind/tutorial') history.replaceState(null, '', '#grind');
     window.scrollTo(0, 0);
   }
   // The tour link also works while the game is already open.
   useEffect(() => {
     if (start === 'tutorial') visitLesson(0);
-    else setTab(start && tabs.some(t => t.id === start) ? start : 'hunt');
+    else {
+      setTab(start && tabs.some(t => t.id === start) ? start : 'hunt');
+      // Name the Hunt screen in the address, so Back to it is the same as picking it.
+      if (location.hash === '#grind') history.replaceState(history.state, '', '#grind/hunt');
+    }
   }, [start]);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {

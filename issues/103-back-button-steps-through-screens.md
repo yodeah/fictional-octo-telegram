@@ -1,10 +1,10 @@
 ---
 title: Back button steps through screens
-status: open
+status: in-progress
 depends_on: []
 priority: 13.3
 tokens: 3k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: ideas.md
 ---
 **Goal:** the phone's Back button returns to the previous game screen, and closes whatever is open on top first.

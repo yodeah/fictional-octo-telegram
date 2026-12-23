@@ -1,10 +1,11 @@
 // The in-game menu: a hamburger in a sticky bar that slides a drawer in from the left. The drawer
 // holds the Lanternfall screens with their "!" marks, then the tour, Encyclopedia, Fight Sim
 // and the way back to the title menu.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Icon, type IconName } from './icons.tsx';
 import { fmt } from './format.ts';
 import type { Tab } from './Grind.tsx';
+import { useBackCloses } from './useBackCloses.ts';
 
 export interface NavTab { id: Tab; label: string; icon: IconName; hint: string }
 
@@ -30,6 +31,13 @@ export function NavDrawer({ tabs, tab, marks, purse, name, onTab, onTour, flash 
   }, [open]);
 
   function close() { setOpen(false); toggle.current?.focus({ preventScroll: true }); }
+  useBackCloses(open, close);
+  // A link leaves from the screen, not from the drawer's history entry.
+  function follow(e: MouseEvent<HTMLAnchorElement>) {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    location.replace(e.currentTarget.href);
+  }
   function pick(next: Tab) { onTab(next); setOpen(false); window.scrollTo(0, 0); }
 
   return <>
@@ -63,9 +71,9 @@ export function NavDrawer({ tabs, tab, marks, purse, name, onTab, onTour, flash 
       </div>
       <div className="drawer-links">
         {onTour && <button onClick={() => { setOpen(false); onTour(); }}><Icon name="tutorial" size={20} /><span>Guided tour</span></button>}
-        <a href="#encyclopedia"><Icon name="lantern" size={20} /><span>Encyclopedia</span></a>
-        <a href="./fight.html"><Icon name="arena" size={20} /><span>Fight Sim</span></a>
-        <a href="#"><Icon name="gate" size={20} /><span>Title menu</span></a>
+        <a href="#encyclopedia" onClick={follow}><Icon name="lantern" size={20} /><span>Encyclopedia</span></a>
+        <a href="./fight.html" onClick={follow}><Icon name="arena" size={20} /><span>Fight Sim</span></a>
+        <a href="#" onClick={follow}><Icon name="gate" size={20} /><span>Title menu</span></a>
       </div>
     </nav>
   </>;

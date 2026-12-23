@@ -4,6 +4,7 @@ import { HuntFight } from '../fight/HuntFight.tsx';
 import { enemyTier, zones, type Enemy } from '../rules/enemies.ts';
 import { quarryLooks } from '../rules/build.ts';
 import type { Shade } from '../rules/shade.ts';
+import { useBackCloses } from './useBackCloses.ts';
 
 const enemySpec = (e: Enemy): SpriteSpec => ({
   team: 1, kit: e.kit, enemyLook: quarryLooks[e.id], armor: e.armor, weapon: e.weapon, spare: e.weapon,
@@ -69,6 +70,7 @@ export function HuntScene({ shade, enemy, ttk, cycle }: { shade: Shade; enemy: E
   const dialog = useRef<HTMLDialogElement>(null);
   const count = shade.kills - (shade.huntStartKills ?? 0);
   const visible = count < 5 || manual || expanded;
+  useBackCloses(expanded, () => setExpanded(false));
   useLayoutEffect(() => { if (expanded) dialog.current?.showModal(); }, [expanded]);
   const label = zones.find(z => z.id === enemy.zone)?.name;
   if (!visible) return <button onClick={() => setManual(true)}>Show live hunt</button>;

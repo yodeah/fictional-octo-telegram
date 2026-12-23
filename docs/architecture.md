@@ -38,6 +38,9 @@ public/fight.html ── <script> tags ─────────────�
   scripts once. One arena canvas is shared; the view mounted last has it (`claimArena`).
 - **`public/sprite-preview.html`** uses the same engine scripts to inspect champion poses over
   the Drowned Temple at phone size. It sets a pose for the renderer without stepping combat.
+- **Back button:** each screen is its own history entry (`selectTab` in `ui/Grind.tsx`). Anything that opens on
+  top of a screen calls `useBackCloses` (`ui/useBackCloses.ts`), which holds one extra entry with the same address
+  while it is open, so Back closes it first. A new overlay should use the hook.
 - **Workshop** lives at `#grind/workshop[/station]`. The older `#grind/hearth` route opens Fishing.
   Pack, Sutler and Workshop stations share the item view. The optional `/item/<key>` suffix keeps a
   preview within the station, so players return to the same recipe or catch list.

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 08:10 +0100 · Back steps through the screens
+
+Your phone's **Back** button now returns to the screen you were on before, and no longer drops you at the title menu. With the menu, a watched bout, an enemy card, a shade's profile, a glimpse or the full-screen hunt open, Back closes only that.
+
+**Check:** go from **Hunt** to **Shade** to **Pack**, then press Back twice. Open the menu and press Back again.
+
 ### 2026-12-23 08:04 +0100 · Clearer plans for what comes next
 
 Nothing in the game changes yet. Fifteen planned improvements now have full instructions, and the list of ideas shows how big each one is and whether it can start or waits for another. Crafting pay is among them: digging and selling scrap earns several times what hunting does.

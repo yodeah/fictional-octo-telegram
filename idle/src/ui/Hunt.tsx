@@ -23,6 +23,7 @@ import { FED_SHARE, FOOD_HEAL } from '../rules/supplies.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import { stageArt } from './LocationArt.ts';
 import type { WorkshopStation } from './workshopRoutes.ts';
+import { useBackCloses } from './useBackCloses.ts';
 
 type Go = (tab: 'shade' | 'board' | 'pack' | 'quests' | 'sutler' | 'workshop', station?: WorkshopStation) => void;
 
@@ -194,6 +195,7 @@ const deadly = (fall: number) => fall >= .5;
 const chance = (p: number) => `1 in ${Math.max(1, Math.round(1 / p)).toLocaleString('en-US')}`;
 
 function EnemyDetails({ enemy, close }: { enemy: Enemy; close: () => void }) {
+  useBackCloses(true, close);
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const panel = dialog.current!;

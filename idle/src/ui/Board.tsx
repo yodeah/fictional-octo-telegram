@@ -11,6 +11,7 @@ import { pitRecord } from '../rules/pit.ts';
 import type { Game } from '../state/store.ts';
 import { ago, fmt, plural } from './format.ts';
 import { Icon } from './icons.tsx';
+import { useBackCloses } from './useBackCloses.ts';
 
 export interface Entry { botId?: BotView['bot']['id']; name: string; level: number; totalXp: number; stats: Stats; cl: number; you: boolean; style: string; hunting: string; infamy: number; pitNet: number; pitBest: number }
 
@@ -125,6 +126,7 @@ function Row({ rank, entry, board, gap, inspect }: { rank: number; entry: Entry;
 function ShadeProfile({ fighter, gear, level, cl, close }: {
   fighter: SimFighter; gear: Loadout; level: number; cl: number; close: () => void;
 }) {
+  useBackCloses(true, close);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const panel = dialog.current!;
