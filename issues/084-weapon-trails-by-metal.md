@@ -3,6 +3,7 @@ title: Weapon trails by metal
 status: open
 depends_on: []
 priority: 3.3
+tokens: 6k
 tags: [open-issue, ready]
 source: fighting-ideas.md
 ---

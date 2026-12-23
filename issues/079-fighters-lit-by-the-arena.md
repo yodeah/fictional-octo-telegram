@@ -3,6 +3,7 @@ title: Fighters lit by the arena
 status: open
 depends_on: []
 priority: 4.0
+tokens: 10k
 tags: [open-issue, ready]
 source: fighting-ideas.md
 ---

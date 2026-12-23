@@ -1,6 +1,7 @@
-// Recomputes every issue's tags from its status and dependencies, then prints the queue.
+// Recomputes every issue's tags from its status and dependencies, writes the state into the Issue column of
+// ideas.md and fighting-ideas.md, then prints the queue.
 // Usage: node issues/update.mjs [folder]   (rules: AGENTS.md, "Issues")
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,7 +23,7 @@ for (const file of readdirSync(dir).filter((f) => /^\d+-.*\.md$/.test(f)).sort()
   } else if (issues.has(id)) {
     errors.push(`${file}: number ${id} is already used by ${issues.get(id).file}`);
   } else {
-    issues.set(id, { id, file, text, status, priority, title: field('title'), deps: deps.split(',').filter((d) => d.trim()).map(Number) });
+    issues.set(id, { id, file, text, status, priority, tokens: field('tokens') ?? '', title: field('title'), deps: deps.split(',').filter((d) => d.trim()).map(Number) });
   }
 }
 
@@ -54,9 +55,22 @@ for (const issue of byPriority) {
   if (text !== issue.text) writeFileSync(join(dir, issue.file), text);
   const kind = tags.at(-1);
   count[kind] = (count[kind] ?? 0) + 1;
+  issue.state = tags[1] === 'blocked' ? `blocked by ${waiting.join(', ')}` : kind;
   if (issue.status === 'done') continue;
   const why = tags[1] === 'blocked' ? ` (waits for ${waiting.join(', ')})` : '';
-  console.log(`${tags[1].padEnd(11)} ${String(issue.priority).padStart(5)}  ${issue.file}  ${issue.title}${why}`);
+  console.log(`${tags[1].padEnd(11)} ${String(issue.priority).padStart(5)}  ${issue.tokens.padStart(4)}  ${issue.file}  ${issue.title}${why}`);
+}
+
+// A backlog row ends in "[103](issues/103-name.md) ready |"; only that last column is rewritten.
+for (const name of ['ideas.md', 'fighting-ideas.md']) {
+  const path = join(dir, '..', name);
+  if (!existsSync(path)) continue;
+  const text = readFileSync(path, 'utf8');
+  const next = text.replace(/ \[(\d+)\]\(issues\/[^)|]*\)[^|\n]*\|$/gm, (cell, n) => {
+    const issue = issues.get(Number(n));
+    return issue ? ` [${n}](issues/${issue.file}) ${issue.state} |` : cell;
+  });
+  if (next !== text) writeFileSync(path, next);
 }
 
 const done = count.done ?? 0;

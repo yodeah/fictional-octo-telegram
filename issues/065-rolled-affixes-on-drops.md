@@ -3,6 +3,7 @@ title: Rolled affixes on drops
 status: open
 depends_on: []
 priority: 1.3
+tokens: 30k
 tags: [open-issue, ready]
 source: ideas.md
 ---

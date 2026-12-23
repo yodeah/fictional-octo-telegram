@@ -3,6 +3,7 @@ title: Crowd favor meter and executions
 status: open
 depends_on: [17]
 priority: 2.3
+tokens: 22k
 tags: [open-issue, blocked]
 source: ideas.md
 ---

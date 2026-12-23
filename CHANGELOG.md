@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-23 08:04 +0100 · Clearer plans for what comes next
+
+Nothing in the game changes yet. Fifteen planned improvements now have full instructions, and the list of ideas shows how big each one is and whether it can start or waits for another. Crafting pay is among them: digging and selling scrap earns several times what hunting does.
+
+**Check:** open `ideas.md` and look at the **Issue** column.
+
 ### 2026-12-23 07:55 +0100 · Plainer words in the Gloam
 
 A lost attack now says your rival **drove you off**, and a raid you win says you **drove off** the attacker. The Infamy board note no longer promises raiding as a future update.

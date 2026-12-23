@@ -3,6 +3,7 @@ title: The Ledger market
 status: open
 depends_on: []
 priority: 0.6
+tokens: 70k
 tags: [open-issue, ready]
 source: ideas.md
 ---

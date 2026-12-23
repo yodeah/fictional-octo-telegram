@@ -3,6 +3,7 @@ title: Stop a dead caster's bolt killing the winner
 status: open
 depends_on: []
 priority: 5.0
+tokens: 4k
 tags: [open-issue, ready]
 source: fighting-ideas.md
 ---

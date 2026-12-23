@@ -3,6 +3,7 @@ title: Floor spike traps
 status: open
 depends_on: [89]
 priority: 2.7
+tokens: 15k
 tags: [open-issue, ready]
 source: ideas.md
 ---

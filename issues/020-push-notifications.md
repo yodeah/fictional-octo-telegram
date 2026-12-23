@@ -3,6 +3,7 @@ title: Push notifications
 status: on-hold
 depends_on: []
 priority: 1.5
+tokens: 20k
 tags: [open-issue, on-hold]
 source: ideas.md
 ---

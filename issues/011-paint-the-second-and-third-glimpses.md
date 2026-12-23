@@ -3,6 +3,7 @@ title: Paint the second and third glimpses
 status: on-hold
 depends_on: []
 priority: 3.8
+tokens: 8k
 tags: [open-issue, on-hold]
 source: ideas.md
 ---

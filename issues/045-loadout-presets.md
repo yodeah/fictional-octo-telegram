@@ -3,6 +3,7 @@ title: Loadout presets
 status: open
 depends_on: []
 priority: 3.0
+tokens: 10k
 tags: [open-issue, ready]
 source: ideas.md
 ---

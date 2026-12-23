@@ -13,7 +13,7 @@ Follow the "Issues" rules in `AGENTS.md`.
 4. Implement it on the current branch. No new branch, no pull request, no `gh issue` or `gh pr`.
 5. Run the checks and follow the commit, changelog and deploy rules in `AGENTS.md`.
 6. Set `status: done`, add a `## Result` section (commit hash, what to try, what is left unchecked),
-   run the update script, commit the changed issue files and push.
+   run the update script, commit the changed issue and backlog files and push.
 
 If you can't finish, set `status: failed`, write why under `## Result` and list any files you left
-uncommitted. Run the update script, then commit and push only the issue files.
+uncommitted. Run the update script, then commit and push only the issue and backlog files.

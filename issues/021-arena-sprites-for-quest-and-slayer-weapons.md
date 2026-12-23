@@ -3,6 +3,7 @@ title: Arena sprites for quest and Slayer weapons
 status: open
 depends_on: []
 priority: 1.5
+tokens: 20k
 tags: [open-issue, ready]
 source: ideas.md
 ---

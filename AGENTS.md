@@ -86,6 +86,7 @@ title: Short outcome
 status: open
 depends_on: []
 priority: 5.0
+tokens: 6k
 tags: []
 source: docs/some-plan.md
 ---
@@ -97,12 +98,15 @@ The body says what to do and when it is done. Link the plan or backlog it comes 
   such as a server, an image generator or an artist; say what in the body). You set it.
 - `priority` is a number, higher first. Catacombs stages are 100. Everything else is its backlog score:
   impact (1–5) per 10k estimated tokens.
+- `tokens` is the estimated cost of the work, the same figure as in the backlog row.
 - `depends_on` lists the numbers of the issues that must be `done` first. Fill it in when you create an issue.
 - `tags` are written by `node issues/update.mjs`, never by hand. Unfinished issues are tagged `open-issue`
   plus `ready` (can be picked up), `blocked`, `in-progress`, `failed` or `on-hold`.
 - Run the script after adding an issue or changing a status or dependency, and commit what it changes.
 - If you start work that has an issue, set it to `in-progress` first, and `done` when it is pushed.
-- When you add an idea to `ideas.md` or `fighting-ideas.md`, create its issue too. When asked to queue
+- When you add an idea to `ideas.md` or `fighting-ideas.md`, create its issue too, and end the row
+  with its link in the Issue column: `[103](issues/103-name.md) ready`. The script keeps the state there
+  (`ready`, `blocked by 103`, `on-hold`) up to date. When asked to queue
   something from `tasks.md` or a plan in `docs/`, create an issue with `source` pointing there.
 
 `/work-queue` (Claude Code) or `$work-queue` (Codex) works through the ready issues one at a time. The steps

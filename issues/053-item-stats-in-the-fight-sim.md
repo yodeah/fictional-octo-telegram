@@ -3,6 +3,7 @@ title: Item stats in the Fight Sim
 status: open
 depends_on: []
 priority: 2.5
+tokens: 8k
 tags: [open-issue, ready]
 source: ideas.md
 ---

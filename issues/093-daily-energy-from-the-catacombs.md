@@ -3,6 +3,7 @@ title: Daily Energy bonus from the Catacombs tab
 status: open
 depends_on: []
 priority: 5.0
+tokens: 2k
 tags: [open-issue, ready]
 source: ideas.md
 ---

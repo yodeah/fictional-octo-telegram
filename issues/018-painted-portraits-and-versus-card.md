@@ -3,6 +3,7 @@ title: Painted portraits and versus card
 status: on-hold
 depends_on: []
 priority: 2.0
+tokens: 15k
 tags: [open-issue, on-hold]
 source: ideas.md
 ---

@@ -3,6 +3,7 @@ title: Catacombs door details fit a phone screen
 status: open
 depends_on: []
 priority: 6.7
+tokens: 3k
 tags: [open-issue, ready]
 source: ideas.md
 ---

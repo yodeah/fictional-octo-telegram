@@ -3,6 +3,7 @@ title: Shareable bout codes
 status: open
 depends_on: []
 priority: 3.8
+tokens: 8k
 tags: [open-issue, ready]
 source: ideas.md
 ---

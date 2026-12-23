@@ -3,6 +3,7 @@ title: Gathering skill highscores
 status: open
 depends_on: []
 priority: 3.3
+tokens: 9k
 tags: [open-issue, ready]
 source: ideas.md
 ---

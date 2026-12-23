@@ -3,6 +3,7 @@ title: Zoom on the killing blow
 status: open
 depends_on: []
 priority: 6.7
+tokens: 3k
 tags: [open-issue, ready]
 source: ideas.md
 ---

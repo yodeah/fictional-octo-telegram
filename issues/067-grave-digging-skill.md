@@ -3,6 +3,7 @@ title: Grave-digging skill
 status: open
 depends_on: []
 priority: 1.1
+tokens: 35k
 tags: [open-issue, ready]
 source: ideas.md
 ---

@@ -3,6 +3,7 @@ title: Blood with direction
 status: open
 depends_on: []
 priority: 5.7
+tokens: 7k
 tags: [open-issue, ready]
 source: fighting-ideas.md
 ---

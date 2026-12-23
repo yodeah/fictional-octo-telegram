@@ -3,6 +3,7 @@ title: Forge pit edge burns fighters
 status: open
 depends_on: [89]
 priority: 3.8
+tokens: 8k
 tags: [open-issue, ready]
 source: ideas.md
 ---

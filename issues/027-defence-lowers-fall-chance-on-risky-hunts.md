@@ -3,6 +3,7 @@ title: Defence lowers fall chance on risky hunts
 status: open
 depends_on: []
 priority: 6.0
+tokens: 5k
 tags: [open-issue, ready]
 source: ideas.md
 ---

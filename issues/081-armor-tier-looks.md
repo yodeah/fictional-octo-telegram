@@ -3,6 +3,7 @@ title: Armor tier looks
 status: open
 depends_on: [74]
 priority: 3.8
+tokens: 8k
 tags: [open-issue, blocked]
 source: fighting-ideas.md
 ---

@@ -3,6 +3,7 @@ title: Redraw the seven older weapons
 status: open
 depends_on: []
 priority: 0.9
+tokens: 32k
 tags: [open-issue, ready]
 source: ideas.md
 ---

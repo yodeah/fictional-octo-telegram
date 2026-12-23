@@ -3,6 +3,7 @@ title: Fighters show damage
 status: open
 depends_on: []
 priority: 3.6
+tokens: 14k
 tags: [open-issue, ready]
 source: fighting-ideas.md
 ---

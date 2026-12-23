@@ -3,6 +3,7 @@ title: Armor and shield uniques
 status: open
 depends_on: []
 priority: 1.2
+tokens: 25k
 tags: [open-issue, ready]
 source: ideas.md
 ---

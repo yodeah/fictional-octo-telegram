@@ -3,6 +3,7 @@ title: Earned scars and trophies on the shade
 status: open
 depends_on: []
 priority: 2.5
+tokens: 8k
 tags: [open-issue, ready]
 source: ideas.md
 ---

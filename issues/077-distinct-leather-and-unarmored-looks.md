@@ -3,6 +3,7 @@ title: Distinct leather and unarmored looks
 status: open
 depends_on: [74]
 priority: 5.0
+tokens: 6k
 tags: [open-issue, blocked]
 source: fighting-ideas.md
 ---

@@ -3,6 +3,7 @@ title: Fix 1v1 bouts running past 150 s
 status: open
 depends_on: []
 priority: 2.0
+tokens: 10k
 tags: [open-issue, ready]
 source: ideas.md
 ---

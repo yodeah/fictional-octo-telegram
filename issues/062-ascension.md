@@ -3,6 +3,7 @@ title: Ascension
 status: open
 depends_on: []
 priority: 1.6
+tokens: 25k
 tags: [open-issue, ready]
 source: ideas.md
 ---

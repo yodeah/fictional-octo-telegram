@@ -3,6 +3,7 @@ title: Gate Hound fire leaves burning floor
 status: open
 depends_on: []
 priority: 5.0
+tokens: 4k
 tags: [open-issue, ready]
 source: ideas.md
 ---

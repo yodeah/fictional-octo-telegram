@@ -3,6 +3,7 @@ title: Better fallen poses and rare finishers
 status: open
 depends_on: []
 priority: 2.0
+tokens: 15k
 tags: [open-issue, ready]
 source: ideas.md
 ---

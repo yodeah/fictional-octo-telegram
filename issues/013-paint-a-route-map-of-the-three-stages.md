@@ -3,6 +3,7 @@ title: Paint a route map of the three stages
 status: on-hold
 depends_on: []
 priority: 2.7
+tokens: 11k
 tags: [open-issue, on-hold]
 source: ideas.md
 ---

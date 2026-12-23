@@ -3,6 +3,7 @@ title: Daily Catacombs seed with a best-run board
 status: open
 depends_on: []
 priority: 2.5
+tokens: 12k
 tags: [open-issue, ready]
 source: ideas.md
 ---

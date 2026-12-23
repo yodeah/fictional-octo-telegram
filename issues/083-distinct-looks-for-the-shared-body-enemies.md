@@ -3,6 +3,7 @@ title: Distinct looks for the shared-body enemies
 status: open
 depends_on: [74]
 priority: 3.3
+tokens: 12k per batch
 tags: [open-issue, blocked]
 source: fighting-ideas.md
 ---

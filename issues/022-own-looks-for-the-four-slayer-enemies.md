@@ -3,6 +3,7 @@ title: Own looks for the four Slayer enemies
 status: open
 depends_on: [74]
 priority: 1.2
+tokens: 25k
 tags: [open-issue, blocked]
 source: ideas.md
 ---

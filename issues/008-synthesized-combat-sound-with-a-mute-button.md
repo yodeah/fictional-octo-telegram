@@ -3,6 +3,7 @@ title: Synthesized combat sound with a mute button
 status: open
 depends_on: []
 priority: 4.2
+tokens: 12k
 tags: [open-issue, ready]
 source: ideas.md
 ---

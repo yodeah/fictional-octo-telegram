@@ -3,6 +3,7 @@ title: Cook while away
 status: open
 depends_on: []
 priority: 4.3
+tokens: 7k
 tags: [open-issue, ready]
 source: ideas.md
 ---

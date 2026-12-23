@@ -3,6 +3,7 @@ title: Combos between second attacks
 status: open
 depends_on: []
 priority: 2.9
+tokens: 14k
 tags: [open-issue, ready]
 source: ideas.md
 ---

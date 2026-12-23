@@ -3,6 +3,7 @@ title: Coordinated 2v2 openers
 status: open
 depends_on: []
 priority: 1.5
+tokens: 20k
 tags: [open-issue, ready]
 source: ideas.md
 ---

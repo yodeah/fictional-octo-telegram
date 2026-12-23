@@ -3,6 +3,7 @@ title: 2v2 Coliseum tiers
 status: open
 depends_on: [68]
 priority: 1.5
+tokens: 20k
 tags: [open-issue, blocked]
 source: ideas.md
 ---

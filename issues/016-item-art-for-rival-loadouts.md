@@ -3,6 +3,7 @@ title: Item art for rival loadouts
 status: open
 depends_on: []
 priority: 2.2
+tokens: 9k
 tags: [open-issue, ready]
 source: ideas.md
 ---

@@ -3,6 +3,7 @@ title: The Pale Coliseum
 status: open
 depends_on: []
 priority: 1.0
+tokens: 40k
 tags: [open-issue, ready]
 source: ideas.md
 ---

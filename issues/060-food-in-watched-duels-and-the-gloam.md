@@ -3,6 +3,7 @@ title: Food in watched duels and the Gloam
 status: open
 depends_on: []
 priority: 1.7
+tokens: 18k
 tags: [open-issue, ready]
 source: ideas.md
 ---

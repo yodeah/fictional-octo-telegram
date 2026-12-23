@@ -3,6 +3,7 @@ title: Measure ENGAGE in the sim
 status: open
 depends_on: []
 priority: 5.0
+tokens: 6k
 tags: [open-issue, ready]
 source: ideas.md
 ---

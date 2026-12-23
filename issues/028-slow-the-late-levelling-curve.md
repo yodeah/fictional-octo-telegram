@@ -3,6 +3,7 @@ title: Slow the late levelling curve
 status: open
 depends_on: []
 priority: 5.0
+tokens: 8k
 tags: [open-issue, ready]
 source: ideas.md
 ---

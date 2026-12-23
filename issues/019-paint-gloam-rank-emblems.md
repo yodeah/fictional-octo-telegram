@@ -3,6 +3,7 @@ title: Paint Gloam rank emblems
 status: on-hold
 depends_on: []
 priority: 1.7
+tokens: 12k
 tags: [open-issue, on-hold]
 source: ideas.md
 ---

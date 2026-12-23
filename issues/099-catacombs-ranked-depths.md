@@ -3,6 +3,7 @@ title: Ranked Catacombs depths past III
 status: open
 depends_on: []
 priority: 2.5
+tokens: 12k
 tags: [open-issue, ready]
 source: ideas.md
 ---

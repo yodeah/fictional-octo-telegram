@@ -3,6 +3,7 @@ title: Make a Catacombs run worth its Energy
 status: on-hold
 depends_on: []
 priority: 8.0
+tokens: 5k
 tags: [open-issue, on-hold]
 source: docs/catacombs.md
 ---

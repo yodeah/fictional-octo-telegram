@@ -3,6 +3,7 @@ title: Artist-drawn sprite sheets
 status: on-hold
 depends_on: []
 priority: 0.8
+tokens: 60k+
 tags: [open-issue, on-hold]
 source: ideas.md
 ---

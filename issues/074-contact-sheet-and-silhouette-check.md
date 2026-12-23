@@ -3,6 +3,7 @@ title: Contact sheet and silhouette check
 status: open
 depends_on: []
 priority: 5.0
+tokens: 8k
 tags: [open-issue, ready]
 source: fighting-ideas.md
 ---

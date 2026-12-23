@@ -3,6 +3,7 @@ title: Bodies that lie on the sand
 status: open
 depends_on: []
 priority: 6.7
+tokens: 6k
 tags: [open-issue, ready]
 source: fighting-ideas.md
 ---

@@ -3,6 +3,7 @@ title: New armors on enemies and bots
 status: open
 depends_on: []
 priority: 4.0
+tokens: 5k
 tags: [open-issue, ready]
 source: ideas.md
 ---
