@@ -5,11 +5,11 @@ import { xpToNext, MAX_LEVEL } from '../rules/curve.ts';
 import { locationOf } from '../rules/locations.ts';
 import { offlineCap } from '../rules/farm.ts';
 import { itemName, stacks } from '../rules/gear.ts';
+import { equip, newShade, type Shade } from '../rules/shade.ts';
 import type { Branch } from '../rules/milestones.ts';
 import { closestRaid, type RaidRecord } from '../rules/raid.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import { look, news } from '../rules/seen.ts';
-import { newShade, type Shade } from '../rules/shade.ts';
 import { rarityNames, rarityOf, uniqueOf } from '../rules/uniques.ts';
 import { load, save, storedSave, useGame, wipe, type AwayReport, type Game } from '../state/store.ts';
 import { defaultAppearance, hairColors, skinTones, type Appearance } from '../rules/appearance.ts';
@@ -25,7 +25,8 @@ import { Hunt } from './Hunt.tsx';
 import { Quests } from './Quests.tsx';
 import { Slayer } from './Slayer.tsx';
 import { NavDrawer, type NavTab } from './NavDrawer.tsx';
-import { ItemLink, ItemPage } from './ItemView.tsx';
+import { itemHref, ItemLink, ItemPage } from './ItemView.tsx';
+import { Moments } from './Moments.tsx';
 import { Pack, Sutler } from './Pack.tsx';
 import type { Say, ToastAction } from './sales.ts';
 import { Pit } from './Pit.tsx';
@@ -196,6 +197,10 @@ function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: 
         <span>{toast.message}</span>
         {toast.action && <button onClick={toast.action.run}>{toast.action.label}</button>}
       </div>}
+      <Moments waiting={game.moments} take={game.takeMoment} shade={game.shade}
+        onShade={() => { selectTab('shade'); window.scrollTo(0, 0); }}
+        onItem={key => { location.hash = itemHref('pack', key); }}
+        onEquip={key => say(game.act(s => equip(s, key)) ?? `Equipped ${itemName(key)}.`)} />
       {game.away && <Away report={game.away} game={game} go={selectTab} />}
     </main>
   );

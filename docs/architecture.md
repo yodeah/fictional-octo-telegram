@@ -41,6 +41,9 @@ public/fight.html ── <script> tags ─────────────�
 - **Back button:** each screen is its own history entry (`selectTab` in `ui/Grind.tsx`). Anything that opens on
   top of a screen calls `useBackCloses` (`ui/useBackCloses.ts`), which holds one extra entry with the same address
   while it is open, so Back closes it first. A new overlay should use the hook.
+- **Moments** (level banner, rare-find card): `useGame` queues them from every catch-up, and from an action that
+  raises the level. `ui/Moments.tsx` holds them back while something matching its `BLOCKERS` selector is in the
+  page, so a new overlay should be a `<dialog>` or carry the `modal` class.
 - **Workshop** lives at `#grind/workshop[/station]`. The older `#grind/hearth` route opens Fishing.
   Pack, Sutler and Workshop stations share the item view. The optional `/item/<key>` suffix keeps a
   preview within the station, so players return to the same recipe or catch list.

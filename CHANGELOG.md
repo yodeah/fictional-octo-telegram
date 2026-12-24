@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 10:19 +0100 · Levels and rare finds get their moment
+
+A new level now slides in as a banner on any Lanternfall screen and says where the point went and what it opened; tap it to open Shade. A rare, epic or legendary find from your hunt opens a card with its painting and lore, where you can equip it, and your first sword gets a small banner of its own. They wait while you watch a bout, run the Catacombs or take the tour.
+
+**Check:** start a new shade, leave the tour and hunt the Restless Shade for about 35 seconds. Or add `?moments` to the address to see a sample of each.
+
 ### 2026-12-23 19:41 +0100 · Reinforce to hit harder, not to sell
 
 Reinforcing or enchanting a looted weapon no longer multiplies what the Sutler pays for it. A reworked weapon now sells for the plain weapon's price plus a little for the scrap reinforcing took, and nothing for an enchantment. Plain loot, forged gear and the obols you already have are unchanged.

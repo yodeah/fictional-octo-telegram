@@ -755,6 +755,13 @@ formula (about 26% of cards were still one-sided in sim trials; 62% with a singl
   then kills, XP and obols. Other loot is folded, raids by one rival are folded with their net obols, and the
   report ends with up to three links: stat points to spend, a quest or story step ready, a better hunt, full
   Energy (Catacombs from level 5 with no run open, else the Gloam).
+- Moments in the open game (`moments.ts`, `ui/Moments.tsx`): a level shows a 3 s banner under the app bar with the
+  points or where the preset spent them, and any technique, Dash or weapon metal those points opened; tapping it
+  opens Shade. A new shade's first weapon gets a small banner that opens the item. A find with a rarity from a
+  hunt opens a card with its art, lore and Equip. One at a time, levels first and merged; more than 3 finds
+  waiting show the best and count the rest. Nothing for an absence over 90 s or a catch-up with raids (the away
+  report tells those). They wait while a watched bout or another overlay, a Catacombs run, the tour or the menu
+  is open. `?moments` shows samples without touching the save.
 - "!" marks in the game menu and on the start screen show what is new (`seen.ts`).
 - Fight Sim (`fight.html`): free 1v1 and 2v2 bouts. `?dev` shows the art-comparison links.
 - Encyclopedia and an optional tutorial.

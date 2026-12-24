@@ -592,6 +592,36 @@ dialog.enemy-profile::backdrop { background: #041014d9; }
 .cart-meter { height: 8px; border-radius: 4px; background: var(--ink); border: 1px solid var(--line); overflow: hidden; margin: 6px 0; }
 .cart-meter i { display: block; height: 100%; background: linear-gradient(90deg, #54815a, var(--ghost)); }
 .risk { color: var(--red); }
+/* Level banner under the app bar, and the card for a rare find */
+.moment-slot { position: fixed; left: 0; right: 0; top: calc(68px + env(safe-area-inset-top)); z-index: 16; display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
+button.moment-banner { pointer-events: auto; display: grid; justify-items: center; gap: 2px; width: min(100%, 420px); padding: 10px 14px; white-space: normal;
+  background: linear-gradient(#4a3152, #251b2c); border: 1px solid var(--gold-hi); border-radius: 8px; box-shadow: 0 10px 28px #000c;
+  animation: moment-in .25s ease-out, moment-out .25s ease-in 2.75s forwards; }
+button.moment-banner:hover:enabled { background: linear-gradient(#59396a, #2f2238); }
+.moment-banner strong { font: 700 22px var(--serif); color: var(--gold-hi); letter-spacing: .05em; }
+.moment-new { color: var(--ghost); font-weight: 700; }
+button.moment-banner.weapon { display: flex; align-items: center; justify-content: center; gap: 12px; text-align: left; }
+.moment-banner.weapon b { display: block; font: 700 17px var(--serif); color: var(--gold-hi); }
+.moment-banner.weapon .item-art { width: 48px; }
+@keyframes moment-in { from { transform: translateY(-20px); opacity: 0; } }
+@keyframes moment-out { to { opacity: 0; } }
+
+dialog.find-card { margin: auto; width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; color: var(--text); text-align: center;
+  border: 2px solid var(--glow); box-shadow: 0 0 36px var(--glow), 0 16px 40px #000c; }
+.find-card::backdrop { background: #07040ad9; }
+.find-card.rarity-rare { --glow: #4f8fd8; }
+.find-card.rarity-epic { --glow: #b06ae6; }
+.find-card.rarity-legendary { --glow: #f0b23a; }
+.find-card h2 { margin: 10px 0 6px; }
+.find-art { position: relative; width: min(100%, 260px, 36dvh); margin: 14px auto 0; }
+.find-art::before { content: ""; position: absolute; inset: -22px; z-index: -1; background: radial-gradient(closest-side, var(--glow) 60%, transparent);
+  opacity: .45; animation: find-light 2.4s ease-in-out infinite alternate; }
+.find-art .item-art { width: 100%; border-width: 2px; }
+.find-actions { display: flex; gap: 8px; margin-top: 14px; }
+.find-actions button { flex: 1; min-height: 44px; }
+@keyframes find-light { to { opacity: .8; transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { button.moment-banner, .find-art::before { animation: none; } }
+
 /* Optional tutorial: a bar along the bottom and a flashing target */
 .tutor-bar { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 18; max-width: 560px; margin: 0 auto;
   background: #1c1418f7; border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 8px; padding: 8px 10px; box-shadow: 0 8px 24px #000c; }

@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { loadHades } from '../fight/FightView.tsx';
 import { makeBots, type Bot } from '../rules/bots.ts';
-import { catchUp, type Report } from '../rules/farm.ts';
+import { catchUp, emptyReport, type Report } from '../rules/farm.ts';
+import { momentsOf, queueMoments, type Moment } from '../rules/moments.ts';
 import type { SimApi } from '../rules/pit.ts';
 import { catchUpWithRaids, type RaidRecord } from '../rules/raid.ts';
 import { restock } from '../rules/shop.ts';
@@ -97,6 +98,9 @@ export interface Game {
   ready: boolean;
   away: AwayReport | null;
   dismissAway: () => void;
+  /** Levels and finds from the open game that are still waiting to be shown, first first. */
+  moments: Moment[];
+  takeMoment: (moment: Moment) => void;
   /** Runs a change on the shade, saves it and redraws. Returns the action's error, if any. */
   act: (change: (shade: Shade, now: number) => string | null | void) => string | null;
 }
@@ -113,6 +117,14 @@ export function useGame(shade: Shade): Game {
   const ready = sim !== undefined;
   const botsRef = useRef<Bot[] | null>(null);
   botsRef.current ??= makeBots(shade.seed, shade.created);
+  const [moments, setMoments] = useState<Moment[]>([]);
+  const takeMoment = useCallback((taken: Moment) => setMoments(waiting => waiting.filter(m => m !== taken)), []);
+  /** Queues what `report` brought to `after`, which stood as `before` when it began. */
+  const collect = useCallback((report: Report, after: Shade, before: Pick<Shade, 'level' | 'stats'>) => {
+    // The level is read off the shade itself: a raid or a run gives XP outside the report.
+    const added = momentsOf({ ...report, fromLevel: before.level, toLevel: after.level }, after, before.stats);
+    if (added.length) setMoments(waiting => queueMoments(waiting, added));
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -131,10 +143,13 @@ export function useGame(shade: Shade): Game {
     };
     const tick = () => {
       const now = Date.now();
+      const before = { level: shade.level, stats: { ...shade.stats } };
       const report = catchUpNow(now);
       restock(shade, now);
       if (report.stopped && !report.fell) note(shade, now, 'info', report.stopped);
+      // What the away report tells is not told again as moments.
       if (report.seconds > AWAY_SECONDS || report.raids.length > 0) { setAway(open => open ? mergeAway(open, report) : report); save(shade); }
+      else collect(report, shade, before);
       redraw();
     };
     tick();
@@ -151,21 +166,24 @@ export function useGame(shade: Shade): Game {
       window.removeEventListener('pagehide', onHide);
       save(shade);
     };
-  }, [shade, ready]);
+  }, [shade, ready, collect]);
 
   const act = useCallback((change: (s: Shade, now: number) => string | null | void) => {
     const now = Date.now();
     const sim = simRef.current, bots = botsRef.current;
-    if (sim && bots) catchUpWithRaids(ref.current, bots, now, sim);
-    else catchUp(ref.current, now);
+    const before = { level: ref.current.level, stats: { ...ref.current.stats } };
+    const report = sim && bots ? catchUpWithRaids(ref.current, bots, now, sim).report : catchUp(ref.current, now);
+    if (report.seconds <= AWAY_SECONDS) collect(report, ref.current, before);
     const next = structuredClone(ref.current);
     const error = change(next, now) ?? null;
     if (error) return error;
     if (!save(next)) return 'Could not save this action. Check your browser storage and try again.';
+    // The action itself can raise the level too, as a Catacombs room or a raid does.
+    if (next.level > ref.current.level) collect(emptyReport(ref.current.level), next, ref.current);
     Object.assign(ref.current, next);
     redraw();
     return error;
-  }, []);
+  }, [collect]);
 
-  return { shade, now: Date.now(), ready, away, dismissAway: () => setAway(null), act };
+  return { shade, now: Date.now(), ready, away, dismissAway: () => setAway(null), moments, takeMoment, act };
 }

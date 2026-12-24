@@ -6,6 +6,7 @@ import { Practice } from './catacombs/Practice.tsx';
 import { Encyclopedia } from './Encyclopedia.tsx';
 import { Grind, type Tab } from './Grind.tsx';
 import { guideArt } from './GuideArt.ts';
+import { MomentsPreview } from './Moments.tsx';
 import temple from './art/stages/temple.jpg';
 import pack from './art/guide/menu-pack.jpg';
 import ranks from './art/guide/menu-ranks.jpg';
@@ -16,7 +17,7 @@ import { techniqueBranch } from './Techniques.tsx';
 
 // The app holds the menu, the offline grind at #grind (or #grind/<tab>), the Encyclopedia and the
 // Catacombs practice mode at #catacombs. The Fight Sim is its own page (public/fight.html): free 1v1
-// and 2v2 bouts on the same arena engine.
+// and 2v2 bouts on the same arena engine. `?moments` shows the level banner and find cards with sample data.
 export function App() {
   const [route, setRoute] = useState(location.hash);
   useEffect(() => {
@@ -37,7 +38,7 @@ export function App() {
   }
   return (
     <>
-      {route.startsWith('#grind') ? <Grind start={tab} itemKey={itemKey} station={station} branch={branch} /> : route.split('/')[0] === '#encyclopedia' ? <Encyclopedia key={route} /> : route === '#catacombs' ? <Practice /> : <Menu />}
+      {new URLSearchParams(location.search).has('moments') ? <MomentsPreview /> : route.startsWith('#grind') ? <Grind start={tab} itemKey={itemKey} station={station} branch={branch} /> : route.split('/')[0] === '#encyclopedia' ? <Encyclopedia key={route} /> : route === '#catacombs' ? <Practice /> : <Menu />}
       {update && (
         <div className="update" role="status">
           <span>A new version is ready.</span>
