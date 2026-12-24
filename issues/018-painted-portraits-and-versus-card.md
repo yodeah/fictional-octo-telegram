@@ -1,10 +1,10 @@
 ---
 title: Painted portraits and versus card
-status: on-hold
+status: in-progress
 depends_on: []
 priority: 2.0
 tokens: 15k
-tags: [open-issue, on-hold]
+tags: [open-issue, in-progress]
 source: ideas.md
 ---
 Painted portraits and a Hades-style versus card between bouts
