@@ -1,10 +1,10 @@
 ---
 title: A lost Tollkeeper duel can be won on a later try
-status: in-progress
+status: done
 depends_on: []
 priority: 25.0
 tokens: 2k
-tags: [open-issue, in-progress]
+tags: [done]
 source: tasks.md
 ---
 **Goal:** losing to the Tollkeeper is a setback, not a wall. The next challenge is a new fight.
@@ -48,3 +48,25 @@ The card says "You can challenge him again if you fall", but `idle/src/ui/Crossi
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Lose to the Tollkeeper once with a staff shade, challenge again and compare the damage line. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove this
 idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `ae4b2aa`, deployed by Pages run 51629776718; the live `/idle/` script holds the new text and the save field.
+
+**Try:** `npm run build && npm run preview` in `idle/`, then challenge the Tollkeeper twice with the same build and
+compare the damage line. A level 6 staff shade (Bronze staff and robes, Mage points) played in the preview:
+
+| Try | Seed | Result | Damage dealt | Glances |
+| --- | --- | --- | --- | --- |
+| 1 (375x812) | 6210 | loss, the line the playtest saw | 10 – 168 | 1 – 2 |
+| 2 (375x812) | 6211 | loss | 84 – 195 | 3 – 4 |
+| 3 (375x812, after a reload) | 6212 | win, Claim reward appeared | 99 – 126 | 1 – 2 |
+
+At 1280x800 a first duel closed early still counted, and the next one after a reload was the second bout.
+`npm test`, `npm run typecheck` and the build passed, a Fight Sim bout ran to the end and no console errors showed.
+
+A player who lost before this update has no counter, so their next try repeats seed 6210 once.
+
+**Unchecked:** WebKit, Firefox and a real phone; Claim reward was not pressed in the browser; the live site was not
+played. Seed 6210 gives 10 – 168 in the preview browser and 18 – 168 in Node (both losses), so tries can end
+differently between engines.
