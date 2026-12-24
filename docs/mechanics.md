@@ -314,6 +314,11 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
   Pack gear that is a clear upgrade for the current hunt. Safe beats dangerous, then kills an hour. An
   empty slot takes anything that helps (or keeps the rate and takes less damage); worn gear is
   replaced only by +2% kills an hour. Main slots only, never the secondary.
+- **Gear labels** (`gearGain.ts`): the Sutler rows, suggestions, the Pack's Try on and item pages give the
+  whole-percent change in kills an hour against the current hunt, or with no hunt the first enemy of the
+  location, which is then named. A swap that turns a risky hunt safe says so first; one that turns a safe hunt
+  risky gets no list label. A note says a safe hunt no longer pays the extra 25% XP and obols. Suggestions are
+  up to three, one a slot: those that make the hunt safe first, then by kills an hour.
 
 ## Story, quests and locations
 

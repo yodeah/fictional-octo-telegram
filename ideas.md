@@ -58,7 +58,6 @@ levels 6 to 100 in Chromium, Firefox and WebKit; [tasks.md](tasks.md) says what 
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
-| Show the real gain of gear on a risky hunt. **(browser playtest 2026-12-24)** 35 shop items read “+100% kills/hr”; the five checked really gained 1–7%, and XP an hour fell by 15% or more | 3 | 2k | 15.0 | `claude-sonnet-5-6` medium | [147](issues/147-false-gain-labels.md) ready |
 | Keep raids to a few a day. **(browser playtest 2026-12-24)** The plan expects one a day; a level 52 shade got 126 and a level 100 shade 300, with an away report 12 screens long | 4 | 4k | 10.0 | `claude-opus-5-6` medium | [145](issues/145-raids-a-day.md) ready |
 | Fit long names on phones. **(browser playtest 2026-12-24)** A 24-letter name cuts the XP column off Highscores at 375 px and the enemy’s life bar off Hunt at 320 px | 2 | 2k | 10.0 | `claude-sonnet-5-6` low | [148](issues/148-long-names-on-phones.md) ready |
 | The anvil remembers your metal. **(browser playtest 2026-12-24)** At Smithing 8 it opens on a Bronze sword each time, even after a glance at Mining | 2 | 2k | 10.0 | `claude-sonnet-5-6` low | [149](issues/149-forge-remembers-metal.md) ready |

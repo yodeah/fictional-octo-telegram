@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 18:29 +0100 · Honest gain labels on gear
+
+Gear that makes a risky hunt safe now says so first and then shows the real change in **kills an hour**, instead of a flat +100%. The **Sutler**, **Try on** in the Pack, the suggestions and item pages give the same figure, and name the enemy when no hunt is running. A note reminds you that a safe hunt no longer pays the extra 25% XP and obols.
+
+**Check:** hunt an enemy marked risky, open the **Sutler**, and compare a row that says it makes the hunt safe with that item’s page.
+
 ### 2026-12-24 18:13 +0100 · See the whole arena on a phone
 
 The hard dark oval is gone from fights on a phone held upright, so the crowd and the whole floor show, with a soft shade toward the corners. The edge shadow now falls only on the arena itself, never on a fighter, a life bar or a damage number, on any screen.

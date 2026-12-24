@@ -14,7 +14,8 @@ import { buyGem, EXCHANGE_LEVEL, exchangeOpen, listings, untilExchange } from '.
 import { packPrice, buy, buyLantern, LANTERN_LEVEL, LANTERN_PRICE, lethePrice, stockFor, sutlers, untilReset } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
-import { ItemLink, killsGain, LETHE, suggestions, type ItemSource } from './ItemView.tsx';
+import { gainTone, ItemLink, LETHE, type ItemSource } from './ItemView.tsx';
+import { gainKey, gainText, killsGain, LOST_BONUS_NOTE, suggestions, worthShowing } from '../rules/gearGain.ts';
 import type { Shade } from '../rules/shade.ts';
 import { usePackDrag } from './PackDrag.ts';
 import { sutlerArt } from './LocationArt.ts';
@@ -58,14 +59,13 @@ function Categories<T extends Category>({ options, selected, select }: {
   </div>;
 }
 
-function Suggestions({ game, keys, source }: { game: Game; keys: string[]; source: ItemSource }) {
-  const { enemy, offers, unsafe } = suggestions(game.shade, keys, source);
+function Suggestions({ suggested: { enemy, unhunted, offers }, source }: { suggested: ReturnType<typeof suggestions>; source: ItemSource }) {
   if (!offers.length) return null;
   return <section className="item-suggestions" aria-label="Suggested gear">
-    <div className="row"><h3>Suggested for your hunt</h3><small>{enemy}</small></div>
-    <ul>{offers.map(({ key, gain }) => <li key={key}>
+    <div className="row"><h3>{unhunted ? `Suggested against the ${unhunted}` : 'Suggested for your hunt'}</h3>{!unhunted && <small>{enemy}</small>}</div>
+    <ul>{offers.map(({ key, swap }) => <li key={key}>
       <ItemLink source={source} itemKey={key} detail={<>
-        <span className="item-gain">{unsafe ? 'Makes this hunt viable' : `+${gain}% kills/hr`}</span>
+        <span className="item-gain">{gainText(swap, unhunted)}</span>
         {source === 'sutler' && ` · ${fmt(value(key))} obols`}
       </>} />
     </li>)}</ul>
@@ -98,9 +98,11 @@ export function Pack({ game, say }: Props) {
   // While an item from the Pack is dragged, the figure wears it; otherwise whatever is being tried on.
   const dragged: Trial | null = drag.active?.move.from === 'pack' ? { key: drag.active.move.key } : null;
   const shown: Trial | null = dragged ?? (trial && shade.pack[trial.key] ? trial : null);
-  const trialKey = JSON.stringify([shown, shade.equip, shade.stats, shade.hunt, shade.level]);
+  const trialKey = JSON.stringify(shown) + gainKey(shade);
   const fitting = useMemo(() => shown ? tryOn(shade, shown) : null, [trialKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const gain = useMemo(() => shown && !shown.as ? killsGain(shade, [shown.key])[shown.key] : null, [trialKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const swap = useMemo(() => shown && !shown.as ? killsGain(shade, [shown.key])[shown.key] : null, [trialKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const suggested = suggestions(shade, keys, 'pack');
+  const hunted = shade.hunt ? undefined : suggested.enemy;
   const figure = fitting?.shade ?? shade;
   const slotList = (side: EquipSlot[]) => side.map(slot => {
     const key = shade.equip[slot] ?? null;
@@ -128,8 +130,8 @@ export function Pack({ game, say }: Props) {
               {fitting?.error ? <p className="warn">{fitting.error}</p> : <>
                 <p><b>Trying on {itemName(shown.key)}</b>{shown.as === 'reserve' && ' as your secondary'}
                   {replaced(shade, shown) ? <> in place of {itemName(replaced(shade, shown)!)}</> : null}</p>
-                {gain !== null && gain !== undefined && <p className={gain > 0 ? 'item-gain' : gain < 0 ? 'warn' : 'muted'}>
-                  {gain > 0 ? `+${gain}% kills/hr on your hunt` : gain < 0 ? `${gain}% kills/hr on your hunt` : 'No change to your hunt'}</p>}
+                {swap && <p className={gainTone(swap)}>{gainText(swap, hunted)}
+                  {!swap.madeSafe && !swap.madeRisky && (hunted ? ` against the ${hunted}` : ' on your hunt')}</p>}
               </>}
               {!dragged && <div className="item-actions">
                 {!fitting?.error && <button className="primary" onClick={() => { say(game.act(s => equip(s, shown.key, shown.as))); setTrial(null); }}>Wear it</button>}
@@ -171,7 +173,8 @@ export function Pack({ game, say }: Props) {
           }}>Salvage {spare} spare{spare > 1 ? 's' : ''} now</button>
           <button disabled={!spareValue} onClick={() => trade(game, say, spareLots)}>Sell all spares · {fmt(spareValue)}</button>
         </div>}
-        <Suggestions game={game} keys={keys} source="pack" />
+        <Suggestions suggested={suggested} source="pack" />
+        {(swap?.madeSafe || suggested.offers.some(o => o.swap.madeSafe)) && <p className="fine">{LOST_BONUS_NOTE}</p>}
         {keys.length > 0 && <Categories options={['weapon', 'shield', 'head', 'armor', 'charm', 'scrap', 'supply']} selected={filter} select={setFilter} />}
         {keys.length === 0 ? <p className="muted">Loot from your hunts and gear from the Workshop land here.</p>
           : visible.length === 0 ? <p className="muted">No items in this category.</p> : (
@@ -245,8 +248,11 @@ export function Sutler({ game, say }: Props) {
     && itemName(k).toLowerCase().includes(search.trim().toLowerCase()));
   const visible = showAll ? inCategory : inCategory.filter(relevant);
   // The game ticks four times a second; the gains only change with gear, stats, hunt or kit.
-  const gainKey = JSON.stringify([shade.equip, shade.stats, shade.hunt, shade.level, shade.kills >= 10, shade.rations, visible]);
-  const gains = useMemo(() => killsGain(shade, visible), [gainKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rowsKey = gainKey(shade) + visible.join();
+  const gains = useMemo(() => killsGain(shade, visible), [rowsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const suggested = suggestions(shade, merchant.items, 'sutler');
+  const unhunted = shade.hunt ? undefined : suggested.enemy;
+  const makesSafe = suggested.offers.some(o => o.swap.madeSafe) || visible.some(k => gains[k]?.madeSafe);
   return (
     <section className="stack">
       <div className="card sutler-intro">
@@ -260,7 +266,8 @@ export function Sutler({ game, say }: Props) {
         </div>
       </div>
       <div className="card item-panel">
-        <Suggestions game={game} keys={merchant.items} source="sutler" />
+        <Suggestions suggested={suggested} source="sutler" />
+        {makesSafe && <p className="fine">{LOST_BONUS_NOTE}</p>}
         <div className="shop-tools">
           <input type="search" aria-label="Search stock" placeholder="Search stock" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
@@ -272,12 +279,13 @@ export function Sutler({ game, say }: Props) {
             const price = value(key);
             const need = requirement(key)!;
             const worn = Object.values(shade.equip).includes(key);
+            const swap = gains[key];
             return <li key={key}>
               <ItemLink source="sutler" itemKey={key} detail={<>
                 <span className={shade.stats[need.stat] < need.minimum ? 'warn' : ''}>Requires {need.label}</span>
                 {worn && ' · Equipped'}
                 {keyNumber(key) && ` · ${keyNumber(key)}`}
-                {gains[key] != null && gains[key]! > 0 && <span className="item-gain"> · +{gains[key]}% kills/hr</span>}
+                {swap && worthShowing(swap) && <span className="item-gain"> · {gainText(swap, unhunted)}</span>}
               </>} />
               <div className="item-actions">
                 <small>{remaining ? `${remaining} left` : 'Sold out'}</small>

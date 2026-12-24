@@ -1,7 +1,7 @@
 import { useEffect, useRef, type MouseEventHandler, type PointerEventHandler } from 'react';
 import { describe, item, itemName, requirement, slotOf, socketed, value } from '../rules/gear.ts';
-import { enemies, enemyById, enemyCombatant } from '../rules/enemies.ts';
-import { QUICK_KILLS, shadeHunt } from '../rules/farm.ts';
+import { enemyById } from '../rules/enemies.ts';
+import { gainText, huntComparison, LOST_BONUS_NOTE, type GearSwap } from '../rules/gearGain.ts';
 import { locationOf } from '../rules/locations.ts';
 import { equip, fits, forgedInPack, isLocked, setLock, type Shade } from '../rules/shade.ts';
 import { spareCopies } from '../rules/sales.ts';
@@ -94,49 +94,8 @@ export function ItemLink({ source, itemKey, detail, href = itemHref(source, item
   </a>;
 }
 
-function huntComparison(shade: Shade) {
-  const enemy = enemyById(shade.hunt ?? '') ?? enemies.find(e => e.zone === locationOf(shade))!;
-  const foe = enemyCombatant(enemy);
-  const estimate = (s: Shade) => shadeHunt({ ...s, kills: Math.max(s.kills, QUICK_KILLS) }, enemy, foe);
-  const current = estimate(shade);
-  return { enemy, current, compare(key: string, inPack: boolean, as?: 'reserve') {
-    const trial = { ...shade, equip: { ...shade.equip }, pack: { ...shade.pack } };
-    if (!inPack) trial.pack[key] = (trial.pack[key] ?? 0) + 1;
-    const reason = equip(trial, key, as);
-    if (reason) return { reason, next: null, stowsShield: false };
-    return { reason: null, next: estimate(trial), stowsShield: !!shade.equip.shield && !trial.equip.shield };
-  } };
-}
-
-/** Percent change in kills per hour on the current hunt if this item were put on, or null when it has no slot, is worn already or is unsafe. */
-export function killsGain(shade: Shade, keys: string[]): Record<string, number | null> {
-  const comparison = huntComparison(shade);
-  const out: Record<string, number | null> = {};
-  for (const key of keys) {
-    const slot = slotOf(key);
-    if (!slot || shade.equip[slot] === key) { out[key] = null; continue; }
-    const { next } = comparison.compare(key, false);
-    out[key] = !next || next.dangerous ? null : comparison.current.dangerous ? 100 : Math.round((next.killsPerHour / comparison.current.killsPerHour - 1) * 100);
-  }
-  return out;
-}
-
-export function suggestions(shade: Shade, keys: string[], source: ItemSource) {
-  const comparison = huntComparison(shade);
-  const stock = stockFor(shade);
-  const offers = keys.flatMap(key => {
-    const slot = slotOf(key);
-    if (!slot || shade.equip[slot] === key) return [];
-    if (source === 'sutler' && ((stock[key] ?? 0) <= 0 || shade.purse < value(key) || !fits(shade.pack, key) || shade.pack[key])) return [];
-    const { next } = comparison.compare(key, source === 'pack');
-    if (!next || next.dangerous) return [];
-    const gain = comparison.current.dangerous ? 100 : Math.round((next.killsPerHour / comparison.current.killsPerHour - 1) * 100);
-    return gain > 0 ? [{ key, gain, rate: next.killsPerHour }] : [];
-  }).sort((a, b) => b.rate - a.rate || value(a.key) - value(b.key));
-  // Show alternatives across slots instead of multiple versions of the same swap.
-  return { enemy: comparison.enemy.name, offers: offers.filter(({ key }, i) =>
-    offers.findIndex(other => slotOf(other.key) === slotOf(key)) === i).slice(0, 3), unsafe: comparison.current.dangerous };
-}
+/** The color of a gear label: a gain, a warning or neither. */
+export const gainTone = ({ gain, madeSafe, madeRisky }: GearSwap) => madeSafe ? 'item-gain' : madeRisky || gain < 0 ? 'warn' : gain > 0 ? 'item-gain' : 'muted';
 
 export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${source}`, backLabel = source === 'pack' ? 'Pack' : 'Sutler' }: {
   itemKey: string; source: ItemSource; game: Game; say: Say; backHref?: string; backLabel?: string;
@@ -168,7 +127,7 @@ export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${sour
   const comparison = huntComparison(shade);
   const preview = slot && worn !== itemKey ? comparison.compare(itemKey, count > 0) : null;
   const asReserve = slot === 'weapon' && shade.equip.reserve !== itemKey ? comparison.compare(itemKey, count > 0, 'reserve') : null;
-  const rate = (info: typeof comparison.current) => info.dangerous ? 'Too dangerous' : `${fmt(Math.round(info.killsPerHour))} kills/hr`;
+  const rate = (info: typeof comparison.current) => `${fmt(Math.round(info.killsPerHour))} kills/hr${info.dangerous ? ' (risky)' : ''}`;
   return <section className="card item-page">
     {back}
     <div className="item-page-layout">
@@ -213,6 +172,8 @@ export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${sour
       {worn ? <ItemLink source={source} itemKey={worn} detail={describe(worn)} /> : <p className="muted">Your {slot} slot is empty.</p>}
       {preview.reason && <p className="warn">{preview.reason}</p>}
       {preview.next && <p><strong>{comparison.enemy.name}</strong> · {rate(comparison.current)} → <strong className="gold">{rate(preview.next)}</strong></p>}
+      {preview.swap && <p className={gainTone(preview.swap)}>{gainText(preview.swap, comparison.unhunted)}</p>}
+      {preview.swap?.madeSafe && <p className="fine">{LOST_BONUS_NOTE}</p>}
       {preview.stowsShield && <p className="warn">Equipping this weapon puts your offhand item back in the Pack.</p>}
       {asReserve?.next && <p>As your secondary · {rate(comparison.current)} → <strong className="gold">{rate(asReserve.next)}</strong>{asReserve.next.swapped ? ' (drawn for this hunt)' : ' (stays on your back here)'}</p>}
       {asReserve?.reason && <p className="muted">As your secondary: {asReserve.reason}</p>}
