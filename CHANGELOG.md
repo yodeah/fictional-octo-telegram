@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 19:28 +0100 · Long names fit on phones
+
+A shade with a long name no longer pushes numbers off a phone screen: on **Highscores** the name wraps and every column, **Total XP** included, stays on the card. On **Hunt** both life bars stay the same width and show their numbers, and the name also fits at the top of the screen, in watched bouts, shade profiles and the **Gloam** ladder.
+
+**Check:** on a phone, make a shade with a 24-letter name, then open **Hunt** and each **Highscores** tab.
+
 ### 2026-12-24 19:18 +0100 · A raid is worth watching again
 
 Rival shades now raid you about **once a day**, or two or three times while you are **Bloodmarked**, and never more than 3 times a day (6 while marked), where a strong shade used to be raided hundreds of times. Only rivals close to your level come for you, so the away report is short enough to read and each replay is worth a look. Fewer raids also means less **Infamy** from driving raiders off and fewer obols lost.

@@ -146,7 +146,7 @@ function Row({ rank, entry, board, gap, inspect, ranks }: { rank: number; entry:
           <small>{entry.you ? 'you' : entry.style}</small>
           {ranks.length > 0 && <Ranks ranks={ranks} />}
         </td>
-        <td>{board === 'overall' ? `${entry.level}` : board === 'infamy' ? fmt(entry.infamy) : board === 'pit' ? `${entry.pitNet > 0 ? '+' : ''}${fmt(entry.pitNet)}` : entry.stats[board]}<small>{board === 'infamy' ? `Lv ${entry.level}` : board === 'pit' ? `best win +${fmt(entry.pitBest)}` : `CL ${entry.cl}`}</small></td>
+        <td>{board === 'overall' ? `${entry.level}` : board === 'infamy' ? fmt(entry.infamy) : board === 'pit' ? `${entry.pitNet > 0 ? '+' : ''}${fmt(entry.pitNet)}` : entry.stats[board]}<small>{board === 'infamy' ? `Lv\u00a0${entry.level}` : board === 'pit' ? `best\u00a0win +${fmt(entry.pitBest)}` : `CL\u00a0${entry.cl}`}</small></td>
         <td className="num">{fmt(entry.totalXp)}</td>
       </tr>
     </>

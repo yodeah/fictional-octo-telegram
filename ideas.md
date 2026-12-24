@@ -58,7 +58,6 @@ levels 6 to 100 in Chromium, Firefox and WebKit; [tasks.md](tasks.md) says what 
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
-| Fit long names on phones. **(browser playtest 2026-12-24)** A 24-letter name cuts the XP column off Highscores at 375 px and the enemy’s life bar off Hunt at 320 px | 2 | 2k | 10.0 | `claude-sonnet-5-6` low | [148](issues/148-long-names-on-phones.md) ready |
 | The anvil remembers your metal. **(browser playtest 2026-12-24)** At Smithing 8 it opens on a Bronze sword each time, even after a glance at Mining | 2 | 2k | 10.0 | `claude-sonnet-5-6` low | [149](issues/149-forge-remembers-metal.md) ready |
 | Open the named quest from its shortcut. **(playtest 2026-12-24)** The first ready quest was below the fold even after following its shortcut | 4 | 5k | 8.0 | `claude-sonnet-5-6` medium | [124](issues/124-quest-destinations.md) ready |
 | Two open tabs never overwrite each other. **(browser playtest 2026-12-24)** A purchase in one tab was gone within 6.5 s because the other tab saved its older copy | 4 | 6k | 6.7 | `claude-opus-5-6` high | [144](issues/144-two-tabs-one-save.md) ready |

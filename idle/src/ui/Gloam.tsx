@@ -235,7 +235,7 @@ export function Gloam({ game, say, go }: { game: Game; say: (m: string | null) =
               <h3>{kind}</h3>
               <ul className="targets">
                 {Array.from({ length: LADDER_SIZE }, (_, i) => i + 1).map(rank => {
-                  if (myRank === rank) return <li key={rank}><RankEmblem rank={rank} /><div><strong>#{rank} {shade.name}</strong><span className="muted">You</span></div></li>;
+                  if (myRank === rank) return <li key={rank} className="you"><RankEmblem rank={rank} /><div><strong>#{rank} {shade.name}</strong><span className="muted">You</span></div></li>;
                   const bot = ladder[rank - 1];
                   if (!bot) return null;
                   const v = botAt(bot, bucket);
