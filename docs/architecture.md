@@ -84,11 +84,6 @@ public/fight.html ── <script> tags ─────────────�
    That preset runs the standard murmillo mirror bout. Blender Varro uses the red team and
    baked frames while holding gladius and scutum, with procedural sprites for unsupported
    gear and falls.
-   The [Red Duelist bout](../idle/public/fight.html?preset=duelist&seed=7) uses the generated
-   Duelist sheets from `codex/hades-generated-sprite-poc` for the red fighter's rapier and round shield.
-   `duelist-frames.js` cuts nine poses for each of three views, mirrors the side view and uses the
-   measured ground anchors. The renderer passes animation progress to `fighterSprite`. A fall, broken
-   shield, kick, bash or sweeping riposte uses the regular rig.
 3. Edit shapes and materials in [`sprites.js`](../idle/public/engine/sprites.js). Start with
    `championFigure`, `murmilloHead` and `archerHead` for the body and helmet, and `posture` for
    visual poses. Keep armor and weapon art attached to the rig's joints so it follows each

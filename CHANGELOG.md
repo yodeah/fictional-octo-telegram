@@ -1,10 +1,10 @@
 # Ash & Obol update log
 
-### 2026-12-24 12:24 +0100 · The Red Duelist
+### 2026-12-24 12:30 +0100 · Fight Sim exhibitions
 
-Fight Sim has a new duel between Varro and a rapier fighter with a round shield. The Duelist’s painted sheets show his guard, run and lunge from three directions.
+The Red Duelist exhibition and its sprite sheets have been removed from Fight Sim. You can still choose Sun & Tide or the Armory exhibition from the links below the arena.
 
-**Check:** open **Fight Sim** and choose **Red Duelist**. Start the bout and watch the red fighter turn and thrust.
+**Check:** open **Fight Sim** and start a duel or select **Armory exhibition**.
 
 ### 2026-12-24 12:16 +0100 · Face your opponent
 

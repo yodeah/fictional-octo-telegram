@@ -502,9 +502,6 @@ points of win rate at level 30.
 | Red Fury | +20% damage while below half life |
 | Swift Shade | +1 dash, roll or blink charge |
 
-The **Red Duelist** Fight Sim preset pairs a rapier and round shield against Varro. Its painted sheets
-cover the Duelist's guard, run and lunge. The fight uses the usual rapier and shield rules.
-
 ### Catacomb creatures, waves and blessings (`engine/data.js`, `engine/sim.js`)
 
 Used by the catacombs and the Fight Sim's `?preset=pack`.
