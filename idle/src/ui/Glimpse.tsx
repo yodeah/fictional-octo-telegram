@@ -13,14 +13,14 @@ export const glimpseTitles: Record<GlimpseId, string> = {
 
 export function GlimpseScene({ name, id = 'crossing' }: { name: string; id?: GlimpseId }) {
   if (id === 'ember') return <div className="glimpse-scene">
-    <img src={illustration('last-ember')} alt="The bronze brazier burns, and its smoke rises through a crack in the foundry roof." width="768" height="480" />
+    <img src={illustration('street')} alt="Two children run past a baker with a wooden sword between them at dusk." width="1440" height="810" />
     <p>The brazier catches, and the smoke finds a crack in the foundry roof. You follow it with your eyes, and then with the rest of you.</p>
     <p>It is dusk in the street behind the arena. A baker is pulling the last loaves. Two children run past with a wooden sword between them, arguing over who gets to be <b>{name}</b>.</p>
     <p>They still tell it. They still play it.</p>
     <p>The coals go black, and the hammers start again.</p>
   </div>;
   if (id === 'gate') return <div className="glimpse-scene">
-    <img src={livingArena} alt="Sunlight on the arena where you died, seen from the terraces." width="1440" height="810" />
+    <img src={illustration('grave')} alt="A mourner leaves an obol on a hillside grave above the arena at dawn." width="1440" height="810" />
     <p>The gate swings open on a hillside at dawn. Grass, wet with dew. A row of grave markers above the arena town.</p>
     <p>Someone you know is kneeling at a plain stone. Older now. They trace the letters of <b>{name}</b> with a thumb, then lay a single obol on the stone. “For the ferry,” they say. “I should have paid it years ago.”</p>
     <p>You reach out. The coin is warm when your fingers close on it.</p>

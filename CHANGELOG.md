@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 11:51 +0100 · The street and the hillside
+
+The Slag Marshal and the Gatekeeper now have their own paintings on Hunt and in the Encyclopedia. The last two glimpses show the children behind the arena and the obol on your grave.
+
+**Check:** open **Encyclopedia** and search for the two bosses. If you finished either chapter, open **Your glimpses** to see its painting.
+
 ### 2026-12-24 10:37 +0100 · See your fall chance drop
 
 On a risky hunt, the lines under your stats on **Shade** now start with the chance to fall each kill, before and after one more point, so you can see what Defence is for before you spend it. A point that leaves the chance as it was reads as before, and so do safe hunts.

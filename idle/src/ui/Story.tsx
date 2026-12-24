@@ -21,15 +21,15 @@ export const chapterArt: Record<Chapter['id'], { src: string; alt: string }[]> =
   ember: [
     { src: illustration('last-ember-active'), alt: 'Cold ash fills a bronze brazier.' },
     { src: illustration('ore-3'), alt: 'Pale grave-steel ore in the rock.' },
-    { src: illustration('infernal-gate'), alt: 'A gladiator faces a burning gate in the foundry.' }
+    { src: illustration('slag-marshal'), alt: 'The Slag Marshal guards the brazier with his maul.' }
   ],
   gate: [
     { src: stageArt.garden, alt: 'Moonlit olive terraces curl back on themselves.' },
     { src: illustration('ore-4'), alt: 'A seam of black obsidian ore glints in the rock.' },
-    { src: stageArt.garden, alt: 'The bronze gate at the top of the terraces.' }
+    { src: illustration('gatekeeper'), alt: 'The Gatekeeper holds his glaive before the bronze gate.' }
   ]
 };
-const doneArt: Record<Chapter['id'], string> = { ember: illustration('last-ember'), gate: stageArt.garden };
+const doneArt: Record<Chapter['id'], string> = { ember: illustration('street'), gate: illustration('grave') };
 
 export function StoryChapter({ game, say, zone }: Props) {
   const { shade } = game;
@@ -41,7 +41,7 @@ export function StoryChapter({ game, say, zone }: Props) {
   if (chapterDone(shade, chapter.id)) return <>
     <details className="card ember-chapter" open={glimpse}>
       <summary><Icon name="bell" size={18} /> {chapter.title} · Complete</summary>
-      <img className="ember-complete-art" src={doneArt[chapter.id]} alt="" width="768" height="480" />
+      <img className="ember-complete-art" src={doneArt[chapter.id]} alt="" width="1440" height="810" />
       <p>{chapter.completed}</p>
       <a href="#encyclopedia">Reread your glimpses in the Encyclopedia →</a>
     </details>
