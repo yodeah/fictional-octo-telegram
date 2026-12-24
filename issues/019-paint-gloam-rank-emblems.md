@@ -1,10 +1,10 @@
 ---
 title: Paint Gloam rank emblems
-status: on-hold
+status: in-progress
 depends_on: []
 priority: 1.7
 tokens: 12k
-tags: [open-issue, on-hold]
+tags: [open-issue, in-progress]
 source: ideas.md
 ---
 Paint heraldic emblems for the Gloam ladder ranks and reuse them on rival profiles and Highscores
