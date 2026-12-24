@@ -4,7 +4,7 @@ import { completeErrand, errandOffered, errandReady, errands, FORGE_QUEUE_QUEST 
 import { advance, catchUp } from '../src/rules/farm.ts';
 import { news, look } from '../src/rules/seen.ts';
 import { newShade, type Shade } from '../src/rules/shade.ts';
-import { cancelForge, FORGE_BATCH, forgeBlocked, forgeSeconds, forgeSlots, queueForge, skillLevel, swapForge } from '../src/rules/trades.ts';
+import { cancelForge, FORGE_BATCH, forgeBlocked, forgeDefault, forgeSeconds, forgeSlots, queueForge, skillLevel, swapForge } from '../src/rules/trades.ts';
 import { fill } from './fill.ts';
 
 const DAY = 86400000;
@@ -183,4 +183,52 @@ test('The Second Anvil comes up after two days and needs iron and ranks', () => 
   assert.equal(completeErrand(s, FORGE_QUEUE_QUEST, 0), null);
   assert.equal(forgeSlots(s), 2);
   assert.equal(s.pack['scrap.2'], undefined);
+});
+
+/** A rank 8 smith with a few scrap of each of the metals given. */
+const master = (...tiers: number[]): Shade => {
+  const s = smithAt();
+  s.smithingXp = 40 * 7 ** 2;
+  s.pack = Object.fromEntries(tiers.map(tier => [`scrap.${tier}`, 4]));
+  return s;
+};
+
+test('with no order remembered the form takes the best metal there is scrap for', () => {
+  assert.deepEqual(forgeDefault(smithAt()), { tier: 1, type: 'sword' });
+  assert.deepEqual(forgeDefault(master(1, 3, 5)), { tier: 5, type: 'sword' });
+  const short = master(2, 6);
+  short.pack['scrap.6'] = 3;
+  assert.deepEqual(forgeDefault(short), { tier: 2, type: 'sword' }, 'not enough for one piece');
+  assert.deepEqual(forgeDefault(master()), { tier: 8, type: 'sword' }, 'no scrap: the best of its rank');
+});
+
+test('the pattern follows the weapon in hand when the anvil can make it', () => {
+  const s = master(1, 3);
+  s.equip.weapon = 'mace@2+3';
+  assert.deepEqual(forgeDefault(s), { tier: 3, type: 'mace' });
+  s.equip.weapon = 'trident@3';
+  assert.deepEqual(forgeDefault(s), { tier: 3, type: 'sword' });
+  // Widow's edge is a learned pattern that starts at grave-steel and takes double scrap.
+  s.equip.weapon = 'widow@3';
+  s.quests!.push('blade');
+  assert.deepEqual(forgeDefault(s), { tier: 1, type: 'sword' }, '4 grave-steel is not enough for it');
+  s.pack['scrap.3'] = 8;
+  assert.deepEqual(forgeDefault(s), { tier: 3, type: 'widow' });
+});
+
+test('an order is remembered, and the form opens on it even with no scrap left', () => {
+  const s = master(1, 8);
+  assert.equal(queueForge(s, 8, 'buckler', 1, 0), null);
+  assert.deepEqual(s.lastOrder, { type: 'buckler', tier: 8 });
+  assert.deepEqual(forgeDefault(s), { tier: 8, type: 'buckler' });
+  assert.match(queueForge(s, 1, 'sword', 1, 0)!, /busy/);
+  assert.deepEqual(s.lastOrder, { type: 'buckler', tier: 8 }, 'a refused order is not remembered');
+  cancelForge(s, 0, 0);
+  assert.deepEqual(forgeDefault(JSON.parse(JSON.stringify(s))), { tier: 8, type: 'buckler' }, 'it is kept in the save');
+});
+
+test('a remembered metal above the rank is not used', () => {
+  const s = smithAt();
+  s.lastOrder = { type: 'mace', tier: 8 };
+  assert.deepEqual(forgeDefault(s), { tier: 1, type: 'sword' });
 });

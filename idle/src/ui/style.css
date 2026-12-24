@@ -1118,9 +1118,9 @@ button.danger:hover:enabled { background: #571d23; }
 .forge-bar { position: relative; height: 16px; margin: 8px 0 4px; background: #110d0c; border: 1px solid #000; outline: 1px solid var(--line); }
 .forge-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#ffb25a, #b8541f); transition: width .25s linear; }
 .forge-bar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 700; text-shadow: 0 1px 2px #000; }
-.forge-time, .forge-total, .forge-locked, .forge-slot-open, .forge-empty, .forge-why { color: var(--muted); font-size: 13px; }
+.forge-time, .forge-total, .forge-locked, .forge-slot-open, .forge-empty, .forge-why, .forge-quest { color: var(--muted); font-size: 13px; }
 .forge-order .forge-time { margin: 2px 0 0; }
-.forge-slot-open { color: var(--ghost); }
+.forge-slot-open, .forge-quest { color: var(--ghost); }
 .forge-swap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .forge-swap span { color: var(--muted); font-size: 13px; }
 .forge-status { display: flex; align-items: center; min-height: 44px; padding: 6px 12px; border: 1px solid #775042; border-left: 3px solid var(--gold); border-radius: 3px; background: #19151c; font-size: 14px; }

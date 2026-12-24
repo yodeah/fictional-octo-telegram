@@ -406,7 +406,10 @@ Mining, Smithing, Fishing and Cooking rank 1–8; rank is `1 + √(XP / 40)`.
   **Swap orders** trades their places: the piece in hand loses its time, finished pieces and paid scrap stay with
   their order. **On Hunt:** one line under What next names the order in hand, the piece it is on and the time that
   order still needs, and opens Smithing; while the Pack has no room it reads "Anvil paused: Pack full" and opens
-  the Pack. Reinforcing and setting gems are instant.
+  the Pack. Reinforcing and setting gems are instant. **The form** opens on the last order's metal and pattern.
+  With none remembered it takes the pattern of the weapon in hand (the sword if the anvil has no such recipe) in
+  the best metal the shade can forge and has scrap for one piece of, or else the best metal of its rank. While
+  A patch for the hull still needs its buckler, any other choice carries a note asking for a Bronze one.
 - **Gems and sockets** (`gear.ts`, `exchange.ts`): a socketed weapon keeps its sockets through reinforcing
   and enchanting. A gem in a socket is permanent. Ruby +6% power, Sapphire +8% accuracy, Onyx +3% power
   and +4% accuracy; three rubies add 18%, under a +9 reinforcement's 27%. Socketed weapons can't be sold

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 19:44 +0100 · The anvil remembers your metal
+
+**Smithing** now opens on the metal and pattern of your last order, even after a reload. With no order yet, it picks the best metal you have scrap for and the pattern of the weapon in your hand. While **A patch for the hull** still needs its buckler, a note under the menus asks for a **Bronze** one.
+
+**Check:** forge something in a higher metal, look at **Mining**, then return to **Smithing**.
+
 ### 2026-12-24 19:28 +0100 · Long names fit on phones
 
 A shade with a long name no longer pushes numbers off a phone screen: on **Highscores** the name wraps and every column, **Total XP** included, stays on the card. On **Hunt** both life bars stay the same width and show their numbers, and the name also fits at the top of the screen, in watched bouts, shade profiles and the **Gloam** ladder.

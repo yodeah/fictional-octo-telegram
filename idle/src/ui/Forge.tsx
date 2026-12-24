@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { errands, errandOffered, FORGE_QUEUE_QUEST } from '../rules/errands.ts';
 import { armors, itemName, requirement, shields, tiers, weapons } from '../rules/gear.ts';
-import { cancelForge, FORGE_BATCH, forgeBlocked, forgeLeft, forgeSeconds, forgeSlots, queueForge, recipes, skillLevel, swapForge } from '../rules/trades.ts';
+import { cancelForge, FORGE_BATCH, forgeBlocked, forgeDefault, forgeLeft, forgeSeconds, forgeSlots, queueForge, recipes, skillLevel, swapForge } from '../rules/trades.ts';
 import type { ForgeOrder, Shade } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { duration } from './format.ts';
@@ -73,8 +73,10 @@ function Slots({ game, say }: Props) {
 
 export function Forge({ game, say }: Props) {
   const { shade } = game;
-  const [metal, setMetal] = useState(1);
-  const [pattern, setPattern] = useState('sword');
+  // Read once, so the choice doesn't move while the form is open.
+  const [first] = useState(() => forgeDefault(shade));
+  const [metal, setMetal] = useState(first.tier);
+  const [pattern, setPattern] = useState(first.type);
   const [count, setCount] = useState(1);
   const smithing = skillLevel(shade.smithingXp);
   const known = recipes(shade, metal);
@@ -88,6 +90,9 @@ export function Forge({ game, say }: Props) {
   const orders = shade.forge?.length ?? 0, slots = forgeSlots(shade);
   const full = orders >= slots;
   const seconds = qty * forgeSeconds(metal, recipe.cost);
+  // A patch for the hull takes a bronze buckler, whatever the form opened on.
+  const patching = (shade.crossingChapter ?? 0) === 1 && !(shade.pack['buckler@1'] > 0)
+    && !shade.forge?.some(o => o.type === 'buckler' && o.tier === 1);
   const why = have < need ? <>Needs {need} × {itemName(material)}, you have {have}. <a href={workshopHref('mining')}>Mine more →</a></> : null;
 
   return <>
@@ -103,6 +108,7 @@ export function Forge({ game, say }: Props) {
       <label>Pattern <select value={recipe.type} onChange={e => setPattern(e.target.value)}>{known.map(({ type }) =>
         <option key={type} value={type}>{label(type)}</option>)}</select></label>
     </div>
+    {patching && gear !== 'buckler@1' && <p className="forge-quest">The ferry keeper needs a Bronze buckler for <b>A patch for the hull</b>.</p>}
     <div className="workshop-recipe" aria-label="Selected recipe">
       <ItemLink source="pack" itemKey={material} href={workshopItemHref('smithing', material)} detail={<span className={have < need ? 'warn' : undefined}>
         {have} / {need} in Pack

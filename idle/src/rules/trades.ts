@@ -19,6 +19,25 @@ export function recipes(shade: Shade, tier: number): { type: string; cost: numbe
 export const skillLevel = (xp = 0) => Math.min(MAX_TIER, 1 + Math.floor(Math.sqrt(xp / 40)));
 export const nextSkillXp = (level: number) => 40 * level ** 2;
 
+/**
+ * What the anvil's form opens on: the last order's metal and pattern. With none remembered, the pattern
+ * of the weapon in hand (the sword if the anvil can't make it) in the best metal the shade can forge and
+ * has the scrap to make one of, or failing that the best metal of its rank.
+ */
+export function forgeDefault(shade: Shade): { tier: number; type: string } {
+  const rank = skillLevel(shade.smithingXp), last = shade.lastOrder;
+  if (last && Number.isInteger(last.tier) && last.tier >= 1 && last.tier <= rank) return { tier: last.tier, type: last.type };
+  const worn = shade.equip.weapon ? item(shade.equip.weapon) : null, held = worn?.kind === 'weapon' ? worn.type : null;
+  const recipeAt = (tier: number) => {
+    const known = recipes(shade, tier);
+    return known.find(r => r.type === held) ?? known[0];
+  };
+  let tier = rank;
+  while (tier > 0 && (shade.pack[`scrap.${tier}`] ?? 0) < recipeAt(tier).cost) tier--;
+  tier ||= rank;
+  return { tier, type: recipeAt(tier).type };
+}
+
 export function startMining(shade: Shade, tier: number, now: number) {
   if (!skillOpen(shade, 'mining')) return 'Complete Sound the landing to unlock Mining.';
   if (!Number.isInteger(tier) || tier < 1 || tier > skillLevel(shade.miningXp)) return 'That seam is beyond your Mining skill.';
@@ -78,6 +97,7 @@ export function queueForge(shade: Shade, tier: number, pattern: string, qty: num
   if (!removeItem(pack, material, recipe.cost * qty)) return `Needs ${recipe.cost * qty} × ${itemName(material)}.`;
   const ms = forgeSeconds(tier, recipe.cost) * 1000;
   shade.pack = pack;
+  shade.lastOrder = { type: pattern, tier };
   shade.forge = [...queue, { type: pattern, tier, qty, made: 0, started: now, cost: recipe.cost, ms, ...(queue.length ? {} : { nextAt: now + ms }) }];
   return null;
 }

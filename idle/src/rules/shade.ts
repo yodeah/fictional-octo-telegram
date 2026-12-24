@@ -112,6 +112,8 @@ export interface Shade {
   mine?: GatheringJob | null;
   /** The forge queue, first order on the anvil (rules/trades.ts). */
   forge?: ForgeOrder[];
+  /** The metal and pattern of the last forge order, which the anvil's form opens on. */
+  lastOrder?: { type: string; tier: number };
   /** The Cinder Pit: which pair is on the sand and the wagering record (rules/pit.ts). */
   pit?: { n: number; bouts: number; won: number; staked: number; returned: number; best: number };
   /** What the Grand Exchange sold you today (rules/exchange.ts). */
