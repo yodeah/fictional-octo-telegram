@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { enemyFighter, lineup, shadeFighter } from '../rules/build.ts';
 import { rarestMissing } from '../rules/uniques.ts';
 import { dropTable, enemies, enemyTier, enemyById, enemyCombatant, type Enemy } from '../rules/enemies.ts';
-import { followHunt, phase, QUICK_KILLS, quickKill, RISK_BONUS, shadeHunt, startHunt, stopHunt } from '../rules/farm.ts';
+import { DEADLY, followHunt, phase, QUICK_KILLS, quickKill, RISK_BONUS, shadeHunt, startHunt, stopHunt } from '../rules/farm.ts';
 import { fishNames, itemName, weapons } from '../rules/gear.ts';
 import { locationInfo, locationOf } from '../rules/locations.ts';
 import { combatOf, type Shade } from '../rules/shade.ts';
@@ -233,7 +233,7 @@ function WatchHunt({ shade, enemy, onClose }: { shade: Shade; enemy: Enemy; onCl
   );
 }
 
-const deadly = (fall: number) => fall >= .5;
+const deadly = (fall: number) => fall >= DEADLY;
 const chance = (p: number) => `1 in ${Math.max(1, Math.round(1 / p)).toLocaleString('en-US')}`;
 
 function EnemyDetails({ shade, enemy, close }: { shade: Shade; enemy: Enemy; close: () => void }) {

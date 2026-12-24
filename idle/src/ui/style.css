@@ -535,7 +535,7 @@ dialog.shade-profile::backdrop { background: #041014d9; }
 .guide-topic[open] summary::after { content: "−"; }
 .guide-topic summary:hover span { text-decoration: underline; text-underline-offset: 3px; }
 .guide-topic img { display: block; width: 66px; aspect-ratio: 1; object-fit: cover; border-radius: 3px; }
-.guide-topic p { padding: 2px 5px; }
+.guide-topic p { padding: 2px 5px; white-space: pre-line; }
 .guide-stage { padding: 0; overflow: hidden; border: 1px solid #775042; }
 .stage-plate { display: block; width: 100%; aspect-ratio: 4/1; object-fit: cover; }
 .guide-stage-info { padding: 12px; }

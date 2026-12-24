@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 16:33 +0100 · A truer guide to risky hunts
+
+The Encyclopedia and the first tour lesson no longer say that deadly enemies stay locked. They explain how the life a kill costs differs from the chance to fall, when a button reads **Risk it** or **Dare it**, and how to keep what a risky run has won.
+
+**Check:** open **Encyclopedia**, search for **risky** and unfold **Risky hunts**, then compare it with an enemy’s card on **Hunt**.
+
 ### 2026-12-24 16:25 +0100 · Show finds your story step
 
 **Show** on the Hunt screen’s **What next** card now takes you to the current story step in the Drowned Temple, Molten Forge and Elysian Garden. The card stops just below the top bar with its title selected, and nothing is claimed or challenged until you choose it.

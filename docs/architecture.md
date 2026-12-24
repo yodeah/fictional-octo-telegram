@@ -275,8 +275,9 @@ The same build is resolved two different ways.
 - PK energy regenerates one point every 3 h (no midnight reset). The three sutlers reset at 00:00, 08:00 and 16:00 UTC.
 - `shade.seen` remembers what you have looked at, for the "!" marks in the game menu (`rules/seen.ts`, shown by `ui/NavDrawer.tsx`). `load()`
   sets a baseline for older saves before offline catch-up, so gains while away can still be marked.
-- Risky hunts (`rules/farm.ts`): an enemy taking more than `DANGER` but at most `RISK_CAP` of your life per kill
-  can be farmed for a `RISK_BONUS` premium. `advance()` rolls `fallChance()` before each kill. `shade.run` tracks the
+- Risky hunts (`rules/farm.ts`): an enemy taking more than `DANGER` of your life per kill can be farmed for a
+  `RISK_BONUS` premium, shown as Deadly from a `DEADLY` fall chance. The Encyclopedia builds its numbers from
+  these constants. `advance()` rolls `fallChance()` before each kill. `shade.run` tracks the
   obols and items the run won, and a fall takes them back, ends the hunt and sets `shade.shore`. XP is kept. Bots never
   farm risky targets.
 - Item keys are `type@tier`; a reinforced weapon adds `+N` (`sword@3+2`, `rules/gear.ts`). +0 has no suffix, so

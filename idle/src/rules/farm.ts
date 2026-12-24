@@ -22,6 +22,7 @@ export const DANGER = .75;             // an enemy that takes more than this per
 export const FALL_FULL = 1;            // a kill that takes all your life falls 25% of the time, and past it the chance keeps rising
 export const FALL_MAX = .9;
 export const FALL_MIN = .01;          // no Defence takes a risky kill below this
+export const DEADLY = .5;             // from this fall chance a risky hunt reads Deadly and its button Dare it
 export const STEADY_CUT = .6;         // the share of the fall chance full steadiness takes off
 export const SHORE_SECONDS = 5 * 60;   // time washed up on the shore after a fall
 export const RISK_BONUS = 1.25;        // risky kills pay this much more XP and obols
