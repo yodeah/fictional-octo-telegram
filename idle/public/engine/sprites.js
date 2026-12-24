@@ -1116,48 +1116,115 @@
       fine([pt(.26,.12,.02),pt(.53,.55,.02),pt(.81,.12,.02),pt(.53,-.30,.02),pt(.26,.12,.02)], '#188b88', .043);
       fine([pt(0,-.66),pt(0,-1.18),pt(.15,-1.34,-.16)], '#b1334f', .045);
     } else if (spec.shield === 'kite') {
-      const pt = (u, v, k = 1) => add(handL, r.vector(.12 + u * k * .16, u * k * .43, v * k * .66));
-      const edge = k => [[0,1], [.68,.91], [1,.60], [.87,-.05], [.43,-.73], [0,-1.24], [-.43,-.73], [-.87,-.05], [-1,.60], [-.68,.91]].map(([u,v]) => pt(u,v,k));
-      const front = r.p.fall > .5 || Math.sin(facing + .36) > -.2;
-      poly(edge(1), '#e3b65f'); poly(edge(.9), front ? '#9a303e' : '#643e31');
-      if (front) {
-        poly([pt(0,.86),pt(.16,.18),pt(0,-1.02),pt(-.13,.18)], '#ffcc76');
-        disc(pt(0,.20), .079, '#f5d894');
-      } else taper(pt(-.57,.14),pt(.57,.14),.063,.063,'#352522');
-      for (let i=0; i<spec.cracks; i++) fine([pt(i*.23-.5,.7),pt(i*.23-.35,.4),pt(i*.23-.45,.11)], ink, .029);
+      kite(r, spec);
     } else if (spec.shield === 'scutum' || spec.shield === 'tower') {
       scutum(r, spec, look, facing, championColors ?? champ.murmillo);
     } else shield(r, spec, look, facing);
   }
 
+  // How squarely a face looks into the high camera: 0 edge-on, negative from behind.
+  const towardCamera = n => (n[1] * Z + n[2] * K) / (Math.hypot(...n) || 1);
+
+  // The outline around a set of points as the camera sees them: the body of a solid from any side.
+  function hull(points, color) {
+    const flat = points.map(v => [px(v), py(v), v]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const half = list => list.reduce((out, p) => {
+      while (out.length > 1 && turn(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
+      out.push(p);
+      return out;
+    }, []).slice(0, -1);
+    poly([...half(flat), ...half(flat.reverse())].map(p => p[2]), color);
+  }
+
+  // Round shields and bucklers: a thick rim, a domed face and the boss at its crown.
   function shield(r, spec, look, facing) {
     const { j, vector } = r;
     const info = shields[spec.shield];
     const wide = info.radius * 1.08, tall = wide;
+    // u runs across and v up, both as shares of the radius.
+    const at = (forward, u, v) => add(j.handL, vector(forward, u * wide, v * tall));
     const ring = (scale, forward) => Array.from({ length: 16 }, (_, i) => {
       const a = i / 16 * Math.PI * 2;
-      return add(j.handL, vector(forward, Math.cos(a) * wide * scale, Math.sin(a) * tall * scale));
+      return at(forward, Math.cos(a) * scale, Math.sin(a) * scale);
     });
-    const front = r.p.fall > .5 || Math.sin(facing) > -.25;
-    poly(ring(1.05, .06), metal.gold);
-    const round = spec.shield === 'round';
-    poly(ring(.84, .09), !front || round ? '#4c2f2a' : look.main);
-    if (front) {
-      const centre = add(j.handL, vector(.13, 0, 0));
-      if (round) {
-        for (const x of [-.54, -.27, .27, .54]) {
-          const y = Math.sqrt(.75 ** 2 - x ** 2) * tall;
-          fine([add(centre, vector(0, x * wide, -.94 * y)), add(centre, vector(0, x * wide, .94 * y))], '#261a1a', .015);
-        }
-      } else {
-        poly([add(centre, vector(0, 0, tall * .6)), add(centre, vector(0, wide * .22, 0)),
-          add(centre, vector(0, 0, -tall * .6)), add(centre, vector(0, -wide * .22, 0))], metal.gold);
+    const back = .02, rim = .12, crown = .23;
+    // The dome's profile from the rim to the crown: [share of the radius, how far forward].
+    const profile = [[.84, rim], [.66, .18], [.42, .215], [0, crown]];
+    const bulge = rho => {
+      for (let i = 1; i < profile.length; i++) {
+        const [outer, low] = profile[i - 1], [inner, high] = profile[i];
+        if (rho >= inner) return mix(low, high, Math.min(1, (outer - rho) / (outer - inner)));
       }
-      disc(centre, info.radius * .22, metal.gold);
+      return crown;
+    };
+    const onFace = (u, v) => at(bulge(Math.hypot(u, v)) + .006, u, v);
+    const toward = towardCamera(vector(1, 0, 0));
+    const front = r.p.fall > .5 || toward > -.05;
+    const round = spec.shield === 'round';
+    const dome = () => hull([...profile.slice(0, -1).flatMap(([scale, forward]) => ring(scale, forward)), at(crown, 0, 0)],
+      round ? '#4c2f2a' : look.main);
+    const boss = () => disc(at(crown + .015, 0, 0), info.radius * .22, metal.gold);
+    const board = () => hull([...ring(1.05, back), ...ring(1.05, rim)], metal.goldDeep);
+    if (front) {
+      board();
+      poly(ring(1.05, rim), metal.gold);
+      dome();
+      // Flat decoration closes up into stray lines as the face turns edge-on, so it is left off there.
+      if (toward > .4) {
+        if (round) {
+          for (const u of [-.54, -.27, .27, .54]) {
+            const reach = Math.sqrt(.75 ** 2 - u ** 2) * .94;
+            fine(Array.from({ length: 7 }, (_, i) => onFace(u, (i / 3 - 1) * reach)), '#261a1a', .015);
+          }
+        } else poly([onFace(0, .6), onFace(.22, 0), onFace(0, -.6), onFace(-.22, 0)], metal.gold);
+      }
+      boss();
+    } else {
+      // From behind only what reaches past the rim of the dome and boss shows.
+      dome();
+      boss();
+      board();
+      poly(ring(1.05, back), metal.gold);
+      poly(ring(.84, back), '#4c2f2a');
     }
     for (let i = 0; i < spec.cracks; i++) {
-      stroke([add(j.handL, vector(.14, 0, 0)), add(j.handL, vector(.14, (i % 2 ? 1 : -1) * wide * .35, tall * .3)),
-        add(j.handL, vector(.14, (i % 2 ? 1 : -1) * wide * .8, i > 1 ? -tall * .6 : tall * .55))], .03, ink);
+      const side = i % 2 ? 1 : -1;
+      const line = [[0, 0], [side * .35, .3], [side * .8, i > 1 ? -.6 : .55]];
+      stroke(line.map(([u, v]) => front ? onFace(u, v) : at(back - .01, u, v)), .03, ink);
+    }
+  }
+
+  // The kite shield: a thick rim and a face that swells to a ridge, turned a little off the body.
+  function kite(r, spec) {
+    const { handL } = r.j;
+    const pt = (u, v, k = 1, depth = 0) => add(handL, r.vector(.12 + u * k * .16 + depth, u * k * .43, v * k * .66));
+    const outline = [[0,1], [.68,.91], [1,.60], [.87,-.05], [.43,-.73], [0,-1.24], [-.43,-.73], [-.87,-.05], [-1,.60], [-.68,.91]];
+    const edge = (k, depth) => outline.map(([u, v]) => pt(u, v, k, depth));
+    const back = -.04, rim = .06, ridge = .14;
+    const toward = towardCamera(r.vector(.43, -.16, 0));
+    const front = r.p.fall > .5 || toward > -.05;
+    const dome = () => hull([...edge(.9, rim), ...edge(.55, .115), pt(0, .66, 1, ridge), pt(0, -.8, 1, ridge)], '#9a303e');
+    const boss = () => disc(pt(0, .20, 1, ridge + .02), .079, '#f5d894');
+    const board = () => hull([...edge(1, back), ...edge(1, rim)], metal.goldDeep);
+    if (front) {
+      board();
+      poly(edge(1, rim), '#e3b65f');
+      dome();
+      if (toward > .4) poly([pt(0, .84, 1, rim + .02), pt(.16, .18, 1, ridge), pt(0, -1.0, 1, rim + .02), pt(-.13, .18, 1, ridge)], '#ffcc76');
+      boss();
+    } else {
+      dome();
+      boss();
+      board();
+      poly(edge(1, back), '#e3b65f');
+      poly(edge(.9, back), '#643e31');
+      // The grip stands off the back, where the fist closes on it.
+      taper(pt(-.5, 0, 1, -.09), pt(.5, 0, 1, -.09), .063, .063, '#352522');
+    }
+    for (let i = 0; i < spec.cracks; i++) {
+      const line = [[i*.23-.5,.7], [i*.23-.35,.4], [i*.23-.45,.11]];
+      fine(line.map(([u, v]) => pt(u, v, 1, front ? mix(ridge, rim, Math.min(1, Math.abs(u) / .9)) + .006 : back - .01)), ink, .029);
     }
   }
 

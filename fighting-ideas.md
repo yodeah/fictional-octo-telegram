@@ -14,7 +14,6 @@ watched and simulated bouts; [tasks.md](tasks.md) has their prompts.
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
-| Give shields thickness from the side. **(arena review 2026-12-24)** Side-on, a round shield or buckler collapses into three loose vertical sticks. Two fighters facing each other left and right is the most common view there is. | 4 | 4k | 10.0 | `gpt-6.2-astra` medium | [151](issues/151-shield-thickness.md) ready |
 | Rest a staggered fighter’s weapon on the sand. **(arena review 2026-12-24)** When a fighter staggers, the weapon arm drops and the blade goes straight through the floor. That happens about four times a bout, at the moment you most want to look. | 3 | 3k | 10.0 | `gpt-6.2-sol` medium | [156](issues/156-staggered-weapon.md) ready |
 | Fade the pillar’s flame with the pillar. **(arena review 2026-12-24)** In the Elysian Garden, the center pillar turns see-through when a fighter stands behind it. Its flame does not, so it sits right on their face. | 2 | 2k | 10.0 | `gpt-6.2-sol` low | [164](issues/164-fade-pillar-flame.md) ready |
 | Give the player a face. **(arena review 2026-12-24)** Without a helmet, the shade has no eyes, and from the side the brows and fringe stick out in front of the head as loose shards. This is the character the player made, on screen in every hunt. | 5 | 6k | 8.3 | `gpt-6.2-astra` high | [150](issues/150-player-face.md) ready |

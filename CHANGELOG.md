@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 20:06 +0100 · Shields have some weight to them
+
+**Bucklers**, **round shields** and **kite shields** are now solid from every side, with a thick rim, a swelling face and the boss on top. Seen side-on they no longer fall apart into thin loose lines. A kite shield carried on the far side now shows its wooden back and grip.
+
+**Check:** open **Fight Sim**, give one fighter a **Round shield** and the other a **Kite shield**, and watch them square up left and right.
+
 ### 2026-12-24 19:55 +0100 · Cancel clears the anvil
 
 Cancelling an order in **Smithing** now takes it off the anvil for good. Before, the scrap came back but the order stayed and still forged the gear.
