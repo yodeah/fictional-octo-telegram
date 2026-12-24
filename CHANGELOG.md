@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 17:48 +0100 · Fifteen arena improvements queued
+
+A close look at the arena’s fighters led to fifteen planned improvements, and none of them is changed in the game yet. The first in line: a **phone** picture without the dark oval, shields that look solid from the side, a real **face** for your shade and a stronger fighting stance. Shorter pauses after a **dash** and heavier blows in the live hunt are planned too.
+
+**Check:** open **Changelog** on the start screen and read this entry.
+
 ### 2026-12-24 17:39 +0100 · Seven fixes queued from a playtest
 
 A playtest with eight builds in three browsers found seven things to fix, and none of them is changed in the game yet. The first in line: a lost duel with the **Tollkeeper** replays the same fight on every retry, so some staff users can’t win their way to the Molten Forge. Until that is fixed, changing your gear or stats before you challenge him again gives you a different fight.

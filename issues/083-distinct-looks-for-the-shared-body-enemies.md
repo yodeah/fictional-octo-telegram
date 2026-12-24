@@ -1,7 +1,7 @@
 ---
 title: Distinct looks for the shared-body enemies
 status: open
-depends_on: [74]
+depends_on: [74, 154]
 priority: 3.3
 tokens: 12k
 tags: [open-issue, blocked]

@@ -1,5 +1,175 @@
 # Ash & Obol playtest and art improvements
 
+## December 24, 2026: arena fights and fighter models
+
+A review of the arena at `71dfecb`, with fighter models as the main concern. All 15 proposals were approved on December 24. Paths are under
+`idle/`. Impact runs from 1 to 5, and score is impact per 10k tokens.
+
+- **Simulated.** More than 10,000 seeded bouts at levels 3 to 95 with nine weapons, against shades and hunt enemies. In the main run of 1,944,
+  none reached the 150-second limit. In 1,500 mirror bouts, neither side of the arena had a clear advantage.
+- **Watched.** A seeded Fight Sim bout in Chromium, Firefox and WebKit at 375 × 812, and in Chromium at 1280 × 800. It ended at 28.683 s every
+  time with no console errors. Live hunts, full screen and Watch a kill in WebKit: levels 6, 45 and 85 at 375 × 812, and level 85 at 1280 × 800.
+- **Prototyped.** Quick versions of 150, 151, 153, 156 and 157 worked in a scratch copy. They are not in the repository.
+- **Not covered.** Real phones, real frame rates, 2v2 and the Catacombs.
+
+Issues [078](issues/078-victory-pose.md), [079](issues/079-fighters-lit-by-the-arena.md), [082](issues/082-fighters-show-damage.md),
+[083](issues/083-distinct-looks-for-the-shared-body-enemies.md) and [008](issues/008-synthesized-combat-sound-with-a-mute-button.md) came up again
+and are not repeated here. 083 now waits for 154, so the new enemy heads build on the redrawn helmet.
+
+### Fighter models
+
+#### [150 · Give the player a face](issues/150-player-face.md)
+
+**Every bout, hunt and preview with an unhelmeted shade.** Without a helmet, the shade has no eyes, and from the side the brows and fringe stick out in front of the head as loose shards. This is the character the player made, on screen in every hunt.
+
+Impact 5 of 5, about 6k tokens, score 8.3.
+
+**Prompt.** In `championFigure` in `public/engine/sprites.js`, the appearance branch of the head places features up to .23 units out, and `vector()` multiplies that by `SIZE` (1.38), while the head disc is only .205. Place features on the skull’s surface instead: a helper that turns an angle around the head and a height into a point at radius .205 / SIZE. Skip each feature when its surface faces away from the camera. Draw hair as a cap with a hairline, then brows, eyes with a dark pupil, nose, mouth and ears. Give Cropped, Braided and Shaved clearly different outlines, and let gender change jaw and brow only slightly. Keep every hat in `hat()` fitting, and the fallen and staggered poses working.
+
+**Check.** Compare all 16 facings, three hair styles, five skin tones and every hat at 46 and 105 pixels per unit. No feature may leave the head outline. Look at the creation preview, a hunt and a watched kill at 375 and 1280 px.
+
+#### [151 · Give shields thickness from the side](issues/151-shield-thickness.md)
+
+**Fighters seen from the side.** Side-on, a round shield or buckler collapses into three loose vertical sticks. Two fighters facing each other left and right is the most common view there is.
+
+Impact 4 of 5, about 4k tokens, score 10.0.
+
+**Prompt.** In `shield()` in `public/engine/sprites.js`, the rim, face and boss are flat rings at slightly different depths, so edge-on each becomes a line. Give the shield a body: fill the outline around a back ring and a front ring for the rim, and a second one for the domed face, then set the boss on top. Hide the plank lines when the face is nearly edge-on. Do the same for the kite shield in `offhand()`. The scutum and tower are already curved, so leave them. Keep cracks, the rear view with the hand on the grip, and the fallen pose.
+
+**Check.** Compare buckler, round and kite shields in all 16 facings, at rest, running, bashing, blocking, cracked and fallen. No facing may show separate lines. Compare average bake time before and after.
+
+#### [152 · Use the wide fighting stance everywhere](issues/152-wide-stance.md)
+
+**Every melee fighter.** The current stance is upright with the knees together. A better one already exists: weight low, feet apart, shoulders turned into the blow. Only the Fight Sim’s New Varro uses it, never the RPG.
+
+Impact 5 of 5, about 8k tokens, score 6.3.
+
+**Prompt.** In `public/engine/sprites.js`, `newVarro(spec)` gates the wide stance (`varroStance`, the lower crouch, the guard and the arm-length cap). Separate the stance from the New Varro comparison rig and use it for every murmillo-bodied fighter: shades, hunt enemies and rivals. Its guard is tuned only for gladius, spear and greatsword, so tune sword, axe, mace, hammer, maul, falx, glaive, flail, rapier, katar, sica, khopesh, trident and tidelance too. Keep the crest choice separate from the stance. Drawing only: `sim.js` stays as it is. Then retire the comparison rig if nothing needs it.
+
+**Check.** View every melee weapon at rest, windup, contact, recovery and run in front, side and rear views. Hands stay on grips, forearms do not stretch, feet do not slide. Sim identity tests stay unchanged. Watch three bouts and one hunt at phone size.
+
+#### [153 · Dress the back of the fighters](issues/153-dressed-backs.md)
+
+**Melee fighters from behind.** From behind, melee fighters are a bare, featureless torso with bare buttocks, because the loincloth is drawn only at the front. The nearer fighter is often seen from behind.
+
+Impact 4 of 5, about 5k tokens, score 8.0.
+
+**Prompt.** In the hips part of `championFigure` in `public/engine/sprites.js`, draw a rear cloth panel in the team color that hangs from the belt and swings with the stride. Add a crossed leather harness and clearer shoulder blades and spine in the varro rear branch of the torso. Fade between front and rear detail near side-on instead of switching at one angle. Armor with its own `hips` or `torso` drawing must still cover these.
+
+**Check.** Check rear, rear three-quarter and side views for bare, leather, pelt, plate and mail, on a shade and the Forge Thrall, Garden Reaper and Pit Champion. No bare skin below the belt at the back in idle, run, lunge or fall.
+
+#### [154 · Redraw the crested helmet from the side and back](issues/154-crested-helmet.md)
+
+**The Pit Champion, Varro and eight hunt enemies.** From the front it is a great gladiator helmet. From the side and back, the dome is a plain circle over a wide brim, so it looks like a sun hat. Nine of the 19 hunt enemies wear it.
+
+Impact 3 of 5, about 6k tokens, score 5.0.
+
+**Prompt.** In `murmilloHead` in `public/engine/sprites.js`, the dome is a fixed circle with a highlight that never turns. Shape it as a skull-hugging bowl with a brow ridge that turns with the facing, narrow the brim at the sides, and drop a clear neck guard at the back. Show the face plate in profile, with its edge and grille, when side-on. Join the crest to the bowl along its length. Keep the front view and the crest colors as they are. Do this before issue 083, so the new enemy heads build on it.
+
+**Check.** Compare 16 facings at 46 and 105 pixels per unit, standing, staggered and fallen. As a flat silhouette, the side view must show which way the fighter looks.
+
+#### [155 · Show the weapon’s metal in the arena](issues/155-weapon-metals.md)
+
+**Weapons in the arena.** A level 95 sword looks exactly like the first Bronze one. Players spend the whole game chasing better metal and never see it in a fight.
+
+Impact 4 of 5, about 10k tokens, score 4.0.
+
+**Prompt.** `weaponTier` (1–8) already reaches `Sprites.get`, but only the rapier, longbow and heavy crossbow use it, and only as field or gilded. In `public/engine/sprites.js`, define eight metal palettes (blade, edge, shadow, fitting) that match the item paintings, and pass one through `weapon()` and `championGear`. From Ember-forged up, add one detail visible at arena size, such as a glowing fuller or inlaid guard. Apply the same metal to shield rims. Put the tier in the cache key only for weapons that use it. Leave the unique weapons in `questGear` alone. Share the palette table with issues 081 and 084.
+
+**Check.** Put all eight metals side by side for sword, spear, maul and bow at phone size: neighbors must differ. Check the spare weapon on the back too. Compare cached sprites and bake time in a hunt before and after.
+
+#### [156 · Rest a staggered fighter’s weapon on the sand](issues/156-staggered-weapon.md)
+
+**Staggered fighters.** When a fighter staggers, the weapon arm drops and the blade goes straight through the floor. That happens about four times a bout, at the moment you most want to look.
+
+Impact 3 of 5, about 3k tokens, score 10.0.
+
+**Prompt.** In `rig()` in `public/engine/sprites.js`, the stagger pose sets a steep downward pitch without checking the floor. When `p.droop` is set, use `weaponLength` to find the tip’s height. If it is below the sand, tilt `j.aim` up until the tip rests just above it, and keep its length. A flail’s head and chain should lie on the floor, and a bow should hang without its limb sinking.
+
+**Check.** Stagger a fighter with every weapon in 16 facings. The computed tip height is never below zero. The fall that follows must not jump.
+
+### The fight
+
+#### [157 · Lift the shadow over phone fights](issues/157-phone-edge-shadow.md)
+
+**Every arena on a phone held upright.** On a tall phone screen the soft edge shadow becomes a hard oval that blacks out the crowd, the lower floor and some damage numbers. All three browser engines draw it the same way.
+
+Impact 4 of 5, about 2k tokens, score 20.0.
+
+**Prompt.** `paintFrame` in `public/engine/render.js` builds the shadow from the height for its inner radius (h × .38) and the width for its outer radius (w × .64). In portrait they nearly meet, and above a height of 1.68 times the width they swap, which darkens the fight itself. Derive both from the canvas shape so the inner radius always stays well inside the outer one. Keep the desktop picture as it is.
+
+**Check.** Compare 16:9, 1.1, 1.32, 1.4, 1.51, 1.57 and 2.0 height-to-width on all three maps. Fighters and damage numbers are never darkened, and the fade has no visible edge.
+
+#### [158 · Match the life bars to the fighters](issues/158-life-bar-colors.md)
+
+**Hunt.** On Hunt, the shade fights in red and the enemy in blue, but the life bars right below use the opposite colors. New players will follow the wrong fighter.
+
+Impact 3 of 5, about 2k tokens, score 15.0.
+
+**Prompt.** In `ui/style.css`, `.bar i` is blue by default and `.foe .bar i` is red, while the arena and `.fight-side` draw team 0 red and team 1 blue. Give the Hunt duel bars the arena’s colors. Check every other use of `.bar` first, so XP, skill and Catacombs bars do not change by accident.
+
+**Check.** Compare Hunt, full screen, Watch a kill, the Gloam, the Pit and the Catacombs at 375 and 1280 px. The same fighter has the same color everywhere.
+
+#### [159 · Make blows land in the live hunt](issues/159-live-hunt-impacts.md)
+
+**The live hunt.** Watched bouts freeze for a split second on heavy and critical blows, which gives them weight. The live hunt, the fight players see most, skips that, so the same blows feel light.
+
+Impact 4 of 5, about 5k tokens, score 8.0.
+
+**Prompt.** The pauses live in `useBout` in `fight/FightView.tsx`. `fight/HuntFight.tsx` has none, because its clock follows the kill timer. Move the pause rules into one shared helper and use it in both. In the hunt, hold the picture for the pause, then catch up over the next moments with a small speed-up. The kill must still land exactly when the save says so. Skip pauses with reduced motion and when the bout is far behind.
+
+**Check.** Watch ten kills at levels 6, 45 and 85. The death matches the kill counter within a frame or two, and pauses never pile up. Test a hidden tab, a target switch and full screen. Add a test for the catch-up timing.
+
+#### [160 · Show the fighter hidden behind the other](issues/160-outline-hidden-fighter.md)
+
+**Fighters lined up top to bottom.** In 29% of melee hits, the fighters are lined up top to bottom and the nearer one covers the other. You see an effect but not who did what.
+
+Impact 3 of 5, about 4k tokens, score 7.5.
+
+**Prompt.** The Catacombs already solve this: `covers()` and `outline()` in `public/engine/render.js` fade a creature in front of the champion and draw a bright outline. Extend it to ordinary bouts. When one fighter hides most of the other, draw the hidden one’s outline in their team color. Fade the front fighter only slightly, so they stay solid. Ease it in and out, so it never flickers while they circle. In 2v2, apply it per pair.
+
+**Check.** Watch sword against rapier and greatsword against spear at half speed on all maps. You can always point to both weapons. Check the added draw time at phone size.
+
+#### [161 · Cut the dead time after a dash](issues/161-dead-time-after-dash.md)
+
+**Bouts from the first dash on.** The first dash, around level 17 for an ordinary build, slows the fight down. Without a dash there is almost no dead time. With one, two greatswords spend half the bout circling at a distance.
+
+Impact 5 of 5, about 10k tokens, score 5.0.
+
+**Prompt.** Start in `public/engine/sim.js` with `tryEvade`, the approach dash and the spacing that follows. Measure first: for each gap over 2.5 s, log what began it and what each fighter was doing. Then make a dash lead to action. Give the dodger a short window to counter, make a fighter whose heavy blow missed recover in reach more often, and shorten the walk back in. Do not simply remove dodges. A dash should feel like the start of the next exchange. Update `docs/mechanics.md` and the Encyclopedia.
+
+**Check.** Repeat the measurement at levels 12, 20 and 50. Dead time falls below 15% for greatswords and 10% for the rest. Every weapon stays inside the 30–70% band in `arena-balance.test.ts`, and median bout length stays between 15 and 30 s.
+
+#### [162 · Turn the fight side-on to the camera](issues/162-side-on-fights.md)
+
+**Melee movement.** Swings, lunges and staggers read best from the side, yet only 31% of melee hits happen clearly side by side. This fixes the cause of the overlap. Proposal 160 only softens it.
+
+Impact 4 of 5, about 12k tokens, score 3.3.
+
+**Prompt.** In the movement choices in `public/engine/sim.js`, add a mild preference when melee fighters circle or re-engage: of two equally good directions, take the one that brings them side by side on screen and away from tall stone. It must never cost a fighter reach, safety or an opening. Do it after 161, since both change how fighters move and need a new baseline. If it shifts balance, stop and keep 160 alone.
+
+**Check.** Over 450 seeded melee bouts, stacked hits fall from 29% to under 15%, with win rates within three points of the baseline. Movement still looks natural at half speed, with no sliding or orbiting.
+
+#### [163 · Stop long weapons at the body](issues/163-long-weapons-stop.md)
+
+**Spears, tridents, tide lances and rapiers up close.** Up close, a spear passes right through the opponent even before the thrust begins. 13% of melee hits land at that distance.
+
+Impact 3 of 5, about 6k tokens, score 5.0.
+
+**Prompt.** `animation()` in `public/engine/render.js` picks the shortened thrust from `thrustReach` only once the blow is released, so idle, run and windup still draw the full shaft. Choose the grip from the distance to the nearest enemy in front for those poses too: slide spear, trident and tide lance back through the hands, and raise a rapier’s point past the shoulder. Use two or three steps with a little delay between them, so the grip does not flicker and the sprite cache stays small.
+
+**Check.** Pose two fighters at 0.4, 0.7 and 1.0 of reach with every long weapon. The shaft never comes out of the target’s back. Watch a spear mirror at half speed, and compare the number of baked sprites.
+
+#### [164 · Fade the pillar’s flame with the pillar](issues/164-fade-pillar-flame.md)
+
+**The Elysian Garden’s center pillar.** In the Elysian Garden, the center pillar turns see-through when a fighter stands behind it. Its flame does not, so it sits right on their face.
+
+Impact 2 of 5, about 2k tokens, score 10.0.
+
+**Prompt.** In `draw()` in `public/engine/render.js`, `ctx.globalAlpha` goes back to 1 before `piece.live?.()` draws the flame. Pass the fade on to `sacredFlame` and lower the flame’s strength while it hides someone. `flames()` may set its own alpha, so multiply instead of overwriting. Ease the pillar and the flame together. Hearth fires use the same hook and must keep their full strength when nobody is behind them.
+
+**Check.** Walk a fighter behind the center pillar at 375 and 1280 px. The face is readable, the flame returns smoothly, and the forge hearths look unchanged.
+
 ## December 24, 2026: builds and browsers
 
 A playtest of the production build at `71dfecb` with eight simulated shades, looking for what only some builds, levels or browsers run
