@@ -33,6 +33,10 @@ public/fight.html ── <script> tags ─────────────�
   cover 30 × 20 arena units at 1.25× screen resolution. A portrait canvas (the camera zooms to
   2.85×) paints them at 2.5×, capped at `MAX_SCENERY` pixels each (about 17 MB), and adds a coarse
   `apron` of sky and water behind them, since its camera can pull back past the floor layer.
+- **Blood is paint:** stains go onto `decals` once and can't be moved. The canvas is never read back
+  (`getImageData` stalls phones); `spilled`, a set of half-unit floor cells filled as blood is drawn, tells
+  rolls, dashes and wall slams when to smear. Every 6 s of bout time the layer takes a thin dark coat.
+  `reset()` clears all of it.
 - **`src/rules/`** never imports the engine. Code that needs a bout takes a `SimApi` argument.
 - **`fight/FightView.tsx`** is the only way the app loads the engine. `loadHades()` injects the
   scripts once. One arena canvas is shared; the view mounted last has it (`claimArena`).

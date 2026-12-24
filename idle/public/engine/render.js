@@ -2972,12 +2972,143 @@
 
   const bloods = ['#a3122a', '#c71f35', '#6d0c1e'];
 
-  function stain(x, y, r, alpha = .75) {
+  // The half-unit cells of floor with blood on them, so a smear knows what it starts on without
+  // reading pixels back from the canvas.
+  const spilled = new Set();
+  const cell = (x, y) => Math.floor(x * 2) + ',' + Math.floor(y * 2);
+  function soak(x, y, r) {
+    if (r < .06) return;
+    spilled.add(cell(x, y));
+    for (let dx = -r; dx <= r; dx += .5) {
+      for (let dy = -r; dy <= r; dy += .5) if (dx * dx + dy * dy <= r * r) spilled.add(cell(x + dx, y + dy));
+    }
+  }
+
+  // Draws on the blood layer in floor units, turned by a floor angle and foreshortened like the floor.
+  function onLayer(x, y, angle, paint) {
+    decalCtx.save();
+    decalCtx.translate(x, y * K);
+    decalCtx.scale(1, K);
+    decalCtx.rotate(angle);
+    paint(decalCtx);
+    decalCtx.restore();
+  }
+
+  // A patch of blood. With a stretch above 1 it is drawn out along `dir` from where it landed, and a
+  // long one throws a smaller drop ahead.
+  function stain(x, y, r, alpha = .75, dir = 0, stretch = 1) {
     if (!decalCtx) return;
-    decalCtx.fillStyle = `rgba(${Math.round(rand(80, 125))},8,26,${alpha})`;
-    decalCtx.beginPath();
-    decalCtx.ellipse(x, y * K, r, r * K, 0, 0, Math.PI * 2);
-    decalCtx.fill();
+    const long = r * Math.sqrt(stretch), wide = r / Math.sqrt(stretch) * (stretch > 1 ? 1.1 : 1);
+    onLayer(x, y, dir, g => {
+      g.fillStyle = `rgba(${Math.round(rand(80, 125))},8,26,${alpha})`;
+      g.beginPath();
+      g.ellipse(long - wide, 0, long, wide, 0, 0, Math.PI * 2);
+      if (stretch > 2) {
+        g.moveTo(long * 2.4 + r * .5, 0);
+        g.ellipse(long * 2.4, 0, r * .5, r * .3, 0, 0, Math.PI * 2);
+      }
+      g.fill();
+    });
+    soak(x, y, r);
+  }
+
+  // Ragged splats thrown along +x, drawn once and stamped turned and scaled: the mass near the left
+  // end, with fingers and drops running out to the right.
+  let splats = null;
+  function makeSplats() {
+    return Array.from({ length: 6 }, (_, n) => {
+      const r = noise(9173 + n * 631), c = makeCanvas(256, 128), g = c.getContext('2d');
+      r(); r();
+      g.fillStyle = `rgb(${92 + n * 6},8,26)`;
+      const drop = (x, y, long, wide, a) => {
+        g.beginPath();
+        g.ellipse(x, y, long, wide, a, 0, Math.PI * 2);
+        g.fill();
+      };
+      g.beginPath();
+      for (let i = 0; i < 26; i++) {
+        const a = i / 26 * Math.PI * 2, reach = (i % 2 ? .6 : .85) + r() * .45;
+        const x = 60 + Math.cos(a) * 30 * reach * (Math.cos(a) > 0 ? 1.6 : 1), y = 64 + Math.sin(a) * 28 * reach;
+        if (i) g.lineTo(x, y);
+        else g.moveTo(x, y);
+      }
+      g.fill();
+      for (let i = 0; i < 7; i++) {
+        const a = (r() - .5) * 1.1, cos = Math.cos(a), sin = Math.sin(a), len = 55 + r() * 85, w = 3 + r() * 6;
+        const bx = 60 + cos * 20, by = 64 + sin * 20;
+        g.beginPath();
+        g.moveTo(bx - sin * w, by + cos * w);
+        g.lineTo(60 + cos * len, 64 + sin * len * .8);
+        g.lineTo(bx + sin * w, by - cos * w);
+        g.fill();
+        const past = len + 10 + r() * 25, size = 2 + r() * 4;
+        drop(60 + cos * past, 64 + sin * past * .8, size * 1.8, size, a);
+      }
+      for (let i = 0; i < 9; i++) drop(30 + r() * 110, 14 + r() * 100, 1.5 + r() * 2.5, 1.5 + r() * 1.5, 0);
+      return c;
+    });
+  }
+
+  // The heavy blow's splat: `long` units thrown from (x, y) along the floor angle `dir`.
+  function splat(x, y, dir, long, alpha = .8) {
+    if (!decalCtx) return;
+    splats ||= makeSplats();
+    onLayer(x, y, dir, g => {
+      if (Math.random() < .5) g.scale(1, -1);
+      g.globalAlpha = alpha;
+      g.drawImage(splats[Math.floor(Math.random() * splats.length)], -long * .23, -long * .25, long, long * .5);
+    });
+    for (let d = 0; d <= long * .5; d += .4) soak(x + Math.cos(dir) * d, y + Math.sin(dir) * d, .35);
+  }
+
+  // Bodies dragging through blood: who is rolling or dashing out of it, and where each fighter was
+  // last hit from, in case that blow slams them into a wall.
+  let smears = [], dried = 0;
+  const shoved = new Map();
+
+  // Three thin streaks from one floor point to the next, fading with the distance already covered.
+  function drag(from, to, covered, reach) {
+    const dx = to.x - from.x, dy = to.y - from.y, length = Math.hypot(dx, dy);
+    if (!decalCtx || length < .01) return;
+    const px = -dy / length, py = dx / length, pieces = Math.ceil(length / .25);
+    decalCtx.save();
+    decalCtx.scale(1, K);
+    for (let i = 0; i < pieces; i++) {
+      const fade = 1 - (covered + length * i / pieces) / reach;
+      if (fade <= 0) break;
+      for (const [off, wide, strength] of [[0, .26, .65], [-.23, .08, .55], [.2, .06, .5]]) {
+        decalCtx.strokeStyle = `rgba(98,8,26,${strength * fade})`;
+        decalCtx.lineWidth = wide * (.5 + fade * .5);
+        decalCtx.beginPath();
+        decalCtx.moveTo(from.x + dx * i / pieces + px * off, from.y + dy * i / pieces + py * off);
+        decalCtx.lineTo(from.x + dx * (i + 1) / pieces + px * off, from.y + dy * (i + 1) / pieces + py * off);
+        decalCtx.stroke();
+      }
+    }
+    decalCtx.restore();
+  }
+
+  function updateSmears(duel) {
+    for (const s of smears) {
+      const f = duel.fighters[s.who], to = { x: f.x, y: f.y };
+      drag(s.at, to, s.covered, s.reach);
+      s.covered += Math.hypot(to.x - s.at.x, to.y - s.at.y);
+      s.at = to;
+    }
+    smears = smears.filter(s => duel.time < s.until);
+  }
+
+  // Old blood darkens: every 6 s of bout time the whole layer takes a thin coat of dark brown.
+  function dryBlood(duel) {
+    const age = Math.floor(duel.time / 6);
+    if (age > dried && decalCtx) {
+      decalCtx.save();
+      decalCtx.globalCompositeOperation = 'source-atop';
+      decalCtx.fillStyle = 'rgba(34,14,8,.14)';
+      decalCtx.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
+      decalCtx.restore();
+    }
+    dried = age;
   }
 
   // Floating text. size is relative to a normal callout; big ones live a little longer. Text on the
@@ -3067,12 +3198,16 @@
         if (inPack) packNumber(who, e, rgb, tag);
         else floater(who, String(e.damage), rgb, damageSize(e.damage, e.critical), tag);
       } else floater(who, 'ABSORBED', who.wardColor || '#fff', .9);
+      shoved.set(e.who, { x: who.x, y: who.y });
       if (e.style !== 'magic' && e.damage) {
         spray(who.x, who.y, 1.2, Math.min(40, (e.glance ? 3 : 8) + e.damage), bloods, { dirX: e.dirX, dirY: e.dirY, speed: e.heavy ? 5.5 : 3.5, stain: true, size: .075, life: .8 });
+        const along = Math.atan2(e.dirY, e.dirX);
         for (let i = 0; i < (e.glance ? 2 : e.heavy ? 12 : 6); i++) {
           const d = rand(.3, e.heavy ? 2.4 : 1.5);
-          stain(who.x + e.dirX * d + rand(-.25, .25), who.y + e.dirY * d + rand(-.25, .25), rand(.03, .16));
+          stain(who.x + e.dirX * d + rand(-.25, .25), who.y + e.dirY * d + rand(-.25, .25), rand(.03, .16), .75,
+            along + rand(-.2, .2), e.glance ? 1.5 : rand(1.6, 3));
         }
+        if ((e.heavy || e.critical) && !e.glance) splat(who.x + e.dirX * .5, who.y + e.dirY * .5, along, e.heavy ? 2.7 : 2);
       } else {
         spray(who.x, who.y, 1.2, 22, [e.color || '#fff', '#ffffff'], { speed: 4, gravity: 3, glowing: true, size: .07 });
       }
@@ -3201,6 +3336,9 @@
       rings.push({ x: who.x, y: who.y, z: .05, r: .3, to: 1.5, age: 0, life: .28, color: looks[who.team].trim });
     } else if (e.type === 'dash' || e.type === 'roll') {
       const swift = !!who.blessings?.swift;
+      if (spilled.has(cell(e.from.x, e.from.y))) {
+        smears.push({ who: e.who, at: e.from, until: duel.time + moves[e.type].time, covered: 0, reach: moves[e.type].distance + .6 });
+      }
       ghosts.push({ who: e.who, left: moves[e.type].time, roll: e.type === 'roll', swift, next: 0, shots: [] });
       if (swift) {
         rings.push({ x: e.from.x, y: e.from.y, z: .05, r: .2, to: 1.5, age: 0, life: .4, color: '#a8e8d8' });
@@ -3229,6 +3367,8 @@
       floater(who, 'STAGGERED', '#ffbe5c', 1.45);
       jolt(.14);
     } else if (e.type === 'wallslam') {
+      const from = shoved.get(e.who);
+      if (from && spilled.has(cell(from.x, from.y))) drag(from, e, 0, Math.hypot(e.x - from.x, e.y - from.y) + .6);
       floater(who, 'WALL SLAM', '#ff9d5c', 1.6);
       spray(e.x, e.y, .6, 26, ['#bfe0d4', '#6fa596'], { speed: 4, size: .1 });
       jolt(.3);
@@ -3260,6 +3400,7 @@
       }
       if (e.style !== 'magic') {
         spray(who.x, who.y, 1.2, e.heavy ? 90 : 55, bloods, { dirX: e.dirX, dirY: e.dirY, speed: e.heavy ? 7 : 4.5, up: 3.5, stain: true, size: .09, life: 1.1 });
+        splat(who.x + e.dirX * .6, who.y + e.dirY * .6, Math.atan2(e.dirY, e.dirX), e.heavy ? 3.8 : 3);
       }
       if (isBoss(who)) {
         for (let i = 0; i < 4; i++) rings.push({ x: who.x, y: who.y, z: .05, r: .4, to: 3 + i, age: -i * .3, life: .7, color: i % 2 ? '#ff6a5a' : '#c88aff' });
@@ -3531,6 +3672,9 @@
   }
 
   function updateEffects(dt, duel) {
+    // Drying goes first, so blood spilled this frame stays fresh.
+    dryBlood(duel);
+    updateSmears(duel);
     signatureAuras(dt, duel);
     boonAuras(dt, duel);
     // A creature throws up dirt as it breaks the floor.
@@ -3552,7 +3696,12 @@
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       p.vx *= Math.exp(-dt * 2); p.vy *= Math.exp(-dt * 2);
       if (p.z < 0) {
-        if (p.stain) { stain(p.x, p.y, p.size * rand(.8, 1.8)); p.age = p.life; }
+        if (p.stain) {
+          // A drop that falls nearly straight stays round.
+          const speed = Math.hypot(p.vx, p.vy);
+          stain(p.x, p.y, p.size * rand(.8, 1.8), .75, Math.atan2(p.vy, p.vx), speed < .35 ? 1 : clamp(1.2 + speed, 1.5, 3));
+          p.age = p.life;
+        }
         p.z = 0; p.vz *= -.3;
       }
     }
@@ -4416,10 +4565,21 @@
     for (const p of particles) {
       ctx.globalCompositeOperation = p.glowing ? 'lighter' : 'source-over';
       ctx.globalAlpha = clamp(2 * (1 - p.age / p.life), 0, 1);
-      ctx.fillStyle = p.color;
+      const x = sx(p.x), y = sy(p.y, p.z);
       ctx.beginPath();
-      ctx.arc(sx(p.x), sy(p.y, p.z), p.size * unit, 0, Math.PI * 2);
-      ctx.fill();
+      if (p.stain) {
+        // Blood in flight is a short stroke along the way it is going.
+        ctx.strokeStyle = p.color;
+        ctx.lineCap = 'round';
+        ctx.lineWidth = p.size * unit * 1.5;
+        ctx.moveTo(x - p.vx * .045 * unit, y - (p.vy * K - p.vz * Z) * .045 * unit);
+        ctx.lineTo(x + .01, y);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.arc(x, y, p.size * unit, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
     ctx.save();
@@ -4526,6 +4686,7 @@
     excitement = 0;
     Object.assign(camera, { x: 0, y: 0, zoom: 1 });
     if (decalCtx) decalCtx.clearRect(bounds.x, bounds.y, bounds.w, bounds.h);
+    spilled.clear(); shoved.clear(); smears = []; dried = 0;
   }
 
   function init(element) {

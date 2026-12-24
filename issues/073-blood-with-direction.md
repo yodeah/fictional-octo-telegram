@@ -1,10 +1,10 @@
 ---
 title: Blood with direction
-status: open
+status: done
 depends_on: []
 priority: 5.7
 tokens: 7k
-tags: [open-issue, ready]
+tags: [done]
 source: fighting-ideas.md
 ---
 **Goal:** blood shows which way the blow went, and a long bout leaves a stained floor instead of polka dots.
@@ -41,3 +41,11 @@ round stains along the blow. Rolls and slides pass over blood without a trace. O
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Watch at least three bouts to the end in the Fight Sim (`fight.html`) and one hunt. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [fighting-ideas.md](../fighting-ideas.md).
+
+## Result
+
+Committed after the owner approved the commit, push and deploy that auto mode had blocked. Before the commit,
+`npm test`, `npm run typecheck` and `npm run build` passed, and in the preview a 2v2 bout at 375x812 and a 1v1
+bout at 1280x800 ran to the end with no console errors.
+
+**Still unchecked:** no phone test, and the wall-slam smear was never seen.

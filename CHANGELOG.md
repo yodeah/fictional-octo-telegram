@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 16:18 +0100 · Blood that shows where the blow went
+
+Blood now streaks the way it flew, and heavy blows and deaths throw a ragged splat across the sand, pointing away from whoever struck. A roll, dash or wall slam that starts in blood drags it along, and old stains dry darker as the bout goes on.
+
+**Check:** watch a bout in the **Fight Sim** to the end and follow the splats on the floor.
+
 ### 2026-12-24 13:25 +0100 · Desktop and phone playtest
 
 The playtest covers a new shade’s first hunt, an archer’s return after eight hours and a veteran’s trip through the Garden. The improvement list includes travel labels that overlap on phones and quest paintings that show the wrong scene.

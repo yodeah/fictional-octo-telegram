@@ -13,7 +13,6 @@ Rows marked **(gap audit 2026-12-03)** come from reading `data.js`, `sim.js`, `s
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
-| Blood with direction. **(visual review 2026-12-22)** Every stain is a smooth oval and every drop a circle, so a long bout looks polka-dotted. Stretch drops along their flight, use a few ragged splat shapes, add smears under rolls and slides and darken old stains | 4 | 7k | 5.7 | `gpt-6.2-astra` medium | [073](issues/073-blood-with-direction.md) ready |
 | Contact sheet and silhouette check: every weapon clip at 0.4, 0.7 and 1.0 of reach, every armor, every enemy, on one page at arena size. A review step for every art change in the plan | 4 | 8k | 5.0 | `claude-sonnet-5-5` | [074](issues/074-contact-sheet-and-silhouette-check.md) ready |
 | Telegraph colors: the windup glow says the attack type (unblockable, guard-break, heavy, ranged) so a viewer reads why a blow landed | 3 | 6k | 5.0 | `gpt-6.2-sol` medium | [075](issues/075-telegraph-colors.md) ready |
 | A dead caster's bolt kills the winner. **(measured 2026-12-23)** A spell or arrow still in flight can land after `duel.winner` is set, so the winner dies too: 5 of 40 Stormcaller's rod mirrors, 1–2 of 40 with bows. Stop projectiles from striking once the bout is decided, as `stepDots` does for bleeds | 2 | 4k | 5.0 | `claude-sonnet-5-5` | [076](issues/076-stop-a-dead-caster-s-bolt-killing-the-winner.md) ready |
