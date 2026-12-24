@@ -932,7 +932,7 @@ button.danger:hover:enabled { background: #571d23; }
   background: linear-gradient(140deg, var(--location-panel), var(--location-shadow));
   border-color: var(--location-line);
 }
-.descent { padding: 0; overflow: hidden; }
+.descent { padding: 0; overflow: hidden; container-type: inline-size; }
 .descent-map { display: block; width: 100%; height: auto; max-height: 220px; object-fit: cover; }
 .arrival {
   display: grid;
@@ -967,21 +967,28 @@ button.danger:hover:enabled { background: #571d23; }
   padding: 0;
   margin: 0;
 }
+/* The three places share their rows, so names, gates and Travel buttons line up however they wrap. */
 .descent-route li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  row-gap: 6px;
   min-width: 0;
-  padding: 10px 12px;
+  padding: 8px;
   border-block-start: 1px solid var(--location-line);
 }
 .descent-route li + li { border-inline-start: 1px solid var(--location-line); }
 .descent-route [aria-current] { background: var(--location-panel); box-shadow: inset 0 2px var(--location-light); }
 .descent-route button { background: var(--location-panel); border-color: var(--location-line); min-height: 36px; }
 .descent-route button:hover:enabled { background: var(--location-shadow); }
+.descent-route .travel-go { grid-row: 3; align-self: end; }
 .descent-route .stage-preview {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  min-height: 44px;
+  line-height: 1.2;
+  white-space: normal;
   padding: 0;
   border: none;
   background: transparent;
@@ -994,10 +1001,17 @@ button.danger:hover:enabled { background: #571d23; }
 .sutler-intro img { display: block; width: clamp(72px, 16vw, 150px); height: auto; border: 1px solid var(--location-line); }
 .sutler-intro h2 { font-size: clamp(20px, 3.2vw, 30px); letter-spacing: .035em; line-height: 1.12; color: var(--location-light); }
 .sutler-intro .fine { margin-top: 0; }
-@media (max-width: 600px) {
-  .descent-route li { flex-direction: column; align-items: stretch; justify-content: start; padding: 8px; }
-  .descent-route .stage-preview { min-height: 44px; line-height: 1.2; }
-  .descent-route li > button { margin-top: auto; }
+/* A card with room puts Travel beside the name. In em, so large text stacks them again. */
+@container (min-width: 37em) {
+  .descent-route li { grid-template-columns: minmax(0, 1fr) auto; grid-row: span 2; column-gap: 8px; row-gap: 0; padding: 10px 12px; }
+  .descent-route small { grid-column: 1; }
+  .descent-route .stage-preview { grid-column: 1; min-height: 36px; line-height: inherit; }
+  .descent-route .travel-go { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+}
+/* Large text on a narrow card: one place to a row. In em, so it follows the font size. */
+@container (max-width: 18em) {
+  .descent-route { grid-template-columns: minmax(0, 1fr); }
+  .descent-route li + li { border-inline-start: 0; }
 }
 
 /* A hunt row: the portrait, the name and Hunt, one line of rates, then warnings beside the one drop. */

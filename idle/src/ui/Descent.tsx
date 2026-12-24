@@ -30,11 +30,10 @@ export function Descent({ game, say }: Props) {
         const gate = locationGate(shade, place.id);
         const current = place.id === here;
         return <li key={place.id} aria-current={current ? 'location' : undefined}>
-          <div><button className="stage-preview" aria-pressed={zone.id === place.id}
+          <button className="stage-preview" aria-pressed={zone.id === place.id}
             onClick={() => setPreview(current ? null : place.id)}>{place.name}</button>
-            <small>{current ? 'You are here' : gate ?? 'Open for travel'}</small>
-          </div>
-          {!current && !gate && <button aria-label={`Travel to the ${place.name}`}
+          <small>{current ? 'You are here' : gate ?? 'Open for travel'}</small>
+          {!current && !gate && <button className="travel-go" aria-label={`Travel to the ${place.name}`}
             onClick={() => {
               const error = game.act((s, now) => travel(s, place.id, now));
               if (!error) {

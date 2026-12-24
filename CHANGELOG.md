@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 16:43 +0100 · Room for every place name
+
+The Drowned Temple, Molten Forge and Elysian Garden names under the ferry map now wrap inside their own columns on phones, with the gate notes and **Travel** buttons lined up. With large text the three places stack instead of running into each other.
+
+**Check:** open **Hunt** on a phone and look under the ferry map, then tap each name to preview it.
+
 ### 2026-12-24 16:33 +0100 · A truer guide to risky hunts
 
 The Encyclopedia and the first tour lesson no longer say that deadly enemies stay locked. They explain how the life a kill costs differs from the chance to fall, when a button reads **Risk it** or **Dare it**, and how to keep what a risky run has won.
