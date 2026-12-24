@@ -7,14 +7,23 @@ import {
 } from './catacombs.ts';
 import { pkState, spendEnergy } from './energy.ts';
 import { emptyReport, gainXp } from './farm.ts';
+import { itemCount } from './gear.ts';
 import { hash } from './rng.ts';
-import { note, type Shade } from './shade.ts';
+import { addItem, fits, note, type Shade } from './shade.ts';
+
+export const clearRewards = {
+  1: { key: 'scrap.2', qty: 12 },
+  2: { key: 'scrap.4', qty: 24 },
+  3: { key: 'scrap.6', qty: 36 }
+};
 
 /** A run in the save. champion is the build as it was at the top of the stair; level is frozen with it. */
 export interface Delve extends Run {
   champion: SimFighter;
-  /** Its XP and obols have been handed over. */
+  /** Its rewards have been handed over. */
   paid?: true;
+  /** Only present on a rewarded clear, including after a reload of the result. */
+  scrap?: string;
 }
 
 export interface CatacombRecord {
@@ -24,6 +33,21 @@ export interface CatacombRecord {
   best: [number, number, number];
   /** Runs begun, which seeds the next one. */
   runs: number;
+  /** Materials waiting at the stair when the Pack was full. */
+  waiting?: Partial<Record<DungeonId, number>>;
+}
+
+export function collectScrap(shade: Shade, dungeon: DungeonId, now: number): string | null {
+  const waiting = shade.catacombs?.waiting;
+  const total = waiting?.[dungeon];
+  if (!waiting || !total) return 'No materials waiting here.';
+  const { key, qty } = clearRewards[dungeon];
+  if (!fits(shade.pack, key, qty)) return 'Make room in your Pack first.';
+  addItem(shade.pack, key, qty);
+  if (total > qty) waiting[dungeon] = total - qty;
+  else delete waiting[dungeon];
+  note(shade, now, 'drop', `Collected ${itemCount(key, qty)} at the stair.`, key);
+  return null;
 }
 
 export const recordOf = (shade: Shade): CatacombRecord => shade.catacombs ?? { cleared: [], best: [0, 0, 0], runs: 0 };
@@ -92,7 +116,19 @@ function settle(shade: Shade, now: number) {
   shade.purse += run.gold;
   shade.earned += run.gold;
   const { name } = DUNGEONS[run.dungeon];
-  const took = `+${run.xp} XP, +${run.gold} obols`;
+  let took = `+${run.xp} XP, +${run.gold} obols`;
+  if (run.end === 'cleared') {
+    const { key, qty } = clearRewards[run.dungeon];
+    run.scrap = itemCount(key, qty);
+    if (fits(shade.pack, key, qty)) {
+      addItem(shade.pack, key, qty);
+    } else {
+      const waiting = record.waiting ??= {};
+      waiting[run.dungeon] = (waiting[run.dungeon] ?? 0) + qty;
+      run.scrap += ' waiting at the stair';
+    }
+    took += `, +${run.scrap}`;
+  }
   note(shade, now, run.end === 'cleared' ? 'rare' : 'info',
     run.end === 'cleared' ? `You cleared ${name}: ${took}.`
       : run.end === 'fell' ? `You fell in room ${run.room} of ${name}: ${took} (half the obols were lost).`

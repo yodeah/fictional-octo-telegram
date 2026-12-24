@@ -647,6 +647,9 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
 - The shade's build and level are frozen at the top of the stair. The idle hunt goes on.
 - XP and obols are banked room by room and paid once, when the run ends (cleared, fallen or walked out), with a
   journal line. XP is a share of the level the run began at. A fall halves the obols.
+- Every clear also pays materials. The Flooded Stair gives 12 Iron scrap, the Furnace Galleries 24 Obsidian
+  shards and the Pale Descent 36 Styx silt. If the Pack is full, collect them on the Catacombs tab one clear
+  at a time. Walking out, falling and practice runs give no materials.
 - The run is saved at every step. A room left while being fought is fought out from its seed when the
   Catacombs tab is next open, so leaving can't undo a loss. One run at a time.
 - The save keeps the dungeons cleared, the most rooms passed in each, and the runs begun.

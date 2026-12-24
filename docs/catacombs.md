@@ -182,9 +182,9 @@ Half is spread over the rooms before the boss and half is paid for the boss. The
 With four or five runs a day that brought level 50 far more than 10% sooner in `tools/pacing.js`, so the XP was
 cut to a twentieth (stage C7).
 
-**Open question: is a run worth 2 Energy?** Not for progress. A clear pays 2–4% of a level, a won Gloam attack
-30% or more for 1 Energy, the obols are small and nothing drops. The choices change the game's pacing or
-economy, so they wait for a decision: [issue 100](../issues/100-catacombs-pay.md).
+**Clear rewards.** A clear pays 2–4% of a level and a guaranteed supply of forging materials for 2 Energy.
+The three dungeons pay 12 Iron scrap, 24 Obsidian shards and 36 Styx silt respectively. If the Pack is full,
+the materials wait at the stair. See [issue 100](../issues/100-catacombs-pay.md).
 
 ## Making it fun to watch
 

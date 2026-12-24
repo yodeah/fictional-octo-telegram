@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { SimFighter } from '../../rules/build.ts';
 import { CREATURES, DUNGEONS, type Run } from '../../rules/catacombs.ts';
+import type { Delve } from '../../rules/delve.ts';
 import { fmt } from '../format.ts';
 import { FighterPortrait } from '../FighterPortrait.tsx';
 import { HeldBoons } from './bits.tsx';
@@ -18,7 +19,7 @@ function nearMiss(run: Run): string {
 }
 
 interface Props {
-  run: Run;
+  run: Run | Delve;
   champion: SimFighter;
   exit: string;
   again?: { label: string; why?: string | null };
@@ -43,7 +44,11 @@ export function Result({ run, champion, exit, again, onAgain, onExit }: Props) {
       </dl>
       <HeldBoons run={run} names />
       {!run.practice && (
-        <p className="run-pay"><b>+{fmt(run.xp)} XP</b> · <b className="gold">+{fmt(run.gold)} obols</b>{run.end === 'fell' && <small>The fall cost half the obols.</small>}</p>
+        <p className="run-pay">
+          <b>+{fmt(run.xp)} XP</b> · <b className="gold">+{fmt(run.gold)} obols</b>
+          {'scrap' in run && run.scrap && <><br /><b>+{run.scrap}</b></>}
+          {run.end === 'fell' && <small>The fall cost half the obols.</small>}
+        </p>
       )}
       <div className="result-actions">
         <button type="button" className="primary" disabled={!!again?.why} onClick={onAgain}>{again?.label ?? 'Descend again'}</button>

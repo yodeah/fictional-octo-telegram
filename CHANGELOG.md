@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 12:05 +0100 · Materials from the Catacombs
+
+Clear the Flooded Stair for 12 Iron scrap, the Furnace Galleries for 24 Obsidian shards or the Pale Descent for 36 Styx silt. If your Pack is full, the materials wait at the stair until you collect them.
+
+**Check:** open **Catacombs** in Lanternfall and check the rewards on each dungeon. Defeat the boss to see your materials on the result screen.
+
 ### 2026-12-24 11:59 +0100 · A map of the descent
 
 The path from the Drowned Temple through the Molten Forge to the Elysian Garden now runs across Hunt. Choose a location’s name to see its painting, even before you unlock it.

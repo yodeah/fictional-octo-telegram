@@ -6,12 +6,12 @@ import {
   boonOffers, DELVE_COST, enterDoor, finishRoom, leave, takeBoon, type CatacombSim, type Run
 } from '../src/rules/catacombs.ts';
 import { pointsAt, xpToNext } from '../src/rules/curve.ts';
-import { beginDelve, cantDelve, dungeonLock, resumeDelve, stepDelve, type Delve } from '../src/rules/delve.ts';
+import { beginDelve, cantDelve, collectScrap, dungeonLock, resumeDelve, stepDelve, type Delve } from '../src/rules/delve.ts';
 import { claimDailyEnergy, DAILY_ENERGY, ENERGY_HOURS, ENERGY_MAX, pkState } from '../src/rules/energy.ts';
 import { marked } from '../src/rules/pk.ts';
 import { exportCode, importCode } from '../src/rules/saveCode.ts';
 import { look, news, seenNow } from '../src/rules/seen.ts';
-import { newShade, spendByPreset, type Shade } from '../src/rules/shade.ts';
+import { newShade, PACK_SLOTS, spendByPreset, STACK, type Shade } from '../src/rules/shade.ts';
 
 const sim = createRequire(import.meta.url)('../public/engine/sim.js') as CatacombSim;
 const HOUR = 3600000, T0 = Date.UTC(2026, 0, 1);
@@ -89,6 +89,7 @@ test('a run pays once, whether it is cleared, lost or walked out of', () => {
     assert.equal(s.purse, before.purse + run.gold);
     assert.equal(s.totalXp, before.xp + run.xp);
     assert.equal(run.paid, true);
+    assert.equal(s.pack['scrap.2'], run.end === 'cleared' ? 12 : undefined);
     assert.equal(s.catacombs!.best[0], run.end === 'fell' ? run.room - 1 : run.room);
     assert.deepEqual(s.catacombs!.cleared, run.end === 'cleared' ? [1] : []);
     assert.match(stepDelve(s, copy(run), T0)!, /already/);
@@ -113,9 +114,25 @@ test('a run pays once, whether it is cleared, lost or walked out of', () => {
   leave(stale);
   assert.equal(stepDelve(out, stale, T0), null);
   assert.equal(out.purse, purse + banked.gold);
+  assert.equal(out.pack['scrap.2'], undefined);
   assert.match(stepDelve(out, stale, T0)!, /already/, 'a second tap pays nothing');
   assert.equal(out.purse, purse + banked.gold);
   assert.ok(banked.xp > 0 && banked.xp < xpToNext(20));
+});
+
+test('a full Pack holds clear rewards at the stair until collected once', () => {
+  const s = shadeOf();
+  s.pack['scrap.1'] = PACK_SLOTS * STACK;
+  beginDelve(s, 1, T0);
+  playOut(s);
+  assert.equal(s.delve!.end, 'cleared');
+  const restored = copy(s);
+  assert.equal(restored.catacombs!.waiting![1], 12);
+  assert.match(collectScrap(restored, 1, T0)!, /Pack/);
+  delete restored.pack['scrap.1'];
+  assert.equal(collectScrap(restored, 1, T0), null);
+  assert.match(collectScrap(restored, 1, T0)!, /No materials/);
+  assert.equal(restored.pack['scrap.2'], 12);
 });
 
 test('a reload in any phase goes on with the same run', () => {

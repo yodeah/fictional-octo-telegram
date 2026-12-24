@@ -180,6 +180,9 @@ balance and `tests/catacombs-balance.test.ts` keeps the clear rates in wide band
 refused), and `resumeDelve()` fights out a room nobody is watching. `ui/catacombs/Lanternfall.tsx` is the tab;
 it hands `Run.tsx` every step through `game.act()` and sets `shade.delve = null` when the result is dismissed.
 A change to the sim changes how a saved room in progress comes out.
+On a clear, `settle()` adds the dungeon's materials to the Pack or to `shade.catacombs.waiting` if full.
+`collectScrap()` transfers one clear's reward at a time. The optional `delve.scrap` records the result text
+for this run, so an older paid result never displays a new reward.
 
 The screens are in `ui/catacombs/`. `Practice.tsx` (the `#catacombs` route) picks the champion and dungeon and holds
 the run; it never writes the save, only its own localStorage key for the last choice. `Run.tsx` shows the screen for

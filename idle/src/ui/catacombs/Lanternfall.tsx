@@ -6,8 +6,9 @@ import { loadHades } from '../../fight/FightView.tsx';
 import { DELVE_COST, DUNGEONS, type CatacombSim, type DungeonId, type Run } from '../../rules/catacombs.ts';
 import { xpToNext } from '../../rules/curve.ts';
 import {
-  beginDelve, cantDelve, dungeonLock, openDelve, recordOf, resumeDelve, stepDelve
+  beginDelve, cantDelve, clearRewards, collectScrap, dungeonLock, openDelve, recordOf, resumeDelve, stepDelve
 } from '../../rules/delve.ts';
+import { itemCount } from '../../rules/gear.ts';
 import { DAILY_ENERGY, ENERGY_HOURS, ENERGY_MAX, energyIn, pkState } from '../../rules/energy.ts';
 import { goldPerKill } from '../../rules/enemies.ts';
 import type { Game } from '../../state/store.ts';
@@ -90,18 +91,23 @@ export function Catacombs({ game, say }: { game: Game; say: (message: string | n
         const lock = dungeonLock(shade, id);
         const why = cantDelve(shade, id, now);
         const best = record.best[id - 1];
+        const { key, qty } = clearRewards[id];
+        const waiting = record.waiting?.[id];
         return (
           <section key={id} className={`card delve-dungeon${lock ? ' locked' : ''}`} aria-label={d.name}>
             <h2>{d.name}</h2>
             <p className="muted">{d.rooms.join('–')} rooms · {record.cleared.includes(id) ? 'Cleared' : best ? `Best: ${best} rooms passed` : 'Not yet tried'}</p>
-            <p>A clear pays <b>{fmt(Math.round(xpToNext(shade.level) * d.xp))} XP</b> and about <b className="gold">{fmt(Math.round(goldPerKill(shade.level) * d.gold))} obols</b>.</p>
+            <p>A clear pays <b>{fmt(Math.round(xpToNext(shade.level) * d.xp))} XP</b>, about <b className="gold">{fmt(Math.round(goldPerKill(shade.level) * d.gold))} obols</b> and <b>{itemCount(key, qty)}</b>.</p>
+            {!!waiting && <button onClick={() => say(game.act((s, at) => collectScrap(s, id, at)))}>
+              Collect {itemCount(key, qty)}{waiting > qty && ` · ${waiting} waiting`}
+            </button>}
             {lock ? <p className="warn">{lock}</p>
               : <button type="button" className="primary" disabled={!!why} onClick={() => descend(id)}>Descend · {DELVE_COST} Energy</button>}
             {!lock && why && !going && <p className="muted">{why}</p>}
           </section>
         );
       })}
-      <p className="fine">Each cleared room banks its share of the pay. Walking out keeps it all; a fall keeps the XP and half the obols. <a href="#catacombs">Practice runs</a> are free and pay nothing.</p>
+      <p className="fine">Each room banks XP and obols. Walking out keeps both; a fall costs half the obols. Only a clear earns materials. If your Pack is full, collect them here later. <a href="#catacombs">Practice runs</a> are free and pay nothing.</p>
     </div>
   );
 }
