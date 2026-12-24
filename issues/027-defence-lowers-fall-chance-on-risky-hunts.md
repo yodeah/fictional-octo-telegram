@@ -1,10 +1,10 @@
 ---
 title: Defence lowers fall chance on risky hunts
-status: in-progress
+status: done
 depends_on: []
 priority: 6.0
 tokens: 5k
-tags: [open-issue, in-progress]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** Defence makes a risky hunt safer, so a sturdy build is the one that dares more.
@@ -42,3 +42,35 @@ source: ideas.md
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Run `node tools/pacing.js --days 30` before and after and put both tables' level columns in the commit message. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `e95bb63`, pushed and deployed to Pages (run 51556701307); the live `/idle/` page serves the new build.
+
+**One change from the spec:** `steadiness` is `min(1, (d − 1) / (level × 0.5))`, not `d / (level × 0.5)`. Every shade
+starts with 1 Defence, which at level 1 is already more than half the level, so the written formula gave every new
+shade the full 60% cut and no hunt read "Deadly" for it. To go back, drop the `- 1` in `steadiness`
+(`idle/src/rules/combat.ts`).
+
+The table above, measured again (Attack and Strength split evenly, `sampleShade` blade gear):
+
+| Hunt | Defence 10% of points | 25% | 40% | 55% |
+| --- | --- | --- | --- | --- |
+| Level 40, Forge Thrall | 7.6% a kill | 5.8% | 4.5% | 5.2% |
+| Level 40, Hollow Duelist | 15.7% | 12.8% | 9.8% | 10.6% |
+| Level 62, Grave Warden | 21.8% | 17.7% | 13.0% | 12.7% |
+
+**Pacing:** only "Reckless" moves. At 90 days it goes from level 59 to 40 and from 216 falls to 254, because its script
+takes the best XP with under 10% to fall, and harder hunts now pass that line. With the old choice of hunts and the new
+odds it reaches level 60. "Tank" is unchanged.
+
+**Also:** a shade with full steadiness falls at most 36% a kill, so it never sees "Deadly" (50% and up). The new idea
+about the Defence preview on Shade is issue 119.
+
+**Try:** `npm run build && npm run preview` in `idle/`, put points into Defence on **Shade**, then on **Hunt** tap the
+name of a risky enemy and read the line under its odds.
+
+**Checked:** `npm test` (284 pass), typecheck, build, and in the preview (port 8165) a new shade, a hunt, the enemy card
+at 375×812 and 1280×800, a 2v2 Fight Sim bout to the end and no console errors.
+
+**Unchecked:** nothing on a real phone.

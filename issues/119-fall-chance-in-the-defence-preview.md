@@ -4,7 +4,7 @@ status: open
 depends_on: [27]
 priority: 6.7
 tokens: 3k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: ideas.md
 ---
 **Goal:** the point preview on Shade shows what Defence is for on a risky hunt.
