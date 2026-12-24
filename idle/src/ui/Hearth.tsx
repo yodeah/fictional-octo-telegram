@@ -1,7 +1,7 @@
 // Fishing and Cooking stations, plus the ration picker shared with Hunt.
 import { gatheringBlocked, stopGathering } from '../rules/gathering.ts';
 import { fishNames, tiers } from '../rules/gear.ts';
-import { burnChance, cook, FED_SHARE, FISHING_INTERVAL, FOOD_HEAL, setRations, startFishing } from '../rules/supplies.ts';
+import { burnChance, cook, currentMeal, FED_SHARE, FISHING_INTERVAL, FOOD_HEAL, MEAL_RULE, nextMealNote, setRations, startFishing } from '../rules/supplies.ts';
 import { nextSkillXp, skillLevel } from '../rules/trades.ts';
 import type { Game } from '../state/store.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
@@ -16,13 +16,18 @@ export const rankProgress = (xp = 0) => {
 export function RationPicker({ game, say }: { game: Game; say: (m: string | null) => void }) {
   const { shade } = game;
   const held = FOOD_HEAL.map((_, tier) => tier).filter(tier => tier && (shade.pack[`food.${tier}`] > 0 || shade.rations === tier));
-  return <label className="auto">
-    Food for a hunt (eaten once when it starts)
-    <select data-tutor="rations" value={shade.rations ?? ''} onChange={e => say(game.act(s => setRations(s, Number(e.target.value) || null)))}>
-      <option value="">eat nothing</option>
-      {held.map(tier => <option key={tier} value={tier}>{fishNames[tier]} · +{Math.round(FOOD_HEAL[tier] * FED_SHARE)} life a kill · {shade.pack[`food.${tier}`] ?? 0} left</option>)}
-    </select>
-  </label>;
+  return <div className="rations">
+    <p>Current meal: <b>{currentMeal(shade)}</b></p>
+    <label className="auto">
+      Next meal
+      <select data-tutor="rations" value={shade.rations ?? ''} onChange={e => say(game.act(s => setRations(s, Number(e.target.value) || null)))}>
+        <option value="">eat nothing</option>
+        {held.map(tier => <option key={tier} value={tier}>{fishNames[tier]} · +{Math.round(FOOD_HEAL[tier] * FED_SHARE)} life a kill · {shade.pack[`food.${tier}`] || 'none'} left</option>)}
+      </select>
+    </label>
+    <p className="muted">{nextMealNote(shade)}</p>
+    <p className="fine">{MEAL_RULE}</p>
+  </div>;
 }
 
 type Props = { game: Game; say: (m: string | null) => void };
@@ -83,7 +88,7 @@ export function Cooking({ game, say }: Props) {
     </div>
     <div className="card station-controls">
       <h3>Rations</h3>
-      <p className="muted">Your shade eats up to one meal per kill. Rations shorten rests on easier hunts and help you survive tougher enemies. When your meals run out, hunts that have become too dangerous stop.</p>
+      <p className="muted">Rations shorten rests on easier hunts and help you survive tougher enemies.</p>
       <RationPicker game={game} say={say} />
     </div>
   </>;

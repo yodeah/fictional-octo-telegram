@@ -61,7 +61,8 @@ points (`shade.ts`).
   which hunts are risky or what they pay. Only your shade has it: bots roll the bare chance. An
   enemy's card says how much your Defence takes off.
 - **Food:** starting a hunt eats one chosen food. For that hunt it heals half its value after every
-  kill (see Food below). Switching targets keeps the meal; stopping or falling ends it.
+  kill (see Food below). Switching targets keeps the meal; stopping, travelling or falling ends it.
+  A food chosen during an unfed hunt is eaten when you switch targets or start again.
 - Hunt rows show XP and obols an hour, the share of life a kill takes, any warnings, and one drop with
   its odds: the enemy's rarest named unique that is neither in the Pack nor worn, or its scrap once
   none is left. Rows of enemies far above your level show "Far beyond you" instead of the life share.

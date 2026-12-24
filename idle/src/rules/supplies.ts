@@ -62,3 +62,26 @@ export const fedTier = (shade: Shade) => shade.fed ?? (shade.hunt ? null : pendi
 
 /** Life restored after each kill by the hunt's single meal; 0 when it has none. */
 export const rationHeal = (shade: Shade) => { const t = fedTier(shade); return t ? FOOD_HEAL[t] * FED_SHARE : 0; };
+
+/** Whether the shade has anything to say about meals: one eaten, one chosen or one cooked. */
+export const hasMeals = (shade: Shade) => !!(shade.fed || shade.rations || Object.keys(shade.pack).some(k => k.startsWith('food.')));
+
+/** How a meal works, in the words the ration picker, the tour and the Encyclopedia share. */
+export const MEAL_RULE = 'One meal covers the whole hunt, even if you switch targets while fed. It is eaten when the hunt starts and restores half its healing after every kill. Stopping, travelling or falling ends it.';
+
+/** The meal at work right now, kept apart from the one chosen for next time. */
+export function currentMeal(shade: Shade): string {
+  if (shade.fed) return `${fishNames[shade.fed]}, +${Math.round(FOOD_HEAL[shade.fed] * FED_SHARE)} life a kill`;
+  return shade.hunt ? 'none, this hunt is unfed' : 'none, no hunt is running';
+}
+
+/** When the chosen food will be eaten, or why it won't be. */
+export function nextMealNote(shade: Shade): string {
+  const keeps = shade.fed ? ' This hunt keeps its meal.' : '';
+  if (!shade.rations) return `No food will be eaten when a hunt starts.${keeps}`;
+  const name = fishNames[shade.rations];
+  if (!pendingFood(shade)) return `Out of ${name}. Cook more or choose another food for a later meal.${keeps}`;
+  if (shade.fed) return `${name} waits until this hunt ends. Switching targets will not eat it.`;
+  if (shade.hunt) return `${name} will be eaten when you switch targets, or stop and start again.`;
+  return `${name} will be eaten when you start a hunt.`;
+}

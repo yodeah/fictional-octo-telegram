@@ -57,7 +57,6 @@ explanations say what was seen, so the impact can be judged without replaying. R
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
-| Explain which meal feeds the current hunt. **(playtest 2026-12-24)** The Cooking card contradicts the picker about meal consumption | 4 | 3k | 13.3 | `claude-sonnet-5-6` medium | [122](issues/122-ration-status.md) ready |
 | Show the net change in obols after a return. **(playtest 2026-12-24)** A hunt paid 6,245 obols while raids left the purse 3,109 lower | 4 | 4k | 10.0 | `claude-sonnet-5-6` medium | [123](issues/123-away-balance.md) ready |
 | Keep the first sword lesson on track. **(playtest 2026-12-24)** The sword lesson can open before the first kill | 3 | 3k | 10.0 | `claude-sonnet-5-6` medium | [125](issues/125-tour-first-sword.md) ready |
 | List all deliveries in the Encyclopedia. **(playtest 2026-12-24)** The Sky quest omits four required deliveries | 3 | 3k | 10.0 | `claude-sonnet-5-6` medium | [127](issues/127-quest-requirements.md) ready |

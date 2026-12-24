@@ -331,7 +331,7 @@ The same build is resolved two different ways.
   Smithing folds those materials into gear directly. Reinforcement uses a single action with the
   previous successful timing bonuses built in.
 - Rations and the Slayer task change idle odds only, so call `shadeHunt()` for the player; `huntInfo()` alone is for
-  bots and plain comparisons. Neither affects arena bouts. `advance()` eats the food and counts the task.
+  bots and plain comparisons. Neither affects arena bouts. `startHunt()` eats the food and `advance()` counts the task.
 - A quest or Slayer weapon has `base` in `rules/gear.ts`: it uses that arena weapon's timing and moves, and
   `rules/build.ts` turns its extra damage into power. The renderer uses `weaponLook` and `reserveLook`
   for their distinct art. The Tollkeeper and four Slayer quarry use `enemyLook` for their bodies.

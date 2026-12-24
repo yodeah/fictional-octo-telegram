@@ -489,6 +489,8 @@ dialog.shade-profile::backdrop { background: #041014d9; }
 .station-hero img { width: min(78%, 560px); left: auto; object-position: center 47%; }
 .station-hero::before { background: linear-gradient(90deg,#1c130f 19%,#1c130fb3 40%,transparent 74%),linear-gradient(0deg,#160e11bd,transparent 68%); }
 .station-hero h2 { font-size: clamp(32px, 5vw, 54px); }
+.rations p { margin: 8px 0 0; }
+.rations select { max-width: 100%; min-height: 44px; }
 .station-controls { border-color: #765345; }
 .station-controls h3 { margin-top: 18px; font-size: 16px; color: var(--gold-hi); text-transform: none; }
 .station-controls h3:first-child { margin-top: 0; }

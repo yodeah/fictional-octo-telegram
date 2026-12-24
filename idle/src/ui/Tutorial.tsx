@@ -6,6 +6,7 @@ import { locationInfo, locationOf } from '../rules/locations.ts';
 import { combatLevel } from '../rules/combat.ts';
 import { item } from '../rules/gear.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
+import { nextMealNote } from '../rules/supplies.ts';
 import type { Shade } from '../rules/shade.ts';
 import { METAL_COST } from '../rules/trades.ts';
 import { lessons } from './Encyclopedia.tsx';
@@ -54,8 +55,8 @@ const guides: Guide[] = [
       ? { hint: 'Claim A Line in the Black to learn Fishing.', target: 'learn-fishing', tab: 'quests' }
       : { hint: 'Forge a bronze item first. You can return to this lesson later.', tab: 'workshop', station: 'smithing' };
     if (!skillOpen(s, 'cooking') && (s.fishingXp ?? 0) >= 5) return { hint: 'Claim The Ashen Hearth to learn Cooking.', target: 'learn-cooking', tab: 'quests' };
-    if (s.rations) return { hint: 'Food chosen. Your shade eats one when a hunt starts.', done: true };
-    if (Object.keys(s.pack).some(k => k.startsWith('food.'))) return { hint: 'Choose your cooked fish as Food for a hunt.', target: 'rations', station: 'cooking' };
+    if (s.rations || s.fed) return { hint: nextMealNote(s), done: true };
+    if (Object.keys(s.pack).some(k => k.startsWith('food.'))) return { hint: 'Choose your cooked fish under Next meal.', target: 'rations', station: 'cooking' };
     if (s.pack['fish.1'] > 0) return { hint: 'Tap Cook all.', target: 'cook', station: 'cooking' };
     if (s.creel) return { hint: 'Fishing is running. Your catch goes into your Pack automatically.' };
     return (s.cookingXp ?? 0) > (start.cookingXp ?? 0) ? { hint: 'It all burned. Fish again, or tap Skip.', target: 'fish' } : { hint: 'Tap Fish Ash minnow.', target: 'fish' };

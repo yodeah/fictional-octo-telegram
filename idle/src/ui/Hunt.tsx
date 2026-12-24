@@ -3,7 +3,7 @@ import { enemyFighter, lineup, shadeFighter } from '../rules/build.ts';
 import { rarestMissing } from '../rules/uniques.ts';
 import { dropTable, enemies, enemyTier, enemyById, enemyCombatant, type Enemy } from '../rules/enemies.ts';
 import { DEADLY, followHunt, phase, QUICK_KILLS, quickKill, RISK_BONUS, shadeHunt, startHunt, stopHunt } from '../rules/farm.ts';
-import { fishNames, itemName, weapons } from '../rules/gear.ts';
+import { itemName, weapons } from '../rules/gear.ts';
 import { locationInfo, locationOf } from '../rules/locations.ts';
 import { combatOf, type Shade } from '../rules/shade.ts';
 import { codeReminderDue, quietCodeReminder, type Game } from '../state/store.ts';
@@ -20,7 +20,7 @@ import { RationPicker } from './Hearth.tsx';
 import { onTask, slayerAllows } from '../rules/slayer.ts';
 import { ItemArt, ItemLink } from './ItemView.tsx';
 import { mostValuableDrop } from '../rules/away.ts';
-import { FED_SHARE, FOOD_HEAL } from '../rules/supplies.ts';
+import { currentMeal, hasMeals } from '../rules/supplies.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import { forgeBlocked, forgeLeft } from '../rules/trades.ts';
 import { stageArt } from './LocationArt.ts';
@@ -115,7 +115,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
       {here !== 'temple' && <StoryChapter game={game} say={say} zone={here} />}
       {inspected && <EnemyDetails shade={shade} enemy={inspected} close={() => setInspected(null)} />}
       {here === 'temple' && <Crossing game={game} say={say} workshop={() => go('workshop', skillOpen(shade, 'smithing') ? 'smithing' : 'mining')} />}
-      {(shade.rations || Object.keys(shade.pack).some(k => k.startsWith('food.'))) && <div className="card"><RationPicker game={game} say={say} /></div>}
+      {hasMeals(shade) && <div className="card"><h2>Rations</h2><RationPicker game={game} say={say} /></div>}
       {shade.unspent > 0 && (
         <button className="notice" onClick={() => go('shade')}>
           You have <b>{shade.unspent}</b> unspent stat point{shade.unspent > 1 ? 's' : ''}. Spend them on the Shade tab →
@@ -204,7 +204,7 @@ function Current({ game, enemy, inspect }: { game: Game; enemy: Enemy; inspect: 
         <div><dt>XP / hour</dt><dd>{fmt(info.xpPerHour)}</dd></div>
         <div><dt>Obols / hour</dt><dd className="gold">{fmt(info.goldPerHour)}</dd></div>
         <div><dt>Kills</dt><dd>{fmt(shade.kills)}</dd></div>
-        {shade.fed && <div><dt>Fed on</dt><dd>{fishNames[shade.fed]} <small>(+{Math.round(FOOD_HEAL[shade.fed] * FED_SHARE)} life a kill)</small></dd></div>}
+        {hasMeals(shade) && <div><dt>Current meal</dt><dd>{currentMeal(shade)}</dd></div>}
         {onTask(shade, enemy) && <div><dt>Slayer task</dt><dd>{shade.task!.left} to go</dd></div>}
         {shade.equip.reserve && <div><dt>Fights with</dt><dd>{itemName((info.swapped ? shade.equip.reserve : shade.equip.weapon) ?? '') || 'Fists'}</dd></div>}
       </dl>

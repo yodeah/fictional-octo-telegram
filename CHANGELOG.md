@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 16:51 +0100 · Know which meal you are on
+
+**Hunt** and the Workshop’s **Cooking** station now show your current meal and its healing apart from the next one you pick, and say when that choice will be eaten. An empty stack reads **none left** while the meal already eaten keeps healing, and the tour and Encyclopedia explain it in the same words.
+
+**Check:** start a hunt with a food chosen, pick another under **Next meal** and switch targets; the current meal stays the same.
+
 ### 2026-12-24 16:43 +0100 · Room for every place name
 
 The Drowned Temple, Molten Forge and Elysian Garden names under the ferry map now wrap inside their own columns on phones, with the gate notes and **Travel** buttons lined up. With large text the three places stack instead of running into each other.

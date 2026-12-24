@@ -12,7 +12,7 @@ import { item, itemName, slotOf, stacks, weapons, withEnchant, withPlus } from '
 import { combatOf, newShade, spendByPreset, type Shade } from '../src/rules/shade.ts';
 import { sutlers } from '../src/rules/shop.ts';
 import { buyWare, skipTask, slayerLevel } from '../src/rules/slayer.ts';
-import { cook, FISHING_INTERVAL, FED_SHARE, FOOD_HEAL, setRations, startFishing } from '../src/rules/supplies.ts';
+import { cook, currentMeal, FISHING_INTERVAL, FED_SHARE, FOOD_HEAL, hasMeals, nextMealNote, rationHeal, setRations, startFishing } from '../src/rules/supplies.ts';
 import { claimCrossing } from '../src/rules/quests.ts';
 import { news } from '../src/rules/seen.ts';
 import { claimApprenticeship, skillOpen } from '../src/rules/skillUnlocks.ts';
@@ -111,6 +111,49 @@ test('with no food left a hunt still starts, unfed', () => {
   delete s.pack['food.2'];
   assert.equal(startHunt(s, enemyById('shade')!, T0), null);
   assert.equal(s.fed ?? null, null);
+});
+
+test('the current meal stays apart from the next choice until its hunt ends', () => {
+  const s = shadeAt(20);
+  const first = enemyById('shade')!;
+  s.pack['food.1'] = 1;
+  s.pack['food.2'] = 2;
+  assert.equal(startHunt(s, first, T0), null);
+  assert.equal(currentMeal(s), 'none, this hunt is unfed');
+  setRations(s, 1);
+  assert.match(nextMealNote(s), /switch targets, or stop and start again/);
+  stopHunt(s);
+  assert.equal(currentMeal(s), 'none, no hunt is running');
+  startHunt(s, first, T0);
+  assert.equal(s.pack['food.1'], undefined, 'the last piece is eaten');
+  assert.equal(currentMeal(s), 'Ash minnow, +13 life a kill');
+  assert.match(nextMealNote(s), /^Out of Ash minnow\..* This hunt keeps its meal\.$/);
+  setRations(s, 2);
+  assert.match(nextMealNote(s), /waits until this hunt ends/);
+  startHunt(s, first, T0);
+  assert.equal(s.fed, 1, 'the first meal keeps healing');
+  assert.equal(rationHeal(s), FOOD_HEAL[1] * FED_SHARE);
+  assert.equal(s.pack['food.2'], 2);
+  setRations(s, null);
+  assert.equal(nextMealNote(s), 'No food will be eaten when a hunt starts. This hunt keeps its meal.');
+  stopHunt(s);
+  startHunt(s, first, T0);
+  assert.equal(s.fed ?? null, null, 'eat nothing holds for the next start');
+  assert.equal(s.pack['food.2'], 2);
+});
+
+test('an older save with a running hunt and no meal field is shown as unfed, then eats on a switch', () => {
+  const s = shadeAt(20);
+  s.hunt = 'shade';
+  s.rations = 1;
+  s.pack['food.1'] = 2;
+  delete s.fed;
+  assert.ok(hasMeals(s));
+  assert.equal(currentMeal(s), 'none, this hunt is unfed');
+  assert.equal(rationHeal(s), 0);
+  assert.equal(startHunt(s, enemyById('shade')!, T0), null);
+  assert.equal(s.pack['food.1'], 1);
+  assert.equal(s.fed, 1);
 });
 
 test('slayer tasks count kills, pay points and essence, and gate enemies', () => {
