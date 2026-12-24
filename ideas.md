@@ -23,7 +23,8 @@ Rows marked **(playtest 2026-11-30)** come from a fresh-shade playthrough: tutor
 report, the Tollkeeper, a Gloam raid, the Pit and a Fight Sim bout, at phone and desktop sizes. Their
 explanations say what was seen, so the impact can be judged without replaying. Rows marked
 **(playtest 2026-12-23)** come from a fresh shade and a level 33 save after 8 hours away, at 375 px and
-1280 px, plus runs of the pacing tool.
+1280 px, plus runs of the pacing tool. Rows marked **(browser playtest 2026-12-24)** come from eight builds at
+levels 6 to 100 in Chromium, Firefox and WebKit; [tasks.md](tasks.md) says what was covered.
 
 ## For Codex
 
@@ -57,7 +58,13 @@ explanations say what was seen, so the impact can be judged without replaying. R
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
+| Let a lost Tollkeeper duel be won on a retry. **(browser playtest 2026-12-24)** Every challenge replays seed 6210, so a level 6 staff shade lost three identical duels and can’t reach the Forge | 5 | 2k | 25.0 | `claude-sonnet-5-6` medium | [143](issues/143-tollkeeper-retry.md) ready |
+| Show the real gain of gear on a risky hunt. **(browser playtest 2026-12-24)** 35 shop items read “+100% kills/hr”; the five checked really gained 1–7%, and XP an hour fell by 15% or more | 3 | 2k | 15.0 | `claude-sonnet-5-6` medium | [147](issues/147-false-gain-labels.md) ready |
+| Keep raids to a few a day. **(browser playtest 2026-12-24)** The plan expects one a day; a level 52 shade got 126 and a level 100 shade 300, with an away report 12 screens long | 4 | 4k | 10.0 | `claude-opus-5-6` medium | [145](issues/145-raids-a-day.md) ready |
+| Fit long names on phones. **(browser playtest 2026-12-24)** A 24-letter name cuts the XP column off Highscores at 375 px and the enemy’s life bar off Hunt at 320 px | 2 | 2k | 10.0 | `claude-sonnet-5-6` low | [148](issues/148-long-names-on-phones.md) ready |
+| The anvil remembers your metal. **(browser playtest 2026-12-24)** At Smithing 8 it opens on a Bronze sword each time, even after a glance at Mining | 2 | 2k | 10.0 | `claude-sonnet-5-6` low | [149](issues/149-forge-remembers-metal.md) ready |
 | Open the named quest from its shortcut. **(playtest 2026-12-24)** The first ready quest was below the fold even after following its shortcut | 4 | 5k | 8.0 | `claude-sonnet-5-6` medium | [124](issues/124-quest-destinations.md) ready |
+| Two open tabs never overwrite each other. **(browser playtest 2026-12-24)** A purchase in one tab was gone within 6.5 s because the other tab saved its older copy | 4 | 6k | 6.7 | `claude-opus-5-6` high | [144](issues/144-two-tabs-one-save.md) ready |
 | Slayer superiors: a rare stronger version of a task enemy with bonus XP and essence, like RuneScape's | 3 | 5k | 6.0 | `claude-sonnet-5-5` | [042](issues/042-slayer-superiors.md) blocked by 39 |
 | A bottom bar on phones and a side menu on desktop. **(playtest 2026-12-23)** Every change of screen takes two taps, starting in the top corner, the hardest spot to reach one-handed; badges hide behind one number on the menu button. Put Hunt, Shade, Pack, Workshop and More along the bottom with their badges. On desktop there are empty margins on both sides, so keep the menu open at the side | 4 | 7k | 5.7 | `claude-sonnet-5-6` | [113](issues/113-bottom-bar-and-side-menu.md) ready |
 | Levelling still ends too early for some. **(pacing tool, 90 days, 2026-12-23)** One visit a day reaches level 100 on day 83 and a strength-and-defence build on day 72, while three visits a day stands at level 98 on day 90. Steepen only the levels past 50, so everyone is still climbing on day 90 | 4 | 8k | 5.0 | `claude-sonnet-5-5` | [028](issues/028-slow-the-late-levelling-curve.md) ready |
@@ -68,6 +75,7 @@ explanations say what was seen, so the impact can be judged without replaying. R
 | The live hunt stays open and pays out on screen. **(playtest 2026-12-23)** The arena is the best-looking thing in the game, yet Hunt folds it away after five kills and forgets when it is opened again. Remember the choice, float the XP, obols and drops over the fallen enemy, and on desktop keep the arena beside the enemy list. Watched bouts should remember 2× too, as the Catacombs already do | 4 | 8k | 5.0 | `claude-sonnet-5-6` | [114](issues/114-live-hunt-stays-open.md) ready |
 | Track a drop. **(playtest 2026-12-23)** With 130 uniques at 1 in 700 to 1 in 20,000, a hunter has odds but no goal. Let the player mark one drop as the hunted one: Hunt shows its picture, kills so far and the chance of having seen it by now, and the find gets the full moment when it lands. Needs kills counted per enemy, which the save does not do yet (the Bestiary needs the same count) | 3 | 6k | 5.0 | `claude-sonnet-5-6` | [115](issues/115-track-a-drop.md) ready |
 | The tour flashes the menu for every step elsewhere. The ☰ button stays dark when a lesson step is on another screen than the lesson itself | 1 | 2k | 5.0 | `claude-sonnet-5-6` low | [142](issues/142-tour-menu-flash.md) ready |
+| Coming back never freezes the game. **(browser playtest 2026-12-24)** Raids are simulated before the first screen: 5.5 s after a day away at level 100, over 15 s after two | 3 | 6k | 5.0 | `claude-opus-5-6` medium | [146](issues/146-return-without-freezing.md) blocked by 145 |
 | Cook while away: a hearth that cooks the creel on a timer, so long hunts need less tapping | 3 | 7k | 4.3 | `claude-sonnet-5-5` | [033](issues/033-cook-while-away.md) ready |
 | Highscores for Mining, Smithing, Fishing, Cooking and Slayer against the bot world | 3 | 7k | 4.3 | `claude-sonnet-5-5` | [041](issues/041-gathering-skill-highscores.md) ready |
 | Dress some hunt enemies and Gloam bots in the ten new armors (bone lamellar on the Drowned Centurion, vestments on the Ember Cultist, rime robe on the Frost Revenant), so they drop as loot and show up on rivals. Re-check hunt odds after | 2 | 5k | 4.0 | `claude-sonnet-5-5` | [034](issues/034-new-armors-on-enemies-and-bots.md) ready |

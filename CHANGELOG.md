@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 17:39 +0100 · Seven fixes queued from a playtest
+
+A playtest with eight builds in three browsers found seven things to fix, and none of them is changed in the game yet. The first in line: a lost duel with the **Tollkeeper** replays the same fight on every retry, so some staff users can’t win their way to the Molten Forge. Until that is fixed, changing your gear or stats before you challenge him again gives you a different fight.
+
+**Check:** open **Changelog** on the start screen and read this entry.
+
 ### 2026-12-24 17:36 +0100 · Know the payout before you bet
 
 The **Cinder Pit** now shows what a winning bet returns and how much of that is profit before you stake, for the side and amount you have picked. Tap **What the boons do** to read both fighters’ boons first; opening it changes nothing about your bet.

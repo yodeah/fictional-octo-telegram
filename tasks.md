@@ -1,6 +1,49 @@
 # Ash & Obol playtest and art improvements
 
-## December 24, 2026
+## December 24, 2026: builds and browsers
+
+A playtest of the production build at `71dfecb` with eight simulated shades, looking for what only some builds, levels or browsers run
+into. Each finding has an issue with the full prompt: what happens, what to do, what to watch out for and when it is done.
+
+### Findings by score
+
+Impact runs from 1 to 5. Effort is S up to 2k tokens, M up to 6k. Score is impact per 10k tokens.
+
+| Finding | Impact | Effort | Score | Prompt |
+| --- | --- | --- | --- | --- |
+| A lost Tollkeeper duel replays the same loss and keeps some builds out of the Forge | 5 | S, 2k | 25.0 | [143](issues/143-tollkeeper-retry.md) |
+| Gear reads “+100% kills/hr” on a risky hunt when the real gain is a few percent | 3 | S, 2k | 15.0 | [147](issues/147-false-gain-labels.md) |
+| Up to 300 raids a day at high level, where the design expects one | 4 | M, 4k | 10.0 | [145](issues/145-raids-a-day.md) |
+| A long name pushes numbers off phone screens | 2 | S, 2k | 10.0 | [148](issues/148-long-names-on-phones.md) |
+| The anvil forgets the chosen metal | 2 | S, 2k | 10.0 | [149](issues/149-forge-remembers-metal.md) |
+| Two open tabs overwrite each other’s progress | 4 | M, 6k | 6.7 | [144](issues/144-two-tabs-one-save.md) |
+| The game freezes on return at high level (after 145) | 3 | M, 6k | 5.0 | [146](issues/146-return-without-freezing.md) |
+
+### What was covered
+
+| Shade | Build |
+| --- | --- |
+| Level 6 | Sword and round shield |
+| Level 22 | Repeating bow and buckler |
+| Level 38 | Staff, codex and robes |
+| Level 52 | Tank with mace and tower shield, 24-letter name |
+| Level 60 | Hybrid with sword and secondary bow |
+| Level 70 | War maul |
+| Level 90 | Mage with a full Pack |
+| Level 100 | Sword and scutum, all quests done |
+
+- **Screens.** Every Lanternfall screen and Workshop station at 375 × 812 and 1280 × 800. Chromium ran seven of the shades in full; the hybrid’s
+  results were lost when the disk filled up. Firefox ran the tank, WebKit the level 90 mage. WebKit also ran the tank at 320 × 568 and
+  812 × 375. No console errors or broken images.
+- **Played.** A paid Flooded Stair run to the Gate Hound, a Gloam attack left halfway and reloaded, three Tollkeeper duels and the start of a
+  new shade, all in WebKit. A 1v1 Fight Sim bout ran to the end in Firefox and WebKit, and a 2v2 in Firefox.
+- **Rules.** Eight builds from level 5 to 100 on every hunt. Defence is well balanced: with the same weapon, putting 0% to 45% of the points in it
+  mostly changes the best XP an hour by under 15%. The hybrid earns about half of what the others do, which [issue 044](issues/044-hybrid-and-set-bonuses.md) covers, and
+  the falx leads, which [issue 029](issues/029-balance-idle-hunt-weapons.md) covers.
+- **Not covered.** Real phones, the service worker and offline play, the Fight Sim in Chromium, and a Pit wager played to its payout. The 2v2
+  ran at 9 frames a second in headless Firefox while the Mac was overloaded, so it says nothing about real speed.
+
+## December 24, 2026: screens and art
 
 I played the local production preview in Chrome with separate saves at **375 × 812** (touch emulation) and **1280 × 900** (desktop). The player profiles below are simulated. I used a local copy of the game because macOS had offloaded files. All tracked game files matched the Git index apart from the working copy of the arena renderer, which I included along with the current changelog.
 
