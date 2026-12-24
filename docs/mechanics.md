@@ -322,7 +322,9 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
 1. Sound the landing: 3 kills. 50 obols, opens Mining.
 2. A patch for the hull: deliver a bronze buckler. 100 obols.
 3. The other ferryman: beat the Tollkeeper in a watched duel. 150 obols, the Ferry Bell, opens the
-   Molten Forge, and shows the first glimpse of the living (reread in the Encyclopedia).
+   Molten Forge, and shows the first glimpse of the living (reread in the Encyclopedia). Each challenge is
+   a new bout: the seed is 6210 plus the number of earlier tries, so a lost duel can be won later. A try
+   counts when the bout opens.
 
 **Story chapters** (`story.ts`, card on Hunt in the chapter's location). Each step is claimed on its card for
 obols; kills count only while that step is current. A boss duel is a watched bout against the named enemy's

@@ -1,10 +1,10 @@
 ---
 title: A lost Tollkeeper duel can be won on a later try
-status: open
+status: in-progress
 depends_on: []
 priority: 25.0
 tokens: 2k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: tasks.md
 ---
 **Goal:** losing to the Tollkeeper is a setback, not a wall. The next challenge is a new fight.

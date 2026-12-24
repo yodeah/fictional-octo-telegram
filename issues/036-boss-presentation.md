@@ -11,7 +11,7 @@ source: ideas.md
 
 ## What happens now
 
-- The Tollkeeper (`Crossing.tsx`) is a level 5 Shade Reaver with a hood, on the fixed seed 6210. The Slag Marshal and the Gatekeeper (`story.ts`) are `thrall` and `warden` with a name. Each has a `line` of dialogue shown as text on Hunt.
+- The Tollkeeper (`Crossing.tsx`) is a level 5 Shade Reaver with a hood. The Slag Marshal and the Gatekeeper (`story.ts`) are `thrall` and `warden` with a name. Each has a `line` of dialogue shown as text on Hunt.
 - All open in `Watch` like any bout. The last playtest saw the Tollkeeper fall in about 15 s.
 - The Catacombs already have what is needed: `useBout({ staged: true })` plays the walk-in and the introduction, and `nameCard` and `bossBar` in `render.js` draw the card and the wide life bar. Both ask for `kit.casts` (`isBoss`), which these three don't have.
 
@@ -25,8 +25,7 @@ source: ideas.md
 
 ## Watch out for
 
-- The seeds are fixed so everyone gets the same bout, and changing stats changes who wins. For each boss, check that a level-appropriate blade, bow and staff win at least 6 of 10 tries. `Progress.tries` already changes the seed after a loss; the Tollkeeper always uses 6210, so
-  give it the same.
+- The seeds are fixed so everyone gets the same bout, and changing stats changes who wins. For each boss, check that a level-appropriate blade, bow and staff win at least 6 of 10 tries.
 - `isBoss` also changes the camera and the end delay in packs. Read each use before widening it.
 
 ## Done when

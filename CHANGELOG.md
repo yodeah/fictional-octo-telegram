@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 17:58 +0100 · The Tollkeeper can be beaten on a later try
+
+Each challenge of the **Tollkeeper** is now a new fight, so losing to him no longer means losing the same way every time. If you lost to him before this update, your next try replays that bout once more, and the ones after it are new.
+
+**Check:** on **Hunt**, tap **Challenge the Tollkeeper**, lose or close the duel, then challenge him again and compare the damage line under the verdict.
+
 ### 2026-12-24 17:48 +0100 · Fifteen arena improvements queued
 
 A close look at the arena’s fighters led to fifteen planned improvements, and none of them is changed in the game yet. The first in line: a **phone** picture without the dark oval, shields that look solid from the side, a real **face** for your shade and a stronger fighting stance. Shorter pauses after a **dash** and heavier blows in the live hunt are planned too.

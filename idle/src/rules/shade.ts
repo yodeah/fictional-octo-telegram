@@ -87,6 +87,8 @@ export interface Shade {
   earned: number;
   crossingChapter?: number;
   crossingWon?: boolean;
+  /** Challenges of the Tollkeeper so far; each one is a new bout (`quests.ts`). */
+  crossingTries?: number;
   miningXp?: number;
   book?: Book;
   smithingXp?: number;

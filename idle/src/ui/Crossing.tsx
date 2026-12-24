@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { enemyFighter, lineup, shadeFighter, type LineupSlot } from '../rules/build.ts';
 import { enemyById } from '../rules/enemies.ts';
 import { FERRY_CHARM } from '../rules/gear.ts';
-import { claimCrossing, crossing, questReady } from '../rules/quests.ts';
+import { challengeTollkeeper, claimCrossing, crossing, questReady } from '../rules/quests.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import type { Game } from '../state/store.ts';
 import { illustration } from './GuideArt.ts';
@@ -21,7 +21,7 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
   const { shade } = game;
   const chapter = shade.crossingChapter ?? 0;
   const quest = crossing[chapter];
-  const [slots, setSlots] = useState<LineupSlot[] | null>(null);
+  const [duel, setDuel] = useState<{ slots: LineupSlot[]; seed: number } | null>(null);
   const [glimpse, setGlimpse] = useState(false);
   if (!quest) return <>
     <details className="card"><summary><Icon name="bell" size={18} /> The Last Crossing · Complete</summary>
@@ -49,8 +49,11 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
       {chapter === 2 && <div className="quest-item"><ItemLink source="pack" itemKey={FERRY_CHARM} detail="Quest reward" /></div>}
       {chapter === 1 && !ready && <button data-tutor="crossing" onClick={workshop}>Open Workshop</button>}
       {chapter === 2 && !ready ? <button data-tutor="crossing" className="primary" onClick={() => {
+        let seed: number | null = null;
+        const error = game.act(s => { seed = challengeTollkeeper(s); });
+        if (error || seed === null) return say(error);
         const keeper = enemyFighter(enemyById('reaver')!);
-        setSlots(lineup(shadeFighter(shade), { name: 'The Tollkeeper', entry: { ...keeper.entry, enemyLook: 'tollkeeper' } }));
+        setDuel({ seed, slots: lineup(shadeFighter(shade), { name: 'The Tollkeeper', entry: { ...keeper.entry, enemyLook: 'tollkeeper' } }) });
       }}>Challenge the Tollkeeper</button> :
         <button data-tutor={ready ? 'crossing' : undefined} className="primary" disabled={!ready} onClick={() => {
           const error = game.act((s, t) => claimCrossing(s, chapter, t));
@@ -60,7 +63,7 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
           {chapter === 1 ? 'Deliver buckler' : 'Claim reward'}{ready && <em className="badge" aria-hidden="true">!</em>}
         </button>}
     </div>
-    {slots && <Watch title="The Tollkeeper" slots={slots} map="temple" seed={6210} again={false} onClose={() => setSlots(null)}
+    {duel && <Watch title="The Tollkeeper" slots={duel.slots} map="temple" seed={duel.seed} again={false} onClose={() => setDuel(null)}
       onEnd={end => { if (end.winner === 0) say(game.act(s => { if (s.crossingChapter === 2) s.crossingWon = true; })); }}
       verdict={end => end.winner === 0 ? 'The Tollkeeper yields the landing.' : end.winner === null ? 'Neither side yields. The crossing remains shut.' : 'The Tollkeeper drives you back.'} />}
   </div>;

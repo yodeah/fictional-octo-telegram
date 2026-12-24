@@ -7,6 +7,17 @@ export const crossing = [
   { title: 'The other ferryman', text: 'At the far bank, a man in a sodden cloak holds out his hand for a second fare. The keeper knows his face. She buried him herself.', reward: 150 }
 ] as const;
 
+/** The seed of the first bout with the Tollkeeper. */
+export const TOLLKEEPER_SEED = 6210;
+
+/** Starts a duel with the Tollkeeper: each challenge is a new bout, so a loss can be won on a later try. Returns its seed. */
+export function challengeTollkeeper(shade: Shade): number | null {
+  if ((shade.crossingChapter ?? 0) !== 2 || shade.crossingWon) return null;
+  const tries = shade.crossingTries ?? 0;
+  shade.crossingTries = tries + 1;
+  return TOLLKEEPER_SEED + tries;
+}
+
 export function questReady(shade: Shade, chapter: number) {
   if ((shade.crossingChapter ?? 0) !== chapter) return false;
   switch (chapter) {

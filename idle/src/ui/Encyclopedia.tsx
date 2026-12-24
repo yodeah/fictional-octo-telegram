@@ -115,7 +115,7 @@ export function Encyclopedia() {
   const questList: { art: string; title: string; detail: string }[] = [
     { art: illustration('landing-active'), title: 'Sound the landing', detail: 'Defeat three enemies in idle hunts. Claim the reward on Hunt to unlock Mining.' },
     { art: illustration('repair'), title: 'A patch for the hull', detail: 'Deliver a bronze buckler from your Pack. Completing this chapter prepares The Gaoler’s Summons.' },
-    { art: illustration('tollkeeper'), title: 'The other ferryman', detail: 'Defeat the Tollkeeper in the Drowned Temple and claim the Ferry Bell to open the Molten Forge.' },
+    { art: illustration('tollkeeper'), title: 'The other ferryman', detail: 'Defeat the Tollkeeper in the Drowned Temple and claim the Ferry Bell to open the Molten Forge. Each challenge is a new bout, so a lost duel can be won on a later try.' },
     ...chapters.flatMap(c => c.steps.map((st, i) => ({
       art: chapterArt[c.id][i].src,
       title: `${c.title} ${i + 1}: ${st.title}`,
