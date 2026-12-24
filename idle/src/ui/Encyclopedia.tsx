@@ -123,7 +123,11 @@ export function Encyclopedia() {
         : st.goal.kind === 'deliver' ? `Deliver ${itemCount(st.goal.item, st.goal.qty)}.` : `Beat ${st.goal.name} in a watched duel.`} Reward: ${st.reward} obols.${i === c.steps.length - 1 ? ` ${c.opens}` : ''}`
     }))),
     ...apprenticeships.map(q => ({ art: illustration(`learn-${q.skill}`), title: q.title, detail: `${q.objective} Unlocks ${skillNames[q.skill]}.` })),
-    ...errands.map(e => ({ art: illustration(openErrandArt(e.id, e.art)), title: e.title, detail: `${e.afterDays ? `Offered after your ${e.afterDays === 2 ? 'second' : e.afterDays} day. ` : ''}Needs ${[...(e.level ? [`level ${e.level}`] : []), ...(Object.keys(e.needs) as SkillId[]).map(k => `${skillNames[k]} ${e.needs[k]}`)].join(', ')}. Reward: ${e.unlocks ?? itemName((e.weapon ?? e.reward)!)}.` }))
+    ...errands.map(e => ({ art: illustration(openErrandArt(e.id, e.art)), title: e.title, detail: [
+      `${e.afterDays ? `Offered after your ${e.afterDays === 2 ? 'second' : e.afterDays} day. ` : ''}Needs ${[...(e.level ? [`level ${e.level}`] : []), ...(Object.keys(e.needs) as SkillId[]).map(k => `${skillNames[k]} ${e.needs[k]}`)].join(', ')}.`,
+      `Deliver ${Object.entries(e.deliver).map(([key, qty]) => itemCount(key, qty)).join(', ')}.`,
+      `Reward: ${e.obols} obols${e.unlocks ? `; unlocks ${e.unlocks}` : ''}${e.weapon ? ` and ${itemName(e.weapon)}, with its Workshop recipe` : ''}${e.reward ? ` and ${itemName(e.reward)}` : ''}.`
+    ].join('\n') }))
   ].filter(q => matches(q.title + ' ' + q.detail));
   const stages = zones.map(z => ({ ...z, foes: enemies.filter(e => e.zone === z.id && (matches(z.name + ' ' + z.blurb) || matches(e.name + ' ' + weapons[e.weapon].name))) })).filter(z => z.foes.length);
   return <main className="grind stack guide"><nav className="row"><a href="#">← Menu</a><a href="#grind">Return to Hunt</a></nav>

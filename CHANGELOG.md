@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 17:17 +0100 · See what every errand asks for
+
+The **Encyclopedia** now lists everything each side quest wants you to hand over, with the same names and amounts as the Quest Journal, next to the ranks it needs and the full reward. Searching an item such as **Sapphire** or **falx** finds the quest that will ask for it, so you can save it in time.
+
+**Check:** open **Encyclopedia**, search for **Sapphire** and read **A Glimpse of the Living Sky** under Quests.
+
 ### 2026-12-24 17:12 +0100 · Your first sword, step by step
 
 The **Arm your gladiator** tour lesson now says your first kill drops a Bronze sword and shows that fight filling a bar. If your hunt is stopped or too dangerous it sends you back to the Restless Shade, and it keeps the mining steps for a sword you have since sold.

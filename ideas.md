@@ -57,7 +57,6 @@ explanations say what was seen, so the impact can be judged without replaying. R
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
-| List all deliveries in the Encyclopedia. **(playtest 2026-12-24)** The Sky quest omits four required deliveries | 3 | 3k | 10.0 | `claude-sonnet-5-6` medium | [127](issues/127-quest-requirements.md) ready |
 | Explain the payout before a wager. **(playtest 2026-12-24)** Show the profit and each boon’s effect while choosing a side | 3 | 3k | 10.0 | `claude-sonnet-5-6` medium | [128](issues/128-pit-odds.md) ready |
 | Open the named quest from its shortcut. **(playtest 2026-12-24)** The first ready quest was below the fold even after following its shortcut | 4 | 5k | 8.0 | `claude-sonnet-5-6` medium | [124](issues/124-quest-destinations.md) ready |
 | Slayer superiors: a rare stronger version of a task enemy with bonus XP and essence, like RuneScape's | 3 | 5k | 6.0 | `claude-sonnet-5-5` | [042](issues/042-slayer-superiors.md) blocked by 39 |
