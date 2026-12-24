@@ -4,7 +4,7 @@ status: open
 depends_on: [145]
 priority: 5.0
 tokens: 6k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: tasks.md
 ---
 **Goal:** the game answers within a second of opening, however long the shade was away.
