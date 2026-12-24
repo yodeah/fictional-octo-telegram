@@ -1,10 +1,10 @@
 ---
 title: Keep the first sword lesson on track
-status: open
+status: in-progress
 depends_on: []
 priority: 10.0
 tokens: 3k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: tasks.md
 ---
 

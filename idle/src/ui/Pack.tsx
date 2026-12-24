@@ -112,7 +112,7 @@ export function Pack({ game, say }: Props) {
       {key ? <div className="pack-slot-item">
         <ItemLink source="pack" itemKey={key} onPointerDown={e => drag.start(e, { from: 'equipped', key, slot })} />
         <button aria-label={`Remove ${slots[slot].toLowerCase()}`} onClick={() => say(game.act(s => unequip(s, slot)))}>Remove</button>
-        {slot === 'reserve' && <button aria-label="Swap main and secondary weapons" onClick={() => say(game.act(swapWeapons))}>Swap</button>}
+        {slot === 'reserve' && <button data-tutor="swap" aria-label="Swap main and secondary weapons" onClick={() => say(game.act(swapWeapons))}>Swap</button>}
       </div> : <p className="muted">{slot === 'reserve' ? 'Empty · drawn when it suits the fight' : 'Empty'}</p>}
     </li>;
   });

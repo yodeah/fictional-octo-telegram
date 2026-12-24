@@ -1,23 +1,50 @@
 // The optional tutorial: a small bar at the bottom that names the next action, flashes the button
 // that does it and ticks the step off once the action is complete.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { enemyById } from '../rules/enemies.ts';
 import { locationInfo, locationOf } from '../rules/locations.ts';
 import { combatLevel } from '../rules/combat.ts';
-import { item } from '../rules/gear.ts';
+import { FIRST_WEAPON, phase, shadeHunt } from '../rules/farm.ts';
+import { item, itemName } from '../rules/gear.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import { nextMealNote } from '../rules/supplies.ts';
 import type { Shade } from '../rules/shade.ts';
 import { METAL_COST } from '../rules/trades.ts';
 import { lessons } from './Encyclopedia.tsx';
+import { duration } from './format.ts';
 import type { Tab } from './Grind.tsx';
 import type { WorkshopStation } from './workshopRoutes.ts';
 
 /** The current action of a lesson: what to do, which data-tutor element to flash, and whether it's done. */
-interface Step { hint: string; target?: string; done?: boolean; tab?: Tab; station?: WorkshopStation }
+interface Step {
+  hint: string; target?: string; done?: boolean; tab?: Tab; station?: WorkshopStation;
+  /** Away from its screen, the hint stays and this names the link there, in place of "Take me there". */
+  link?: string;
+  /** Nothing to tap: the hint shows on whatever screen the player is on. */
+  stay?: boolean;
+  /** How far along the wait is, from 0 to 1. */
+  progress?: { value: number; label: string };
+}
 type Guide = (s: Shade, start: Shade, now: number, watchedFreePit: boolean) => Step;
 
 const owns = (s: Shade, kind: string) => Object.keys(s.pack).some(k => s.pack[k] > 0 && item(k)?.kind === kind);
+
+/** A new shade has no sword until its first kill, which always drops one. */
+function firstKill(s: Shade, now: number): Step {
+  const sword = itemName(FIRST_WEAPON), enemy = s.hunt ? enemyById(s.hunt) : undefined;
+  if (enemy) {
+    const info = shadeHunt(s, enemy), cycle = phase(info, s.carry);
+    const progress = { value: cycle.progress, label: `${cycle.label} · ${duration(Math.ceil(info.cycle - s.carry))}` };
+    // A fall wins no kill, so a new shade that dared a harder enemy is sent back.
+    return info.risky
+      ? { hint: `You could fall before your first kill, which drops a ${sword}. Hunt the Restless Shade instead.`, target: 'hunt', tab: 'hunt', link: 'Back to Hunt', progress }
+      : { hint: `Your first ${enemy.name} kill drops a ${sword}. It lands when the bar fills.`, stay: true, progress };
+  }
+  const ashore = ((s.shore ?? 0) - now) / 1000;
+  return ashore > 0
+    ? { hint: `Washed up for ${duration(Math.ceil(ashore))}. Then hunt the Restless Shade: your first kill drops a ${sword}.`, stay: true }
+    : { hint: `Your first Restless Shade kill drops a ${sword}. Tap Hunt beside it.`, target: 'hunt', tab: 'hunt', link: 'Back to Hunt' };
+}
 
 /** One guide per entry in `lessons`, in the same order. */
 const guides: Guide[] = [
@@ -25,9 +52,12 @@ const guides: Guide[] = [
     : { hint: 'Tap Hunt beside an enemy you can fight.', target: 'hunt' },
   (s, start) => s.unspent < start.unspent || !start.unspent ? { hint: start.unspent ? 'Point spent. Each level brings more.' : 'No points to spend yet. Each level brings more.', done: true }
     : { hint: 'Tap +1 beside a stat. Strength powers a sword.', target: 'stat' },
-  s => {
+  (s, _start, now) => {
     if (s.equip.weapon) return { hint: 'A weapon in hand. Later, reinforce it in the Workshop.', done: true };
+    if (s.equip.reserve) return { hint: 'Your weapon is on your back. Tap Swap to hold it.', target: 'swap' };
     if (owns(s, 'weapon')) return { hint: 'Tap Equip on your new weapon in the Pack.', target: 'equip' };
+    if (s.apprenticeship && !s.kills) return firstKill(s, now);
+    // The sword is gone: mine and forge a new one.
     if (!skillOpen(s, 'mining')) return s.kills >= 3
       ? { hint: 'Claim Sound the landing to open the mines.', target: 'crossing', tab: 'hunt' }
       : { hint: s.hunt ? `Clear the landing: ${s.kills} / 3 kills.` : 'Start a hunt to clear the landing.', target: s.hunt ? 'crossing-card' : 'hunt', tab: 'hunt' };
@@ -81,15 +111,15 @@ const guides: Guide[] = [
 
 /** Adds the flashing class to the first enabled element with this data-tutor name, and keeps it there. */
 function useFlash(target: string | undefined) {
-  const scrolled = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!target) return;
-    let el: Element | null = null;
+    // Scrolls once each time a target is asked for, including one asked for before.
+    let el: Element | null = null, scrolled = false;
     const find = () => {
       const next = [...document.querySelectorAll(`[data-tutor="${target}"]:not(:disabled)`)].find(node => node.getClientRects().length) ?? null;
       if (next !== el) { el?.classList.remove('tutor-flash'); el = next; }
       el?.classList.add('tutor-flash');
-      if (el && scrolled.current !== target) { scrolled.current = target; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      if (el && !scrolled) { scrolled = true; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
     };
     find();
     const id = setInterval(find, 400);
@@ -108,8 +138,8 @@ export function TutorialBar({ index, shade, now, tab, station, watchedFreePit, o
   const step = guides[index](shade, start, now, watchedFreePit);
   const destination = step.tab ?? lesson.tab;
   const nextStation = destination === 'workshop' ? step.station ?? lesson.station : undefined;
-  const away = tab !== destination || !!nextStation && station !== nextStation;
-  useFlash(step.done ? 'tutor-next' : tab !== destination ? `tab-${destination}`
+  const away = !step.stay && (tab !== destination || !!nextStation && station !== nextStation);
+  useFlash(step.done ? 'tutor-next' : away && tab !== destination ? `tab-${destination}`
     : away ? `station-${nextStation}` : step.target);
   const last = index + 1 === lessons.length;
   return <aside className={`tutor-bar${step.done ? ' done' : ''}`} aria-label="Optional tutorial" aria-live="polite">
@@ -119,7 +149,12 @@ export function TutorialBar({ index, shade, now, tab, station, watchedFreePit, o
       <button className="tutor-close" onClick={() => go(null)} aria-label="Leave tutorial">✕</button>
     </div>
     {open && <p className="tutor-more">{lesson.text}</p>}
-    <p className="tutor-hint">{away && !step.done ? <button className="linkish" onClick={() => onTab(destination, nextStation)}>Take me there →</button> : step.hint}</p>
+    <p className="tutor-hint">{away && !step.done ? <>{step.link && `${step.hint} `}<button className="linkish" onClick={() => onTab(destination, nextStation)}>{step.link ?? 'Take me there'} →</button></> : step.hint}</p>
+    {step.progress && <div className="tutor-progress">
+      <progress value={step.progress.value} aria-label="First kill" />
+      {/* Hidden from the live region, which would read out every second of the count. */}
+      <small aria-hidden="true">{step.progress.label}</small>
+    </div>}
     <div className="tutor-nav">
       <button disabled={index === 0} onClick={() => go(index - 1)}>Back</button>
       <button className="primary" data-tutor="tutor-next" onClick={() => go(last ? null : index + 1)}>{last ? 'Finish' : step.done ? 'Next →' : 'Skip'}{step.done && !last && <em className="badge" aria-hidden="true">!</em>}</button>

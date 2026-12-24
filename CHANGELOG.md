@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 17:12 +0100 · Your first sword, step by step
+
+The **Arm your gladiator** tour lesson now says your first kill drops a Bronze sword and shows that fight filling a bar. If your hunt is stopped or too dangerous it sends you back to the Restless Shade, and it keeps the mining steps for a sword you have since sold.
+
+**Check:** start a new shade, skip to lesson 3 of the tour before hunting, then follow it until the sword is in your hand.
+
 ### 2026-12-24 17:01 +0100 · See what your time away really paid
 
 **While you were away** now opens with your net obols, the purse before and after, and what made the difference: the hunt, sales from a full Pack, raids, and a run lost in a fall. The total matches your purse, even when you leave a second time before closing the report.

@@ -666,11 +666,16 @@ dialog.find-card { margin: auto; width: min(360px, calc(100vw - 24px)); max-heig
 .tutor-close { flex: none; min-width: 36px; min-height: 32px; padding: 0; }
 .tutor-hint { margin: 2px 0 6px; font-size: 15px; }
 .tutor-more { margin: 2px 0 6px; font-size: 13px; color: var(--muted); }
+.tutor-progress { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+.tutor-progress progress { flex: 1; min-width: 0; height: 10px; accent-color: var(--gold-hi); }
+.tutor-progress small { flex: none; min-width: 11ch; text-align: right; font-variant-numeric: tabular-nums; }
 .tutor-nav { display: flex; gap: 6px; justify-content: flex-end; }
 .tutor-nav button { min-height: 36px; }
 .linkish { background: none; border: 0; padding: 0; color: var(--gold-hi); text-decoration: underline; font: inherit; }
 .touring { padding-bottom: 170px; }
 .touring .toast { bottom: calc(150px + env(safe-area-inset-bottom)); }
+.touring:has(.tutor-progress) { padding-bottom: 195px; }
+.touring:has(.tutor-progress) .toast { bottom: calc(190px + env(safe-area-inset-bottom)); }
 @keyframes tutor-pulse { 0%, 100% { box-shadow: 0 0 0 2px var(--gold-hi), 0 0 6px 2px #ffce9966; } 50% { box-shadow: 0 0 0 3px var(--gold-hi), 0 0 18px 6px #ffce99cc; } }
 .tutor-flash { position: relative; z-index: 2; animation: tutor-pulse 1s ease-in-out infinite; outline: none; }
 @media (prefers-reduced-motion: reduce) { .tutor-flash { animation: none; box-shadow: 0 0 0 3px var(--gold-hi); } }
