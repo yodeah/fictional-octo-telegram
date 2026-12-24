@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 13:25 +0100 · Desktop and phone playtest
+
+The playtest covers a new shade’s first hunt, an archer’s return after eight hours and a veteran’s trip through the Garden. The improvement list includes travel labels that overlap on phones and quest paintings that show the wrong scene.
+
+**Check:** open **Hunt** on a narrow screen and look at the three location names under the ferry map.
+
 ### 2026-12-24 12:30 +0100 · Fight Sim exhibitions
 
 The Red Duelist exhibition and its sprite sheets have been removed from Fight Sim. You can still choose Sun & Tide or the Armory exhibition from the links below the arena.

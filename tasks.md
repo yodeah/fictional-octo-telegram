@@ -1,14 +1,221 @@
-# Ash & Obol art tasks
+# Ash & Obol playtest and art improvements
+
+## December 24, 2026
+
+I played the local production preview in Chrome with separate saves at **375 × 812** (touch emulation) and **1280 × 900** (desktop). The player profiles below are simulated. I used a local copy of the game because macOS had offloaded files. All tracked game files matched the Git index apart from the working copy of the arena renderer, which I included along with the current changelog.
+
+| Player | What I tried at both sizes |
+| --- | --- |
+| New shade | Created Aelia and Rufus, changed appearance, started a Restless Shade hunt, watched a kill, trained a stat, equipped the first sword, inspected an enemy and followed a locked Workshop station to Quests. |
+| Returning archer | Loaded Cassia at level 28 after eight hours hunting Bone Archers. Checked the away report and raids, cooked fish, selected rations, restarted the hunt and watched a free Pit bout. |
+| Veteran mage | Loaded a level 90 Garden save. Inspected enemy drops, completed A Glimpse of the Living Sky, inspected a unique and its signature, opened rival gear and ranks, took a Slayer task, entered a paid Catacomb run and searched the Encyclopedia. Used separate saves for the Forge and Garden boss challenges. |
+| Arena player | Ran the Drowned Temple duel with seed 7 through victory at 2×. Original Varro won with 55 life at both sizes. Practiced the Flooded Stair with level 60 Livia, previewed a door, fought a room and walked out. |
+
+The 287 tests passed. Type checking and the production build passed in the local copy. The final browser runs reported no console errors or failed image loads. The travel buttons overlapped inside the map even though the page itself fit the viewport. The art review found reused illustrations, missing variants and places where the game could show more of the existing artwork.
+
+### How to use these prompts
+
+Each numbered heading links to its issue. Run the corresponding scenario at both sizes. Check keyboard focus, touch targets, text wrapping and the browser console. For paintings, match the Chronicle’s weathered materials, deep shadows and strong silhouettes. Keep faces and focal objects inside the square crop. Reserve the brightest daylight for a brief glimpse of the living world. Use local assets and verify offline loading. When a prompt calls for a new open and completed image, use the existing quest state rather than a new save field.
+
+The [bottom navigation](issues/113-bottom-bar-and-side-menu.md), [live hunt](issues/114-live-hunt-stays-open.md), [drop tracking](issues/115-track-a-drop.md), [victory pose](issues/078-victory-pose.md) and [shared enemy bodies](issues/083-distinct-looks-for-the-shared-body-enemies.md) already have issues. The new prompts below address separate findings.
+
+## Playing and finding your way
+
+### [120 · Make Show find the active story chapter](issues/120-story-show.md)
+
+**Hunt and What next.** With the earlier errands complete, I tapped Show for the Slag Marshal at 1280 px and the Gatekeeper at 375 px. The page stayed at scroll position zero. The targets were 1,706 and 1,928 px below the top respectively.
+
+**Prompt.** Fix `ui/NextSteps.tsx` and `ui/Story.tsx`. The active card uses `.story-chapter`, while `.ember-chapter` belongs to the completed panel. Give the active Crossing or story card a stable target keyed by the quest step, and move focus and scroll to its heading below the sticky bar. Preserve the separate Travel action for a different location. Respect reduced motion.
+
+**Check.** Check Sound the landing, a delivery and both boss challenges with mouse, touch and keyboard. Show must reveal the matching objective and its action without claiming a reward or changing the hunt.
+
+### [121 · Keep the three travel names inside their columns](issues/121-travel-labels.md)
+
+**Hunt and the descent map.** At 375 px the Drowned Temple button ended at x=146 and Molten Forge started at x=138. The names ran together, and Elysian Garden grazed the right edge. The desktop layout fit.
+
+**Prompt.** In `ui/Descent.tsx` and the descent styles, let `.stage-preview` wrap at spaces and let its parent shrink inside the grid. Align the names, gate descriptions and Travel buttons across columns. Keep the full location names, current-place marker and preview underline. Stack the controls if the text cannot fit at larger font sizes.
+
+**Check.** Check 320, 375, 390, 600, 601 and 1280 px with locked and open destinations. Preview each place, return to the current one and travel once. Verify independent hit areas, visible focus, no clipping and no horizontal scrolling.
+
+### [122 · Explain which meal feeds the current hunt](issues/122-ration-status.md)
+
+**Workshop, Cooking and Hunt.** Cooking says the shade eats up to one meal per kill. The picker says once at the start. Cassia selected Ash minnow during an unfed Bone Archer hunt, then stopped and restarted. One of 20 meals was consumed at the new start.
+
+**Prompt.** Use `rules/supplies.ts` and `rules/farm.ts` as the source for `ui/Hearth.tsx` and `ui/Hunt.tsx`. Show the active meal and its healing separately from the next selection. Explain that one meal covers the hunt, even across a target switch while fed. Use the same wording in the tour and Encyclopedia. Distinguish an exhausted stack from an active meal and show when a new selection will apply.
+
+**Check.** Start unfed, choose a meal, stop and start again, then change food and switch target while fed. Confirm the original healing persists, the stock falls by one at the correct start and choosing eat nothing affects the next start. Check the last piece and an older save.
+
+### [123 · Show the net change in obols after a return](issues/123-away-balance.md)
+
+**While you were away.** The eight-hour report showed +6,245 obols. Cassia started with 55,000 and returned to 51,891. A net raid loss of 9,354 turned the hunt earnings into a loss of 3,109.
+
+**Prompt.** In `ui/Grind.tsx` show signed net obols first, then the hunt, automatic sales and raids that explain it. Reconcile against the actual purse delta across `state/store.ts` catch-up and report merges. Account for a risky run losing earlier earnings. Keep individual replays and the closest raid highlight, counting each raid only once.
+
+**Check.** Reproduce the example, then test a raid-only return, a draw, a full Pack, a fall and two absences before dismissal. The displayed change must match the purse difference and the breakdown must sum to it. Check the summary before scrolling on a phone.
+
+### [124 · Open the named quest from its shortcut](issues/124-quest-destinations.md)
+
+**Hunt, the away report and the Quest Journal.** The level 90 journal was 7,563 px tall on mobile and 6,903 px on desktop. Seven turn-ins were ready. The Drowned Smith’s Blade shortcut opened the top of the journal, with the first ready button below the fold. A fresh shade could also follow The Anvil’s Due from locked Smithing before the apprenticeship appeared.
+
+**Prompt.** Carry the stable quest ID from `rules/next.ts` and `rules/away.ts` into `ui/Quests.tsx`. Focus the matching heading after navigation and show its requirements. For a locked station, route to the first unmet prerequisite, such as Sound the landing before Smithing. Keep the target usable after a reload and restore the previous screen on Back. Use existing quest eligibility helpers.
+
+**Check.** Try the first and last ready errands, a completed entry and a missing prerequisite. Verify the correct heading and action are visible, ordinary Quests navigation still starts at the top and the shortcut never spends items. Coordinate with issue 052.
+
+### [125 · Keep the first sword lesson on track](issues/125-tour-first-sword.md)
+
+**Guided tour and Pack.** Both new shades reached Arm your gladiator before the first kill. The Pack was empty and the only hint was Take me there. A few seconds later the sword arrived, and the hint changed to Equip.
+
+**Prompt.** In `ui/Tutorial.tsx` distinguish a pending first kill from a missing weapon later in the game. Explain that the first Restless Shade kill grants a Bronze sword, show the live progress and switch to the existing Equip prompt as soon as it lands. If the hunt is stopped, offer a direct return to Hunt. Reserve the mining and smithing instructions for the recovery path.
+
+**Check.** Advance quickly, wait for the first kill, equip the sword, then repeat with auto-equipping enabled and with the sword already sold. Verify the guide never directs a new player to a locked station or obscures the highlighted button.
+
+### [126 · Match the risk guide to the hunt buttons](issues/126-hunt-guide.md)
+
+**Encyclopedia and enemy details.** The Choose a hunt lesson says a target that takes all your life stays locked. The fresh shade could select Dare it against the Shade Reaver at 182% life and the Bone Archer at 311%. The Garden offered Risk it against the Pit Champion Archer at 156%.
+
+**Prompt.** Reconcile the lesson and the Risky hunts entry in `ui/Encyclopedia.tsx` with `rules/farm.ts`, `ui/Hunt.tsx` and the Slayer requirements. Explain the difference between life spent per kill and the chance to fall, why both buttons are available, what is at stake and how to bank it. Use the live thresholds and actual button labels.
+
+**Check.** Search for risky on both screens. Compare the guide to a safe hunt, a deadly target, a locked quarry and a fed hunt. Verify that the teaching example agrees with the enemy sheet and the current fall chance.
+
+### [127 · List all deliveries in the Encyclopedia](issues/127-quest-requirements.md)
+
+**Encyclopedia and Quest Journal.** Searching for A Glimpse of the Living Sky showed level 85 and the reward but omitted all four deliveries. A player looking ahead cannot tell which items to save.
+
+**Prompt.** In `ui/Encyclopedia.tsx` build each errand’s requirements from `rules/errands.ts` using the same item names and quantities as Quests. Include the day gate, skill ranks, obols and reward where applicable. Make the delivery names searchable. Keep the list concise enough to scan at phone width.
+
+**Check.** Search by quest name, Sapphire and the tier-six falx. Check that the Sky entry asks for 30 Nightglass slivers, 25 soul essence, a Styx-tempered falx and a Sapphire. Compare The Second Anvil and a weapon reward with their journal cards.
+
+### [128 · Explain the payout before a wager](issues/128-pit-odds.md)
+
+**Cinder Pit and watched bouts.** The Pit offered “Stake 140 on Morrow · wins 182” at ×1.30. The record tracks net winnings, and the boon effects appeared in the matchup after choosing Watch without a stake. On a phone the pre-bet cards only named the boons.
+
+**Prompt.** In `ui/Pit.tsx` show the total returned and the profit separately using the same rounding as the settlement. Let a player inspect both boon effects before staking with a touch or keyboard control outside the side-selection buttons. Keep the trial odds, house cut, draw refund and free watch clear.
+
+**Check.** For a 140 stake at ×1.30 show 182 returned and +42 profit. Check a loss, a draw, an unavailable side and a new pair. Opening a boon description must leave the selected side, stake and purse alone.
+
+## Matchups and arena art
+
+### [129 · Make the matchup resemble the chosen shade](issues/129-matchup-appearance.md)
+
+**Watch a kill, Gloam and story duels.** Aelia was created with braided hair, then appeared as a short-haired man on the unarmed matchup. The arena showed her braid. The portrait sheet in `ui/Versus.tsx` selects one of six archetypes by equipment.
+
+**Prompt.** Build a square, inward-facing portrait from the actual lineup appearance. Use the fighter artwork or a layered painted bust that respects skin, hair, headgear, armor and bare hands. Match the dark background and warm rim of `art/guide/versus.jpg`. Use the appearance captured with the bout for replays. Retain the archetype sheet as a fallback for older entries and unnamed fighters.
+
+**Check.** Compare the creation preview, matchup and arena for a braided woman, a shaved nonbinary shade and a helmeted mage. Check a 2v2 with long names, the two team colors, and an older replay. The portrait must be ready before the automatic start and the Begin bout button must still work.
+
+### [130 · Give each story boss a recognizable matchup portrait](issues/130-story-boss-portraits.md)
+
+**The Last Crossing, The Last Ember and The Open Gate.** The Slag Marshal and Gatekeeper had the same scorched plate portrait, despite distinct paintings on their chapter cards. The Tollkeeper also resolves through a generic weapon portrait.
+
+**Prompt.** Use the existing `art/chronicle` paintings as references for three individual square crops or new painted busts. The Tollkeeper reaches from beneath a wet hood, the Slag Marshal wears a slag-crusted helm above his maul, and the Gatekeeper carries a lantern-topped helm and glaive against moonlit bronze. Keep the face clear of the VS badge. Pass a stable visual identity from the story challenge to `Versus` instead of inferring it from a name.
+
+**Check.** Open all three challenges and compare the chapter image, matchup, weapon caption and first arena frame. The ordinary Shade Reaver, Forge Thrall and Grave Warden must retain their own looks. Verify early Begin bout, timeout and retry.
+
+### [131 · Carry the Marshal and Gatekeeper into the arena](issues/131-boss-silhouettes.md)
+
+**Story boss sprites.** The Marshal entered in a blue crest with a pale hammer. The Gatekeeper used the ordinary Grave Warden body. Both lost their painted identities as the bout began.
+
+**Prompt.** Extend the visual `enemyLook` path in `rules/build.ts`, `ui/Story.tsx` and `public/engine/sprites.js`. Give the Marshal a dark, crusted shoulder line, glowing visor slit and heavy squared maul. Give the Gatekeeper a tall lantern crown, flowing pall and crescent glaive. Preserve grip, reach, team cues and ground anchors. Keep the variants separate from the base enemies in the sprite cache. Coordinate with issue 036.
+
+**Check.** Compare both bosses against their base enemies on the same map. Inspect front and rear facings, windup, contact, recovery and falls at phone scale. Verify that the two challenge seeds and combat results still match the original lineups.
+
+## Quest paintings
+
+### [132 · Paint the crack in the vault of hell](issues/132-living-sky.md)
+
+**A Glimpse of the Living Sky.** The quest and Encyclopedia show the Last Ember brazier. The completed entry still shows the same fire after the player sees a blue sky and receives its shard.
+
+**Prompt.** Paint `sky-active.jpg` and `sky.jpg` for `art/chronicle`. Frame the active scene from below the Garden’s black stone vault. A thread of blue light cuts the stone above two silent guards. In the completed scene, show the empty sky over the arena through that narrow opening, with a sliver of blue caught in the shade’s hand. Keep the opening too narrow to escape. Use `crossing/living-arena.jpg` for the light and `items/relic.sky.jpg` for the shard.
+
+**Check.** Wire the open, completed and Encyclopedia views through the existing quest art mapping. Inspect the 66 px and 88 px crops, then turn in the quest and reload. The completed image should appear only after the reward.
+
+### [133 · Paint the clerk and the grave obol](issues/133-unpaid-toll.md)
+
+**The Unpaid Toll.** The quest borrows the Tollkeeper’s portrait from The other ferryman, although the clerk handles this transaction.
+
+**Prompt.** Paint a square scene of a clerk at a wet stone counter with bronze scrap on one side and a single cold grave obol pinched above an open palm. Use river-green reflected light and the design of `items/relic.obol.jpg`. Keep the coin and gesture centered. Give the clerk a distinctive sleeve and a ledger so the scene reads as a transaction.
+
+**Check.** Inspect the level 8 card and the completed entry beside The other ferryman in the Encyclopedia. The two encounters should be distinguishable at thumbnail size.
+
+### [134 · Paint the centurion’s empty ranks](issues/134-last-roll-call.md)
+
+**The Last Roll Call.** The journal uses the Restless Warden painting for a drowned centurion calling the names of missing soldiers.
+
+**Prompt.** Paint a cold dawn on the flooded steps. A centurion with a transverse crest holds a vine staff above a wax tablet. A line of empty spear sockets recedes into the water. Use `items/vitis.jpg` for the bronze-capped staff. For completion, bring the staff forward as the centurion strikes out the final name.
+
+**Check.** Check the active and completed images against The Restless Warden and the Centurion’s vitis in the Pack. The crest and staff should read in both journal crops.
+
+### [135 · Paint the sunken pay chest](issues/135-ferrymans-wages.md)
+
+**The Ferryman’s Wages.** The River Contest painting accompanies a search for the ferry crews’ silver in a wrecked thrall barge.
+
+**Prompt.** Paint a broken barge in the Molten Forge, with a chain leading down into black water and a silver chest caught under the ribs of the hull. Let the furnace reflect off the water behind the chest. For completion, show the crew dividing the recovered silver, with the oldest coin in the foreground. Match `items/relic.silver.jpg`.
+
+**Check.** Compare the two quest cards at 45 and the reward after turn-in. The wreck and the silver must remain legible at 66 px.
+
+### [136 · Paint the lightning strike on the terrace](issues/136-garden-storm.md)
+
+**The Storm Above the Garden.** The Lantern Rite illustration stands in for a storm striking a stone in the Garden.
+
+**Prompt.** Paint a single white-blue bolt hitting a split stone on the highest olive terrace. Use the Garden’s violet palette and a faint metal tip buried in the crack. In the completed image, show the Stormcaller’s rod drawn free, the lightning receding and the stone still smoking. Match `items/stormrod.jpg`.
+
+**Check.** Compare the level 62 quest, the Lantern Rite and the finished rod. Verify the storm reads at thumbnail size and the active art keeps the discovery concealed.
+
+### [137 · Paint Charon’s ledger and bow](issues/137-charons-ledger.md)
+
+**Charon’s Due.** The quest uses the Infernal Gate painting. Its story turns on a debt recorded in a ledger and the loan of a bow.
+
+**Prompt.** Paint a ferryman’s hand holding open a ledger of unpaid crossings under a hooded lamp. A bow hangs in shadow behind the book. Follow `items/charonsdue.jpg` for its silhouette. For completion, show the closed ledger and the bow being passed across the counter. Use worn leather and damp brass with no generated lettering.
+
+**Check.** Check the level 75 card in Quests and the Encyclopedia, then inspect the completed entry and the weapon in the Pack. The open book and the bow should be distinct at a glance.
+
+## Catacombs, Pit and equipment art
+
+### [138 · Illustrate the three Catacomb entrances](issues/138-dungeon-entrances.md)
+
+**Practice and Lanternfall Catacombs.** The dungeon choices use names and room counts on plain panels. Both modes share one general Catacombs illustration elsewhere.
+
+**Prompt.** Create three wide painted scenes under `art/guide`. The Flooded Stair descends through teal water past three chained hound heads carved in stone. The Furnace Galleries show orange vents and a hammer above a deep slag pit. The Pale Descent winds under a cold lantern and moonlit olive branches. Match the three stage palettes. Leave quiet space for the names and use the same picture by dungeon ID in both selectors.
+
+**Check.** Compare locked, open and cleared choices in `ui/catacombs/Practice.tsx` and `Lanternfall.tsx`. Keep room counts, costs, rewards and the selected state readable. Check that the player can choose a dungeon and descend without extra scrolling on a phone.
+
+### [139 · Give every Catacomb boon its own emblem](issues/139-boon-art.md)
+
+**Take a boon and held boons.** The desktop reward screen showed three small line icons and a large empty area. On mobile, Ember Stride, Heavy Hand and Storm Chain used the same general icon style as unrelated controls.
+
+**Prompt.** Paint twelve small square emblems on dark stone. Use a weighted fist for Heavy Hand, cracked granite for Stone Skin, a long breath of green mist for Long Breath, a mended tomb seal for Grave Mending, a split giant’s crown for Giant’s Bane and a ferryman’s coin for Favor. Use a burning footprint, three linked bolts, a red droplet, an ash shield, a broken red helm and a wind-cut sandal for Ember Stride, Storm Chain, Blood Thirst, Ash Ward, Red Fury and Swift Shade respectively. Match `BOONS` colors and use `BoonId` keys.
+
+**Check.** Use the emblems on `BoonPick` and preserve the readable compact indicators in `bits.tsx`. Check all ranks, a repeated boon upgrade and a paid run with Favor. Keep the name, effect, rank and whole-card tap target clear without color alone.
+
+### [140 · Bring the painted Forge into the Cinder Pit](issues/140-pit-art.md)
+
+**Cinder Pit.** The menu uses `art/guide/cinder-pit.jpg`. Inside, the header shows a flat flame and silhouettes. The two sides show names and gear in text only.
+
+**Prompt.** Use the existing painting for a wide, darkened header crop. Frame two chained gladiators across the central fire and keep the heading legible. If the crop loses them, paint a wider version with the same composition. Add small fighter previews from the current card’s lineup using `FighterPortrait`. Keep the two sides visually distinct and the odds aligned.
+
+**Check.** Change pairs, pick either side and open a free bout. Check that the gear and team colors match the lineup, that long names wrap, and that both odds and the stake remain usable on a 375 px phone.
+
+### [141 · Paint the missing common metal variants](issues/141-item-metal-art.md)
+
+**Pack, Sutler, Workshop and enemy drops.** A full item page exposes the same base painting with a color filter for many metals. The art inventory has exact Iron and Grave-steel variants for the sword, buckler and plate, while other common weapons rely on shared paintings.
+
+**Prompt.** Start with Iron and Grave-steel spear, axe, mace, bow and staff. Use each original silhouette, matching the field of view of `sword@2.jpg` and `sword@3.jpg`. Give iron a brushed edge and dark rivets. Give grave-steel a cold blue edge and pale engraved bands. Keep wood, cord and leather in their natural colors. Follow `ui/ItemView.tsx` exact-key precedence and retain the existing fallback for other tiers.
+
+**Check.** Inspect the 24 px Hunt drop, Pack tile and large item view side by side. Check normal, reinforced, enchanted and socketed keys. Verify the named reward paintings and gilded weapons keep their identifying details.
+
+---
+
+## December 3 art pass
 
 The December 3 art pass addressed the audit below. Hunt and the Quest Journal have new artwork for five open objectives, with the feast, the discovered hammer and the lit brazier appearing after their story beats. The Second Anvil has its own painting. The Tollkeeper, four Slayer quarry and eight named rewards have distinct arena art.
 
 The Pack now uses paintings for all eight scrap materials and three gems. Sword, buckler and plate gained separate Iron and Grave-steel paintings. Existing named reward paintings represent their original materials. Other gear and metal combinations use a material finish on the shared painting. Three new Workshop banners cover Mining, Fishing and Enchanting.
 
-## Original audit
+### Original audit
 
 At `4d44e19`, all 15 illustrated quest entries had an image, and all 47 equipment types had a base painting. The audit identified mood mismatches and artwork shared across different characters or materials.
 
-## Quest art and mood
+### Quest art and mood
 
 | Priority | Where | Art task |
 | --- | --- | --- |
@@ -20,7 +227,7 @@ At `4d44e19`, all 15 illustrated quest entries had an image, and all 47 equipmen
 
 Use the [Tollkeeper](idle/src/ui/art/chronicle/tollkeeper.jpg), [Restless Warden](idle/src/ui/art/chronicle/warden.jpg) and [Glutton](idle/src/ui/art/chronicle/glutton.jpg) as references for dread, exhaustion and menace. The [first Glimpse](idle/src/ui/art/crossing/living-arena.jpg) earns its warm daylight through the memory of the living arena. Keep that scene bittersweet and reserve the brightest light for moments like it. Match each new illustration to the story beat on the card, including whether the threat is still present or the task has been resolved.
 
-## Missing or shared artwork
+### Missing or shared artwork
 
 | Priority | Where | Art task |
 | --- | --- | --- |
@@ -32,7 +239,7 @@ Use the [Tollkeeper](idle/src/ui/art/chronicle/tollkeeper.jpg), [Restless Warden
 | Low | Pack and Workshop · socket gems | Paint Ruby, Sapphire and Onyx in the same still-life style as the [battle gear](idle/src/ui/art/items/sword@1.jpg). They currently use the same flat diamond shape with different colors. Give each a distinct cut or highlight so Onyx reads at thumbnail size. |
 | Low | Workshop · Mining, Fishing and Enchanting headers | Paint wide station views to match the [Smithing](idle/src/ui/art/guide/workshop-smithing.jpg) and [Cooking](idle/src/ui/art/guide/workshop-cooking.jpg) headers. The three stations currently enlarge square Chronicle art. Carry the pick, hook and lantern motifs into scenes that read at both banner and tile crops. |
 
-## Visual consistency
+### Visual consistency
 
 - Use the [Chronicle paintings](idle/src/ui/art/chronicle) for story cards and the [Drowned Temple](idle/src/ui/art/stages/temple.jpg), [Molten Forge](idle/src/ui/art/stages/forge.jpg) and [Elysian Garden](idle/src/ui/art/stages/garden.jpg) for each location’s palette. Carry flooded teal stone, orange slag and cold violet moonlight into related scenes so the same place is recognizable across the game.
 - Keep quest art painterly, with weathered materials, deep shadows and a clear point of focus. Put the key face, object or threat far enough inside the frame to survive the square Journal thumbnail and the wider Hunt crop. Use restrained warmth for relief and practical scenes such as cooking. Use uneasy lighting, posture and framing for danger or grief.

@@ -29,6 +29,17 @@ explanations say what was seen, so the impact can be judged without replaying. R
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
+| Paint the crack in the vault of hell. **(playtest 2026-12-24)** Replace the brazier with the opening in the vault and the sky beyond | 4 | 4k | 10.0 | `gpt-6.2-sol` medium | [132](issues/132-living-sky.md) ready |
+| Give each story boss a recognizable matchup portrait. **(playtest 2026-12-24)** Use the three chapter paintings as references for the matchup | 4 | 5k | 8.0 | `gpt-6.2-sol` medium | [130](issues/130-story-boss-portraits.md) ready |
+| Paint the centurion’s empty ranks. **(playtest 2026-12-24)** Show the drowned centurion calling the roll | 3 | 4k | 7.5 | `gpt-6.2-sol` medium | [134](issues/134-last-roll-call.md) ready |
+| Paint the sunken pay chest. **(playtest 2026-12-24)** Show the sunken barge and the pay chest | 3 | 4k | 7.5 | `gpt-6.2-sol` medium | [135](issues/135-ferrymans-wages.md) ready |
+| Paint the lightning strike on the terrace. **(playtest 2026-12-24)** Show the strike that reveals the buried rod | 3 | 4k | 7.5 | `gpt-6.2-sol` medium | [136](issues/136-garden-storm.md) ready |
+| Paint Charon’s ledger and bow. **(playtest 2026-12-24)** Show the debt ledger and the loaned bow | 3 | 4k | 7.5 | `gpt-6.2-sol` medium | [137](issues/137-charons-ledger.md) ready |
+| Bring the painted Forge into the Cinder Pit. **(playtest 2026-12-24)** Use the menu painting and show both contenders | 3 | 4k | 7.5 | `gpt-6.2-sol` medium | [140](issues/140-pit-art.md) ready |
+| Paint the clerk and the grave obol. **(playtest 2026-12-24)** Show the clerk handing over a cold coin | 2 | 3k | 6.7 | `gpt-6.2-sol` medium | [133](issues/133-unpaid-toll.md) ready |
+| Make the matchup resemble the chosen shade. **(playtest 2026-12-24)** Match the face, hair and equipment to the stored lineup | 4 | 7k | 5.7 | `gpt-6.2-sol` medium | [129](issues/129-matchup-appearance.md) ready |
+| Illustrate the three Catacomb entrances. **(playtest 2026-12-24)** Give the three entrances distinct scenes in both selectors | 3 | 6k | 5.0 | `gpt-6.2-sol` medium | [138](issues/138-dungeon-entrances.md) ready |
+| Give every Catacomb boon its own emblem. **(playtest 2026-12-24)** Illustrate all twelve choices with recognizable emblems | 3 | 6k | 5.0 | `gpt-6.2-sol` medium | [139](issues/139-boon-art.md) ready |
 | Synthesized sound for swings, hits, blocks, dashes and deaths, with a mute button. **(playtest 2026-11-30)** The game is silent; for a gory arena that is the single biggest gap in feel, and it is what makes a 15–20 year old watch a second kill. Add a crowd roar on a stagger or kill and a short death sting | 5 | 12k | 4.2 | `gpt-6.2-sol` medium | [008](issues/008-synthesized-combat-sound-with-a-mute-button.md) ready |
 | Cap the sprite cache by size and warm the fighters before a 2v2. **(measured 2026-12-23)** One baked fighter frame takes about 0.42 MB on a phone and the cache keeps 1,400 of them, up to about 590 MB. Also scale ambient effects to the frame time | 4 | 10k | 4.0 | `gpt-6.2-sol` medium | [009](issues/009-profile-and-speed-up-2v2-bouts-on-phones.md) ready |
 | Map hazards: a fighter knocked against the forge pit's edge is burned for a few points, with a flash | 3 | 8k | 3.8 | `gpt-6.2-sol` medium | [010](issues/010-forge-pit-edge-burns-fighters.md) ready |
@@ -36,6 +47,7 @@ explanations say what was seen, so the impact can be judged without replaying. R
 | Earned scars and trophies on the shade's sprite from bosses and kill milestones | 2 | 8k | 2.5 | `gpt-6.2-sol` medium | [014](issues/014-earned-scars-and-trophies-on-the-shade.md) ready |
 | Crowd favor: big moments (staggers, wall slams, guard breaks) fill a meter over the HUD; a full meter lets that fighter's next killing blow be a rare weapon-specific execution | 5 | 22k | 2.3 | `gpt-6.2-astra` high | [015](issues/015-crowd-favor-meter-and-executions.md) blocked by 17 |
 | Better fallen poses and rare weapon-specific finishers | 3 | 15k | 2.0 | `gpt-6.2-astra` medium | [017](issues/017-better-fallen-poses-and-rare-finishers.md) ready |
+| Paint the missing common metal variants. **(playtest 2026-12-24)** Paint Iron and Grave-steel variants for five more weapons | 2 | 10k | 2.0 | `gpt-6.2-sol` medium | [141](issues/141-item-metal-art.md) ready |
 | Push notifications (attacked, offline cap reached, order filled); needs the server | 3 | 20k | 1.5 | `gpt-6.2-sol` high | [020](issues/020-push-notifications.md) on-hold |
 | Redraw the seven older weapons (sword, spear, mace, greatsword, crossbow, bow, staff) at the champions' detail | 3 | 32k | 0.9 | `gpt-6.2-astra` high | [023](issues/023-redraw-the-seven-older-weapons.md) ready |
 | Replace the code-painted fighters with artist-drawn sprite sheets | 5 | 60k+ | 0.8 | `gpt-6.2-astra` high | [024](issues/024-artist-drawn-sprite-sheets.md) on-hold |
@@ -45,6 +57,15 @@ explanations say what was seen, so the impact can be judged without replaying. R
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
+| Make Show find the active story chapter. **(playtest 2026-12-24)** The active Forge and Garden quest cards sit below the fold and Show does nothing | 4 | 2k | 20.0 | `claude-sonnet-5-6` medium | [120](issues/120-story-show.md) ready |
+| Match the risk guide to the hunt buttons. **(playtest 2026-12-24)** The guide calls deadly targets locked even though Dare it is available | 4 | 2k | 20.0 | `claude-sonnet-5-6` medium | [126](issues/126-hunt-guide.md) ready |
+| Keep the three travel names inside their columns. **(playtest 2026-12-24)** At 375 px the Temple and Forge buttons overlap | 3 | 2k | 15.0 | `claude-sonnet-5-6` medium | [121](issues/121-travel-labels.md) ready |
+| Explain which meal feeds the current hunt. **(playtest 2026-12-24)** The Cooking card contradicts the picker about meal consumption | 4 | 3k | 13.3 | `claude-sonnet-5-6` medium | [122](issues/122-ration-status.md) ready |
+| Show the net change in obols after a return. **(playtest 2026-12-24)** A hunt paid 6,245 obols while raids left the purse 3,109 lower | 4 | 4k | 10.0 | `claude-sonnet-5-6` medium | [123](issues/123-away-balance.md) ready |
+| Keep the first sword lesson on track. **(playtest 2026-12-24)** The sword lesson can open before the first kill | 3 | 3k | 10.0 | `claude-sonnet-5-6` medium | [125](issues/125-tour-first-sword.md) ready |
+| List all deliveries in the Encyclopedia. **(playtest 2026-12-24)** The Sky quest omits four required deliveries | 3 | 3k | 10.0 | `claude-sonnet-5-6` medium | [127](issues/127-quest-requirements.md) ready |
+| Explain the payout before a wager. **(playtest 2026-12-24)** Show the profit and each boon’s effect while choosing a side | 3 | 3k | 10.0 | `claude-sonnet-5-6` medium | [128](issues/128-pit-odds.md) ready |
+| Open the named quest from its shortcut. **(playtest 2026-12-24)** The first ready quest was below the fold even after following its shortcut | 4 | 5k | 8.0 | `claude-sonnet-5-6` medium | [124](issues/124-quest-destinations.md) ready |
 | Slayer superiors: a rare stronger version of a task enemy with bonus XP and essence, like RuneScape's | 3 | 5k | 6.0 | `claude-sonnet-5-5` | [042](issues/042-slayer-superiors.md) blocked by 39 |
 | A bottom bar on phones and a side menu on desktop. **(playtest 2026-12-23)** Every change of screen takes two taps, starting in the top corner, the hardest spot to reach one-handed; badges hide behind one number on the menu button. Put Hunt, Shade, Pack, Workshop and More along the bottom with their badges. On desktop there are empty margins on both sides, so keep the menu open at the side | 4 | 7k | 5.7 | `claude-sonnet-5-6` | [113](issues/113-bottom-bar-and-side-menu.md) ready |
 | Levelling still ends too early for some. **(pacing tool, 90 days, 2026-12-23)** One visit a day reaches level 100 on day 83 and a strength-and-defence build on day 72, while three visits a day stands at level 98 on day 90. Steepen only the levels past 50, so everyone is still climbing on day 90 | 4 | 8k | 5.0 | `claude-sonnet-5-5` | [028](issues/028-slow-the-late-levelling-curve.md) ready |
