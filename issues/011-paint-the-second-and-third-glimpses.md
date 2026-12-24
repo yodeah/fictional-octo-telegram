@@ -1,10 +1,10 @@
 ---
 title: Paint the second and third glimpses
-status: on-hold
+status: in-progress
 depends_on: []
 priority: 3.8
 tokens: 8k
-tags: [open-issue, on-hold]
+tags: [open-issue, in-progress]
 source: ideas.md
 ---
 Paint the second and third glimpses (a dusk street behind the arena, a hillside grave at dawn with an obol on the stone) and the Slag Marshal and Gatekeeper steps; the story cards reuse the brazier, ore and Garden paintings today
