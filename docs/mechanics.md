@@ -755,8 +755,16 @@ allows it. The wizard's codex is a spellcasting offhand.
   best three show until Show all. If no rival is beaten in more than a quarter of the trial bouts, a
   warning links to the Pack. Your Sworn, the Ladder and Raided start folded.
 - **Vault:** gold there can't be taken. Deposits cost 1%, withdrawals are free.
-- **Raids** (`raid.ts`): bots attack you as time passes, including while away. Driving one off pays
-  obols and 3 Infamy. The last 10 can be rewatched. Each raid keeps the winner's share of life left;
+- **Raids** (`raid.ts`): bots attack you as time passes, including while away. Expect about one a day, and
+  two or three while Bloodmarked. A UTC day holds at most 3, or 6 while marked.
+  - Only a bot at your combat level or below, and within two of its own brackets of you, raids. If none is,
+    the 20 nearest below do (more if they tie).
+  - Each bot spends `4 × aggression` grudges a day. A grudge lands on you with chance
+    `1.2 × (2.2 if marked) × purse sway ÷ the grudges a day of the bots in reach`, at most 1. The sway is
+    `1 + 0.2 × (your purse − theirs) / (both)`, from 0.8 to 1.2. An empty purse is never raided.
+  - The bots in reach are counted at the start of the UTC day. A low combat level in an old world can have
+    so few that most days are quiet. `node tools/raids.ts` in `idle/` prints the raids a day.
+  - Driving one off pays obols and 3 Infamy. The last 10 can be rewatched. Each raid keeps the winner's share of life left;
   the away report offers the closest decided raid to watch first.
 - **Ladder** (`ladder.ts`): top 10 for 1v1 and 2v2; beat the holder to take the rank. 2v2 needs a
   Sworn recruited from the bots.

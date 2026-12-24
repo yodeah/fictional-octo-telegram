@@ -1,10 +1,10 @@
 ---
 title: Keep raids to a few a day at every level
-status: open
+status: in-progress
 depends_on: []
 priority: 10.0
 tokens: 4k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: tasks.md
 ---
 **Goal:** a raid is an event worth watching, at level 100 as much as at level 20.

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 19:18 +0100 · A raid is worth watching again
+
+Rival shades now raid you about **once a day**, or two or three times while you are **Bloodmarked**, and never more than 3 times a day (6 while marked), where a strong shade used to be raided hundreds of times. Only rivals close to your level come for you, so the away report is short enough to read and each replay is worth a look. Fewer raids also means less **Infamy** from driving raiders off and fewer obols lost.
+
+**Check:** after a day away, open the report and tap **Watch it** on the closest raid, then find it again under **Raided** on the **Gloam** screen.
+
 ### 2026-12-24 18:39 +0100 · Life bars match the fighters
 
 On **Hunt**, your shade’s life bar is now **red** and the enemy’s **blue**, the same colors they fight in. Before, the two were the other way round, so it was easy to watch the wrong fighter.

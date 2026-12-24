@@ -143,6 +143,8 @@ export interface PkState {
   won: number; lost: number; taken: number;
   /** When each bot was last robbed, so its purse starts again from zero. */
   robbed: Record<number, number>;
+  /** The UTC day of the last bot raid check and the raids on you that day, for the daily cap (rules/raid.ts). */
+  raidDay?: number; raided?: number;
 }
 
 export const PACK_SLOTS = 32;

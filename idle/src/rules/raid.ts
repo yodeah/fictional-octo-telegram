@@ -1,5 +1,5 @@
-// Bots raiding you while you're away (plan §5.8): each bot spends its own grudges a day against
-// targets weighted by purse, resolved in the sim on a seed from the save so a reload never rerolls
+// Bots raiding you while you're away (plan §5.8): bots near your level spend their grudges, a few of
+// them on you each day, resolved in the sim on a seed from the save so a reload never rerolls
 // a raid. Folded into the same catch-up the farming runs through, so live play and offline time away
 // share one path and every raid sees your purse and level exactly as they stood at that moment.
 
@@ -10,13 +10,22 @@ import { combatLevel } from './combat.ts';
 import { enemyById } from './enemies.ts';
 import { boutResult, type SimApi } from './pit.ts';
 import { withBoons } from './boons.ts';
-import { botFighter, botProtected, botPurse, DEFENCE_INFAMY, failedAttack, goldTaken, inRange, marked, pkState, shadeProtected } from './pk.ts';
-import { hash } from './rng.ts';
+import { botFighter, botProtected, botPurse, bracket, DEFENCE_INFAMY, failedAttack, goldTaken, inRange, marked, pkState, shadeProtected } from './pk.ts';
+import { hash, next } from './rng.ts';
 import { note, type Shade } from './shade.ts';
 
 const DAY = 24 * 3600000;
-/** The rough size of a level bracket (plan §5.8): how many shades a bot's grudge is weighed against. */
+/** The rough size of a level bracket (plan §5.8): when no bot is within two brackets below you, this
+ * many of the nearest ones below raid you instead. */
 export const BOT_BRACKET = 20;
+/** Raids to expect a day while unmarked, before the daily cap. */
+export const RAIDS_A_DAY = 1.2;
+/** How many times as many raids a Bloodmark draws. */
+export const MARKED_RAIDS = 2.2;
+/** How far the purse moves that: a purse far fatter than the raider's draws this share more, a thin one this much less. */
+export const PURSE_SWAY = .2;
+/** The most raids in one UTC day, unmarked and while Bloodmarked. */
+export const RAID_CAP = 3, MARKED_RAID_CAP = 6;
 /** Keep the most recent raids so they can be watched again later. */
 export const RAID_HISTORY = 10;
 
@@ -28,6 +37,10 @@ export interface RaidRecord {
 }
 
 interface Candidate { bot: Bot; at: number; day: number; i: number }
+
+/** A draw from 0 to 1 for one key. The bare hash of two keys that differ only at the end, like one
+ * bot's grudges on a day, comes out nearly the same, so it seeds the generator instead. */
+const roll = (key: string) => next(hash(key))[0];
 
 /**
  * Every moment some bot might spend a grudge in `[from, to)`, before we know who it targets. Pure
@@ -44,10 +57,10 @@ export function raidCandidates(bots: Bot[], from: number, to: number): Candidate
     if (rate <= 0) continue;
     for (let day = fromDay; day <= toDay; day++) {
       const whole = Math.floor(rate), frac = rate - whole;
-      const extra = (hash(`${bot.name}:raid-extra:${day}`) >>> 0) / 4294967296 < frac ? 1 : 0;
+      const extra = roll(`${bot.name}:raid-extra:${day}`) < frac ? 1 : 0;
       const n = whole + extra;
       for (let i = 0; i < n; i++) {
-        const at = day * DAY + ((hash(`${bot.name}:raid-time:${day}:${i}`) >>> 0) / 4294967296) * DAY;
+        const at = day * DAY + roll(`${bot.name}:raid-time:${day}:${i}`) * DAY;
         if (at >= from && at < to && at >= start) out.push({ bot, at, day, i });
       }
     }
@@ -55,19 +68,49 @@ export function raidCandidates(bots: Bot[], from: number, to: number): Candidate
   return out.sort((a, b) => a.at - b.at);
 }
 
-/** Neither side is protected and you are at or above the bot's level (plan §5.3, §5.6). */
-function inReach(shade: Shade, view: BotView, at: number): boolean {
-  if (botProtected(view, at) || shadeProtected(shade, at)) return false;
-  return inRange(view.cl, combatLevel(shade.stats));
+interface Raider { cl: number; rate: number }
+
+const roster = new WeakMap<Bot[], { day: number; raiders: Raider[] }>();
+
+/** Every bot able to raid as this UTC day begins, strongest first. It depends on the day alone, so a
+ * span gets the same answer however it is split, and it is read once a day. */
+function raidersOn(bots: Bot[], day: number): Raider[] {
+  const held = roster.get(bots);
+  if (held?.day === day) return held.raiders;
+  const at = day * DAY, raiders: Raider[] = [];
+  for (const bot of bots) {
+    const view = botAt(bot, at);
+    if (view && raidsFrom(bot) <= at && !botProtected(view, at)) raiders.push({ cl: view.cl, rate: 4 * aggressionOf(bot) });
+  }
+  raiders.sort((a, b) => b.cl - a.cl);
+  roster.set(bots, { day, raiders });
+  return raiders;
 }
 
-/** The odds this grudge lands on you rather than one of the bot's other neighbours in range,
- * weighted by purse and tripled for a Bloodmarked you (plan §5.8). */
-function pickChance(shade: Shade, view: BotView, at: number, robbedAt: number): number {
-  const yours = shade.purse * (marked(shade, at) ? 3 : 1);
+/** A bot raids at its own level or higher, and no more than two of its brackets above. */
+const near = (botCL: number, myCL: number) => inRange(botCL, myCL) && myCL - botCL <= 2 * bracket(botCL);
+
+/** Who comes for a shade at `myCL` that day, and how many grudges a day they spend between them.
+ * `floor` is only set when two brackets leave nobody: the nearest BOT_BRACKET below then reach up. */
+function reach(raiders: Raider[], myCL: number) {
+  let pool = raiders.filter(r => near(r.cl, myCL)), floor = Infinity;
+  if (pool.length === 0) {
+    const below = raiders.filter(r => inRange(r.cl, myCL));
+    if (below.length) {
+      floor = below[Math.min(BOT_BRACKET, below.length) - 1].cl;
+      pool = below.filter(r => r.cl >= floor);
+    }
+  }
+  return { floor, rate: pool.reduce((sum, r) => sum + r.rate, 0) };
+}
+
+/** The odds one grudge from those `rate` a day lands on you: RAIDS_A_DAY shared between them,
+ * more while Bloodmarked, and a little more the fatter your purse is beside the raider's. */
+function pickChance(shade: Shade, view: BotView, at: number, robbedAt: number, rate: number): number {
+  if (shade.purse <= 0) return 0;
   const typical = botPurse(view, at, robbedAt);
-  const total = yours + (BOT_BRACKET - 1) * typical;
-  return total > 0 ? yours / total : 1 / BOT_BRACKET;
+  const sway = 1 + PURSE_SWAY * (shade.purse - typical) / (shade.purse + typical);
+  return Math.min(1, RAIDS_A_DAY * (marked(shade, at) ? MARKED_RAIDS : 1) * sway / rate);
 }
 
 /** Resolves one raid the sim has already decided, taking or giving gold and logging it like a PK fight. */
@@ -111,10 +154,15 @@ export function catchUpWithRaids(shade: Shade, bots: Bot[], now: number, sim: Si
   for (const c of raidCandidates(bots, from, now)) {
     if (c.at > t) { advance(shade, (c.at - t) / 1000, c.at, report); t = c.at; }
     const view = botAt(c.bot, c.at);
-    if (!view || !inReach(shade, view, c.at)) continue;
+    if (!view || botProtected(view, c.at) || shadeProtected(shade, c.at)) continue;
     const pk = pkState(shade, c.at);
-    const pick = (hash(`${shade.seed}:raid-pick:${c.bot.id}:${c.day}:${c.i}`) >>> 0) / 4294967296;
-    if (pick >= pickChance(shade, view, c.at, pk.robbed[c.bot.id] ?? 0)) continue;
+    if (pk.raidDay !== c.day) { pk.raidDay = c.day; pk.raided = 0; }
+    if (pk.raided! >= (marked(shade, c.at) ? MARKED_RAID_CAP : RAID_CAP)) continue;
+    const myCL = combatLevel(shade.stats);
+    const { floor, rate } = reach(raidersOn(bots, c.day), myCL);
+    if (!near(view.cl, myCL) && !(inRange(view.cl, myCL) && view.cl >= floor)) continue;
+    if (roll(`${shade.seed}:raid-pick:${c.bot.id}:${c.day}:${c.i}`) >= pickChance(shade, view, c.at, pk.robbed[c.bot.id] ?? 0, rate)) continue;
+    pk.raided!++;
     const seed = hash(`${shade.seed}:raid:${c.bot.id}:${c.day}:${c.i}`) >>> 0;
     const map = (shade.hunt && enemyById(shade.hunt)?.zone) ?? view.hunting.zone;
     const slots = withBoons(lineup(botFighter(view), shadeFighter(shade)), seed);
