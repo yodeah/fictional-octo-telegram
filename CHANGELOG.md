@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 20:19 +0100 · Staggered blades stay on the sand
+
+A **staggered** fighter's weapon no longer sinks through the floor: the point rests on the sand, a flail or lash drags its chain out along it, and bows lie level. Weapons carried on the back stay above the sand too, as do the **Bellows Keeper**'s hammer and hook.
+
+**Check:** open **Fight Sim**, give a fighter a **Spear** or **Flail**, and watch the weapon when **STAGGERED** shows over them.
+
 ### 2026-12-24 20:06 +0100 · Shields have some weight to them
 
 **Bucklers**, **round shields** and **kite shields** are now solid from every side, with a thick rim, a swelling face and the boss on top. Seen side-on they no longer fall apart into thin loose lines. A kite shield carried on the far side now shows its wooden back and grip.

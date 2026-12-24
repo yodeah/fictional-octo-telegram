@@ -29,6 +29,9 @@
   // Set while a fallen body is baked, so blades, bow limbs and cords lie on the sand instead of
   // turning toward the camera or hanging.
   let lying = false;
+  // Set, with lying, while a staggered fighter's weapon is drawn, so its chain or sling drapes on the sand.
+  let resting = false;
+  const SAND = .07;       // how high a tip resting on the sand lies, in world units
 
   const makeCanvas = () => document.createElement('canvas');
   const work = makeCanvas(), mask = makeCanvas(), solid = makeCanvas();
@@ -63,6 +66,8 @@
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const lerp = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 
+  // Loose bits (keys, tufts, ribbons) lie on the sand rather than hang through it.
+  const aboveSand = v => v[2] < SAND / 2 ? [v[0], v[1], SAND / 2] : v;
   const handBow = key => key === 'recurve' || key === 'longbow';
   const hasFinish = key => ['rapier', 'longbow', 'heavycrossbow'].includes(key);
 
@@ -230,6 +235,39 @@
     return a.map((v, i) => v + dir[i] * x + pole[i] / size * h);
   }
 
+  // Tilts a weapon up about the hand until a tip `reach` along it rests on the sand, keeping its length.
+  function onSand(hand, aim, reach) {
+    if (hand[2] + aim[2] * reach >= SAND) return aim;
+    const up = (SAND - hand[2]) / reach;
+    const flat = Math.sqrt(Math.max(0, Math.hypot(...aim) ** 2 - up * up)) / (Math.hypot(aim[0], aim[1]) || 1);
+    return [aim[0] * flat, aim[1] * flat, up];
+  }
+
+  // Where the end of a slack chain or cord comes to rest: down on the sand and out along the weapon,
+  // or hanging straight if it is too short to reach.
+  function slack(from, aim, length, height = SAND) {
+    const drop = Math.min(length, Math.max(0, from[2] - height));
+    const out = Math.sqrt(length * length - drop * drop) / (Math.hypot(aim[0], aim[1]) || 1);
+    return [from[0] + aim[0] * out, from[1] + aim[1] * out, from[2] - drop];
+  }
+
+  // A staggered back drops low, so a strung bow on it is carried nearer level to keep its lower limb up.
+  function slungBow(spec, vector, at, look) {
+    const aim = vector(0, .55, .84);
+    kept(() => weapon(spec.spare, add(at, aim.map(v => -v * BRACE)), aim, vector(-1, 0, 0), look,
+      { draw: BRACE, charge: -1, stowed: true }, spec.spareTier, spec.spareLook));
+  }
+
+  // Draws or measures a held weapon. Staggered, it rests on the sand the way a dropped one lies,
+  // blades and bow limbs flat.
+  function atRest(p, draw) {
+    const was = [lying, resting];
+    if (p.droop) lying = resting = true;
+    const out = draw();
+    [lying, resting] = was;
+    return out;
+  }
+
   // Split the stance and turn the shoulders around the spine as weight moves forward.
   function varroStance(j, p, P, vector, lean, shift, chestZ) {
     j.footL = add(j.footL, vector(.24, -.14, 0));
@@ -328,6 +366,8 @@
       const reach = Math.min(1, .71 * SIZE / Math.hypot(...span));
       j.handR = add(j.shoulderR, span.map(v => v * reach));
     }
+    // Staggered, the weapon arm hangs and the point drags on the sand, never through it.
+    if (p.droop) j.aim = onSand(j.handR, j.aim, weaponLength[spec.weapon]);
     const support = supportGrips[spec.weapon];
     // A fallen hand lets its weapon down: the hand drops to the floor beside the body and the weapon
     // lies flat, its point splayed out past the feet. A shield arm drops on the other side.
@@ -535,14 +575,27 @@
     }
   }
 
-  const weaponLength = { khopesh: 1.32, tidelance: 1.87, rapier: 1.59, longbow: 1.2, heavycrossbow: 1.0, katar: .75, glaive: 1.95, sling: .7, hammer: 1.15, falx: 1.4, flail: 1.05, trident: 2.0, gladius: .95, pilum: 1.25, recurve: .9, sica: .95, sword: 1.2, greatsword: 1.75, spear: 1.85, axe: 1.15, mace: 1.05, maul: 1.4, staff: 1.15, crossbow: .85, bow: .85 };
+  const weaponLength = { khopesh: 1.32, tidelance: 1.87, rapier: 1.59, longbow: 1.2, heavycrossbow: 1.0, katar: .75, glaive: 1.95, sling: .7, hammer: 1.15, falx: 1.4, flail: 1.05, trident: 2.0, gladius: .95, pilum: 1.25, recurve: .9, sica: .95, sword: 1.2, greatsword: 1.75, spear: 1.85, axe: 1.15, mace: 1.3, maul: 1.4, staff: 1.25, crossbow: 1.0, bow: 1.0 };
+
+  // The links of a slack chain from the haft to where its end lies, sagging onto the sand between.
+  function draped(from, ahead, length, height, links) {
+    const end = slack(from, sub(ahead, from), length, height);
+    return Array.from({ length: links }, (_, i) => {
+      const t = i / (links - 1), at = lerp(from, end, t);
+      at[2] = mix(at[2], SAND, Math.sin(t * Math.PI) * .8);
+      return at;
+    });
+  }
+
+  // A slung weapon's broad head hangs below its line, the falx's hooked blade most of all.
+  const slungReach = key => weaponLength[key] + (key === 'falx' ? .8 : .3);
 
   // A flail for questGear: a grip, a chain that swings out with the fling, and its own head at the end.
   function flailOf(al, side, charge, wood, chain, head) {
     const fling = typeof charge === 'object' ? charge.fling : 0;
     taper(al(-.2), al(.3), .074, .063, wood);
     disc(al(-.22), .06, chain);
-    const path = Array.from({ length: 7 }, (_, i) => {
+    const path = resting ? draped(al(.28), al(1.28), .6, .23, 7) : Array.from({ length: 7 }, (_, i) => {
       const t = i / 6;
       return add(al(.28 + t * (.1 + fling * .7), .12 * Math.sin(t * Math.PI)), [0, 0, -.55 * t * (1 - fling)]);
     });
@@ -597,7 +650,7 @@
       taper(al(-.2), al(.3), .074, .063, '#6d4837');
       disc(al(-.22), .062, '#b39568');
       disc(al(-.22), .034, ink, false);
-      const path = Array.from({ length: 8 }, (_, i) => {
+      const path = resting ? draped(al(.26), al(1.26), .66, SAND, 8) : Array.from({ length: 8 }, (_, i) => {
         const t = i / 7;
         return add(al(.26 + t * (.1 + fling * .75), .16 * Math.sin(t * Math.PI)), [0, 0, -.62 * t * (1 - fling)]);
       });
@@ -908,8 +961,9 @@
       // Soot-black limbs with ember-red tips, and a tuft of black fletching hanging from each.
       championGear.longbow(al, aim, side, look, charge, false, { timber: '#241c20', edge: '#ff7a3a', tip(end, near) {
         const hang = add(near, [0, 0, -.2]);
-        stroke([near, hang], .03, '#6a5a50');
-        poly([hang, add(hang, [-.05, 0, -.06]), add(hang, [0, 0, -.18]), add(hang, [.05, 0, -.06])], '#1a1418', .014);
+        const off = (x, z) => aboveSand([hang[0] + x, hang[1], hang[2] + z]);
+        stroke([near, off(0, 0)], .03, '#6a5a50');
+        poly([off(0, 0), off(-.05, -.06), off(0, -.18), off(.05, -.06)], '#1a1418', .014);
         disc(end, .04, '#ff9a4a', false);
         shine(end, .18, 'rgba(255,120,50,.75)');
       } });
@@ -972,6 +1026,7 @@
         stroke(ring, .04, '#9a8e78');
         for (const [a, len] of [[-.9, .2], [0, .24], [.9, .18]]) {
           const top = P(.11 * Math.cos(a + Math.PI), .11 * Math.sin(a + Math.PI)), end = add(top, [Math.sin(a) * .05, 0, -len]);
+          end[2] = aboveSand(end)[2];
           stroke([top, end], .06, ink);
           stroke([top, end], .032, '#d0a850');
           poly([add(end, [-.01, 0, .04]), add(end, [.06, 0, .04]), add(end, [.06, 0, 0]), add(end, [-.01, 0, 0])], '#d0a850', .012);
@@ -1000,7 +1055,7 @@
       // Storm-grey limbs edged in pale blue, a wind-ribbon streaming back from each tip.
       championGear.longbow(al, aim, side, look, charge, false, { timber: '#566276', edge: '#cfe0f4', tip(end, near, sign) {
         const back = aim.map(v => -v);
-        const ribbon = [end, add(add(end, back.map(v => v * .14)), [0, 0, .05 * sign]), add(add(end, back.map(v => v * .3)), [0, 0, -.02]), add(add(end, back.map(v => v * .44)), [0, 0, .04 * sign])];
+        const ribbon = [end, add(add(end, back.map(v => v * .14)), [0, 0, .05 * sign]), add(add(end, back.map(v => v * .3)), [0, 0, -.02]), add(add(end, back.map(v => v * .44)), [0, 0, .04 * sign])].map(aboveSand);
         stroke(ribbon, .07, ink);
         stroke(ribbon, .04, '#a8c4e8');
         shine(end, .12, 'rgba(200,220,255,.55)');
@@ -1449,8 +1504,10 @@
     part(P(-.4, 0, 1.1), () => {
       if (spec.enemyLook && sameWeaponArt(spec)) return;
       const grip = P(lean * .6 - .32, .24, chestZ + .04);
-      const down = vector(-.12, -.68, -.7);
-      weapon(spec.spare, grip, down.map(v => v * .72), vector(0, .7, -.7), look, 0, spec.spareTier, spec.spareLook);
+      let down = vector(-.12, -.68, -.7).map(v => v * .72);
+      if (p.droop && handBow(spec.spare)) return slungBow(spec, vector, grip, look);
+      if (p.droop) down = onSand(grip, down, slungReach(spec.spare));
+      weapon(spec.spare, grip, down, vector(0, .7, -.7), look, 0, spec.spareTier, spec.spareLook);
     });
 
     if (robes) {
@@ -1571,7 +1628,7 @@
         headgear(r, spec, look, facing);
       }
     }, .16);
-    part(lerp(j.handR, add(j.handR, j.aim), .45), () => weapon(spec.weapon, p.choke ? add(j.handR, j.aim.map(v => -v * p.choke)) : j.handR, j.aim, j.side, look, spec.weapon === 'flail' ? { fling: p.fling } : p.charge, spec.weaponTier, spec.weaponLook), .13);
+    part(lerp(j.handR, add(j.handR, j.aim), .45), () => atRest(p, () => weapon(spec.weapon, p.choke ? add(j.handR, j.aim.map(v => -v * p.choke)) : j.handR, j.aim, j.side, look, spec.weapon === 'flail' ? { fling: p.fling } : p.charge, spec.weaponTier, spec.weaponLook)), .13);
     if (spec.shield) part(j.handL, () => offhand(r, spec, look, facing), .18);
 
     parts.sort((a, b) => a.depth - b.depth);
@@ -2355,9 +2412,11 @@
       const top = al(.35), length = .62 * SIZE, s = Math.hypot(...aim) || 1;
       const out = aim.map(v => v / s * (.25 + fling)), dir = add(out, [0, 0, -(1 - fling) * 1.1]);
       const size = Math.hypot(...dir) || 1;
-      const ball = add(top, dir.map(v => v / size * length));
+      // Staggered, the ball rests on its spikes and the chain drapes down to it.
+      const ball = resting ? slack(top, aim, length, .2) : add(top, dir.map(v => v / size * length));
       // A little sag in the middle of the chain while it hangs slack.
       const mid = add(lerp(top, ball, .5), [0, 0, -(1 - fling) * .04]);
+      if (resting) mid[2] = SAND / 2;
       for (let i = 1; i <= 7; i++) {
         const u = i / 8, at = lerp(lerp(top, mid, u), lerp(mid, ball, u), u);
         disc(at, i % 2 ? .026 : .02, i % 2 ? metal.iron : metal.dark, .01);
@@ -2483,7 +2542,8 @@
         // Three turns over the windup, flat over the head.
         const a = c.whirl * Math.PI * 2 * 3;
         pouch = add(hand, add(add(scale(A, Math.cos(a) * R), scale(S, Math.sin(a) * R)), [0, 0, .04]));
-      } else if (lying) pouch = add(hand, scale(A, R * .95));
+      } else if (resting) pouch = slack(hand, aim, R, .16);
+      else if (lying) pouch = add(hand, scale(A, R * .95));
       else if (c.whip > 0) pouch = add(hand, add(scale(A, R * .95), [0, 0, -R * .3 * (1 - c.whip)]));
       else pouch = add(hand, add(scale(A, R * .18 * (1 + c.raise)), [0, 0, -R * (1 - c.raise * .5)]));
       if (c.whirl >= 0 && c.raise > .5 && !masking) {
@@ -3106,9 +3166,13 @@
       if (!single && handBow(spec.spare)) {
         // Strapped flat across the back, strung but empty, upper limb over the left shoulder, so
         // from behind it shows its full profile; the quiver crosses over it.
-        const aim = vector(0, .9, .42);
-        kept(() => weapon(spec.spare, add(P(lean * .5 - .36, -.02, chestZ - .1), aim.map(v => -v * BRACE)), aim, vector(-1, 0, 0), look,
-          { draw: BRACE, charge: -1, stowed: true }, spec.spareTier, spec.spareLook));
+        const at = P(lean * .5 - .36, -.02, chestZ - .1);
+        if (p.droop) slungBow(spec, vector, at, look);
+        else {
+          const aim = vector(0, .9, .42);
+          kept(() => weapon(spec.spare, add(at, aim.map(v => -v * BRACE)), aim, vector(-1, 0, 0), look,
+            { draw: BRACE, charge: -1, stowed: true }, spec.spareTier, spec.spareLook));
+        }
       }
       if (!varro && [spec.weapon, spec.spare].some(key => handBow(key) || key === 'bow')) {
         const top = P(lean * .6 - .34, .2, chestZ + .16), bottom = P(-.32, -.14, hipZ);
@@ -3135,7 +3199,9 @@
       } else if (!stowedAtHip.includes(spec.spare) && !handBow(spec.spare) && spec.spare !== 'sling') {
         // Anything else is slung across the back, grip over the right shoulder.
         const grip = P(lean * .6 - .36, .26, chestZ + .1);
-        weapon(spec.spare, grip, vector(-.12, -.66, -.72).map(v => v * .72), vector(0, .7, -.7), look, 0, spec.spareTier, spec.spareLook);
+        let down = vector(-.12, -.66, -.72).map(v => v * .72);
+        if (p.droop) down = onSand(grip, down, slungReach(spec.spare));
+        weapon(spec.spare, grip, down, vector(0, .7, -.7), look, 0, spec.spareTier, spec.spareLook);
       }
     });
     if (!sameWeaponArt(spec) && spec.spare === 'sling') {
@@ -3388,7 +3454,7 @@
       }
       if (a.helm) hat(r, look, a.helm, facing, 'front', c.skin);
     }, .16);
-    if (!p.thrown && !a?.unarmed) part(lerp(j.handR, add(j.handR, j.aim), .45), () => {
+    if (!p.thrown && !a?.unarmed) part(lerp(j.handR, add(j.handR, j.aim), .45), () => atRest(p, () => {
       const held = () => weapon(spec.weapon, j.handR, j.aim, j.side, look, handBow(spec.weapon) && p.draw !== undefined ? { draw: p.draw, charge: p.charge }
         : spec.weapon === 'flail' ? { fling: p.fling } : spec.weapon === 'sling' ? p.sling : p.charge, spec.weaponTier, spec.weaponLook);
       if (handBow(spec.weapon) || spec.weapon === 'rapier') kept(held); else held();
@@ -3398,7 +3464,7 @@
         gripWrap(j.handR, j.aim, varro ? c.skin : c.leather, c);
         if (['greatsword','heavycrossbow'].includes(spec.weapon) && r.gripping) gripWrap(j.handL, j.aim, c.skin, c);
       }
-    }, .13);
+    }), .13);
     if (spec.shield) part(j.handL, () => offhand(r, spec, look, facing, c), .18);
 
     parts.sort((a, b) => a.depth - b.depth);
@@ -4101,7 +4167,7 @@
     if (newVarro(spec)) points.push(add(j.head, r.vector(-.9 - r.p.sway * .22, 0, .25)));
     if (spec.weapon === 'sling') for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) points.push(add(j.handR, [x * .75, y * .75, .1]));
     if (handBow(spec.weapon)) {
-      const grip = add(j.handR, j.aim.map(v => v * (r.p.draw ?? BRACE))), { U } = bowAxes(j.aim, j.side);
+      const grip = add(j.handR, j.aim.map(v => v * (r.p.draw ?? BRACE))), { U } = atRest(r.p, () => bowAxes(j.aim, j.side));
       const half = spec.weapon === 'longbow' ? 1.13 * Math.hypot(...j.aim) : .95;
       points.push(add(grip, U.map(v => v * half)), add(grip, U.map(v => -v * half)));
     }
@@ -4283,5 +4349,5 @@
 
   const stats = () => ({ cached: cache.size, baked, averageMs: baked ? bakeTime / baked : 0 });
 
-  root.HadesSprites = { monsters, brushes, get, warm, setResolution, stats, looks, frames, DIRECTIONS, strideLength };
+  root.HadesSprites = { monsters, brushes, get, rig, weaponLength, warm, setResolution, stats, looks, frames, DIRECTIONS, strideLength };
 })(this);

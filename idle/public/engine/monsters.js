@@ -546,7 +546,8 @@
     };
     const swing = run ? -stride : 0;
     const rest = P(.36 + swing * .34, -.82, .78 - drop * .7);
-    let right = rest, head = P(.6 + swing * .34, -.9, .16);
+    // Staggered, the hammer head and the hook lie on the sand rather than sink into it.
+    let right = rest, head = P(.6 + swing * .34, -.9, stun ? .21 : .16);
     if (anim === 'windup') { right = lerp(rest, P(-.1, -.42, 2.34), wind); head = lerp(head, P(-.72, -.3, 2.74), wind); }
     if (anim === 'active' || anim === 'recover') { right = lerp(rest, P(1.04, -.34, .66), blow); head = lerp(head, P(1.66, -.26, .18), blow); }
     if (dead) { right = lerp(rest, P(.5, -1.0, .16), dead); head = lerp(head, P(1.15, -1.05, .12), dead); }
@@ -587,6 +588,7 @@
       const tip = fling ? lerp(hang, P(2.1, .1, 1.1), fling)
         : whirl ? add(hand, P(Math.cos(turn) * .9 * whirl, Math.sin(turn) * .9 * whirl, .2 - (1 - whirl) * .8))
           : add(hand, P(.16 + rush * -.5, .1, -.62));
+      if (stun) tip[2] = Math.max(tip[2], .19 * size);
       points.push(tip);
       part(lerp(hand, tip, .5), () => {
         const slack = fling || whirl ? 0 : .16;
