@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 19:55 +0100 · Cancel clears the anvil
+
+Cancelling an order in **Smithing** now takes it off the anvil for good. Before, the scrap came back but the order stayed and still forged the gear.
+
+**Check:** start an order, tap **Cancel**, then wait out the time it had left and reload. The anvil stays cold and no gear reaches your Pack.
+
 ### 2026-12-24 19:44 +0100 · The anvil remembers your metal
 
 **Smithing** now opens on the metal and pattern of your last order, even after a reload. With no order yet, it picks the best metal you have scrap for and the pattern of the weapon in your hand. While **A patch for the hull** still needs its buckler, a note under the menus asks for a **Bronze** one.

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { completeErrand, errandOffered, errandReady, errands, FORGE_QUEUE_QUEST } from '../src/rules/errands.ts';
 import { advance, catchUp } from '../src/rules/farm.ts';
 import { news, look } from '../src/rules/seen.ts';
-import { newShade, type Shade } from '../src/rules/shade.ts';
+import { copyShade, newShade, type Shade } from '../src/rules/shade.ts';
 import { cancelForge, FORGE_BATCH, forgeBlocked, forgeDefault, forgeSeconds, forgeSlots, queueForge, skillLevel, swapForge } from '../src/rules/trades.ts';
 import { fill } from './fill.ts';
 
@@ -231,4 +231,18 @@ test('a remembered metal above the rank is not used', () => {
   const s = smithAt();
   s.lastOrder = { type: 'mace', tier: 8 };
   assert.deepEqual(forgeDefault(s), { tier: 1, type: 'sword' });
+});
+
+test('cancelling the only order stays cancelled when the change is copied onto the running shade', () => {
+  const s = smithAt();
+  assert.equal(queueForge(s, 1, 'sword', 2, 0), null);
+  // As game.act() does: change a copy, then copy it back onto the object the game holds.
+  const next = structuredClone(s);
+  assert.equal(cancelForge(next, 0, 1000), null);
+  copyShade(s, next);
+  assert.ok(!('forge' in s), 'the deleted field is gone');
+  assert.deepEqual(s, next);
+  advance(s, 10 * SWORD_MS / 1000, 10 * SWORD_MS);
+  assert.equal(s.pack['sword@1'], undefined, 'nothing comes off a cancelled order');
+  assert.equal(s.pack['scrap.1'], 60);
 });

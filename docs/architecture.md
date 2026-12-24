@@ -264,8 +264,8 @@ The same build is resolved two different ways.
   first catch-up (`Game.ready`; `Playing` shows no screen until then). If the engine fails to load,
   farming continues without raids.
 - `ui` changes the save through `game.act(fn)`: catch up, clone, run `fn`, save, then copy back onto
-  the same object. An error string from `fn` discards the clone. The copy is `Object.assign`, so
-  **deleting a top-level field inside `act` doesn't stick**; set it to `null`.
+  the same object. An error string from `fn` discards the clone. The copy back is `copyShade()`
+  (`rules/shade.ts`), which also drops the fields `fn` deleted; a plain `Object.assign` would keep them.
 - Rules functions mutate the shade they are given and return an error string or `null`.
 - `shade.locked` lists item keys that `sell()` and `salvageable()` refuse. Code that changes a weapon's key
   calls `carryLock()` (`rules/shade.ts`). Screens sell through `ui/sales.ts`, which asks before a rare piece

@@ -11,7 +11,7 @@ import type { SimApi } from '../rules/pit.ts';
 import { catchUpWithRaids } from '../rules/raid.ts';
 import { restock } from '../rules/shop.ts';
 import { nextBackup, readShade, remindDue, saveState, type SaveState } from '../rules/saveSafe.ts';
-import { note, type Shade } from '../rules/shade.ts';
+import { copyShade, note, type Shade } from '../rules/shade.ts';
 
 const KEY = 'ash-and-obol.shade.v1';
 const BACKUP_KEY = 'ash-and-obol.shade.backup.v1';
@@ -160,7 +160,7 @@ export function useGame(shade: Shade): Game {
     if (!save(next)) return 'Could not save this action. Check your browser storage and try again.';
     // The action itself can raise the level too, as a Catacombs room or a raid does.
     if (next.level > ref.current.level) collect(emptyReport(ref.current.level), next, ref.current);
-    Object.assign(ref.current, next);
+    copyShade(ref.current, next);
     redraw();
     return error;
   }, [collect]);

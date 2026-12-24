@@ -1,10 +1,10 @@
 ---
 title: A cancelled order leaves the anvil
-status: open
+status: in-progress
 depends_on: []
 priority: 25.0
 tokens: 2k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: ideas.md
 ---
 **Goal:** cancelling an order can't give the scrap back and still forge the gear.

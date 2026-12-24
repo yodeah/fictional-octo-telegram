@@ -186,6 +186,12 @@ export const combatOf = (shade: Shade): Combatant => ({
   steady: steadiness(effectiveStats(shade.stats, shade.equip.charm), shade.level)
 });
 
+/** Makes `shade`, which the running game holds on to, match `next`, dropping the fields `next` no longer has. */
+export function copyShade(shade: Shade, next: Shade) {
+  for (const key of Object.keys(shade)) if (!(key in next)) delete (shade as Partial<Shade>)[key as keyof Shade];
+  Object.assign(shade, next);
+}
+
 export function note(shade: Shade, at: number, kind: LogKind, text: string, itemKey?: string) {
   shade.log.unshift(itemKey ? { at, kind, text, itemKey } : { at, kind, text });
   if (shade.log.length > 40) shade.log.length = 40;

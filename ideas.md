@@ -58,7 +58,6 @@ levels 6 to 100 in Chromium, Firefox and WebKit; [tasks.md](tasks.md) says what 
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
-| A cancelled order leaves the anvil. **(browser playtest 2026-12-24)** Cancelling the only order returned the scrap and still forged the gear | 5 | 2k | 25.0 | `claude-sonnet-5-6` low | [166](issues/166-cancelled-order-stays.md) ready |
 | Open the named quest from its shortcut. **(playtest 2026-12-24)** The first ready quest was below the fold even after following its shortcut | 4 | 5k | 8.0 | `claude-sonnet-5-6` medium | [124](issues/124-quest-destinations.md) ready |
 | Two open tabs never overwrite each other. **(browser playtest 2026-12-24)** A purchase in one tab was gone within 6.5 s because the other tab saved its older copy | 4 | 6k | 6.7 | `claude-opus-5-6` high | [144](issues/144-two-tabs-one-save.md) ready |
 | Slayer superiors: a rare stronger version of a task enemy with bonus XP and essence, like RuneScape's | 3 | 5k | 6.0 | `claude-sonnet-5-5` | [042](issues/042-slayer-superiors.md) blocked by 39 |
