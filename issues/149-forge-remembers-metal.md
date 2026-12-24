@@ -1,10 +1,10 @@
 ---
 title: The anvil opens on the metal you last forged
-status: open
+status: done
 depends_on: []
 priority: 10.0
 tokens: 2k
-tags: [open-issue, ready]
+tags: [done]
 source: tasks.md
 ---
 **Goal:** a smith doesn't pick the metal and pattern again for every order.
@@ -42,3 +42,23 @@ between orders is the normal loop, so each order costs two extra menu picks, and
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Queue an order in a high metal, leave the station and return. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove this
 idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `09de3ff`, pushed and deployed; the live `/idle/` page serves the same bundle as the local build.
+
+The order is kept as `shade.lastOrder`. While A patch for the hull still needs its buckler, the form also shows a
+note asking for a Bronze one, and the tour's first forging hint now names Bronze.
+
+**Try:** forge something in a higher metal, look at Mining, reload and return to Smithing.
+
+**Checked** in the preview at 375x812 and 1280x800: a new shade (Bronze sword, then the tour through A patch for
+the hull), the default at rank 8 with nothing remembered, a Lantern-gold spear after visiting Mining and
+reloading, no change of choice while mined flakes arrived, a Fight Sim bout to the end, and no console errors.
+The higher ranks and scrap were set by editing the test save. Run on port 8165 with the game at the root, not
+`/idle/`.
+
+**Not checked:** the live page in a browser, a real phone, and an older save code imported through the UI.
+
+**Found while testing, not fixed:** cancelling the only forge order refunds the scrap but keeps the order. The
+code that does this is older than this change. See [issue 166](166-cancelled-order-stays.md).
