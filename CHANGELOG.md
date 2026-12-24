@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 10:37 +0100 · See your fall chance drop
+
+On a risky hunt, the lines under your stats on **Shade** now start with the chance to fall each kill, before and after one more point, so you can see what Defence is for before you spend it. A point that leaves the chance as it was reads as before, and so do safe hunts.
+
+**Check:** start a risky hunt, then open **Shade** with a point to spend and read the line under Defence.
+
 ### 2026-12-24 10:31 +0100 · Defence keeps you on your feet
 
 On a risky hunt, the Defence you train now lowers the chance to fall, by up to 60% once it reaches half your level, so a sturdy build can dare more than a glass cannon. An enemy's card says how much yours takes off.

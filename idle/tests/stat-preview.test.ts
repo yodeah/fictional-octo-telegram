@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { equip, newShade, spendByPreset, type Path } from '../src/rules/shade.ts';
 import { nextUnlock, previewHunt, previewText, statPreview } from '../src/rules/statPreview.ts';
 import type { StatKey } from '../src/rules/gear.ts';
+import { shadeHunt } from '../src/rules/farm.ts';
+import { enemies } from '../src/rules/enemies.ts';
 
 function shadeWith(path: Path, weapon: string) {
   const s = newShade('Ada', path, 0, 1);
@@ -35,6 +37,28 @@ test('the text shows one decimal under 10% and never a zero', () => {
   assert.equal(previewText({ xp: 1.84, hurt: -12.4, madeSafe: false }), '+1.8% XP/h · 12% less life lost a kill');
   assert.equal(previewText({ xp: .04, hurt: -3, madeSafe: false }), '3.0% less life lost a kill');
   assert.equal(previewText({ xp: .04, hurt: -.01, madeSafe: false }), 'Nothing on this hunt');
+});
+
+test('on a risky hunt the Defence line leads with the lower fall chance, and safe hunts have none', () => {
+  const s = shadeWith('blade', 'sword@1');
+  s.level = 20;
+  s.kills = 100;
+  s.stats = { a: 16, s: 16, d: 6, r: 1, m: 1 };
+  const risky = enemies.find(e => { const info = shadeHunt(s, e); return info.risky && info.fall < .5; })!;
+  const preview = statPreview(s, 'd', risky);
+  assert.ok(preview.fall!.next < preview.fall!.now);
+  const [from, to] = [preview.fall!.now, preview.fall!.next].map(p => (p * 100).toFixed(1));
+  assert.ok(previewText(preview).startsWith(`Fall chance ${from}% → ${to}% · `), previewText(preview));
+
+  const safe = enemies.find(e => !shadeHunt(s, e).risky)!;
+  assert.equal(statPreview(s, 'd', safe).fall, undefined);
+  assert.doesNotMatch(previewText(statPreview(s, 'd', safe)), /Fall/);
+});
+
+test('a fall chance that would read the same is left out', () => {
+  const risky = { xp: 2, hurt: -1, madeSafe: false, fall: { now: .9, next: .9 } };
+  assert.equal(previewText(risky), '+2.0% XP/h · 1.0% less life lost a kill');
+  assert.equal(previewText({ ...risky, xp: 0, hurt: 0, fall: { now: .1044, next: .1013 } }), 'Fall chance 10.4% → 10.1%');
 });
 
 test('the next unlock is the nearest one, and weapon metals follow the damage stat', () => {

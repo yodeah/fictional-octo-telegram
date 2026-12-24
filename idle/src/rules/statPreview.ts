@@ -31,6 +31,8 @@ export interface StatPreview {
   hurt: number;
   /** The point turns a risky hunt into a safe one, which also ends its XP bonus. */
   madeSafe: boolean;
+  /** The chance to fall each kill, before and after the point, while the hunt stays risky. */
+  fall?: { now: number; next: number };
 }
 
 export function statPreview(shade: Shade, stat: StatKey, enemy: Enemy = previewHunt(shade).enemy): StatPreview {
@@ -40,7 +42,8 @@ export function statPreview(shade: Shade, stat: StatKey, enemy: Enemy = previewH
   return {
     xp: (next.xpPerHour / now.xpPerHour - 1) * 100,
     hurt: now.hurtShare > 0 ? (next.hurtShare / now.hurtShare - 1) * 100 : 0,
-    madeSafe: now.dangerous && !next.dangerous
+    madeSafe: now.dangerous && !next.dangerous,
+    ...(now.risky && next.risky ? { fall: { now: now.fall, next: next.fall } } : null)
   };
 }
 
@@ -51,11 +54,17 @@ function percent(value: number): string | null {
   return `${size < 9.95 ? size.toFixed(1) : Math.round(size)}%`;
 }
 
-export function previewText({ xp, hurt, madeSafe }: StatPreview): string {
+/** Both chances to one decimal, since a point often moves them by less than a whole percent. */
+function fallChange({ now, next }: NonNullable<StatPreview['fall']>): string | null {
+  const from = (now * 100).toFixed(1), to = (next * 100).toFixed(1);
+  return from === to ? null : `Fall chance ${from}% → ${to}%`;
+}
+
+export function previewText({ xp, hurt, madeSafe, fall }: StatPreview): string {
   const xpText = percent(xp), hurtText = percent(hurt);
   const life = hurtText && `${hurtText} ${hurt < 0 ? 'less' : 'more'} life lost a kill`;
   const lead = madeSafe ? 'Makes this hunt safe' : xpText && `${xp > 0 ? '+' : '−'}${xpText} XP/h`;
-  return [lead, life].filter(Boolean).join(' · ') || 'Nothing on this hunt';
+  return [fall && fallChange(fall), lead, life].filter(Boolean).join(' · ') || 'Nothing on this hunt';
 }
 
 export interface Unlock {
