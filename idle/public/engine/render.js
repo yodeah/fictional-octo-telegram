@@ -1699,7 +1699,7 @@
     if (o.kind === 'column') {
       const r = noise(31 + i * 17), whole = !!o.whole, tall = whole ? 2.5 : 1.05 + r() * .7, base = o.r * 1.14;
       return [{ x: o.x, y: o.y, left: -base - .4, top: -tall * Z - (whole ? 1.2 : .6), w: base * 2.9 + .9, h: tall * Z + base * K + (whole ? 1.6 : 1),
-        depth: o.y + .1, tall: true, x0: o.x, x1: o.x, paint: g => paintColumn(g, o, tall, whole, r), live: whole ? () => sacredFlame(o, tall) : null }];
+        depth: o.y + .1, tall: true, x0: o.x, x1: o.x, paint: g => paintColumn(g, o, tall, whole, r), live: whole ? strength => sacredFlame(o, tall, strength) : null }];
     }
     if (o.kind === 'hearth') {
       const L = o.x2 - o.x, R = o.r;
@@ -1830,8 +1830,9 @@
   }
 
   // The whole column's bowl burns with the same solid fire as the braziers beside it.
-  function sacredFlame(o, tall) {
+  function sacredFlame(o, tall, strength) {
     ctx.save();
+    ctx.globalAlpha *= strength;
     flames(sx(o.x), sy(o.y, tall) - .68 * unit, unit * .7, o.x, '255,140,40', '212,70,18', '255,160,34');
     ctx.restore();
   }
@@ -4543,13 +4544,16 @@
       items.push({
         y: piece.depth,
         draw: () => {
-          // Tall stone fades when someone stands behind it.
+          // Tall stone fades when someone stands behind it, and a column's fire with it. The flame is
+          // several layers on top of each other, so each has to go much fainter than the stone.
           const base = piece.depth - .2;
           const hiding = piece.tall && duel.fighters.some(f => f.y < base && f.y > base - 3 && f.x > piece.x0 - 1.2 && f.x < piece.x1 + 1.2);
-          ctx.globalAlpha = hiding ? .5 : 1;
+          const aim = hiding ? 1 : 0;
+          piece.faded = clamp(aim, (piece.faded ?? aim) - dt * 5, (piece.faded ?? aim) + dt * 5);
+          ctx.globalAlpha = 1 - .5 * piece.faded;
           ctx.drawImage(piece.canvas, sx(piece.x) + piece.left * unit, sy(piece.y) + piece.top * unit, piece.w * unit, piece.h * unit);
           ctx.globalAlpha = 1;
-          piece.live?.();
+          piece.live?.(1 - .8 * piece.faded);
         }
       });
     }

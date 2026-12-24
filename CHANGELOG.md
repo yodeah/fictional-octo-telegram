@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 20:53 +0100 · The sacred flame stays out of your face
+
+In the **Elysian Garden**, the flame on the center column now turns faint together with the column when a fighter stands behind it, so you can see who is there. Tall stone and the flame fade out and back smoothly instead of switching at once.
+
+**Check:** open **Fight Sim**, pick **Elysian garden**, begin a duel and watch a fighter pass behind the middle column.
+
 ### 2026-12-24 20:19 +0100 · Staggered blades stay on the sand
 
 A **staggered** fighter's weapon no longer sinks through the floor: the point rests on the sand, a flail or lash drags its chain out along it, and bows lie level. Weapons carried on the back stay above the sand too, as do the **Bellows Keeper**'s hammer and hook.

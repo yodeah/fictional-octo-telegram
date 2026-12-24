@@ -1,10 +1,10 @@
 ---
 title: Fade the pillar’s flame with the pillar
-status: open
+status: in-progress
 depends_on: []
 priority: 10.0
 tokens: 2k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: tasks.md
 ---
 
