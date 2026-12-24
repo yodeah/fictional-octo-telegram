@@ -187,7 +187,10 @@ export interface Report {
   seconds: number;
   kills: number;
   xp: number;
+  /** Obols from kills, before any fall. */
   gold: number;
+  /** Obols a fall took back: the whole risky run, which can reach back before this span. */
+  lost: number;
   fromLevel: number;
   toLevel: number;
   points: number;
@@ -212,7 +215,7 @@ export interface Report {
 }
 
 export const emptyReport = (level: number): Report => ({
-  seconds: 0, kills: 0, xp: 0, gold: 0, fromLevel: level, toLevel: level, points: 0,
+  seconds: 0, kills: 0, xp: 0, gold: 0, lost: 0, fromLevel: level, toLevel: level, points: 0,
   drops: {}, gathered: {}, sold: {}, soldFor: 0, eaten: 0, tasks: 0, stopped: null
 });
 
@@ -343,7 +346,7 @@ export function fall(shade: Shade, enemy: Enemy, at: number, report: Report) {
   const run = shade.run ?? { gold: 0, drops: {} };
   const gold = Math.min(run.gold, shade.purse);
   shade.purse -= gold;
-  report.gold -= Math.min(gold, Math.max(0, report.gold));
+  report.lost += gold;
   let items = 0;
   for (const [key, n] of Object.entries(run.drops)) {
     const lost = Math.min(n, shade.pack[key] ?? 0);

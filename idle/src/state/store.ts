@@ -3,11 +3,12 @@
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { loadHades } from '../fight/FightView.tsx';
+import { mergeAway, type AwayReport } from '../rules/away.ts';
 import { makeBots, type Bot } from '../rules/bots.ts';
 import { catchUp, emptyReport, type Report } from '../rules/farm.ts';
 import { momentsOf, queueMoments, type Moment } from '../rules/moments.ts';
 import type { SimApi } from '../rules/pit.ts';
-import { catchUpWithRaids, type RaidRecord } from '../rules/raid.ts';
+import { catchUpWithRaids } from '../rules/raid.ts';
 import { restock } from '../rules/shop.ts';
 import { nextBackup, readShade, remindDue, saveState, type SaveState } from '../rules/saveSafe.ts';
 import { note, type Shade } from '../rules/shade.ts';
@@ -69,28 +70,6 @@ export function wipe(shade?: Shade) {
   localStorage.removeItem(BACKUP_KEY);
 }
 
-export interface AwayReport extends Report { raids: RaidRecord[] }
-
-/** Folds a later absence into a report the player hasn't closed yet, so a second catch-up (a phone
- * locked again, a throttled tab) never hides what the first one found. */
-export function mergeAway(a: AwayReport, b: AwayReport): AwayReport {
-  const add = (x: Record<string, number>, y: Record<string, number>) => {
-    const out = { ...x };
-    for (const [k, n] of Object.entries(y)) out[k] = (out[k] ?? 0) + n;
-    return out;
-  };
-  return {
-    seconds: a.seconds + b.seconds, kills: a.kills + b.kills, xp: a.xp + b.xp, gold: a.gold + b.gold,
-    fromLevel: a.fromLevel, toLevel: Math.max(a.toLevel, b.toLevel), points: a.points + b.points,
-    drops: add(a.drops, b.drops), gathered: add(a.gathered, b.gathered), forged: add(a.forged ?? {}, b.forged ?? {}), sold: add(a.sold, b.sold),
-    soldFor: a.soldFor + b.soldFor, eaten: a.eaten + b.eaten, tasks: a.tasks + b.tasks,
-    stopped: b.stopped ?? a.stopped, salvaged: (a.salvaged ?? 0) + (b.salvaged ?? 0) || undefined,
-    movedTo: b.movedTo ?? a.movedTo, fell: b.fell ?? a.fell,
-    equipped: [...(a.equipped ?? []), ...(b.equipped ?? [])],
-    raids: [...a.raids, ...b.raids]
-  };
-}
-
 export interface Game {
   shade: Shade;
   now: number;
@@ -138,8 +117,9 @@ export function useGame(shade: Shade): Game {
     // Bot raids while away (plan §5.8) need the sim and world bots.
     const catchUpNow = (now: number): AwayReport => {
       const sim = simRef.current, bots = botsRef.current;
-      if (sim && bots) { const { report, raids } = catchUpWithRaids(shade, bots, now, sim); return { ...report, raids }; }
-      return { ...catchUp(shade, now), raids: [] };
+      const purseBefore = shade.purse;
+      if (sim && bots) { const { report, raids } = catchUpWithRaids(shade, bots, now, sim); return { ...report, raids, purseBefore }; }
+      return { ...catchUp(shade, now), raids: [], purseBefore };
     };
     const tick = () => {
       const now = Date.now();

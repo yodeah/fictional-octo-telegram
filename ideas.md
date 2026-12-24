@@ -57,7 +57,6 @@ explanations say what was seen, so the impact can be judged without replaying. R
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
-| Show the net change in obols after a return. **(playtest 2026-12-24)** A hunt paid 6,245 obols while raids left the purse 3,109 lower | 4 | 4k | 10.0 | `claude-sonnet-5-6` medium | [123](issues/123-away-balance.md) ready |
 | Keep the first sword lesson on track. **(playtest 2026-12-24)** The sword lesson can open before the first kill | 3 | 3k | 10.0 | `claude-sonnet-5-6` medium | [125](issues/125-tour-first-sword.md) ready |
 | List all deliveries in the Encyclopedia. **(playtest 2026-12-24)** The Sky quest omits four required deliveries | 3 | 3k | 10.0 | `claude-sonnet-5-6` medium | [127](issues/127-quest-requirements.md) ready |
 | Explain the payout before a wager. **(playtest 2026-12-24)** Show the profit and each boon’s effect while choosing a side | 3 | 3k | 10.0 | `claude-sonnet-5-6` medium | [128](issues/128-pit-odds.md) ready |

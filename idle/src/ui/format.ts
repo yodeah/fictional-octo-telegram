@@ -1,5 +1,8 @@
 export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 
+/** A change in obols: +1,200, −35 or 0. */
+export const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmt(Math.abs(n))}`;
+
 /** 2 h 14 m, 6 m 05 s, 42 s. */
 export function duration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));

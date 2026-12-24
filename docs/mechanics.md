@@ -763,9 +763,11 @@ formula (about 26% of cards were still one-sided in sim trials; 62% with a singl
 ## World and interface
 
 - 240 bot shades climb the same curve and fill the highscores and the Gloam (`bots.ts`).
-- Away report on return (`away.ts`): time away and levels, then finds with a rarity (legendary, epic, rare),
-  then kills, XP and obols. Other loot is folded, raids by one rival are folded with their net obols, and the
-  report ends with up to three links: stat points to spend, a quest or story step ready, a better hunt, full
+- Away report on return (`away.ts`): time away, then the signed net change in obols and the purse before
+  and now, split into the hunt, sales from a full Pack, raids, a run lost in a fall (which can include obols
+  won before the absence) and anything since you returned. Absences merged before you close the report
+  count from the first. Then levels, finds with a rarity (legendary, epic, rare), kills and XP. Other loot is
+  folded, raids by one rival are folded with their net obols, and the report ends with up to three links: stat points to spend, a quest or story step ready, a better hunt, full
   Energy (Catacombs from level 5 with no run open, else the Gloam).
 - Moments in the open game (`moments.ts`, `ui/Moments.tsx`): a level shows a 3 s banner under the app bar with the
   points or where the preset spent them, and any technique, Dash or weapon metal those points opened; tapping it

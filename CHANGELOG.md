@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 17:01 +0100 · See what your time away really paid
+
+**While you were away** now opens with your net obols, the purse before and after, and what made the difference: the hunt, sales from a full Pack, raids, and a run lost in a fall. The total matches your purse, even when you leave a second time before closing the report.
+
+**Check:** start a hunt, close the game for a while, then open it again and add up the lines under **Net obols**.
+
 ### 2026-12-24 16:51 +0100 · Know which meal you are on
 
 **Hunt** and the Workshop’s **Cooking** station now show your current meal and its healing apart from the next one you pick, and say when that choice will be eaten. An empty stack reads **none left** while the meal already eaten keeps healing, and the tour and Encyclopedia explain it in the same words.

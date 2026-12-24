@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { awayLinks, byBestFind, foldRaids } from '../rules/away.ts';
+import { awayLinks, byBestFind, foldRaids, obolChange, type AwayReport } from '../rules/away.ts';
 import { combatLevel } from '../rules/combat.ts';
 import { xpToNext, MAX_LEVEL } from '../rules/curve.ts';
 import { locationOf } from '../rules/locations.ts';
@@ -11,7 +11,7 @@ import { closestRaid, type RaidRecord } from '../rules/raid.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import { look, news } from '../rules/seen.ts';
 import { rarityNames, rarityOf, uniqueOf } from '../rules/uniques.ts';
-import { load, save, storedSave, useGame, wipe, type AwayReport, type Game } from '../state/store.ts';
+import { load, save, storedSave, useGame, wipe, type Game } from '../state/store.ts';
 import { defaultAppearance, hairColors, skinTones, type Appearance } from '../rules/appearance.ts';
 import { shadeFighter } from '../rules/build.ts';
 import { ChampionPreview } from './ChampionPreview.tsx';
@@ -20,7 +20,7 @@ import { TutorialBar } from './Tutorial.tsx';
 import { Board } from './Board.tsx';
 import { DamagedSave } from './DamagedSave.tsx';
 import { Catacombs } from './catacombs/Lanternfall.tsx';
-import { duration, fmt } from './format.ts';
+import { duration, fmt, signed } from './format.ts';
 import { Hunt } from './Hunt.tsx';
 import { Quests } from './Quests.tsx';
 import { Slayer } from './Slayer.tsx';
@@ -228,6 +228,16 @@ function Away({ report, game, go }: { report: AwayReport; game: Game; go: (tab: 
   const closest = closestRaid(report.raids);
   const rivals = foldRaids(report.raids.filter(r => r !== closest));
   const links = awayLinks(game.shade, game.now);
+  const obols = obolChange(report, game.shade.purse);
+  const sign = (n: number) => n > 0 ? 'gold' : n < 0 ? 'warn' : undefined;
+  // What explains the net, leaving out what didn't happen. A raid that moved nothing still shows.
+  const causes = ([
+    ['Hunt', obols.hunt, obols.hunt !== 0],
+    [`Pack full: ${sold} item${sold > 1 ? 's' : ''} sold`, obols.sales, sold > 0],
+    [`Raids (${report.raids.length})`, obols.raids, report.raids.length > 0],
+    ['Run lost in your fall', -obols.lost, obols.lost !== 0],
+    ['Since you returned', obols.since, obols.since !== 0]
+  ] as const).filter(([, , show]) => show);
   const raidItem = (r: RaidRecord, i: number) => <li key={i}>{raidLine(r)} <button onClick={() => setWatch(r)}>Watch</button></li>;
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="away-title">
@@ -235,6 +245,13 @@ function Away({ report, game, go }: { report: AwayReport; game: Game; go: (tab: 
         <div className="away-body">
           <h2 id="away-title">While you were away</h2>
           <p className="muted">{duration(report.seconds)}{capped ? ` (your shade stopped after ${offlineCap(game.shade) / 3600} h)` : ''}</p>
+          {(causes.length > 0 || obols.net !== 0 || report.kills > 0) && <section className="away-obols" aria-label="Obols">
+            <p className="away-net">Net obols <b className={sign(obols.net)}>{signed(obols.net)}</b></p>
+            <p className="away-purse">Purse {fmt(report.purseBefore)} → {fmt(game.shade.purse)}</p>
+            {causes.length > 0 && <dl>
+              {causes.map(([label, n]) => <div key={label}><dt>{label}</dt><dd className={sign(n)}>{signed(n)}</dd></div>)}
+            </dl>}
+          </section>}
           {report.toLevel > report.fromLevel && <p className="away-level">Level <b>{report.fromLevel} → {report.toLevel}</b>, +{report.points} point{report.points > 1 ? 's' : ''}{game.shade.auto ? ' (auto-spent)' : ''}</p>}
           {finds.length > 0 && <ul className="summary away-finds" aria-label="Rare finds">
             {finds.map(key => <li key={key} className={`loot-highlight rarity-${rarityOf(key)}`}>
@@ -247,9 +264,8 @@ function Away({ report, game, go }: { report: AwayReport; game: Game; go: (tab: 
             <dl className="away-figures">
               <div><dt>Kills</dt><dd>{fmt(report.kills)}</dd></div>
               <div><dt>XP</dt><dd>+{fmt(report.xp)}</dd></div>
-              <div><dt>Obols</dt><dd>+{fmt(report.gold)}</dd></div>
             </dl>
-          ) : !Object.keys(report.gathered).length && !Object.keys(report.forged ?? {}).length && !report.raids.length && <p>Your shade was resting.</p>}
+          ) : !Object.keys(report.gathered).length && !Object.keys(report.forged ?? {}).length && !report.raids.length && !report.stopped && <p>Your shade was resting.</p>}
           {report.stopped && <p className="warn">{report.stopped}</p>}
           <ul className="summary">
             {report.movedTo && <li>Moved on to hunt <b>{report.movedTo}</b></li>}
@@ -257,7 +273,6 @@ function Away({ report, game, go }: { report: AwayReport; game: Game; go: (tab: 
             {report.eaten > 0 && <li><b>{fmt(report.eaten)}</b> meals eaten</li>}
             {report.tasks > 0 && <li><b>{report.tasks}</b> Slayer task{report.tasks > 1 ? 's' : ''} complete</li>}
             {!!report.salvaged && <li>Salvaged <b>{fmt(report.salvaged)}</b> spare item{report.salvaged > 1 ? 's' : ''} into scrap</li>}
-            {sold > 0 && <li>Pack full: sold {sold} item{sold > 1 ? 's' : ''} to the Sutler for {fmt(report.soldFor)} obols</li>}
           </ul>
           {other.length > 0 && <details className="away-fold">
             <summary>Other loot ({fmt(other.reduce((sum, [, n]) => sum + n, 0))})</summary>
@@ -282,7 +297,7 @@ function Away({ report, game, go }: { report: AwayReport; game: Game; go: (tab: 
           )}
           {rivals.map(rival => rival.raids.length > 1
             ? <details className="away-fold" key={rival.bot}>
-              <summary>{rival.bot} ×{rival.raids.length}: {rival.gold < 0 ? '−' : '+'}{fmt(Math.abs(rival.gold))} obols</summary>
+              <summary>{rival.bot} ×{rival.raids.length}: {signed(rival.gold)} obols</summary>
               <ul className="summary raids">{rival.raids.map(raidItem)}</ul>
             </details>
             : <ul className="summary raids" key={rival.bot}>{rival.raids.map(raidItem)}</ul>)}
