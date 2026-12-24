@@ -2439,7 +2439,7 @@
     // A falling body keeps facing the blow that felled it, so it topples along it.
     // A whirlwind turns the whole body once round during the blow. A creature's howl stands still.
     const facing = fall ? Math.atan2(-fall.y, -fall.x) : f.facing + (shapeName === 'spin' && anim === 'active' && !f.kit.monster ? progress * Math.PI * 2 : 0);
-    const sprite = fighterSprite?.(f, facing, anim, shapeName)
+    const sprite = fighterSprite?.(f, facing, anim, shapeName, progress)
       ?? Sprites.get(specOf(duel, f, rig), facing, anim, shapeName, progress);
     shown[f.index] = sprite;
     const up = emerged(duel, f);

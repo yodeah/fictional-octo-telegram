@@ -13,13 +13,14 @@
     }
   }
   const blenderBout = preset === 'varro-blender';
+  const duelistBout = preset === 'duelist';
   const step = 1 / 60;
   const speeds = [1, 2, .5];
   const wins = [0, 0];
   const teamNames = ['Red', 'Blue'];
 
   let duel, state = 'ready', speed = 0, bout = 1, accumulator = 0, pause = 0, slow = 0, rematch = 0;
-  let matchup, rigs, blenderFrames;
+  let matchup, rigs, blenderFrames, duelistFrames;
   // ?preset=pack: one champion against waves of catacomb creatures, ending in the boss.
   const packBout = preset === 'pack';
   const creature = (kit, name, extra) => ({ name, team: 1, entry: { kit, ...extra } });
@@ -190,7 +191,7 @@
   }
 
   function updateControls() {
-    $('play').disabled = blenderBout && !blenderFrames;
+    $('play').disabled = (blenderBout && !blenderFrames) || (duelistBout && !duelistFrames);
     $('play').textContent = { ready: 'Begin duel', running: 'Pause', paused: 'Resume', finished: 'Rematch' }[state];
     const locked = state === 'running' || state === 'paused';
     $('generate').disabled = locked;
@@ -369,7 +370,22 @@
   // ?map=forge or ?map=garden starts on another map,
   // ?a=murmillo&b=murmillo pins the first two champions in their own gear (a mirror match),
   // ?seed=7 repeats the loadouts and the bout, ?debug draws collision shapes.
-  if (blenderBout) {
+  if (duelistBout) {
+    mode = '1v1';
+    Object.assign(roster[0], gearOf('duelist'), { name: 'Red Duelist', weapon: 'rapier', reserve: 'rapier' });
+    Object.assign(roster[1], gearOf('murmillo'));
+    for (const id of ['generate', 'shuffle', 'mode-control', 'loadouts']) $(id).hidden = true;
+    const note = $('blender-bout-note');
+    note.hidden = false;
+    note.textContent = 'Loading the Red Duelist…';
+    window.HadesDuelistFrames.load().then(frames => {
+      duelistFrames = frames;
+      note.textContent = 'The Red Duelist uses painted rapier and shield poses. Watch the lunge from the side, front and back.';
+      updateControls();
+    }).catch(() => {
+      note.textContent = 'The Duelist sheets could not load. Reload the page to retry.';
+    });
+  } else if (blenderBout) {
     mode = '1v1';
     Object.assign(roster[0], gearOf('murmillo'), { rig: 'blender' });
     Object.assign(roster[1], gearOf('murmillo'));
@@ -405,7 +421,7 @@
   } else {
     shuffleRoster(params.has('seed') ? seeded(Number(params.get('seed'))) : Math.random);
   }
-  if (!blenderBout) roster.slice(0, 2).forEach((entry, i) => {
+  if (!blenderBout && !duelistBout) roster.slice(0, 2).forEach((entry, i) => {
     const key = params.get(i ? 'b' : 'a');
     if (key === 'new-varro') Object.assign(entry, gearOf('murmillo'), { rig: 'new' });
     else if (keys.includes(key) && !(packBout && i)) Object.assign(entry, gearOf(key));
@@ -431,7 +447,7 @@
   });
 
   Render.init($('arena'));
-  if (!blenderBout && !packBout) buildLoadouts();
+  if (!blenderBout && !duelistBout && !packBout) buildLoadouts();
   newMatchup();
   setup(params.has('seed') ? Number(params.get('seed')) : undefined);
 
@@ -449,7 +465,11 @@
     since = now;
   }
 
-  function fighterSprite(fighter, facing, anim, shape) {
+  function fighterSprite(fighter, facing, anim, shape, progress) {
+    if (duelistBout && fighter.index === 0 && duelistFrames && !fighter.dead && fighter.shieldHits > 0 &&
+        shape !== 'bash' && shape !== 'kick' && shape !== 'hook') {
+      return duelistFrames(facing, anim, progress);
+    }
     if (rigs[fighter.index] !== 'blender' || !blenderFrames || fighter.dead ||
         fighter.weapon !== 'gladius' || fighter.shieldHits <= 0) return;
     const direction = ((Math.round(facing * 8 / (Math.PI * 2)) % 8) + 8) % 8 * 2;
@@ -460,7 +480,7 @@
   }
 
   function draw(dt, debug = false) {
-    Render.draw(duel, dt, { rigs, debug, fighterSprite: blenderBout ? fighterSprite : undefined });
+    Render.draw(duel, dt, { rigs, debug, fighterSprite: blenderBout || duelistBout ? fighterSprite : undefined });
   }
 
   let last = performance.now();

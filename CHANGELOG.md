@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 12:24 +0100 · The Red Duelist
+
+Fight Sim has a new duel between Varro and a rapier fighter with a round shield. The Duelist’s painted sheets show his guard, run and lunge from three directions.
+
+**Check:** open **Fight Sim** and choose **Red Duelist**. Start the bout and watch the red fighter turn and thrust.
+
 ### 2026-12-24 12:16 +0100 · Face your opponent
 
 Painted portraits introduce both sides before a watched bout. The card shows the fighters’ names and weapons, including both partners in a two-on-two fight.
