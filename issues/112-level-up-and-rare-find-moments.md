@@ -1,10 +1,10 @@
 ---
 title: Level-up and rare-find moments
-status: open
+status: done
 depends_on: []
 priority: 6.3
 tokens: 8k
-tags: [open-issue, ready]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** a level or a rare find feels like an event, wherever the player is in the game.
@@ -50,3 +50,19 @@ at the bottom of a page over 3,700 px long. The toast in `Grind.tsx` is used for
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Raise a new shade to level 2 (about 35 seconds) to see the real thing. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `c401f9b`, deployed (Pages run 51554470585) and confirmed on the live `/idle/` page.
+`npm test` (282), `npm run typecheck` and `npm run build` pass.
+
+**Try:** `npm run build && npm run preview` in `idle/`, then `http://localhost:8164/?moments`. Or start a new shade, leave
+the tour and hunt the Restless Shade: the sword banner comes at about 8 s, level 2 at about 35 s.
+
+**Choices made here:**
+- The tour keeps every moment waiting, so a new shade on the tour sees them once it is closed.
+- Levels from an action (a Catacombs room, a Gloam raid) get a banner too. Cards are only for finds from a hunt, not for
+  quest rewards, Gaoler purchases or masterworks.
+
+**Unchecked:** a real phone, reduced motion, and the banner or card over a live Catacombs run (the wait is by selector;
+only the watched bout and the tour were tried). The "+N more" card is covered by tests only.
