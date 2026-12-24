@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 18:39 +0100 · Life bars match the fighters
+
+On **Hunt**, your shade’s life bar is now **red** and the enemy’s **blue**, the same colors they fight in. Before, the two were the other way round, so it was easy to watch the wrong fighter.
+
+**Check:** hunt any enemy and compare the ring under each fighter with the two bars below the arena.
+
 ### 2026-12-24 18:29 +0100 · Honest gain labels on gear
 
 Gear that makes a risky hunt safe now says so first and then shows the real change in **kills an hour**, instead of a flat +100%. The **Sutler**, **Try on** in the Pack, the suggestions and item pages give the same figure, and name the enemy when no hunt is running. A note reminds you that a safe hunt no longer pays the extra 25% XP and obols.
