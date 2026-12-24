@@ -21,6 +21,8 @@ export const REST_RATE = .024;         // share of max HP healed per second betw
 export const DANGER = .75;             // an enemy that takes more than this per kill is a risky hunt
 export const FALL_FULL = 1;            // a kill that takes all your life falls 25% of the time, and past it the chance keeps rising
 export const FALL_MAX = .9;
+export const FALL_MIN = .01;          // no Defence takes a risky kill below this
+export const STEADY_CUT = .6;         // the share of the fall chance full steadiness takes off
 export const SHORE_SECONDS = 5 * 60;   // time washed up on the shore after a fall
 export const RISK_BONUS = 1.25;        // risky kills pay this much more XP and obols
 export const OFFLINE_CAP = 24 * 3600;  // seconds
@@ -49,6 +51,8 @@ export interface HuntInfo {
   swapped: boolean;
   /** Dangerous: always farmable, with `fall` chance per kill of losing the run. */
   risky: boolean; fall: number;
+  /** The share of the fall chance that Defence takes off. */
+  eased: number;
   xpKill: number; goldKill: number;
   killsPerHour: number; xpPerHour: number; goldPerHour: number;
 }
@@ -71,8 +75,11 @@ export function huntInfo(self: Combatant, enemy: Enemy, foe: Combatant = enemyCo
   const bonus = risky ? RISK_BONUS : 1;
   const xpKill = Math.round(xpPerKill(enemy.level) * bonus * (enemy.slayer ? SLAYER_XP_BONUS : 1)), goldKill = goldPerKill(enemy.level) * bonus * (me.sig?.obols ?? 1);
   const killsPerHour = 3600 / cycle;
+  // Read from `self`: the drawn secondary is the same shade, on the same feet.
+  const fall = risky ? fallChance(hurtShare, self.steady) : 0;
+  const eased = risky ? 1 - fall / fallChance(hurtShare) : 0;
   return {
-    ttk, hurt, rest, cycle, hurtShare, dangerous, swapped, risky, fall: risky ? fallChance(hurtShare) : 0,
+    ttk, hurt, rest, cycle, hurtShare, dangerous, swapped, risky, fall, eased,
     xpKill, goldKill, killsPerHour, xpPerHour: killsPerHour * xpKill, goldPerHour: killsPerHour * goldKill
   };
 }
@@ -162,11 +169,14 @@ export function autoEquip(shade: Shade, at: number): string[] {
   return put;
 }
 
-/** 2% a kill just past the danger line, 25% when a kill takes all your life, then up to 90% beyond. */
-export function fallChance(hurtShare: number): number {
-  if (hurtShare > FALL_FULL) return Math.min(FALL_MAX, .25 + (hurtShare - FALL_FULL) * .5);
+/**
+ * 2% a kill just past the danger line, 25% when a kill takes all your life, then up to 90% beyond.
+ * `steady` Defence (0 to 1) takes off up to STEADY_CUT of that, never below FALL_MIN.
+ */
+export function fallChance(hurtShare: number, steady = 0): number {
   const t = Math.max(0, (hurtShare - DANGER) / (FALL_FULL - DANGER));
-  return .02 + .23 * t;
+  const bare = hurtShare > FALL_FULL ? Math.min(FALL_MAX, .25 + (hurtShare - FALL_FULL) * .5) : .02 + .23 * t;
+  return Math.max(FALL_MIN, bare * (1 - STEADY_CUT * steady));
 }
 
 /** What a new shade's first kill always drops. */

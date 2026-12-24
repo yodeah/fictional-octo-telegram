@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { sampleShade } from '../src/rules/build.ts';
+import { steadiness } from '../src/rules/combat.ts';
 import { pointsAt } from '../src/rules/curve.ts';
 import { enemies } from '../src/rules/enemies.ts';
-import { advance, DANGER, fallChance, FALL_FULL, FALL_MAX, huntInfo, SHORE_SECONDS, startHunt, stopHunt } from '../src/rules/farm.ts';
+import { advance, DANGER, fallChance, FALL_FULL, FALL_MAX, FALL_MIN, huntInfo, QUICK_KILLS, shadeHunt, SHORE_SECONDS, startHunt, STEADY_CUT, stopHunt } from '../src/rules/farm.ts';
 import { combatOf, newShade, spendByPreset, type Shade } from '../src/rules/shade.ts';
 
 const T0 = Date.UTC(2026, 10, 30, 12);
@@ -90,4 +92,38 @@ test('Defence heals faster between hunt kills, so a Blade build keeps up with a 
   const best = (me: typeof glass) => Math.max(...enemies.filter(e => !e.slayer && e.level <= 50)
     .map(e => huntInfo(me, e)).filter(h => !h.risky).map(h => h.xpPerHour));
   assert.ok(best(blade) >= best(glass), `Blade ${best(blade)} XP/h vs glass cannon ${best(glass)}`);
+});
+
+/** A blade of `level` with `share` of its points in Defence and the rest split between Attack and Strength. */
+function steadyBlade(level: number, share: number): Shade {
+  const s = sampleShade('Test', level, 'blade');
+  const d = Math.round(pointsAt(level) * share), rest = pointsAt(level) - d;
+  s.stats = { a: 1 + Math.floor(rest / 2), s: 1 + Math.ceil(rest / 2), d: 1 + d, r: 1, m: 1 };
+  s.kills = QUICK_KILLS;
+  return s;
+}
+
+test('Defence cuts the fall chance, so at equal level a sturdy build falls less often', () => {
+  for (const [level, id] of [[40, 'thrall'], [40, 'duelist'], [62, 'warden']] as const) {
+    const enemy = enemies.find(e => e.id === id)!;
+    const [light, sturdy] = [.1, .4].map(share => shadeHunt(steadyBlade(level, share), enemy));
+    assert.ok(light.risky && sturdy.risky, id);
+    assert.ok(sturdy.fall < light.fall, `${id}: ${sturdy.fall} against ${light.fall}`);
+    assert.ok(sturdy.eased > light.eased && light.eased > 0, id);
+  }
+});
+
+test('steadiness is full at trained Defence half the level, floors at 1% and leaves safe hunts alone', () => {
+  assert.equal(steadiness({ d: 1 }, 1), 0, 'the starting point alone steadies nothing');
+  assert.equal(steadiness({ d: 11 }, 40), .5);
+  assert.equal(steadiness({ d: 21 }, 40), 1);
+  assert.equal(steadiness({ d: 99 }, 40), 1);
+  assert.equal(fallChance(FALL_FULL, 1), .25 * (1 - STEADY_CUT));
+  assert.equal(fallChance(DANGER, 1), FALL_MIN);
+  const s = steadyBlade(40, .4);
+  for (const e of enemies) {
+    const info = shadeHunt(s, e);
+    if (!info.risky) assert.deepEqual([info.fall, info.eased], [0, 0], e.id);
+    else assert.ok(info.fall >= FALL_MIN, e.id);
+  }
 });

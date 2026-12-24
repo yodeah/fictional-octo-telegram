@@ -1,10 +1,10 @@
 ---
 title: Defence lowers fall chance on risky hunts
-status: open
+status: in-progress
 depends_on: []
 priority: 6.0
 tokens: 5k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: ideas.md
 ---
 **Goal:** Defence makes a risky hunt safer, so a sturdy build is the one that dares more.

@@ -1,6 +1,6 @@
 // The player's shade: the save's shape and the actions that change it outside of farming.
 
-import { combatant, type Combatant, type Loadout, type Stats } from './combat.ts';
+import { combatant, effectiveStats, steadiness, type Combatant, type Loadout, type Stats } from './combat.ts';
 import { activeBook, type Book } from './magic.ts';
 import { MAX_STAT, pointsAt } from './curve.ts';
 import { item, requirement, shieldAllowed, slotOf, type Slot, type StatKey } from './gear.ts';
@@ -175,7 +175,10 @@ export function newShade(name: string, path: Path, now: number, seed: number, ap
   };
 }
 
-export const combatOf = (shade: Shade): Combatant => combatant(shade.level, shade.stats, shade.equip, undefined, activeBook(shade.book, shade.stats.m));
+export const combatOf = (shade: Shade): Combatant => ({
+  ...combatant(shade.level, shade.stats, shade.equip, undefined, activeBook(shade.book, shade.stats.m)),
+  steady: steadiness(effectiveStats(shade.stats, shade.equip.charm), shade.level)
+});
 
 export function note(shade: Shade, at: number, kind: LogKind, text: string, itemKey?: string) {
   shade.log.unshift(itemKey ? { at, kind, text, itemKey } : { at, kind, text });

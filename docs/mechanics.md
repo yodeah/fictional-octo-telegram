@@ -53,6 +53,11 @@ points (`shade.ts`).
   XP and obols. The chance per kill to fall is 2% at 75%, 25% at 100% and then rises by 5 points for
   every 10 points more, to at most 90% (shown as Deadly from 50%). A fall keeps the XP, loses the
   run's obols and items, ends the hunt and bars hunting for 5 minutes. Only Slayer rank still locks a hunt.
+- **Defence on risky hunts:** that chance is multiplied by `1 − 0.6 × steadiness`, where
+  `steadiness = min(1, (Defence − 1) / (level × 0.5))`. Defence counts the charm's bonus, and the point
+  every shade starts with does not count. It never goes below 1% a kill. Defence does not change
+  which hunts are risky or what they pay. Only your shade has it: bots roll the bare chance. An
+  enemy's card says how much your Defence takes off.
 - **Food:** starting a hunt eats one chosen food. For that hunt it heals half its value after every
   kill (see Food below). Switching targets keeps the meal; stopping or falling ends it.
 - Hunt rows show XP and obols an hour, the share of life a kill takes, any warnings, and one drop with

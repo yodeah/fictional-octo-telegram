@@ -29,10 +29,17 @@ export interface Combatant {
   sig?: HuntSignature;
   /** How much faster than a stat-less shade this fighter heals between hunt kills (Defence). */
   mend?: number;
+  /** How far Defence holds this fighter's footing on risky hunts, 0 to 1 (shades only). */
+  steady?: number;
 }
 
 /** Each point of Defence heals this much faster between hunt kills. */
 export const DEF_MEND = .02;
+
+/** Trained Defence worth this share of the level is full steadiness, and more adds none. */
+export const STEADY_DEFENCE = .5;
+/** The point of Defence every shade starts with does not count, so an untrained shade has none. */
+export const steadiness = (stats: Pick<Stats, 'd'>, level: number) => Math.min(1, (stats.d - 1) / (level * STEADY_DEFENCE));
 
 /** Seconds an idle kill loses when the shade draws the secondary weapon. */
 export const SWAP_SECONDS = .6;

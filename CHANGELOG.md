@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 10:31 +0100 · Defence keeps you on your feet
+
+On a risky hunt, the Defence you train now lowers the chance to fall, by up to 60% once it reaches half your level, so a sturdy build can dare more than a glass cannon. An enemy's card says how much yours takes off.
+
+**Check:** put points into Defence on **Shade**, then on **Hunt** tap the name of a risky enemy and read the line under its odds.
+
 ### 2026-12-24 10:19 +0100 · Levels and rare finds get their moment
 
 A new level now slides in as a banner on any Lanternfall screen and says where the point went and what it opened; tap it to open Shade. A rare, epic or legendary find from your hunt opens a card with its painting and lore, where you can equip it, and your first sword gets a small banner of its own. They wait while you watch a bout, run the Catacombs or take the tour.

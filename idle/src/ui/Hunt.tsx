@@ -272,6 +272,8 @@ function EnemyDetails({ shade, enemy, close }: { shade: Shade; enemy: Enemy; clo
             {info.risky && slayerAllows(shade, enemy) && <div><dt>{deadly(info.fall) ? 'Deadly' : 'Risky'}</dt><dd className="risk">{pct(info.fall)} to fall each kill</dd></div>}
             {info.swapped && !far && <div><dt>Draws your secondary</dt><dd>{itemName(shade.equip.reserve!)}</dd></div>}
           </dl>
+          {info.risky && slayerAllows(shade, enemy) && Math.round(info.eased * 100) > 0 &&
+            <p className="fine">Your Defence cuts the risk of falling by {Math.round(info.eased * 100)}%.</p>}
           <h3>Drops</h3>
           <ul className="enemy-loot">
             {dropTable(enemy).map(line => <li key={line.key}>
