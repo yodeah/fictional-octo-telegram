@@ -293,6 +293,24 @@ body.locked { overflow: hidden; }
 .modal.watch { grid-template-columns: minmax(0, 1fr); margin: auto; width: 100%; max-width: 100%; border: 0; padding: 8px; color: var(--text); background: transparent; }
 .watch::backdrop { background: var(--ink); }
 .modal.watch .card { max-width: 980px; padding: 10px; border-left-color: var(--red); }
+.versus { max-width: 650px; margin: 12px auto 0; text-align: center; }
+.versus-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; position: relative; }
+.versus-team { display: grid; gap: 10px; overflow-wrap: anywhere; }
+.versus-team strong { display: block; font: bold clamp(16px, 3vw, 23px) var(--serif); margin-top: 6px; }
+.versus-art { width: min(100%, 32dvh); aspect-ratio: 1; background-size: 300% 200%; margin: auto; border-bottom: 3px solid #e65d49; }
+.versus-team:has(> div + div) .versus-art { width: min(100%, 18dvh); }
+.versus-team:nth-child(2) .versus-art { transform: scaleX(-1); border-color: #6cb5eb; }
+.versus-art.blade { background-position: 50% 0; }
+.versus-art.heavy { background-position: 100% 0; }
+.versus-art.archer { background-position: 0 100%; }
+.versus-art.mage { background-position: 50% 100%; }
+.versus-art.shade { background-position: 100% 100%; }
+.versus-mark {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  font: bold italic 26px var(--serif); color: var(--gold-hi); text-shadow: 0 2px 6px #000;
+  background: #1c1115; padding: 4px 8px; border: 1px solid #bb8b4b; border-radius: 6px;
+}
+.versus .primary { max-width: 320px; }
 .fight { position: relative; margin-top: 8px; }
 .arena-host canvas { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 70vh; background: #050f17; border-radius: 4px; }
 .fight-hud { position: absolute; top: 6px; left: 6px; right: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; pointer-events: none; }

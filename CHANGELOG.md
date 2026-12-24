@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 12:16 +0100 · Face your opponent
+
+Painted portraits introduce both sides before a watched bout. The card shows the fighters’ names and weapons, including both partners in a two-on-two fight.
+
+**Check:** choose **Watch a kill** on Hunt or **Watch without a stake** in the Pit. Tap **Begin bout** or wait for the fight to start.
+
 ### 2026-12-24 12:10 +0100 · Shields of the Gloam
 
 Each of the ten ranks on the Gloam ladder now has a painted shield. Highscores and rival profiles show which ranks a shade holds in 1v1 and 2v2.

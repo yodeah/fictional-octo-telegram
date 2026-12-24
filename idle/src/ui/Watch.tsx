@@ -6,6 +6,7 @@ import { FightView, type BoutEnd } from '../fight/FightView.tsx';
 import type { LineupSlot } from '../rules/build.ts';
 import { boonsOf } from '../rules/boons.ts';
 import { useBackCloses } from './useBackCloses.ts';
+import { Versus } from './Versus.tsx';
 
 const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const speeds = [1, 2, .5];
@@ -30,11 +31,17 @@ interface Props {
 export function Watch({ title, slots, map, verdict, note, onClose, again = true, onEnd, seed, after }: Props) {
   const [bout, setBout] = useState(() => ({ n: 1, seed: seed ?? newSeed() }));
   const [speed, setSpeed] = useState(0);
+  const [intro, setIntro] = useState(true);
   const [end, setEnd] = useState<BoutEnd | null>(null);
   const [skip, setSkip] = useState(0);
   const finished = useCallback((result: BoutEnd) => { setEnd(result); onEnd?.(result); }, [onEnd]);
 
   useBackCloses(true, onClose);
+  useEffect(() => {
+    if (!intro) return;
+    const timer = setTimeout(() => setIntro(false), 2200);
+    return () => clearTimeout(timer);
+  }, [intro]);
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const el = dialog.current!;
@@ -55,8 +62,8 @@ export function Watch({ title, slots, map, verdict, note, onClose, again = true,
         <div className="row">
           <h2>{title}</h2>
           <div className="watch-tools">
-            {!end && <button onClick={() => setSkip(n => n + 1)} title="Skip to the result">Skip ⏭</button>}
-            <button onClick={() => setSpeed((speed + 1) % speeds.length)} aria-label="Playback speed">{speeds[speed]}×</button>
+            {!intro && !end && <button onClick={() => setSkip(n => n + 1)} title="Skip to the result">Skip ⏭</button>}
+            {!intro && <button onClick={() => setSpeed((speed + 1) % speeds.length)} aria-label="Playback speed">{speeds[speed]}×</button>}
             <button onClick={onClose}>Close</button>
           </div>
         </div>
@@ -64,16 +71,17 @@ export function Watch({ title, slots, map, verdict, note, onClose, again = true,
         {(boons[0] || boons[1]) && <p className="boons fine">
           {boons.map((b, team) => b && <span key={team} title={b.text}>{sideName(team)}: <b style={{ color: b.color }}>{b.name}</b> <span className="muted">({b.text})</span></span>)}
         </p>}
-        <FightView key={bout.n} slots={slots} seed={bout.seed} map={map} speed={speeds[speed]} onEnd={finished} skip={skip} />
+        {intro ? <Versus slots={slots} begin={() => setIntro(false)} />
+          : <FightView key={bout.n} slots={slots} seed={bout.seed} map={map} speed={speeds[speed]} onEnd={finished} skip={skip} />}
         <div className="watch-foot">
           {end ? (
             <>
               <p className="verdict">{verdict ? verdict(end) : end.winner === null ? 'A draw.' : `${slots[end.winner].name} wins in ${Math.round(end.time)} s.`}</p>
               <p className="muted">Damage dealt {end.fighters.map(f => Math.round(f.dealt)).join(' – ')} · glances {glances.join(' – ')}</p>
-              {again && <button className="primary" onClick={() => { setEnd(null); setBout(b => ({ n: b.n + 1, seed: newSeed() })); }}>Watch another</button>}
+              {again && <button className="primary" onClick={() => { setIntro(true); setEnd(null); setBout(b => ({ n: b.n + 1, seed: newSeed() })); }}>Watch another</button>}
               {after}
             </>
-          ) : <p className="muted">Fighting… Blows that miss their roll land as grey <b>GLANCE</b>s for a quarter of the damage.</p>}
+          ) : !intro && <p className="muted">Fighting… Blows that miss their roll land as grey <b>GLANCE</b>s for a quarter of the damage.</p>}
           {note && <p className="fine">{note}</p>}
         </div>
       </div>

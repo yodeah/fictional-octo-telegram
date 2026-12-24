@@ -36,7 +36,6 @@ explanations say what was seen, so the impact can be judged without replaying. R
 | Earned scars and trophies on the shade's sprite from bosses and kill milestones | 2 | 8k | 2.5 | `gpt-6.2-sol` medium | [014](issues/014-earned-scars-and-trophies-on-the-shade.md) ready |
 | Crowd favor: big moments (staggers, wall slams, guard breaks) fill a meter over the HUD; a full meter lets that fighter's next killing blow be a rare weapon-specific execution | 5 | 22k | 2.3 | `gpt-6.2-astra` high | [015](issues/015-crowd-favor-meter-and-executions.md) blocked by 17 |
 | Better fallen poses and rare weapon-specific finishers | 3 | 15k | 2.0 | `gpt-6.2-astra` medium | [017](issues/017-better-fallen-poses-and-rare-finishers.md) ready |
-| Painted portraits and a Hades-style versus card between bouts | 3 | 15k | 2.0 | `gpt-6.2-astra` medium | [018](issues/018-painted-portraits-and-versus-card.md) in-progress |
 | Push notifications (attacked, offline cap reached, order filled); needs the server | 3 | 20k | 1.5 | `gpt-6.2-sol` high | [020](issues/020-push-notifications.md) on-hold |
 | Redraw the seven older weapons (sword, spear, mace, greatsword, crossbow, bow, staff) at the champions' detail | 3 | 32k | 0.9 | `gpt-6.2-astra` high | [023](issues/023-redraw-the-seven-older-weapons.md) ready |
 | Replace the code-painted fighters with artist-drawn sprite sheets | 5 | 60k+ | 0.8 | `gpt-6.2-astra` high | [024](issues/024-artist-drawn-sprite-sheets.md) on-hold |
