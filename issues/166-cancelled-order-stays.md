@@ -1,10 +1,10 @@
 ---
 title: A cancelled order leaves the anvil
-status: in-progress
+status: done
 depends_on: []
 priority: 25.0
 tokens: 2k
-tags: [open-issue, in-progress]
+tags: [done]
 source: ideas.md
 ---
 **Goal:** cancelling an order can't give the scrap back and still forge the gear.
@@ -36,3 +36,26 @@ Make `act()` drop keys the change deleted, so no other action can hit the same t
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove this
 idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `3ded37a`, pushed and deployed (Pages run 51648047386). The live `/idle/` bundle is identical to the local build.
+
+The cause was as described. Before the fix, cancelling a Bronze sword order returned 4 scrap and the sword still arrived.
+`act()` now copies back with `copyShade()` (`idle/src/rules/shade.ts`), which drops deleted fields.
+
+No other action had the fault. The only top-level field a change run by `act()` deletes is `shade.forge` in
+`cancelForge()`. `forgeWork()` deletes it too, but during catch-up, straight on the running shade. The other `delete`s
+in `idle/src/rules/` remove nested keys, which the copy replaces whole.
+
+**Try:** `npm run build && npm run preview` in `idle/`. Start an order, **Cancel** it, wait past its time and reload:
+the anvil stays cold. With two orders, cancel either one: the other carries on.
+
+Checked at 375x812 and 1280x800: cancel the only order, the first of two and the second of two, swap then cancel,
+reload, a new shade hunting, and a Fight Sim bout to the end, with no console errors. 316 tests and typecheck pass.
+
+**Left unchecked:**
+- A real phone, Safari and Firefox. The live page was not played, only its bundle compared.
+- The browser's confirm box was answered by a script in the preview, so **Cancel** in that box was not tried.
+- A save that already got its scrap back and kept the order is not repaired: that order can still finish, or be
+  cancelled once more for a second refund.
