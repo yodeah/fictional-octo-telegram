@@ -135,6 +135,9 @@ export function trialOdds(sim: SimApi, card: PitCard, trials = TRIALS): [number,
 
 export const maxStake = (shade: Shade) => Math.max(10, 50 * shade.level);
 
+/** What a winning stake returns, stake included, in whole obols. */
+export const payoutOf = (stake: number, odds: number) => Math.floor(stake * odds);
+
 /** Takes the stake from the purse and records the wager. Returns an error to show, or null. */
 export function placeWager(shade: Shade, side: 0 | 1, stake: number, odds: [number, number]): string | null {
   if (shade.wager) return 'Your last wager is still being fought.';
@@ -144,7 +147,7 @@ export function placeWager(shade: Shade, side: 0 | 1, stake: number, odds: [numb
   if (amount > maxStake(shade)) return `The Pit takes at most ${maxStake(shade)} obols from a shade of your level.`;
   if (!odds[side]) return 'The bookmaker takes no bets on so sure a thing.';
   shade.purse -= amount;
-  shade.wager = { n: pitRecord(shade).n, around: shade.level, side, stake: amount, payout: Math.floor(amount * odds[side]), cands: CANDIDATES };
+  shade.wager = { n: pitRecord(shade).n, around: shade.level, side, stake: amount, payout: payoutOf(amount, odds[side]), cands: CANDIDATES };
   return null;
 }
 

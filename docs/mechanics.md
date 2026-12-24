@@ -757,7 +757,8 @@ allows it. The wizard's codex is a spellcasting offhand.
 ## Cinder Pit (`pit.ts`)
 
 Wager on two fighters near your level. Odds come from 24 trial bouts with a 10% house cut; a side
-that would pay under 1.05 takes no bets. Each card is the most evenly matched of 32 candidate pairs by the idle
+that would pay under 1.05 takes no bets. A win returns stake × odds rounded down, stake included, and a draw
+returns the stake; the Pit shows the returned total, the profit and both boons' effects before the bet. Each card is the most evenly matched of 32 candidate pairs by the idle
 formula (about 26% of cards were still one-sided in sim trials; 62% with a single draw). Maximum stake `50 × level` (at least 10). Free viewing is allowed.
 
 ## World and interface

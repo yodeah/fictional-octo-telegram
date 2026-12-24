@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { sampleShade } from '../src/rules/build.ts';
-import { candidatesFor, CANDIDATES, HOUSE_CUT, maxStake, nextCard, oddsFrom, pitCard, pitRecord, placeWager, runBout, settle, trialOdds, type SimApi } from '../src/rules/pit.ts';
+import { candidatesFor, CANDIDATES, HOUSE_CUT, maxStake, nextCard, oddsFrom, payoutOf, pitCard, pitRecord, placeWager, runBout, settle, trialOdds, type SimApi } from '../src/rules/pit.ts';
 
 const sim = createRequire(import.meta.url)('../public/engine/sim.js') as SimApi;
 const shadeAt = (level: number) => { const s = sampleShade('Bettor', level, 'blade', 7); s.purse = 5000; return s; };
@@ -95,4 +95,15 @@ test('a wager saved before evened-out pairs replays the first draw', () => {
   const first = pitCard(shade, 3, 40, 1);
   assert.equal(pitCard(shade, 3, 40, candidatesFor({ n: 3, around: 40, side: 0, stake: 1, payout: 2 })).fighters[0].name, first.fighters[0].name);
   assert.equal(candidatesFor(null), CANDIDATES);
+});
+
+test('the payout shown before a bet is what a win pays, and a draw returns the stake', () => {
+  assert.equal(payoutOf(140, 1.3), 182);
+  assert.equal(payoutOf(7, 1.3), 9, 'rounded down to whole obols');
+  const shade = shadeAt(25);
+  assert.equal(placeWager(shade, 0, 140, [1.3, 2]), null);
+  assert.equal(shade.wager!.payout, payoutOf(140, 1.3));
+  const draw: SimApi = { createBattle: () => ({ winner: null, time: 150, events: [] }), step: () => {} };
+  assert.equal(settle(shade, draw, 0)!.returned, 140);
+  assert.equal(shade.purse, 5000);
 });

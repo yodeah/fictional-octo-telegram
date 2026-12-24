@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { loadHades } from '../fight/FightView.tsx';
 import {
-  candidatesFor, gearLine, HOUSE_CUT, maxStake, nextCard, oddsFrom, PIT_MAP, pitCard, pitRecord, placeWager, runBout, settle,
+  candidatesFor, gearLine, HOUSE_CUT, maxStake, nextCard, oddsFrom, payoutOf, PIT_MAP, pitCard, pitRecord, placeWager, runBout, settle,
   trialSeed, TRIALS, type PitCard, type PitFighter, type Settlement, type SimApi
 } from '../rules/pit.ts';
 import type { Game } from '../state/store.ts';
@@ -70,6 +70,9 @@ export function Pit({ game, say, onFreeBoutEnd }: {
   }, [shade.wager, show]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const stakeNow = Math.max(0, Math.min(Math.floor(stake) || 0, cap));
+  const boons = boonsOf(card.slots);
+  const backedName = card.fighters[side].name.split(' ')[0];
+  const returns = odds?.[side] ? payoutOf(stakeNow, odds[side]) : null;
   const back = () => {
     if (!odds) return;
     const error = game.act(s => placeWager(s, side, stakeNow, odds));
@@ -105,9 +108,13 @@ export function Pit({ game, say, onFreeBoutEnd }: {
         <div className="row"><h2>Bout {rec.n + 1}</h2><span className="muted">{odds ? 'Odds set' : 'Reading the embers…'}</span></div>
         <div className="pit-pair">
           {card.fighters.map((f, i) => (
-            <Side key={f.name} f={f} i={i as 0 | 1} odds={odds?.[i]} on={side === i} pick={() => setSide(i as 0 | 1)} boon={boonsOf(card.slots)[i]} />
+            <Side key={f.name} f={f} i={i as 0 | 1} odds={odds?.[i]} on={side === i} pick={() => setSide(i as 0 | 1)} boon={boons[i]} />
           ))}
         </div>
+        <details className="pit-boons">
+          <summary>What the boons do</summary>
+          {boons.map((b, i) => b && <p key={i}><strong>{card.fighters[i].name}</strong> · <b style={{ color: b.color }}>{b.name}</b><small>{b.text}</small></p>)}
+        </details>
         <div className="stake">
           <label>Stake <input type="number" inputMode="numeric" min={1} max={cap} value={stake} onChange={e => setStake(Number(e.target.value))} /></label>
           <div className="chips">
@@ -116,9 +123,16 @@ export function Pit({ game, say, onFreeBoutEnd }: {
             ))}
           </div>
         </div>
+        {returns !== null && stakeNow > 0 && <>
+          <dl className="facts pit-payout">
+            <div><dt>Returned if {backedName} wins</dt><dd>{fmt(returns)}</dd></div>
+            <div><dt>Your profit</dt><dd className="gold">+{fmt(returns - stakeNow)}</dd></div>
+          </dl>
+          <p className="fine">The returned total includes your {fmt(stakeNow)} stake. If {backedName} loses, you get nothing back.</p>
+        </>}
         <button className="primary wide" disabled={!odds || !odds[side] || stakeNow < 1 || !!shade.wager} onClick={back}>
-          {!odds ? 'Reading the embers…' : !odds[side] ? `No bets on ${card.fighters[side].name.split(' ')[0]}: too sure a thing`
-            : `Stake ${fmt(stakeNow)} on ${card.fighters[side].name.split(' ')[0]} · wins ${fmt(Math.floor(stakeNow * odds[side]))}`}
+          {!odds ? 'Reading the embers…' : !odds[side] ? `No bets on ${backedName}: too sure a thing`
+            : `Stake ${fmt(stakeNow)} on ${backedName}`}
         </button>
         <div className="row pit-more">
           <button data-tutor="pit" onClick={watchFree} disabled={!!shade.wager}><Icon name="eye" size={18} /> Watch without a stake</button>

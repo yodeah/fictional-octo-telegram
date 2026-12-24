@@ -57,7 +57,6 @@ explanations say what was seen, so the impact can be judged without replaying. R
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
-| Explain the payout before a wager. **(playtest 2026-12-24)** Show the profit and each boon’s effect while choosing a side | 3 | 3k | 10.0 | `claude-sonnet-5-6` medium | [128](issues/128-pit-odds.md) ready |
 | Open the named quest from its shortcut. **(playtest 2026-12-24)** The first ready quest was below the fold even after following its shortcut | 4 | 5k | 8.0 | `claude-sonnet-5-6` medium | [124](issues/124-quest-destinations.md) ready |
 | Slayer superiors: a rare stronger version of a task enemy with bonus XP and essence, like RuneScape's | 3 | 5k | 6.0 | `claude-sonnet-5-5` | [042](issues/042-slayer-superiors.md) blocked by 39 |
 | A bottom bar on phones and a side menu on desktop. **(playtest 2026-12-23)** Every change of screen takes two taps, starting in the top corner, the hardest spot to reach one-handed; badges hide behind one number on the menu button. Put Hunt, Shade, Pack, Workshop and More along the bottom with their badges. On desktop there are empty margins on both sides, so keep the menu open at the side | 4 | 7k | 5.7 | `claude-sonnet-5-6` | [113](issues/113-bottom-bar-and-side-menu.md) ready |

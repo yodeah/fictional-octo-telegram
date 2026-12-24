@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 17:36 +0100 · Know the payout before you bet
+
+The **Cinder Pit** now shows what a winning bet returns and how much of that is profit before you stake, for the side and amount you have picked. Tap **What the boons do** to read both fighters’ boons first; opening it changes nothing about your bet.
+
+**Check:** open the **Cinder Pit**, open **What the boons do**, then change sides and the stake and watch **Returned** and **Your profit** follow.
+
 ### 2026-12-24 17:17 +0100 · See what every errand asks for
 
 The **Encyclopedia** now lists everything each side quest wants you to hand over, with the same names and amounts as the Quest Journal, next to the ranks it needs and the full reward. Searching an item such as **Sapphire** or **falx** finds the quest that will ask for it, so you can save it in time.
