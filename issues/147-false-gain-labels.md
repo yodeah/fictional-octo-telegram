@@ -1,10 +1,10 @@
 ---
 title: Show the real gain of gear on a risky hunt
-status: open
+status: done
 depends_on: []
 priority: 15.0
 tokens: 2k
-tags: [open-issue, ready]
+tags: [done]
 source: tasks.md
 ---
 **Goal:** the "kills/hr" figure on a shop or Pack item is always a true number.
@@ -54,3 +54,23 @@ XP falls because a safe hunt loses the 25% risk bonus. A player who buys on that
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Hunt an enemy marked Risky, open the Sutler and compare a row with its item page. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove this
 idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `3ce1c57`, pushed and deployed; the live `/idle/` page serves the same bundle as the local build.
+
+The rules moved to `idle/src/rules/gearGain.ts`. Labels show the real change in kills an hour, "Makes this hunt
+safe" first where it applies, and the enemy's name while no hunt runs. A swap that stays risky shows its gain and
+claims no safety. Item pages mark risky rates "(risky)".
+
+**Try:** `npm run build && npm run preview` in `idle/`. Hunt an enemy marked risky, open the Sutler, and compare a
+row with its item page, then **Try on** an item from the Pack.
+
+**Checked:** 306 tests, typecheck and build. In the preview at 375x812 and 1280x800 with prepared saves: rows,
+suggestions, Try on and item pages agreed on the items compared, on a risky hunt, with no hunt and on a hunt that
+stays risky; labels updated after wearing a falx made the hunt safe. One Fight Sim bout ran to the end with no
+console errors.
+
+**Unchecked:** a real phone; the live site beyond its bundle; labels changing under an open Sutler after a level-up,
+fall or change of food (only the memo key is tested); dragging gear onto the figure; "Makes this hunt risky" on
+screen (tested in rules only).
