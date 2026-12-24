@@ -501,6 +501,7 @@ dialog.shade-profile::backdrop { background: #041014d9; }
 }
 
 .quest-card { padding: 0; overflow: hidden; border: 1px solid #886743; }
+.quest-card[data-quest-step] { scroll-margin-top: 4.5rem; }
 .quest-art { position: relative; min-width: 0; background: #201922; }
 .quest-art img { width: 100%; height: auto; aspect-ratio: 16/10; object-fit: cover; display: block; }
 .quest-caption { position: absolute; inset: auto 0 0; padding: 32px 15px 10px;

@@ -57,7 +57,6 @@ explanations say what was seen, so the impact can be judged without replaying. R
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
-| Make Show find the active story chapter. **(playtest 2026-12-24)** The active Forge and Garden quest cards sit below the fold and Show does nothing | 4 | 2k | 20.0 | `claude-sonnet-5-6` medium | [120](issues/120-story-show.md) ready |
 | Match the risk guide to the hunt buttons. **(playtest 2026-12-24)** The guide calls deadly targets locked even though Dare it is available | 4 | 2k | 20.0 | `claude-sonnet-5-6` medium | [126](issues/126-hunt-guide.md) ready |
 | Keep the three travel names inside their columns. **(playtest 2026-12-24)** At 375 px the Temple and Forge buttons overlap | 3 | 2k | 15.0 | `claude-sonnet-5-6` medium | [121](issues/121-travel-labels.md) ready |
 | Explain which meal feeds the current hunt. **(playtest 2026-12-24)** The Cooking card contradicts the picker about meal consumption | 4 | 3k | 13.3 | `claude-sonnet-5-6` medium | [122](issues/122-ration-status.md) ready |

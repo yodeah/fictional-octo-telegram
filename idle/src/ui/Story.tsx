@@ -54,10 +54,10 @@ export function StoryChapter({ game, say, zone }: Props) {
   const [have, need] = stepCount(shade, chapter);
   const goal = step.goal;
   const picture = chapterArt[chapter.id][n];
-  return <div className="card quest-card story-chapter" data-tutor="story-card">
+  return <div className="card quest-card story-chapter" data-tutor="story-card" data-quest-step={step.title}>
     <div className="quest-art">
       <img src={picture.src} alt={picture.alt} width="768" height="480" />
-      <div className="quest-caption"><span>{chapter.title} · {n + 1}/{chapter.steps.length}</span><h2>{step.title}</h2></div>
+      <div className="quest-caption"><span>{chapter.title} · {n + 1}/{chapter.steps.length}</span><h2 tabIndex={-1}>{step.title}</h2></div>
     </div>
     <div className="quest-body">
       <p className="quest-story">{step.story}</p>

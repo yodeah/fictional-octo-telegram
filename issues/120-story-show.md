@@ -1,10 +1,10 @@
 ---
 title: Make Show find the active story chapter
-status: open
+status: in-progress
 depends_on: []
 priority: 20.0
 tokens: 2k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: tasks.md
 ---
 

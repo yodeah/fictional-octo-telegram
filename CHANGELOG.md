@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 16:25 +0100 · Show finds your story step
+
+**Show** on the Hunt screen’s **What next** card now takes you to the current story step in the Drowned Temple, Molten Forge and Elysian Garden. The card stops just below the top bar with its title selected, and nothing is claimed or challenged until you choose it.
+
+**Check:** open **Hunt** and tap **Show** beside the story step under **What next**.
+
 ### 2026-12-24 16:18 +0100 · Blood that shows where the blow went
 
 Blood now streaks the way it flew, and heavy blows and deaths throw a ragged splat across the sand, pointing away from whoever struck. A roll, dash or wall slam that starts in blood drags it along, and old stains dry darker as the bout goes on.

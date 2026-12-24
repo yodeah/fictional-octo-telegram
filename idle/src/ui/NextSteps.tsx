@@ -18,6 +18,14 @@ export function NextSteps({ game, say, go }: { game: Game; say: (m: string | nul
   const hunt = nextHunt(shade), quest = nextQuest(shade);
   const ashore = (shade.shore ?? 0) > game.now;
   if (!hunt && !gear && !quest) return null;
+  // Put the step's card under the sticky bar and focus its heading. The whole card, so the objective
+  // and its button show on wide screens too, where the heading sits at the foot of the painting.
+  const show = (title: string) => {
+    const card = document.querySelector(`[data-quest-step="${title}"]`);
+    card?.querySelector('h2')?.focus({ preventScroll: true });
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card?.scrollIntoView({ block: 'start', behavior: still ? 'instant' : 'smooth' });
+  };
   const away = (zone: typeof here) => <button onClick={() => say(game.act((s, now) => travel(s, zone, now)))}>Travel</button>;
   return <section className="card next-steps" aria-labelledby="next-title">
     <h2 id="next-title">What next</h2>
@@ -53,7 +61,7 @@ export function NextSteps({ game, say, go }: { game: Game; say: (m: string | nul
         <div><strong>{quest.title}</strong><small>{quest.text}</small></div>
         {quest.at === 'quests' ? <button onClick={() => go('quests')}>Quests</button>
           : quest.at !== here ? away(quest.at)
-            : <button onClick={() => document.querySelector(quest.at === 'temple' ? '.quest-card' : '.ember-chapter')?.scrollIntoView({ block: 'center', behavior: 'smooth' })}>Show</button>}
+            : <button onClick={() => show(quest.title)}>Show</button>}
       </li>}
     </ul>
   </section>;

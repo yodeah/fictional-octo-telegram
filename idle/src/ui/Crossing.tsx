@@ -32,10 +32,10 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
   </>;
   const ready = questReady(shade, chapter);
   const smithing = skillOpen(shade, 'smithing');
-  return <div className="card quest-card" data-tutor="crossing-card">
+  return <div className="card quest-card" data-tutor="crossing-card" data-quest-step={quest.title}>
     <div className="quest-art">
       <img src={illustration(scenes[chapter].id)} alt={scenes[chapter].alt} width="308" height="308" />
-      <div className="quest-caption"><span>The Last Crossing · {chapter + 1}/{crossing.length}</span><h2>{quest.title}</h2></div>
+      <div className="quest-caption"><span>The Last Crossing · {chapter + 1}/{crossing.length}</span><h2 tabIndex={-1}>{quest.title}</h2></div>
     </div>
     <div className="quest-body">
       <p className="quest-story">{quest.text}</p>
