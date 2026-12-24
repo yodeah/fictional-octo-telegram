@@ -38,7 +38,7 @@ explanations say what was seen, so the impact can be judged without replaying. R
 | Better fallen poses and rare weapon-specific finishers | 3 | 15k | 2.0 | `gpt-6.2-astra` medium | [017](issues/017-better-fallen-poses-and-rare-finishers.md) ready |
 | Push notifications (attacked, offline cap reached, order filled); needs the server | 3 | 20k | 1.5 | `gpt-6.2-sol` high | [020](issues/020-push-notifications.md) on-hold |
 | Redraw the seven older weapons (sword, spear, mace, greatsword, crossbow, bow, staff) at the champions' detail | 3 | 32k | 0.9 | `gpt-6.2-astra` high | [023](issues/023-redraw-the-seven-older-weapons.md) ready |
-| Replace the code-painted fighters with artist-drawn sprite sheets | 5 | 60k+ | 0.8 | `gpt-6.2-astra` high | [024](issues/024-artist-drawn-sprite-sheets.md) on-hold |
+| Replace the code-painted fighters with artist-drawn sprite sheets | 5 | 60k+ | 0.8 | `gpt-6.2-astra` high | [024](issues/024-artist-drawn-sprite-sheets.md) in-progress |
 | Brotherhoods (clans) with a shared Vault, clan PK wars and a clan board; needs the server | 4 | 60k | 0.7 | `gpt-6.2-astra` high | [025](issues/025-brotherhoods.md) on-hold |
 
 ## For Claude

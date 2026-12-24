@@ -1,10 +1,10 @@
 ---
 title: Artist-drawn sprite sheets
-status: on-hold
+status: in-progress
 depends_on: []
 priority: 0.8
 tokens: 60k+
-tags: [open-issue, on-hold]
+tags: [open-issue, in-progress]
 source: ideas.md
 ---
 Replace the code-painted fighters with artist-drawn sprite sheets
