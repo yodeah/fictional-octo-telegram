@@ -30,7 +30,7 @@ levels 6 to 100 in Chromium, Firefox and WebKit; [tasks.md](tasks.md) says what 
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
-| Paint the crack in the vault of hell. **(playtest 2026-12-24)** Replace the brazier with the opening in the vault and the sky beyond | 4 | 4k | 10.0 | `gpt-6.2-sol` medium | [132](issues/132-living-sky.md) ready |
+| Paint the crack in the vault of hell. **(playtest 2026-12-24)** Replace the brazier with the opening in the vault and the sky beyond | 4 | 4k | 10.0 | `gpt-6.2-sol` medium | [132](issues/132-living-sky.md) on-hold |
 | Give each story boss a recognizable matchup portrait. **(playtest 2026-12-24)** Use the three chapter paintings as references for the matchup | 4 | 5k | 8.0 | `gpt-6.2-sol` medium | [130](issues/130-story-boss-portraits.md) ready |
 | Paint the centurion’s empty ranks. **(playtest 2026-12-24)** Show the drowned centurion calling the roll | 3 | 4k | 7.5 | `gpt-6.2-sol` medium | [134](issues/134-last-roll-call.md) ready |
 | Paint the sunken pay chest. **(playtest 2026-12-24)** Show the sunken barge and the pay chest | 3 | 4k | 7.5 | `gpt-6.2-sol` medium | [135](issues/135-ferrymans-wages.md) ready |
