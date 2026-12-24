@@ -20,8 +20,8 @@ the reward, built from `rules/errands.ts`. Item names are searchable. The Quest 
 **Try:** `npm run build && npm run preview` in `idle/`, open **Encyclopedia** and search for **Sapphire**, **falx** or
 **The Second Anvil**.
 
-**Checked:** typecheck, 295 tests, build. In the preview at 375×812 and 1280×800: search by all 14 titles and every delivery
-name, all 14 entries against their journal cards, no horizontal overflow or console errors; a new shade, a hunt and a Fight
-Sim bout to the end (phone size only).
+**Checked:** typecheck, 295 tests, build. In the preview at 375×812: search by all 14 titles and every delivery name, all 14
+entries against their journal cards (on a test save with the trades unlocked), a new shade, a hunt and a Fight Sim bout to
+the end. At 1280×800: a search for **falx** and the layout of the full list. No horizontal overflow or console errors.
 
 **Unchecked:** a real phone, offline loading, and the new entries have no unit test.
