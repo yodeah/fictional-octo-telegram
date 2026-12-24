@@ -1,10 +1,10 @@
 ---
 title: Make a Catacombs run worth its Energy
-status: on-hold
+status: in-progress
 depends_on: []
 priority: 8.0
 tokens: 5k
-tags: [open-issue, on-hold]
+tags: [open-issue, in-progress]
 source: docs/catacombs.md
 ---
 On hold until the user picks a direction; it changes how fast the game is levelled or what it pays.
