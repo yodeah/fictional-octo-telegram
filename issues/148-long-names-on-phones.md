@@ -1,10 +1,10 @@
 ---
 title: Fit long names in Highscores and the hunt bars
-status: in-progress
+status: done
 depends_on: []
 priority: 10.0
 tokens: 2k
-tags: [open-issue, in-progress]
+tags: [done]
 source: tasks.md
 ---
 **Goal:** a 24-letter name, the longest the game allows, never pushes numbers off a phone screen.
@@ -44,3 +44,22 @@ Shorter names fit, which is why earlier checks missed it.
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Create a shade with a 24-letter name and open Hunt and every Highscores tab. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove this
 idea's row from [ideas.md](../ideas.md).
+
+## Result
+
+Commit `0e4495f`, deployed and confirmed on the live `/idle/` page.
+
+**What to try:** `npm run build && npm run preview` in `idle/`. Make a shade with a 24-letter name (try `WWWW…`), then open
+Hunt, each Highscores tab and your own profile from the table, and Watch a kill.
+
+Besides the Highscores table and the hunt bars, the name now also wraps in the header above every screen, watched bout
+titles, your shade profile, your row on the Gloam ladder, the technique demo caption and story glimpses. The header had
+pushed the XP numbers off the screen with a single 24-letter word. On screens up to 380 px the Highscores columns have less
+padding, and up to 360 px their numbers are 11 px.
+
+**Checked:** Highscores (all tabs) and Hunt at 320, 375, 390 and 1280 px in Chromium (local build), and in WebKit and
+Firefox (live build), with a spaced name and with 24 `W`s, including nine-digit XP, Infamy and Pit winnings. The drawer,
+matchup screen, Gloam ladder, watched bout and away report were looked at in Chromium at 320 px only.
+
+**Left unchecked:** real phones, a screen reader (the full name is still in the page text), raid replays, and the
+full-screen glimpse (the same text was checked in the Encyclopedia).
