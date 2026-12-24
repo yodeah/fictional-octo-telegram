@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 12:10 +0100 · Shields of the Gloam
+
+Each of the ten ranks on the Gloam ladder now has a painted shield. Highscores and rival profiles show which ranks a shade holds in 1v1 and 2v2.
+
+**Check:** open **Gloam** and unfold **The Ladder**. In **Highscores**, select a shade with a shield to see it on their profile.
+
 ### 2026-12-24 12:05 +0100 · Materials from the Catacombs
 
 Clear the Flooded Stair for 12 Iron scrap, the Furnace Galleries for 24 Obsidian shards or the Pale Descent for 36 Styx silt. If your Pack is full, the materials wait at the stair until you collect them.

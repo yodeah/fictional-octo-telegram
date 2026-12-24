@@ -28,6 +28,7 @@ import type { Tab } from './Grind.tsx';
 import { duration, fmt } from './format.ts';
 import { Icon } from './icons.tsx';
 import { Watch } from './Watch.tsx';
+import { RankEmblem } from './RankEmblem.tsx';
 
 // What you can read of a rival before you fight: the primary weapon, shield, helm and armor with their
 // stats. A secondary weapon or a charm would show on their model but never its stats or bonuses.
@@ -234,7 +235,7 @@ export function Gloam({ game, say, go }: { game: Game; say: (m: string | null) =
               <h3>{kind}</h3>
               <ul className="targets">
                 {Array.from({ length: LADDER_SIZE }, (_, i) => i + 1).map(rank => {
-                  if (myRank === rank) return <li key={rank}><div><strong>#{rank} {shade.name}</strong><span className="muted">You</span></div></li>;
+                  if (myRank === rank) return <li key={rank}><RankEmblem rank={rank} /><div><strong>#{rank} {shade.name}</strong><span className="muted">You</span></div></li>;
                   const bot = ladder[rank - 1];
                   if (!bot) return null;
                   const v = botAt(bot, bucket);
@@ -242,6 +243,7 @@ export function Gloam({ game, say, go }: { game: Game; say: (m: string | null) =
                   const why = kind === '2v2' && !sworn ? 'Recruit a Sworn first.' : cantAttack(shade, v, now);
                   return (
                     <li key={rank}>
+                      <RankEmblem rank={rank} />
                       <div>
                         <strong>#{rank} {bot.name}</strong>
                         <span className="muted">CL {v.cl} {bot.arch.name}</span>

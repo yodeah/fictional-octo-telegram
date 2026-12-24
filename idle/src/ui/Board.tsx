@@ -8,6 +8,8 @@ import { ChampionPreview, EquippedGear } from './ChampionPreview.tsx';
 import { statNames, type StatKey } from '../rules/gear.ts';
 import type { Shade } from '../rules/shade.ts';
 import { pitRecord } from '../rules/pit.ts';
+import { ladderBots, ladderRank } from '../rules/ladder.ts';
+import { RankEmblem } from './RankEmblem.tsx';
 import type { Game } from '../state/store.ts';
 import { ago, fmt, plural } from './format.ts';
 import { Icon } from './icons.tsx';
@@ -42,19 +44,41 @@ export function useWorld(shade: Shade, now: number) {
   }))];
   const overall = rankBy(entries, 'overall');
   const index = overall.indexOf(you);
-  return { views, entries, rank: index + 1, total: overall.length, rival: index > 0 ? overall[index - 1] : null };
+  return { bots, views, entries, rank: index + 1, total: overall.length, rival: index > 0 ? overall[index - 1] : null };
+}
+
+type Rank = { label: string; rank: number };
+
+function Ranks({ ranks }: { ranks: Rank[] }) {
+  return <div className="gloam-ranks">
+    {ranks.map(({ label, rank }) => <span key={label}>
+      <RankEmblem rank={rank} /> {label} #{rank}
+    </span>)}
+  </div>;
 }
 
 export function Board({ game }: { game: Game }) {
   const { shade, now } = game;
   const world = useWorld(shade, now);
   const [board, setBoard] = useState<BoardId>('overall');
-  const [profile, setProfile] = useState<{ fighter: SimFighter; gear: Loadout; level: number; cl: number } | null>(null);
+  const bucket = Math.floor(now / 10000) * 10000;
+  const ladder = useMemo(() => ladderBots(world.bots, bucket), [world.bots, bucket]);
+  function ranksFor(row: Entry): Rank[] {
+    const position = ladder.findIndex(bot => bot.id === row.botId) + 1;
+    const ranks: Rank[] = [];
+    for (const kind of ['1v1', '2v2'] as const) {
+      const earned = ladderRank(shade, kind);
+      if (row.you && earned) ranks.push({ label: kind, rank: earned });
+      if (!row.you && position && position !== earned) ranks.push({ label: kind, rank: position });
+    }
+    return ranks;
+  }
+  const [profile, setProfile] = useState<{ fighter: SimFighter; gear: Loadout; level: number; cl: number; ranks: Rank[] } | null>(null);
   const inspect = (row: Entry) => {
     const bot = world.views.find(v => v.bot.id === row.botId);
     if (row.you || bot) setProfile({
       fighter: bot ? botFighter(bot) : shadeFighter(shade),
-      gear: bot ? botLoadout(bot) : { ...shade.equip }, level: row.level, cl: row.cl
+      gear: bot ? botLoadout(bot) : { ...shade.equip }, level: row.level, cl: row.cl, ranks: ranksFor(row)
     });
   };
   const ranked = rankBy(world.entries, board);
@@ -86,10 +110,12 @@ export function Board({ game }: { game: Game }) {
           </thead>
           <tbody>
             {rows.map((i, n) => (
-              <Row key={i} rank={i + 1} entry={ranked[i]} board={board} inspect={() => inspect(ranked[i])} gap={n > 0 && rows[n - 1] !== i - 1} />
+              <Row key={i} rank={i + 1} entry={ranked[i]} board={board} ranks={ranksFor(ranked[i])}
+                inspect={() => inspect(ranked[i])} gap={n > 0 && rows[n - 1] !== i - 1} />
             ))}
           </tbody>
         </table>
+        <p className="fine">Shields show Gloam ladder ranks.</p>
         {board === 'pit'
           ? <p className="fine">Net winnings in the Cinder Pit: obols returned minus obols staked, with each shade's biggest single win beneath. Shades who never bet sit at zero. Place your own wagers in the Pit.</p>
           : board === 'infamy'
@@ -109,13 +135,17 @@ export function Board({ game }: { game: Game }) {
   );
 }
 
-function Row({ rank, entry, board, gap, inspect }: { rank: number; entry: Entry; board: BoardId; gap: boolean; inspect: () => void }) {
+function Row({ rank, entry, board, gap, inspect, ranks }: { rank: number; entry: Entry; board: BoardId; gap: boolean; inspect: () => void; ranks: Rank[] }) {
   return (
     <>
       {gap && <tr className="gap"><td colSpan={4}>…</td></tr>}
       <tr className={entry.you ? 'you' : ''}>
         <td>{rank}</td>
-        <td><button className="shade-link" data-tutor={entry.you ? undefined : 'rival'} onClick={inspect}>{entry.name}</button><small>{entry.you ? 'you' : entry.style}</small></td>
+        <td>
+          <button className="shade-link" data-tutor={entry.you ? undefined : 'rival'} onClick={inspect}>{entry.name}</button>
+          <small>{entry.you ? 'you' : entry.style}</small>
+          {ranks.length > 0 && <Ranks ranks={ranks} />}
+        </td>
         <td>{board === 'overall' ? `${entry.level}` : board === 'infamy' ? fmt(entry.infamy) : board === 'pit' ? `${entry.pitNet > 0 ? '+' : ''}${fmt(entry.pitNet)}` : entry.stats[board]}<small>{board === 'infamy' ? `Lv ${entry.level}` : board === 'pit' ? `best win +${fmt(entry.pitBest)}` : `CL ${entry.cl}`}</small></td>
         <td className="num">{fmt(entry.totalXp)}</td>
       </tr>
@@ -123,8 +153,8 @@ function Row({ rank, entry, board, gap, inspect }: { rank: number; entry: Entry;
   );
 }
 
-function ShadeProfile({ fighter, gear, level, cl, close }: {
-  fighter: SimFighter; gear: Loadout; level: number; cl: number; close: () => void;
+function ShadeProfile({ fighter, gear, level, cl, close, ranks }: {
+  fighter: SimFighter; gear: Loadout; level: number; cl: number; close: () => void; ranks: Rank[];
 }) {
   useBackCloses(true, close);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -139,6 +169,7 @@ function ShadeProfile({ fighter, gear, level, cl, close }: {
         <div><h2 id="shade-profile-name">{fighter.name}</h2><small>Level {level} · CL {cl}</small></div>
         <button autoFocus onClick={close}>Close</button>
       </div>
+      {ranks.length > 0 && <Ranks ranks={ranks} />}
       <div className="loadout-layout">
         <ChampionPreview name={fighter.name} entry={fighter.entry} walking />
         <EquippedGear loadout={gear} />

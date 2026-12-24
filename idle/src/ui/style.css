@@ -218,6 +218,11 @@ button.danger { border-color: #8a2d2d; color: #ffb3a8; margin-top: 10px; }
 .board th { text-align: left; color: var(--muted); font-weight: 400; font-size: 12px; padding: 4px 6px; }
 .board td { padding: 6px; border-top: 1px solid #54382f; vertical-align: top; }
 .board .num { text-align: right; }
+.rank-emblem { display: inline-block; flex: none; width: 40px; height: 40px; background-size: 500% 200%; background-repeat: no-repeat; }
+.gloam-ranks { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; }
+.gloam-ranks > span { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.board .rank-emblem { width: 22px; height: 22px; }
+.board .gloam-ranks > span { font-size: 12px; }
 .board tr.you td { background: #382018; color: var(--gold-hi); }
 .board tr.gap td { text-align: center; color: var(--muted); padding: 0; border: 0; }
 
