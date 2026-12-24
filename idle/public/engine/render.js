@@ -1168,16 +1168,28 @@
     return crescents.get(key);
   }
 
-  // The screen-edge shadow, painted once per size.
+  // The screen-edge shadow, painted once per size. It is drawn under the bout, so it never dims a
+  // fighter or a damage number.
   function paintFrame() {
     vignette = makeCanvas(width * dpr / 2, height * dpr / 2);
     let g = vignette.getContext('2d');
     const w = vignette.width, h = vignette.height;
-    const edge = g.createRadialGradient(w / 2, h / 2, h * .38, w / 2, h / 2, w * .64);
+    let edge;
+    if (isPortrait()) {
+      // A circle sized from both sides turns into a hard ring on a tall canvas, so here the shadow is
+      // an oval of the canvas's own shape: 1 reaches the middle of each side, √2 the corners.
+      g.translate(w / 2, h / 2);
+      g.scale(w / 2, h / 2);
+      edge = g.createRadialGradient(0, 0, .8, 0, 0, 1.45);
+      edge.addColorStop(.5, 'rgba(7,5,28,.26)');
+    } else {
+      edge = g.createRadialGradient(w / 2, h / 2, h * .38, w / 2, h / 2, w * .64);
+    }
     edge.addColorStop(0, 'rgba(6,8,30,0)');
     edge.addColorStop(1, 'rgba(8,2,26,.74)');
     g.fillStyle = edge;
-    g.fillRect(0, 0, w, h);
+    if (isPortrait()) g.fillRect(-1, -1, 2, 2);
+    else g.fillRect(0, 0, w, h);
   }
 
   // Falling water and mist are painted once and slid past each frame.
@@ -4491,6 +4503,11 @@
       }
       return;
     }
+    // Screen-space framing, over the scenery and under everything that fights.
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.drawImage(vignette, 0, 0, width, height);
+    ctx.restore();
     if (way) drawStair(way.stair, resting && doors.chosen === way.doors.length);
     for (const trap of duel.traps ?? []) trapFloor(duel, trap);
     for (const w of duel.warnings ?? []) warningMark(w, duel.time);
@@ -4665,9 +4682,8 @@
       }
       ctx.globalAlpha = 1;
     }
-    // Screen-space framing.
+    // Screen space again for the boss's bar and name, and the fade.
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.drawImage(vignette, 0, 0, width, height);
     if (boss && !boss.dead && !meeting && emerged(duel, boss) >= 1) bossBar(boss);
     if (meeting) nameCard(boss, intro);
     if (fade > 0) {

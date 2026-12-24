@@ -14,7 +14,6 @@ watched and simulated bouts; [tasks.md](tasks.md) has their prompts.
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
-| Lift the shadow over phone fights. **(arena review 2026-12-24)** On a tall phone screen the soft edge shadow becomes a hard oval that blacks out the crowd, the lower floor and some damage numbers. All three browser engines draw it the same way. | 4 | 2k | 20.0 | `gpt-6.2-sol` low | [157](issues/157-phone-edge-shadow.md) ready |
 | Match the life bars to the fighters. **(arena review 2026-12-24)** On Hunt, the shade fights in red and the enemy in blue, but the life bars right below use the opposite colors. New players will follow the wrong fighter. | 3 | 2k | 15.0 | `claude-sonnet-5-6` low | [158](issues/158-life-bar-colors.md) ready |
 | Give shields thickness from the side. **(arena review 2026-12-24)** Side-on, a round shield or buckler collapses into three loose vertical sticks. Two fighters facing each other left and right is the most common view there is. | 4 | 4k | 10.0 | `gpt-6.2-astra` medium | [151](issues/151-shield-thickness.md) ready |
 | Rest a staggered fighter’s weapon on the sand. **(arena review 2026-12-24)** When a fighter staggers, the weapon arm drops and the blade goes straight through the floor. That happens about four times a bout, at the moment you most want to look. | 3 | 3k | 10.0 | `gpt-6.2-sol` medium | [156](issues/156-staggered-weapon.md) ready |

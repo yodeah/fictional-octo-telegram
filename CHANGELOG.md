@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 18:13 +0100 · See the whole arena on a phone
+
+The hard dark oval is gone from fights on a phone held upright, so the crowd and the whole floor show, with a soft shade toward the corners. The edge shadow now falls only on the arena itself, never on a fighter, a life bar or a damage number, on any screen.
+
+**Check:** on a phone held upright, open **Hunt** and tap **Full screen** or **Watch a kill**, or start a bout in the **Fight Sim**.
+
 ### 2026-12-24 17:58 +0100 · The Tollkeeper can be beaten on a later try
 
 Each challenge of the **Tollkeeper** is now a new fight, so losing to him no longer means losing the same way every time. If you lost to him before this update, your next try replays that bout once more, and the ones after it are new.
