@@ -1,10 +1,10 @@
 ---
 title: Paint a route map of the three stages
-status: on-hold
+status: in-progress
 depends_on: []
 priority: 2.7
 tokens: 11k
-tags: [open-issue, on-hold]
+tags: [open-issue, in-progress]
 source: ideas.md
 ---
 Paint a compact route map linking the Drowned Temple, Molten Forge and Elysian Garden. Reuse the three existing stage paintings as chapter previews
