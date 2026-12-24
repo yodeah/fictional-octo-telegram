@@ -327,7 +327,8 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
 obols; kills count only while that step is current. A boss duel is a watched bout against the named enemy's
 fighter; each challenge uses the step's seed plus the number of earlier tries, so a lost duel can be won later.
 At level 35–40 a sample shade beats the Slag Marshal about half the time; the Gatekeeper about half the time
-at level 60–66 (a staff does worse against him). Travel ends the hunt and banks what it won.
+at level 60–66 (a staff does worse against him). On Hunt, select a location name below the route map to
+preview its painting, even if it is locked. Travel ends the hunt and banks what it won.
 
 | Chapter | Step | Goal | Reward |
 | --- | --- | --- | --- |

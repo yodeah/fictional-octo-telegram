@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-24 11:59 +0100 · A map of the descent
+
+The path from the Drowned Temple through the Molten Forge to the Elysian Garden now runs across Hunt. Choose a location’s name to see its painting, even before you unlock it.
+
+**Check:** on **Hunt**, tap **Elysian Garden** under the map, then return to your current location.
+
 ### 2026-12-24 11:51 +0100 · The street and the hillside
 
 The Slag Marshal and the Gatekeeper now have their own paintings on Hunt and in the Encyclopedia. The last two glimpses show the children behind the arena and the obol on your grave.
