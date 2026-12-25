@@ -4,7 +4,7 @@ status: open
 depends_on: [168]
 priority: 3.8
 tokens: 8k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: ideas.md
 ---
 **Goal:** on a portrait phone, the champion and the creatures near them stay large enough to read.
