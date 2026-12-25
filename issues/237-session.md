@@ -1,10 +1,10 @@
 ---
 title: Extract the game session
-status: open
+status: in-progress
 depends_on: [236]
 priority: 3.3
 tokens: 12k
-tags: [open-issue, blocked]
+tags: [open-issue, in-progress]
 source: docs/architecture-plan.md
 ---
 Follow [milestone C](../docs/architecture-plan.md#milestones).

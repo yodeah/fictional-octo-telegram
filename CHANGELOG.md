@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 21:09 +0100 · Catch-up and saving reorganised
+
+The code that catches your shade up after time away and saves your actions now runs apart from the screens. Play is unchanged.
+
+**Check:** close the game for two minutes and reopen it to see the away report, then buy from the Sutler and reload.
+
 ### 2026-12-25 21:00 +0100 · Saving moves out of the screens
 
 Saving works as before; the code behind it is now separate from the screens, with more tests around failed writes, deletion and imported codes.

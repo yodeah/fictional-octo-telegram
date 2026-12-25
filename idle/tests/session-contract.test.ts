@@ -1,68 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
-import type { Action, Clock, Session, WriteSave } from '../src/application/session.ts';
-import { buy, restock } from '../src/rules/shop.ts';
-import { newShade, type Shade } from '../src/rules/shade.ts';
+import { browserSlots } from '../src/adapters/browser.ts';
+import { createSaves } from '../src/application/saves.ts';
+import { createSession, type Action, type Clock, type WriteSave } from '../src/application/session.ts';
+import { buy } from '../src/rules/shop.ts';
+import { newShade } from '../src/rules/shade.ts';
 import { value } from '../src/rules/gear.ts';
-import { catchUp } from '../src/rules/farm.ts';
 import { readShade } from '../src/rules/saveSafe.ts';
-
-// Mount the existing action callback in Node, keeping the original store source for coverage.
-// The session tests supply the time and storage. Effects and the browser loader stay outside.
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    if (context.parentURL?.endsWith('/state/store.ts')) {
-      if (specifier === 'react') return { url: 'test:react', shortCircuit: true };
-      if (specifier === '../fight/FightView.tsx') return { url: 'test:loader', shortCircuit: true };
-    }
-    return next(specifier, context);
-  },
-  load(url, context, next) {
-    if (url === 'test:loader') return { format: 'module', shortCircuit: true, source: 'export const loadHades = () => Promise.reject()' };
-    if (url !== 'test:react') return next(url, context);
-    return { format: 'module', shortCircuit: true, source: `
-      export const useCallback = fn => fn
-      export const useEffect = () => {}
-      export const useReducer = () => [0, () => {}]
-      export const useState = initial => [initial, () => {}]
-      export const useRef = current => ({ current })` };
-  }
-});
-const store = await import('../src/state/store.ts');
-hooks.deregister();
 
 const now = 1767225600000;
 const clock: Clock = () => now;
 const key = 'sword@1';
 const purchase: Action<string> = (draft, at) => {
+  assert.equal(at, now);
   const error = buy(draft, key, at);
   return error === null ? { ok: true, value: key } : { ok: false, error };
 };
-
-function throughStore(shade: Shade): Session {
-  const game = store.useGame(shade);
-  return {
-    shade,
-    tick: at => {
-      const purseBefore = shade.purse;
-      const report = catchUp(shade, at);
-      restock(shade, at);
-      return { ...report, raids: [], purseBefore };
-    },
-    execute: <T>(at: number, action: Action<T>) => {
-      let result: ReturnType<Action<T>> | undefined;
-      const error = game.act((draft, time) => {
-        assert.equal(time, at);
-        result = action(draft, time);
-        return result.ok ? null : result.error;
-      });
-      if (error) return { ok: false, error };
-      assert.ok(result?.ok);
-      return result;
-    }
-  };
-}
 
 test('GIVEN a fixed clock and a full browser store WHEN the purchase is retried THEN only the successful draft reaches storage', t => {
   const shade = newShade('Varro', 'blade', now - 1000, 7);
@@ -84,8 +37,8 @@ test('GIVEN a fixed clock and a full browser store WHEN the purchase is retried 
     else Reflect.deleteProperty(globalThis, 'localStorage');
   });
   t.mock.method(Date, 'now', clock);
-  const write: WriteSave = store.save;
-  const session = throughStore(shade);
+  const write: WriteSave = createSaves(browserSlots, clock).save;
+  const session = createSession(shade, { clock, write, engine: () => null, changed: () => {} });
   assert.equal(session.tick(clock()).seconds, 1);
   const before = structuredClone(shade);
   assert.equal(write(shade), false);

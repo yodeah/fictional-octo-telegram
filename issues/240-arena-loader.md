@@ -1,10 +1,10 @@
 ---
 title: Move the arena loader out of React
-status: open
+status: in-progress
 depends_on: [235, 239]
 priority: 5
 tokens: 8k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/architecture-plan.md
 ---
 Follow [milestone D](../docs/architecture-plan.md#milestones).

@@ -64,7 +64,7 @@ public/fight.html ── <script> tags ─────────────�
 - **Back button:** each screen is its own history entry (`selectTab` in `ui/Grind.tsx`). Anything that opens on
   top of a screen calls `useBackCloses` (`ui/useBackCloses.ts`), which holds one extra entry with the same address
   while it is open, so Back closes it first. A new overlay should use the hook.
-- **Moments** (level banner, rare-find card): `useGame` queues them from every catch-up, and from an action that
+- **Moments** (level banner, rare-find card): the session queues them from every catch-up, and from an action that
   raises the level. `ui/Moments.tsx` holds them back while something matching its `BLOCKERS` selector is in the
   page, so a new overlay should be a `<dialog>` or carry the `modal` class.
 - **Workshop** lives at `#grind/workshop[/station]`. The older `#grind/hearth` route opens Fishing.
@@ -333,15 +333,20 @@ future upgrades, validation and recovery.
 - `ash-and-obol.code-reminder.v1` holds when the save code note on Hunt was last dismissed or a code copied.
 - `useGame()` ticks every 250 ms and saves every 5 s and on hide. Live and offline progress run the
   same `advance()`. Offline time is capped at 24 h, or 48 h with the Ferryman's Lantern.
-- Catching up moves `lastSeen`, and raids need the sim, so `useGame()` waits for the engine before its
-  first catch-up (`Game.ready`; `Playing` shows no screen until then). If the engine fails to load,
-  farming continues without raids.
-- `ui` changes the save through `game.act(fn)`: catch up, clone, run `fn`, save, then copy back onto
-  the same object. An error string from `fn` discards the clone. The copy back is `copyShade()`
-  (`rules/shade.ts`), which also drops the fields `fn` deleted; a plain `Object.assign` would keep them.
-- `application/session.ts` defines the clock, writer, action result and session interfaces.
-  `store.ts` implements the existing callback type and uses the shared 90 s threshold.
-  `tests/session-contract.test.ts` exercises the current callback with a fixed clock and a failing writer.
+- `application/session.ts` holds the open game's decisions: `createSession()` owns one shade, its away
+  report and its moments, over a clock, a save writer, the sim and a change callback passed in.
+  `state/store.ts` supplies them from the browser and keeps the timers and the page hide events.
+- Catching up moves `lastSeen`, and raids need the sim, so a session ticks only once the engine has
+  answered (`Game.ready`; `Playing` shows no screen until then). If the engine fails to load, farming
+  continues without raids.
+- `tick(now)` catches up, restocks the sutlers and notes why a hunt stopped. A gap over 90 s or any raid
+  is told as an away report (merged with one still open) and saved; anything less is told as moments.
+- `ui` changes the save through `game.act(fn)`, a wrapper over the session's `execute()`: catch up,
+  clone, run `fn`, save, then copy back onto the same object. An error string from `fn` or a failed write
+  discards the clone and keeps the elapsed time. `act` does not restock or make an away report, so what a
+  catch-up over 90 s found there is not told. The copy back is `copyShade()` (`rules/shade.ts`), which
+  also drops the fields `fn` deleted; a plain `Object.assign` would keep them.
+  `tests/session.test.ts`, `tests/store-session.test.ts` and `tests/session-contract.test.ts` pin this.
 - Rules functions mutate the shade they are given and return an error string or `null`.
 - `shade.locked` lists item keys that `sell()` and `salvageable()` refuse. Code that changes a weapon's key
   calls `carryLock()` (`rules/shade.ts`). Screens sell through `ui/sales.ts`, which asks before a rare piece
