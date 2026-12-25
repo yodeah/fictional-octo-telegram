@@ -31,7 +31,7 @@ index.html → src/main.tsx → ui/App.tsx          hash routes: menu, #grind[/t
                    │               rules/*          pure TypeScript, no DOM, no React
                    │                    │ fighter lineups, and `sim` passed in
                    ▼                    ▼
-            adapters/arena.ts ────loadHades()──▶ public/engine/  data → sim-* → sim → sprites → monsters → render-* → render
+            adapters/arena.ts ────loadHades()──▶ public/engine/  data → sim-* → sim → sprites-* → sprites → monsters → render-* → render
                                                       ▲
 public/fight.html ── <script> tags ───────────────────┘ + main.js (Fight Sim page only)
 ```
@@ -46,6 +46,14 @@ public/fight.html ── <script> tags ─────────────�
   `sim-actions.js` (dashes, attacks and shots) and `sim-decisions.js` (what a fighter chooses). `sim.js` keeps
   `createBattle()`, the one step coordinator and `HadesSim`; in Node, `require` of it loads the rest. All
   state that changes during a bout is on the duel, and the floor is read from `duel.arena`.
+- **The sprite painter is several plain scripts.** Each `sprites-…` script adds to `HadesPaint` and takes what
+  earlier ones put there as it loads; what changes while a frame is painted (the context, resolution, origin,
+  ink widths, glows and the fallen and resting flags) is in `HadesPaint.state`. In load order: `sprites-kit.js`
+  (state, colors, vector helpers, projection and brushes, the bow's frame), `sprites-effects.js` (glows, rim
+  crescents, the kept silhouette), `sprites-shots.js`, `sprites-poses.js`, `sprites-limbs.js`, `sprites-gear.js`
+  (champions' weapons), `sprites-weapons.js`, `sprites-rig.js`, `sprites-shields.js`, `sprites-heads.js`,
+  `sprites-hats.js`, `sprites-armor.js` and `sprites-body.js`. `sprites.js` comes last and keeps baking, the
+  cache and `HadesSprites`. `tests/sprite-traces.test.ts` pins every canvas call of its posed sheets.
 - **The renderer is several plain scripts too.** Each `render-…` script adds to `HadesDraw` and takes what
   earlier ones put there as it loads; what more than one of them changes (the canvas, the painted layers and
   what a bout leaves on screen) is in `HadesDraw.state`. In load order: `render-kit.js` (state, projection,
@@ -140,19 +148,19 @@ public/fight.html ── <script> tags ─────────────�
    That preset runs the standard murmillo mirror bout. Blender Varro uses the red team and
    baked frames while holding gladius and scutum, with procedural sprites for unsupported
    gear and falls.
-3. Edit shapes and materials in [`sprites.js`](../idle/public/engine/sprites.js). Start with
-   `championFigure`, `murmilloHead` and `archerHead` for the body and helmet, and `posture` for
-   visual poses. Keep armor and weapon art attached to the rig's joints so it follows each
+3. Edit shapes and materials in the `sprites-*.js` files (listed under the engine above). Start with
+   `championFigure` in [`sprites-body.js`](../idle/public/engine/sprites-body.js), `murmilloHead` and `archerHead`
+   in `sprites-heads.js` for the body and helmet, and `posture` in `sprites-poses.js` for visual poses. Keep armor and weapon art attached to the rig's joints so it follows each
    loadout through the swing. `HadesSprites.get` bakes and caches each pose by rig, gear, facing and
    frame. Fight Sim passes one visual rig per fighter index to the renderer. Both Varros use the
    same murmillo combat kit and differ only in the crest. An omitted rig draws Original Varro.
    Every fighter holding a melee weapon takes the wide stance, whatever the body or rig (`wideStance`
-   in `sprites.js`): `takeGuard` and its `guards` table set the crouch and how each weapon is held,
+   in `sprites-poses.js`): `takeGuard` and its `guards` table set the crouch and how each weapon is held,
    `habits` gives each weapon family its idle motion (whole turns only, so the loop has no seam), and
    `rig()` turns the flat of the blade to the viewer and keeps hands within arm's reach and feet within leg's reach.
    On the run, in a dash, when hit and when staggered the arms leave the guard: `offGuard` (weapon arm) and
    `offArm` (the other) place them, and `posture`'s `tip`, `bank` and `nod` tilt the body above the hips and the head.
-   A slash has its own path (`cuts` in `sprites.js`: windup, contact and end poses
+   A slash has its own path (`cuts` in `sprites-poses.js`: windup, contact and end poses
    per weapon family, `backCut` for the backhand). `HadesSprites.cutPath` samples the blade along that
    path, and `drawCutTrail` in `render-trails.js` smears the trail over it, so change the pose and the trail follows. Edit the Temple theme in
    [`render-themes.js`](../idle/public/engine/render-themes.js) for the floor and lighting. Put static detail in the cached floor and layer bright accents around the rim so
@@ -179,7 +187,7 @@ public/fight.html ── <script> tags ─────────────�
    sprite cache. The overlay reports FPS, draw time and sprite bakes. Desktop phone emulation
    is a layout check.
 
-[Sun & Tide](../idle/public/fight.html?preset=sun-tide&seed=36) pairs the Sun khopesh and Sunscale harness against the Tide lance and Tideguard coat. Both moves use existing arena decisions (`reachEdge` and `crowded`). The weapons and armor use `championGear` and `armorLooks` in `sprites.js`. Regenerate the four inventory paintings with `node tools/item-art.mjs khopesh sunscale tidelance tideguard` in `idle/`.
+[Sun & Tide](../idle/public/fight.html?preset=sun-tide&seed=36) pairs the Sun khopesh and Sunscale harness against the Tide lance and Tideguard coat. Both moves use existing arena decisions (`reachEdge` and `crowded`). The weapons and armor use `championGear` in `sprites-gear.js` and `armorLooks` in `sprites-armor.js`. Regenerate the four inventory paintings with `node tools/item-art.mjs khopesh sunscale tidelance tideguard` in `idle/`.
 
 The Fight Sim’s [armory exhibition](../idle/public/fight.html?preset=armory&seed=7) fields the rapier, longbow, heavy crossbow, kite shield and wizard’s codex. The rig draws the weapon in hand and the spare with their own finish. Rapier thrusts alternate between a straight point and a disengage, with a sweeping riposte against a winding opponent. Both new ranged weapons occupy both hands. The codex has zero shield durability, so it can never block or bash.
 
@@ -322,7 +330,7 @@ The same build is resolved two different ways.
   stats for rated fighters, the kit's own style otherwise) and draws the other less eagerly the weaker it is.
 - The head slot (`Loadout.head`, optional so older saves load without it) is app-only: the engine has no helm
   data. `fighterFrom()` adds the helm's armor and evasion to the sim stats and folds its style power into
-  `power`; `shadeFighter()` passes its type as `appearance.helm`, which `sprites.js` `hat()` draws on the shade.
+  `power`; `shadeFighter()` passes its type as `appearance.helm`, which `sprites-hats.js` `hat()` draws on the shade.
   Kit fighters and hunt enemies still wear the helmets and hoods their armor gives them in `figure()`.
   `figure()` also draws the other armors from the champions' `armorLooks` (its own drawing for plate and robes,
   leather as the plain body), so a new armor look shows on both kinds of body. Below the waist every robe is
@@ -407,7 +415,7 @@ future upgrades, validation and recovery.
 - Item art is keyed by item key in `ui/art/items/`. Reinforcements use the base item’s art.
   Exact metal paintings take precedence. Helm art and other gear with a distinct arena palette keep
   those colors across tiers. Other shared paintings can pick up a metal finish.
-  Scrap and gems use their own inventory art. Gear illustrations use the shapes and color accents drawn by `public/engine/sprites.js` as references.
+  Scrap and gems use their own inventory art. Gear illustrations use the shapes and color accents drawn by the `public/engine/sprites-*.js` files as references.
   Pack and Sutler open the same item detail view through their own hash routes. Hunt estimates try a swap on
   copied equipment and inventory using `equip()` and the same `huntInfo()` as Hunt. Drag-and-drop and
   the Pack buttons pass the real swap through `game.act()`.
@@ -458,7 +466,7 @@ future upgrades, validation and recovery.
   `unique: true`, and `relics`, keyed `relic.<id>` and parsed as charms with a `relic` def).
   `rules/uniques.ts` is pure data: rarity, lore and source for each, `uniqueDrops()` for
   `dropTable()`, and `rarityOf()` and `rarestMissing()` for the UI. `rules/masterworks.ts` crafts four of them in one action.
-  A unique weapon's arena look is `questGear[type]` in `sprites.js`; a unique helm is `hats[type]`.
+  A unique weapon's arena look is `questGear[type]` in `sprites-weapons.js`; a unique helm is `hats[type]` in `sprites-hats.js`.
   The hundred inventory paintings added on 2026-12-11 use SVG rendered to `ui/art/items/<type>.jpg`
   by `tools/item-art.mjs` (headless Chrome and `sips`). `ItemView` prefers `*-2.5d.jpg` paintings
   where present and keeps their original colors at the unique's own metal. `tests/uniques.test.ts`
@@ -503,7 +511,7 @@ future upgrades, validation and recovery.
 | Weapon, shield or armor numbers | `engine/data.js` and `rules/gear.ts` | `rules.test.ts`: "gear numbers match the arena engine" |
 | Hit chance | `rules/combat.ts` and `engine/sim-core.js` (`hitChance`) | `fight.test.ts` |
 | Enemy spellbooks | `rules/build.ts` and `engine/data.js` | `fight.test.ts` |
-| A new weapon | also `techniques` in `data.js`, `altRules` in `sim-decisions.js`, drawing in `sprites.js` | none |
+| A new weapon | also `techniques` in `data.js`, `altRules` in `sim-decisions.js`, drawing in `sprites-gear.js` or `sprites-weapons.js` | none |
 | Mechanics, progression, quests, stages, enemies | `ui/Encyclopedia.tsx`, including the tutorial `lessons`; Workshop articles in `ui/workshop/guide.ts` | `workshop-guide.test.ts` pins article order |
 | An enemy, or how `build.ts` dresses one | `tools/contact-sheet-data.js`: `node tools/contact-sheet-data.ts` in `idle/` | `contact-sheet.test.ts` |
 | A unique weapon | an entry in `rules/signatures.ts` | `signatures.test.ts`: every unique weapon has one, inside its band |
@@ -513,7 +521,7 @@ bit-identical: `sim-identity.test.ts` hashes 100 of them. Gate RPG behavior on `
 and rated damage need both sides to have it. The hash does not cover rated bouts. If you change the
 unrated sim on purpose, run `node tools/hades-balance.js` and update the hash.
 
-`tools/fight-lab.js` is the balance lab for the sim: `range` prints damage by distance for each weapon, `duel a b` and `matrix` give seeded win rates between weapons, and `charges` compares 1, 2 and 3 dash charges per style. `tests/fight-lab.test.ts` pins the range bands and the dash rules. A long thrust is drawn in one of three looks by where it lands (`thrustReach` in `render.js` picks `thrust`, `thrust-mid` or `thrust-jab` once per action; `posture` in `sprites.js` shortens the arm and body and sets `choke`, the weapon's slide back through the hand), so the sprite cache holds three thrusts, not one per distance. Weapons carry `range: 'long' | 'short'` and, for long thrusts, `lunge` (the step forward, `lungeStep` in `sim-actions.js`) in `data.js`; the bands themselves are in `rangeBand` in `sim-actions.js`. `idle/tools/arena-balance.ts` asks the same weapon question the way the game plays it: rated level-30 sample shades built by `build.ts` on the path that fits the weapon (Blade, Bow or Staff), differing only in the weapon; a staff is named with its spellbook (`staff:frost`). `node tools/arena-balance.ts [bouts] [level] [melee|ranged|all|weapon ...]` in `idle/` prints each one's average win rate, worst and best matchup and bout length. `tests/arena-balance.test.ts` keeps every weapon and spellbook between 30% and 70%, the spread under 9 points and bouts under 30 s. The sim's melee and ranged `damage` in `data.js` is tuned against it and so differs from `gear.ts`, which the idle hunt and shop use. Rated fighters read only `READ_SHOT` (40%) of incoming shots in `juke` in `sim-decisions.js`, and the Fight Sim's unrated champions `READ_UNRATED` (70%), checked by `node tools/fight-lab.js shooters` (each ranged weapon against every blade, and the archer mirror's length). A lineup entry's `charges` sets a fighter's dashes (`milestones.ts` `dashCharges` and `build.ts` `enemyCharges`); an entry without it keeps its move's 2.
+`tools/fight-lab.js` is the balance lab for the sim: `range` prints damage by distance for each weapon, `duel a b` and `matrix` give seeded win rates between weapons, and `charges` compares 1, 2 and 3 dash charges per style. `tests/fight-lab.test.ts` pins the range bands and the dash rules. A long thrust is drawn in one of three looks by where it lands (`thrustReach` in `render.js` picks `thrust`, `thrust-mid` or `thrust-jab` once per action; `posture` in `sprites-poses.js` shortens the arm and body and sets `choke`, the weapon's slide back through the hand), so the sprite cache holds three thrusts, not one per distance. Weapons carry `range: 'long' | 'short'` and, for long thrusts, `lunge` (the step forward, `lungeStep` in `sim-actions.js`) in `data.js`; the bands themselves are in `rangeBand` in `sim-actions.js`. `idle/tools/arena-balance.ts` asks the same weapon question the way the game plays it: rated level-30 sample shades built by `build.ts` on the path that fits the weapon (Blade, Bow or Staff), differing only in the weapon; a staff is named with its spellbook (`staff:frost`). `node tools/arena-balance.ts [bouts] [level] [melee|ranged|all|weapon ...]` in `idle/` prints each one's average win rate, worst and best matchup and bout length. `tests/arena-balance.test.ts` keeps every weapon and spellbook between 30% and 70%, the spread under 9 points and bouts under 30 s. The sim's melee and ranged `damage` in `data.js` is tuned against it and so differs from `gear.ts`, which the idle hunt and shop use. Rated fighters read only `READ_SHOT` (40%) of incoming shots in `juke` in `sim-decisions.js`, and the Fight Sim's unrated champions `READ_UNRATED` (70%), checked by `node tools/fight-lab.js shooters` (each ranged weapon against every blade, and the archer mirror's length). A lineup entry's `charges` sets a fighter's dashes (`milestones.ts` `dashCharges` and `build.ts` `enemyCharges`); an entry without it keeps its move's 2.
 
 ## Pacing tool
 

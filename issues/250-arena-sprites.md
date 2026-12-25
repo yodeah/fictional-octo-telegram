@@ -1,10 +1,10 @@
 ---
 title: Separate sprite painting responsibilities
-status: open
+status: in-progress
 depends_on: [249]
 priority: 2
 tokens: 20k
-tags: [open-issue, blocked]
+tags: [open-issue, in-progress]
 source: docs/architecture-plan.md
 ---
 Follow [milestone G](../docs/architecture-plan.md#milestones).

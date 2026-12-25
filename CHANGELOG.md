@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 23:47 +0100 · Arena art code reorganised
+
+The code that paints fighters and creatures is now split into smaller files. They look as before.
+
+**Check:** run a Fight Sim duel and a hunt, on phone and desktop.
+
 ### 2026-12-25 22:40 +0100 · Arena renderer split into smaller parts
 
 The code that paints the arena is now several smaller files. Fights look and play as before.

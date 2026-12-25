@@ -13,9 +13,10 @@ import { equip, newShade } from '../src/rules/shade.ts';
 import { sutlers } from '../src/rules/shop.ts';
 import { buyWare, slayerWares } from '../src/rules/slayer.ts';
 import { rarityOf, uniqueOf, uniques, uniqueType } from '../src/rules/uniques.ts';
+import { SPRITES } from './sprite-harness.ts';
 
 const T0 = Date.UTC(2026, 11, 3, 12);
-const sprites = readFileSync(new URL('../public/engine/sprites.js', import.meta.url), 'utf8');
+const sprites = SPRITES.map(name => readFileSync(new URL(`../public/engine/${name}.js`, import.meta.url), 'utf8')).join('\n');
 
 test('130 named uniques, each with a source, a rarity and art', () => {
   assert.equal(uniques.length, 130);
@@ -43,11 +44,11 @@ test('130 named uniques, each with a source, a rarity and art', () => {
   }
 });
 
-test('unique weapons and helms have their own arena drawing', () => {
+test('GIVEN each unique weapon and helm WHEN the painter is read THEN it has its own arena drawing', () => {
   for (const u of uniques) {
     const type = uniqueType(u.key);
     if (Object.hasOwn(weapons, type)) assert.ok(weapons[type].base, type);
-    if (Object.hasOwn(weapons, type) || Object.hasOwn(helms, type)) assert.match(sprites, new RegExp(`\\n    ${type}\\(`), `sprites.js draws ${type}`);
+    if (Object.hasOwn(weapons, type) || Object.hasOwn(helms, type)) assert.match(sprites, new RegExp(`\\n    ${type}\\(`), `the painter draws ${type}`);
   }
 });
 

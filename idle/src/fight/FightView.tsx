@@ -22,7 +22,7 @@ const SETTLE = 1.6, IDLE = 5;
 const ENTER = .45, INTRO = 2, STRIDE = 3.5;
 // Until the first blow lands, the two sides close this much faster.
 const APPROACH = 1.8;
-// The arena's running stride (sprites.js strideLength).
+// The arena's running stride (sprites-kit.js strideLength).
 const STEP_LENGTH = 2.1;
 
 let canvas: HTMLCanvasElement | null = null;

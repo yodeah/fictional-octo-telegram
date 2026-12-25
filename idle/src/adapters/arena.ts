@@ -61,7 +61,10 @@ const SIM = ['core', 'fighter', 'damage', 'hazards', 'actions', 'decisions'].map
 // render.js takes the render-* parts as it loads; each part uses the ones before it.
 const RENDER = ['kit', 'blows', 'floor', 'scenery', 'stands', 'ambient', 'themes', 'obstacles', 'fighters', 'ground', 'effects', 'trails',
   'hud', 'doors', 'camera'].map(part => `render-${part}`);
-const SCRIPTS = ['data', ...SIM, 'sim', 'sprites', 'monsters', ...RENDER, 'render'];
+// The sprites-* parts of the sprite painter load the same way, and sprites.js last.
+const SPRITES = ['kit', 'effects', 'shots', 'poses', 'limbs', 'gear', 'weapons', 'rig', 'shields', 'heads', 'hats', 'armor',
+  'body'].map(part => `sprites-${part}`);
+const SCRIPTS = ['data', ...SIM, 'sim', ...SPRITES, 'sprites', 'monsters', ...RENDER, 'render'];
 
 /** The functions the app calls on each script's global. */
 const REQUIRED = {

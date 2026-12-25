@@ -1,4 +1,4 @@
-// Every armor has its own look on the shared bodies (sprites.js figure). Node has no canvas, so these
+// Every armor has its own look on the shared bodies (sprites-body.js figure). Node has no canvas, so these
 // bake sprites on a stand-in that writes down each drawing call: two armors that paint the same
 // picture make the same list.
 import { test } from 'node:test';
@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
 import { contactSheetData } from '../tools/contact-sheet-data.ts';
+import { SPRITES } from './sprite-harness.ts';
 
 let calls: string[] = [];
 const plain = (v: unknown) => typeof v === 'number' ? Math.round(v * 10) / 10 : typeof v === 'object' ? '' : v;
@@ -23,7 +24,7 @@ const context = () => new Proxy({} as Record<string, unknown>, {
 const sandbox = createContext({
   performance, document: { createElement: () => { const g = context(); return { width: 0, height: 0, getContext: () => g }; } }
 });
-for (const file of ['data.js', 'sprites.js']) runInContext(readFileSync(new URL(`../public/engine/${file}`, import.meta.url), 'utf8'), sandbox);
+for (const file of ['data', ...SPRITES]) runInContext(readFileSync(new URL(`../public/engine/${file}.js`, import.meta.url), 'utf8'), sandbox);
 const armors: string[] = Object.keys(sandbox.HadesData.armors);
 
 const facings = { front: Math.PI / 2, side: 0, back: -Math.PI / 2 };
