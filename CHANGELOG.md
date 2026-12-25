@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 00:57 +0100 · Code rebuild finished
+
+The work of reorganising the game's code is complete, with your save and the fights unchanged.
+
+**Check:** open the game and carry on with your gladiator.
+
 ### 2026-12-26 00:49 +0100 · The code passes the strictest type checks
 
 An under-the-hood cleanup: the game's code now passes the strictest type checks. Nothing should look or play differently.
