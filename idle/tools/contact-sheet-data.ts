@@ -9,7 +9,7 @@ import { enemies, enemyById, enemyTier } from '../src/rules/enemies.ts';
 
 export const DATA_FILE = new URL('../../tools/contact-sheet-data.js', import.meta.url);
 
-/** The sprite spec of a lineup entry, as render.js specOf() builds it on the enemy's side. */
+/** The sprite spec of a lineup entry, as render-fighters.js specOf() builds it on the enemy's side. */
 const inFight = (e: SimEntry) => ({
   team: 1, kit: e.kit, enemyLook: e.enemyLook, armor: e.armor, weapon: e.weapon, spare: e.reserve,
   weaponLook: e.weaponLook, spareLook: e.reserveLook, weaponTier: e.weaponTier, spareTier: e.reserveTier,

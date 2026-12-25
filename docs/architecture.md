@@ -31,7 +31,7 @@ index.html → src/main.tsx → ui/App.tsx          hash routes: menu, #grind[/t
                    │               rules/*          pure TypeScript, no DOM, no React
                    │                    │ fighter lineups, and `sim` passed in
                    ▼                    ▼
-            adapters/arena.ts ────loadHades()──▶ public/engine/  data → sim-* → sim → sprites → monsters → render
+            adapters/arena.ts ────loadHades()──▶ public/engine/  data → sim-* → sim → sprites → monsters → render-* → render
                                                       ▲
 public/fight.html ── <script> tags ───────────────────┘ + main.js (Fight Sim page only)
 ```
@@ -46,6 +46,15 @@ public/fight.html ── <script> tags ─────────────�
   `sim-actions.js` (dashes, attacks and shots) and `sim-decisions.js` (what a fighter chooses). `sim.js` keeps
   `createBattle()`, the one step coordinator and `HadesSim`; in Node, `require` of it loads the rest. All
   state that changes during a bout is on the duel, and the floor is read from `duel.arena`.
+- **The renderer is several plain scripts too.** Each `render-…` script adds to `HadesDraw` and takes what
+  earlier ones put there as it loads; what more than one of them changes (the canvas, the painted layers and
+  what a bout leaves on screen) is in `HadesDraw.state`. In load order: `render-kit.js` (state, projection,
+  primitives), `render-blows.js` (what kind of blow a hit was; pure, also loads in Node), `render-floor.js`,
+  `render-scenery.js`, `render-stands.js`, `render-ambient.js`, `render-themes.js`, `render-obstacles.js`,
+  `render-fighters.js`, `render-ground.js` (wind-ups, traps, spells), `render-effects.js` (impacts),
+  `render-trails.js`, `render-hud.js`, `render-doors.js` and `render-camera.js`. `render.js` comes last and keeps
+  resize, reset, the draw order and `HadesRender`. `tests/render-traces.test.ts` pins every canvas call of
+  seeded scenes, so a structural change can be checked against them.
 - **Scenery is painted once** by `resize()` in `render.js`: the `floor` and blood (`decals`) layers
   cover 30 × 20 arena units at 1.25× screen resolution. A portrait canvas (the camera zooms to
   2.85×) paints them at 2.5×, capped at `MAX_SCENERY` pixels each (about 17 MB), and adds a coarse
@@ -145,10 +154,10 @@ public/fight.html ── <script> tags ─────────────�
    `offArm` (the other) place them, and `posture`'s `tip`, `bank` and `nod` tilt the body above the hips and the head.
    A slash has its own path (`cuts` in `sprites.js`: windup, contact and end poses
    per weapon family, `backCut` for the backhand). `HadesSprites.cutPath` samples the blade along that
-   path, and `drawCutTrail` in `render.js` smears the trail over it, so change the pose and the trail follows. Edit the Temple theme in
-   [`render.js`](../idle/public/engine/render.js) for the floor and lighting. Put static detail in the cached floor and layer bright accents around the rim so
+   path, and `drawCutTrail` in `render-trails.js` smears the trail over it, so change the pose and the trail follows. Edit the Temple theme in
+   [`render-themes.js`](../idle/public/engine/render-themes.js) for the floor and lighting. Put static detail in the cached floor and layer bright accents around the rim so
    the fighting area stays readable. Rebuild and reload to compare.
-   Shadows are drawn from the sprites themselves: `castShadows` in `render.js` lays a quarter-size dark copy of
+   Shadows are drawn from the sprites themselves: `castShadows` in `render-fighters.js` lays a quarter-size dark copy of
    each fighter's current frame across the floor before any floor warning or body, along the theme's row of the
    `sunlight` table. The copies sit in a `WeakMap` keyed by the sprite, so they go when the sprite cache drops it.
 4. For a live rig comparison, open the
@@ -184,7 +193,7 @@ In [Sprite Preview](http://localhost:8164/sprite-preview.html), choose Rapier, L
 `bellows-keeper`, `pale-warden`). Each is a
 function from facing, pose and moment to a body of its own, painted with the brushes `sprites.js` exports, so the
 baker, cache, ink outline and rim light are shared with the fighters. `Sprites.get({ monster, elite, frozen }, …)` ignores
-team and gear, and bakes 10 run frames instead of 32. The only attack shapes it keeps are the spell poses (`SPELL_POSES`). `specOf()` in `render.js` reads `monster` and
+team and gear, and bakes 10 run frames instead of 32. The only attack shapes it keeps are the spell poses (`SPELL_POSES`). `specOf()` in `render-fighters.js` reads `monster` and
 `elite` from the fighter's `kit`. An elite is baked 1.35× larger, with a gold rim and a crown of fire, so don't scale its sprite again.
 A creature's picture is as large as the `points` it returns, measured before `draw()` runs: push every painted part's
 reach in the body of the function, not inside a `part()` callback. Glows need no points, the picture grows to hold them.
@@ -222,7 +231,7 @@ choose one under **Show** in [Sprite Preview](http://localhost:8164/sprite-previ
 `tools/sprites.html?monster=tomb-brute,gate-hound&elite` for a sheet of eight facings by ten poses.
 
 Catacomb rooms are more non-enumerable entries in `maps`: `<theme>-<shape>` plus a mirrored `…~` of each and of
-the three arenas. `theme` picks the look (`theme()` in `render.js`), `litter` has the floor dressed, `floor` lays
+the three arenas. `theme` picks the look (`theme()` in `render-themes.js`), `litter` has the floor dressed, `floor` lays
 flags or a carpet over the seal, `gate` marks the boss room, and `trapSpots` / `doorSpots` are clear floor kept
 for traps and doors. `rules/catacombs.ts` lists the pools by key (it may not import the engine;
 `tests/catacombs-rooms.test.ts` checks the two agree). A duel may carry `dress: { kind, seed }`, which only the
@@ -254,11 +263,11 @@ the run; it never writes the save, only its own localStorage key for the last ch
 passes `embedded`, and its own button labels). `CatacombFight.tsx`
 plays the room with `useBout()`, then calls `finishRoom()`.
 
-In bouts without creatures each health bar hangs over its own fighter (`fighterBars()` in `render.js`): `sprites.js`
+In bouts without creatures each health bar hangs over its own fighter (`fighterBars()` in `render-hud.js`): `sprites.js`
 gives every fighter frame the painted position of its head, bars that would collide are moved and eased, and the page's
 name panels (`.hud` and `.fight-side` around the canvas) are kept clear of.
 
-The spectacle is all picture and reads the duel without changing it. `render.js` treats any bout with a creature in it
+The spectacle is all picture and reads the duel without changing it. The renderer treats any bout with a creature in it
 as a pack: entrances, creature and boss bars, the outline round a covered champion, merged numbers, boon auras, the
 howl and the boss's chains, and a camera of its own. That camera (`packSpots()` and `followPack()`) never jumps: each
 creature counts in the framing by a weight that rises and falls, the zoom is eased with a cap per frame, and the
@@ -483,7 +492,7 @@ future upgrades, validation and recovery.
   change can make an old raid replay disagree with its recorded result** (signature effects did, for a
   shade holding a unique weapon). Open Pit wagers regenerate
   their fights. The one-point migration refunds stakes because it changes how the fighters are drawn.
-- `Math.random` is fine in `render.js` and `main.js`, never in the sim files or `rules/`.
+- `Math.random` is fine in the `render*.js` files and `main.js`, never in the sim files or `rules/`.
 - Cross-browser floating-point differences are not handled (plan §14.3). It matters only once results
   are shared between devices.
 

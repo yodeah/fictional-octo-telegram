@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 22:40 +0100 · Arena renderer split into smaller parts
+
+The code that paints the arena is now several smaller files. Fights look and play as before.
+
+**Check:** run a Fight Sim duel on the temple map and one hunt.
+
 ### 2026-12-25 22:16 +0100 · Catacombs rooms count only once saved
 
 If a room's result cannot be saved, the Catacombs now says so instead of reporting it cleared, and the room waits to be settled.

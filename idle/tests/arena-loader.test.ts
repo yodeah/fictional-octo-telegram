@@ -10,7 +10,8 @@ import { enemyFighter, lineup, sampleShade, shadeFighter } from '../src/rules/bu
 import { enemyById } from '../src/rules/enemies.ts';
 
 const ORDER = ['data', 'sim-core', 'sim-fighter', 'sim-damage', 'sim-hazards', 'sim-actions', 'sim-decisions', 'sim',
-  'sprites', 'monsters', 'render'].map(name => `./engine/${name}.js`);
+  'sprites', 'monsters', ...['kit', 'blows', 'floor', 'scenery', 'stands', 'ambient', 'themes', 'obstacles', 'fighters', 'ground',
+    'effects', 'trails', 'hud', 'doors', 'camera'].map(part => `render-${part}`), 'render'].map(name => `./engine/${name}.js`);
 const required: ArenaEngine['Sim'] = createRequire(import.meta.url)('../public/engine/sim.js');
 
 /** A page with no modules: each script sees only what the ones before it left as globals. */
