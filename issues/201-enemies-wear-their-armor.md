@@ -1,10 +1,10 @@
 ---
 title: Draw the armor enemies wear
-status: open
+status: in-progress
 depends_on: []
 priority: 108
 tokens: 10k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/arena-look-plan.md
 ---
 **Goal:** an enemy looks like the gear it has and drops.

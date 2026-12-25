@@ -569,7 +569,8 @@
     sun.addColorStop(.25, 'rgba(255,120,110,.3)');
     sun.addColorStop(1, 'rgba(255,90,120,0)');
     g.fillStyle = sun;
-    g.fillRect(-5, -10, 10, 5);
+    // Down past the glow's own edge, so it has no cut of its own over the water.
+    g.fillRect(-5, -10, 10, 7.9);
     const ridge = (base, low, high, color, edge) => {
       const points = [[left, base + 1]];
       for (let x = left; x <= right; x += .5 + r() * .8) points.push([x, base - low - r() ** 2 * (high - low)]);
@@ -581,7 +582,7 @@
       points.slice(1, -1).forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y));
       g.stroke();
     };
-    ridge(-6.1, .35, 1.9, '#4a2058', 'rgba(255,140,150,.45)');
+    ridge(-6.1, .35, 1.9, sunk(g, -6.1, '#4a2058'), 'rgba(255,140,150,.45)');
     ruins(g, r);
     const shore = g.createLinearGradient(0, -6.4, 0, -4.5);
     shore.addColorStop(0, '#1d1638');
@@ -1237,6 +1238,12 @@
       g.fillStyle = puff;
       g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
     }
+    // The biggest puffs reach past the strip, so its top and bottom fade out instead of being cut.
+    g.globalCompositeOperation = 'destination-in';
+    const soft = g.createLinearGradient(0, 0, 0, 96);
+    [[0, 'rgba(0,0,0,0)'], [.25, '#000'], [.75, '#000'], [1, 'rgba(0,0,0,0)']].forEach(([at, color]) => soft.addColorStop(at, color));
+    g.fillStyle = soft;
+    g.fillRect(0, 0, 512, 96);
   }
 
   function drawFalls() {
@@ -1415,13 +1422,22 @@
   // Each map's look: colors for the shared painters above, its own backdrop and obstacle art, and
   // what moves on it each frame. All of it is decoration: none of it reads or changes the bout.
 
+  // A ridge's fill, gone by the time its shape closes at base + 1: a solid one ends in a straight cut.
+  // Solid down to base + .3, so the feet of what stands behind stay hidden. The color is #rrggbb.
+  function sunk(g, base, color) {
+    const fill = g.createLinearGradient(0, base + .3, 0, base + 1);
+    fill.addColorStop(0, color);
+    fill.addColorStop(1, color + '00');
+    return fill;
+  }
+
   // A ridge of silhouettes across the backdrop.
   function ridge(g, r, base, low, high, color, edge) {
     const left = bounds.x, right = bounds.x + bounds.w;
     const points = [[left, base + 1]];
     for (let x = left; x <= right; x += .5 + r() * .8) points.push([x, base - low - r() ** 2 * (high - low)]);
     points.push([right, base - low], [right, base + 1]);
-    shapeAt(g, points, color, 0);
+    shapeAt(g, points, sunk(g, base, color), 0);
     g.strokeStyle = edge;
     g.lineWidth = .05;
     g.beginPath();

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 13:59 +0100 · No more line behind the ring
+
+The far hills in the Elysian garden and Molten forge now fade into the water instead of ending in a straight line across the picture. The fainter hard edges on the Drowned temple's far ridge, sunset and drifting mist are gone too.
+
+**Check:** open the Fight Sim, pick each arena in turn and look just above the water, left and right of the ring.
+
 ### 2026-12-25 13:41 +0100 · Bars show under the name panels
 
 On a smaller desktop window, a fighter standing just under a name panel had no health bar at the start of a 2v2. The bar now slides down below the panel, over its own fighter's chest, so all four show.

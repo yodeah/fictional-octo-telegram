@@ -1,10 +1,10 @@
 ---
 title: Remove the hard line behind the garden and forge
-status: open
+status: in-progress
 depends_on: []
 priority: 98
 tokens: 1k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/arena-look-plan.md
 ---
 

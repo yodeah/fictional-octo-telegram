@@ -1,10 +1,10 @@
 ---
 title: Give every blow poses that read in one frame
-status: open
+status: in-progress
 depends_on: [152, 199, 200]
 priority: 107
 tokens: 10k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/arena-look-plan.md
 ---
 
