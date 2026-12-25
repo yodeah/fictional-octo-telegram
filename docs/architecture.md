@@ -272,7 +272,8 @@ The same build is resolved two different ways.
   `power`; `shadeFighter()` passes its type as `appearance.helm`, which `sprites.js` `hat()` draws on the shade.
   Kit fighters and hunt enemies still wear the helmets and hoods their armor gives them in `figure()`.
   `figure()` also draws the other armors from the champions' `armorLooks` (its own drawing for plate and robes,
-  leather as the plain body), so a new armor look shows on both kinds of body.
+  leather as the plain body), so a new armor look shows on both kinds of body. Below the waist every robe is
+  `gown()`, all the way round: a robe armor names its cloth in `armorLooks[...].gown`.
   A swap costs `switchCost` energy and has a 1.8 s cooldown. `f.holding` names the slot in hand, so a same-model
   secondary of a better tier still counts, and a projectile keeps the rating of the weapon that fired it.
 

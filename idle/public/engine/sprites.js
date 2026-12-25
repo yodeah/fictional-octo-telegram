@@ -1661,6 +1661,11 @@
       });
     }
 
+    // A robe: the armor's own, or the shared body's in its own colors.
+    const robe = worn?.gown || (robes ? { cloth: [look.main, look.deep], hem: look.trim, stripe: look.trim, drop: .56,
+      ragged: spec.enemyLook === 'banshee' } : null);
+    if (robe) gown(r, robe, facing, parts, parts.slice());
+
     // Cape: broad at the shoulders, ending in torn tails that stream with movement.
     const sway = p.sway;
     const drop = .32 + sway * .62;
@@ -1691,17 +1696,6 @@
       if (p.droop) down = onSand(grip, down, slungReach(spec.spare));
       weapon(spec.spare, grip, down, vector(0, .7, -.7), look, 0, spec.spareTier, spec.spareLook);
     });
-
-    if (robes) {
-      part(j.waist, () => {
-        const flare = p.stride * .14;
-        const hem = [c(.36 + flare, .38, .08), c(.02, .52, .05), c(-.34 - sway * .3, .3, .08), c(-.36 - sway * .3, -.3, .08), c(.02, -.52, .05), c(.36 - flare, -.38, .08)];
-        poly([P(lean * .3 + .18, -.24, hipZ + .18), P(lean * .3 + .18, .24, hipZ + .18), hem[0], hem[1], hem[2], hem[3], hem[4], hem[5]], look.main);
-        poly([P(lean * .3 + .2, .02, hipZ + .1), hem[0], hem[1], hem[2]], look.deep, false);
-        stroke([...hem, hem[0]], .055, look.trim);
-        if (Math.sin(facing) > -.3) poly([P(lean * .3 + .24, -.1, hipZ + .14), P(lean * .3 + .24, .1, hipZ + .14), c(.47, .09, .12), c(.47, -.09, .12)], look.trim);
-      }, .03);
-    }
 
     // Torso: wide shoulders, narrow waist.
     part(lerp(j.waist, j.chest, .6), () => {
@@ -1758,7 +1752,7 @@
       }
       taper(P(lean * .32, -.17, hipZ + .1), P(lean * .32, .17, hipZ + .1), .13, .13, metal.goldDeep);
       if (front) disc(P(lean * .32 + .18, 0, hipZ + .1), .085, metal.gold);
-      if (!robes) {
+      if (!robe) {
         // Pleated war skirt.
         for (const [forward, right] of [[.14, -.2], [.18, 0], [.14, .2]]) {
           poly([P(lean * .3 + forward, right - .09, hipZ + .05), P(lean * .3 + forward, right + .09, hipZ + .05),
@@ -1937,19 +1931,148 @@
     disc(bottom, .022, bronze.base, false);
   }
   const fur = { base: '#6e5640', deep: '#47362a', light: '#a68b6a', tip: '#d2b892' };
-  // Cloth or mail hanging from the waist, drop below the hips, in panels that swing with the stride;
-  // a robe's panels widen toward a long hem, ragged when torn.
-  function skirt({ P, vector, lean, hipZ, p }, [one, two], drop, hem, robe = false) {
+  // Cloth or mail hanging from the waist, drop below the hips, in panels that swing with the stride.
+  function skirt({ P, vector, lean, hipZ, p }, [one, two], drop, hem) {
     const bottoms = [];
     for (let i = -3; i <= 3; i++) {
       const right = i * .085, forward = .2 - Math.abs(i) * .03, swing = -p.stride * right * .5;
       const top = P(lean * .3 + forward, right, hipZ + .1);
-      const bottom = P(forward + .05 + swing, right * (robe ? 1.35 : 1.15), hipZ - drop - (robe && i % 2 ? .04 : 0));
-      const d = vector(0, .05, 0), w = robe ? 1.35 : 1.1;
+      const bottom = P(forward + .05 + swing, right * 1.15, hipZ - drop);
+      const d = vector(0, .05, 0), w = 1.1;
       poly([sub(top, d), add(top, d), add(bottom, d.map(v => v * w)), sub(bottom, d.map(v => v * w))], i % 2 ? two : one, .012);
       bottoms.push(bottom);
     }
     fine(bottoms, hem, .02);
+  }
+  // A robe all the way round: twelve panels from a ring at the waist to a hem at mid-calf. The side
+  // turned away shows only its dark inside, behind the legs; the near side hangs in front of them.
+  // The hem is pushed out round the legs, so a leading knee lifts the front and a trailing leg pulls
+  // the back, and a slit at the front left opens on a long step. style: cloth [panel, fold], the
+  // border (hem), drop below the hips, ragged for torn cloth, stripe down the front.
+  // legs are the leg parts, which are painted under the near side.
+  function gown(r, style, facing, parts, legs) {
+    const { j, p, P, vector, anim, t } = r;
+    const { cloth, hem, drop = .62, ragged, stripe } = style;
+    const F = vector(1, 0, 0), R = vector(0, 1, 0), hip = lerp(j.hipL, j.hipR, .5);
+    const depth = v => v[1] * K + v[2] * .55;
+    const push = (d, draw) => parts.push({ depth: d, draw });
+    // Fallen, the cloth lies flat along the legs.
+    if (lying) {
+      const out = sub(j.hipL, j.hipR), size = Math.hypot(out[0], out[1]) || 1;
+      const beside = (v, side, w) => aboveSand([v[0] + out[0] / size * w * side, v[1] + out[1] / size * w * side, v[2] - .04]);
+      // It starts above the hips, so the tops of the thighs stay covered.
+      const rise = sub(j.waist, hip).map(v => v * 1.4);
+      const edge = (side, top, knee, foot) => [beside(add(top, rise), side, .1), beside(top, side, .19), beside(knee, side, .22), beside(lerp(knee, foot, .55), side, .28)];
+      const left = edge(1, j.hipL, j.kneeL, j.footL), right = edge(-1, j.hipR, j.kneeR, j.footR);
+      const end = lerp(left[3], right[3], .5);
+      push(Math.max(...legs.map(part => part.depth)) + .002, () => {
+        poly([...left, ...right.slice().reverse()], cloth[0]);
+        poly([beside(hip, 1, .02), lerp(end, left[3], .1), lerp(end, left[3], .6)], cloth[1], false);
+        fine([beside(hip, 1, .02), end], cloth[1], .02);
+        fine([left[3], end, right[3]], hem, .035);
+      });
+      return;
+    }
+    // Where the cloth streams to: back while moving, a slow sway at rest, and after a dash it
+    // trails behind and then swings on past the legs.
+    let ahead = -p.sway * .1, across = 0;
+    if (anim === 'idle') { across = Math.sin(t * Math.PI * 2) * .035; ahead += Math.cos(t * Math.PI * 2) * .012; }
+    else if (anim === 'run') across = Math.sin(t * Math.PI * 4) * .025;
+    else if (anim === 'dash') ahead += -Math.sin(Math.PI * t) * .1 + (t > .5 ? Math.sin(Math.PI * (t - .5) * 2) * .24 : 0);
+    const top = add(j.waist, [0, 0, .05]);
+    const hemZ = Math.max(SAND + .03, hip[2] - drop * SIZE);
+    const centre = [hip[0] + F[0] * ahead + R[0] * across, hip[1] + F[1] * ahead + R[1] * across, hemZ];
+    const body = v => [dot(sub(v, centre), F) / (SIZE * SIZE), dot(sub(v, centre), R) / (SIZE * SIZE)];
+    // Where each leg crosses the hem, and its knee, which the cloth drapes over.
+    const needs = [];
+    const lift = [0, 0];
+    for (const [from, knee, foot, side] of [[j.hipL, j.kneeL, j.footL, -1], [j.hipR, j.kneeR, j.footR, 1]]) {
+      const ankle = add(foot, [0, 0, .09]);
+      const low = hemZ >= knee[2] ? lerp(from, knee, clamp01((from[2] - hemZ) / (from[2] - knee[2] || 1)))
+        : lerp(knee, ankle, clamp01((knee[2] - hemZ) / (knee[2] - ankle[2] || 1)));
+      needs.push([...body(low), .15]);
+      const u = clamp01((top[2] - knee[2]) / (top[2] - hemZ || 1));
+      if (u > .2) { const [f, q] = body(knee); needs.push([f / u, q / u, .12]); }
+      // A knee raised high and forward lifts the panels in front of it.
+      lift[side < 0 ? 0 : 1] = Math.max(0, body(knee)[0] - .22) * .5 + Math.max(0, knee[2] - hip[2] * .58) * .45;
+    }
+    const radius = a => {
+      const c = Math.cos(a), s = Math.sin(a);
+      const own = 1 / Math.hypot(c / .25, s / .29);
+      return Math.min(.6, Math.max(own, ...needs.map(([f, q, w]) => f * c + q * s + w)));
+    };
+    const ring = (v, f, q) => [v[0] + F[0] * f + R[0] * q, v[1] + F[1] * f + R[1] * q, v[2] + F[2] * f + R[2] * q];
+    const waist = a => ring(top, Math.cos(a) * .17, Math.sin(a) * .21);
+    const bottom = a => {
+      const rad = radius(a), c = Math.cos(a), s = Math.sin(a);
+      const up = Math.max(0, c) * (s < 0 ? lift[0] * Math.min(1, -s + .5) : lift[1] * Math.min(1, s + .5));
+      const at = ring(centre, c * rad, s * rad);
+      // Alternate tips of torn cloth hang lower.
+      at[2] = Math.max(SAND, at[2] + up - (ragged && Math.round(a / (Math.PI / 12)) % 2 ? .1 : 0));
+      return at;
+    };
+    const N = 12, step = Math.PI * 2 / N;
+    const near = Array.from({ length: N }, (_, k) => {
+      const a = (k + .5) * step, f = Math.cos(a) / .25, q = Math.sin(a) / .29, size = Math.hypot(f, q) * SIZE;
+      // The cloth flares toward the hem, so its face tips a little upward.
+      return towardCamera([(F[0] * f + R[0] * q) / size, (F[1] * f + R[1] * q) / size, .22]) > 0;
+    });
+    // The panels of one side run on round the ring, so each side is a single shape.
+    const arc = want => {
+      const first = near.findIndex((n, k) => n === want && near[(k + N - 1) % N] !== want);
+      if (first < 0) return near[0] === want ? [0, N] : null;
+      let count = 0;
+      while (count < N && near[(first + count) % N] === want) count++;
+      return [first, count];
+    };
+    // The points of the hem from one angle to another, finer than the panels where the cloth is torn.
+    const rim = (from, count) => Array.from({ length: count * (ragged ? 2 : 1) + 1 }, (_, i) => bottom(from * step + i * step / (ragged ? 2 : 1)));
+    // A long step opens the slit, a notch cut from the hem.
+    const stride = Math.abs(dot(sub(j.footL, j.footR), F)) / (SIZE * SIZE);
+    const gap = clamp01((stride - .48) / .3) * .5, slit = -Math.PI / 3;
+    const hemLine = (first, count) => {
+      const points = rim(first, count);
+      const from = first * step, to = from + count * step;
+      const at = [slit, slit + Math.PI * 2].find(a => a > from + gap && a < to - gap);
+      if (!gap || at === undefined) return [points];
+      const angle = i => from + i * step / (ragged ? 2 : 1);
+      const before = points.filter((_, i) => angle(i) < at - gap), after = points.filter((_, i) => angle(i) > at + gap);
+      return [[...before, bottom(at - gap)], [bottom(at + gap), ...after]];
+    };
+    const shut = slit + Math.PI * 2;
+    const far = arc(false), front = arc(true);
+    const nearDepth = Math.min(depth(j.waist) + .045, Math.max(...legs.map(part => part.depth),
+      // Seen from the front, the cape and the spare weapon are behind the robe.
+      ...(Math.sin(facing) > .3 ? [depth(P(-.24, 0, .95)), depth(P(-.34, 0, 1.1))] : [])) + .004);
+    // A kicking leg comes out through the slit, in front of the cloth.
+    if (p.kick < .4) for (const part of legs) part.depth = Math.min(part.depth, nearDepth - .002);
+    if (far) push(Math.min(...legs.map(part => part.depth)) - .002, () => {
+      const [first, count] = far;
+      const mids = Array.from({ length: count + 1 }, (_, i) => lerp(waist((first + i) * step), bottom((first + i) * step), .4));
+      poly([...mids, ...rim(first, count).reverse()], cloth[1]);
+      poly([...mids, ...rim(first, count).reverse()], 'rgba(8,4,18,.45)', false);
+      fine(rim(first, count), hem, .018);
+    });
+    push(nearDepth, () => {
+      const [first, count] = front;
+      const tops = Array.from({ length: count + 1 }, (_, i) => waist((first + i) * step));
+      const lines = hemLine(first, count);
+      const notch = lines.length > 1
+        ? [lerp(waist(slit), bottom(slit), .34)] : [];
+      poly([...tops, ...[...lines].reverse().flatMap((line, i) => [...[...line].reverse(), ...(i ? [] : notch)])], cloth[0]);
+      // Folds: every other panel falls into shadow.
+      for (let i = 0; i < count; i++) {
+        const k = (first + i) % N;
+        if (k % 2) continue;
+        const a = k * step, b = a + step;
+        // The panel the slit is cut from stays plain.
+        if (gap && [slit, shut].some(at => at > a - gap && at < b + gap)) continue;
+        poly([lerp(waist(a), waist(b), .5), bottom(b), bottom(a + step / 2), bottom(a)], cloth[1], false);
+      }
+      if (stripe && near[0] && near[N - 1]) poly([waist(-.2), waist(.2), bottom(.14), bottom(-.14)], stripe, .012);
+      for (const line of lines) fine(line, hem, .04);
+      if (notch.length) fine([lines[0][lines[0].length - 1], notch[0], lines[1][0]], hem, .022);
+    });
   }
   const armorLooks = {
     sunscale: {
@@ -2012,19 +2135,14 @@
     },
     robes: {
       body: '#493960', fold: '#2f2442', trim: '#c1a178', looseSleeve: true,
+      under: () => '#3b2c4c',
+      gown: { cloth: ['#493960', '#382b4b'], hem: '#c1a178' },
       torso({ surface, chestZ, hipZ, clipToTorso }) {
         clipToTorso();
         fine([surface(-.2, chestZ + .2), surface(.12, chestZ - .19), surface(.09, hipZ + .13)], '#be92ce', .05);
         fine([surface(-.28, hipZ + .23), surface(.28, hipZ + .23)], '#c1a178', .06);
         g.restore();
       },
-      hips({ P, vector, lean, hipZ, p }) {
-        // Loose panels that hang past the knee and part with the stride.
-        for (const x of [-.2, .2, -.07, .07]) {
-          strip(P(lean * .3 + .19, x * .9, hipZ + .1), P(.24 - p.stride * x * .5, x * 1.25, hipZ - .5), vector(0, .14, 0), Math.abs(x) > .1 ? '#3f3154' : '#493960');
-        }
-        fine([P(.24 - p.stride * -.1, -.25, hipZ - .5), P(.24, 0, hipZ - .51), P(.24 - p.stride * .1, .25, hipZ - .5)], '#c1a178', .03);
-      }
     },
     scale: {
       body: '#476867',
@@ -2354,9 +2472,7 @@
         for (const t of [.2, .4, .6]) limbLine(S, tE * t, tE * (t + .08), .6, '#aaa291', .012);
         limbLine(S, tE * .04, tE * .6, -away * .55, '#f0ebde', .012);
       },
-      hips(args) {
-        skirt(args, ['#d8d2c3', '#c4bdac'], .56, '#8e8676', true);
-      }
+      gown: { cloth: ['#d8d2c3', '#bdb6a5'], hem: '#8e8676', ragged: true }
     },
     vestment: {
       body: '#8a2a20',
@@ -2379,9 +2495,7 @@
         limbLine(S, tE * .6, tE * .6, 0, '#e2ac48', 0, 1.26, .024);
         limbLine(S, tE * .05, tE * .5, -away * .55, '#c9584a', .014);
       },
-      hips(args) {
-        skirt(args, ['#8a2a20', '#74221a'], .56, '#e2ac48', true);
-      }
+      gown: { cloth: ['#8a2a20', '#6c1e16'], hem: '#e2ac48' }
     },
     rimerobe: {
       body: '#5a7c96',
@@ -2402,9 +2516,7 @@
         limbLine(S, tE * .62, tE * .62, 0, '#e2f3ff', 0, 1.24, .02);
         limbLine(S, tE * .05, tE * .5, -away * .55, '#bfe2f6', .014);
       },
-      hips(args) {
-        skirt(args, ['#5a7c96', '#4d6d85'], .56, '#e2f3ff', true);
-      }
+      gown: { cloth: ['#5a7c96', '#476378'], hem: '#e2f3ff' }
     },
     habit: {
       body: '#2d2b33',
@@ -2434,9 +2546,7 @@
         }
         poly([add(centre, vector(-.12, -.24, .06)), add(centre, vector(-.16, 0, .12)), add(centre, vector(-.12, .24, .06)), add(centre, vector(-.22, 0, -.28))], '#3c3944', .012);
       },
-      hips(args) {
-        skirt(args, ['#2d2b33', '#25232a'], .58, '#4a4752', true);
-      }
+      gown: { cloth: ['#2d2b33', '#222027'], hem: '#4a4752', drop: .68 }
     }
   };
 
@@ -3387,6 +3497,9 @@
       });
     }
 
+    const robe = a?.bare ? null : worn?.gown;
+    if (robe) gown(r, robe, facing, parts, parts.slice());
+
     // Cassian's long hooded cloak, streaming behind.
     const sway = p.sway;
     if (!varro && !a?.bare) {
@@ -3479,8 +3592,8 @@
       // A bare body's loincloth is wound on after its torso, below.
       if (a?.bare) return;
       if (varro) {
-        fused([[P(lean * .3 - .02, -.17, hipZ), P(lean * .3 - .02, .17, hipZ), .3, .3, c.linen]]);
-        if (front) {
+        if (!robe) fused([[P(lean * .3 - .02, -.17, hipZ), P(lean * .3 - .02, .17, hipZ), .3, .3, c.linen]]);
+        if (front && !robe) {
           poly([P(lean * .3 + .16, -.15, hipZ + .04), P(lean * .3 + .16, .15, hipZ + .04), P(.24 + lean * .15, .07, hipZ - .32 - p.crouch * .2),
             P(.24 + lean * .15, -.07, hipZ - .32 - p.crouch * .2)], look.main);
           fine([P(lean * .3 + .17, -.15, hipZ + .02), P(.25 + lean * .15, -.07, hipZ - .3), P(.25 + lean * .15, .07, hipZ - .3),
@@ -3494,7 +3607,7 @@
           disc(P(lean * .32 + .21 - Math.abs(i) * .03, i * .075 - .008, hipZ + .13), .012, c.bronzeLight, false);
         }
       } else {
-        for (let i = -3; i <= 3; i++) {
+        for (let i = -3; i <= 3 && !robe; i++) {
           const right = i * .08, forward = .18 - Math.abs(i) * .03;
           const swing = -p.stride * right * .5;
           const topAt = P(lean * .3 + forward, right, hipZ + .06);
@@ -4742,6 +4855,8 @@
     const art = monsters[spec.monster]?.(facing, anim, t, spec.elite, shape);
     const r = art || rig(spec, facing, anim, shape, t);
     lying = !art && r.p.fall > .5;
+    // The pose, for loose cloth that moves with it.
+    if (!art) Object.assign(r, { anim, t });
     const box = art ? boxOf(art.points, art.pad) : bounds(spec, r);
     const w = Math.ceil((box.right - box.left) * res), h = Math.ceil((box.bottom - box.top) * res);
     ox = -box.left * res;

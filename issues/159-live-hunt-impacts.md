@@ -1,10 +1,10 @@
 ---
 title: Make blows land in the live hunt
-status: open
+status: in-progress
 depends_on: []
 priority: 84
 tokens: 5k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: tasks.md
 ---
 

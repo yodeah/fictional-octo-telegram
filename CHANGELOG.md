@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 14:39 +0100 · Robes all the way round
+
+Mages now wear a real robe from the front, side and back, instead of an apron over trousers or a flat box. The hem follows the legs: it trails on the run, opens at a slit on a long step, and lies flat when its wearer falls.
+
+**Check:** open Catacombs, pick Livia and descend. Or in the Fight Sim set Armor to Ember vestments or Rime-woven robe, then watch the fighters turn and run.
+
 ### 2026-12-25 14:36 +0100 · Shadows on the floor
 
 Fighters and creatures now throw their own shadow across the floor, with a small soft shadow left under their feet. Each arena's light lays it at its own angle and length: longest and faintest in the garden, darkest in the forge. Falling and leaping bodies take their shadow with them, and creatures climbing out of the floor have none until they stand.
