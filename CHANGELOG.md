@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 13:04 +0100 · Weapons up
+
+Fighters waiting with a melee weapon now look ready to use it: blades are held up in front with the flat toward you, axes, maces and hammers ride ready to fall, and the free hand reaches out open instead of hiding by the head. Each kind of weapon also has its own small waiting habit, such as a circling point or a shoulder roll. Fights play out exactly as they did.
+
+**Check:** watch the start of a Fight Sim bout or a live hunt and look at the fighters while they stand and walk.
+
 ### 2026-12-25 12:31 +0100 · Cuts come down
 
 Swords, axes, maces, glaives and the other slashing weapons now rise over the shoulder, cut down across the opponent with the body's weight behind them, and finish low before returning to guard. Light blades flick from the shoulder, axes and maces drop in hard, and two-handed weapons swing right round from behind the back, with a trail that follows the blade. Fights play out exactly as they did.

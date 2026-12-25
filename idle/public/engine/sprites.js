@@ -117,7 +117,11 @@
     if (anim === 'idle') {
       p.bob = wave * .025; p.sway = .06 + wave * .04; p.crouch = .04;
       // Breathing: the chest and shoulders rise, the guard drifts a little.
-      if (fine) { p.breath = wave; p.pitch += wave * .05; p.yaw += Math.cos(t * Math.PI * 2) * .04; p.crouch = .06 - wave * .015; }
+      if (fine) {
+        p.breath = wave; p.crouch = .06 - wave * .015;
+        // A melee weapon moves by its own habit (takeGuard) instead of this drift.
+        if (weapons[weapon]?.style !== 'melee') { p.pitch += wave * .05; p.yaw += Math.cos(t * Math.PI * 2) * .04; }
+      }
     }
     else if (anim === 'run') {
       const travel = (shape || 0) * Math.PI * 2 / DIRECTIONS;
@@ -316,12 +320,33 @@
 
   // Everyone with a blade, haft or point fights low, feet apart and shoulders turned into the blow.
   const wideStance = spec => weapons[spec.weapon]?.style === 'melee';
-  // How each weapon is held on guard, on top of its pose: [turn toward the shield side, lift of the point].
+  // How each weapon is held on guard, on top of its pose: [turn of the hand toward the shield side,
+  // lift of the point, turn of the point back out past the hand, hand further forward, hand higher].
+  // Blades aim at the face, heavy heads ride high and ready to fall, long points aim at the chest.
   const guards = {
-    gladius: [-.32, .53], sword: [-.32, .5], khopesh: [-.34, .48], sica: [-.34, .45], katar: [-.3, .14], rapier: [-.08, .2],
-    spear: [-.32, .24], trident: [-.32, .26], tidelance: [-.32, .26],
-    axe: [-.14, .08], mace: [-.16, .12], hammer: [-.14, .08], flail: [-.3, .16],
-    greatsword: [-1.24, .28], falx: [-.98, .12], glaive: [-.9, -.12], maul: [-.5, -.22]
+    gladius: [-.64, .72, .36, .12, -.05], sword: [-.66, .72, .37, .13, -.05], khopesh: [-.58, .5, .44, .1, -.09],
+    sica: [-.5, .9, .5, .12, -.07], katar: [-.55, .8, .55, .2, -.06], rapier: [-.45, .2, .26, .12, -.06],
+    spear: [-.32, .18, .24, .05, -.02], trident: [-.32, .18, .24, .05, -.02], tidelance: [-.32, .18, .24, .05, -.02],
+    axe: [-.62, .24, .66, .1, -.08], mace: [-.57, .22, .55, .1, -.08], hammer: [-.56, .22, .55, .1, -.08],
+    flail: [-.2, .25, .3, .12, .04],
+    greatsword: [-1.34, .18, -.1, 0, -.1], falx: [-.9, .2, 0, 0, 0], glaive: [-.86, -.24, 0, 0, 0], maul: [-.5, .4, 0, 0, 0]
+  };
+
+  // The small habit of each weapon family while it waits. Whole turns only, so the loop has no seam.
+  const habits = {
+    // Blades: the point draws a small circle.
+    point: (p, s, c) => { p.slant += c * .09; p.pitch += s * .07; p.out += c * .012; },
+    // Long points: the weight rocks onto the front foot and the point feels forward.
+    pole: (p, s, c) => { p.out += s * .05; p.lean += s * .025; p.pitch += c * .03; },
+    // Heavy heads: hefted up and let settle, the head lagging behind the hand.
+    heft: (p, s, c) => { p.high += s * .04; p.pitch += (s * .36 - c * .93) * .07; },
+    // Two hands: the shoulders roll.
+    roll: (p, s, c) => { p.swing = s * .12; p.high += c * .022; p.lean += c * .02; p.pitch += c * .03; }
+  };
+  const habitOf = {
+    gladius: 'point', sword: 'point', khopesh: 'point', sica: 'point', katar: 'point', rapier: 'point',
+    spear: 'pole', trident: 'pole', tidelance: 'pole', axe: 'heft', mace: 'heft', hammer: 'heft', flail: 'heft',
+    greatsword: 'roll', falx: 'roll', glaive: 'roll', maul: 'roll'
   };
 
   // Settles into guard at rest and on the move, lets it go into the blow and gathers it back after.
@@ -331,10 +356,14 @@
     p.lean += .07;
     const hold = anim === 'windup' ? 1 - ease(t) : anim === 'recover' ? (p.cut ? gather(t) : ease(t)) : anim === 'dead' ? 1 - ease(t)
       : anim === 'dash' ? 1 - Math.sin(Math.PI * t) : anim === 'active' || anim === 'stun' || anim === 'sweep' ? 0 : 1;
-    const [turn, lift] = guards[weapon] || [0, 0];
+    const [turn, lift, back, ahead, up] = guards[weapon] || [0, 0, 0, 0, 0];
     p.yaw += turn * hold;
     p.pitch += lift * hold;
+    p.slant = (p.slant || 0) + back * hold;
+    p.out += ahead * hold;
+    p.high += up * hold;
     p.hold = hold;
+    if (anim === 'idle') habits[habitOf[weapon]]?.(p, Math.sin(t * Math.PI * 2), Math.cos(t * Math.PI * 2));
   }
 
   // Split the stance and turn the shoulders around the spine as weight moves forward.
@@ -424,18 +453,26 @@
     const point = p.yaw + (p.slant || 0);
     j.aim = vector(Math.cos(point) * Math.cos(p.pitch), Math.sin(point) * Math.cos(p.pitch), Math.sin(p.pitch));
     j.side = vector(-Math.sin(point), Math.cos(point), 0);
-    // Through a cut the flat of the blade turns to the viewer, so it never goes by edge-on.
-    // Which way round the flat lies is settled by the contact pose, so a curved blade never flips over mid-cut.
-    if (p.cut) {
-      const [yaw, lift] = p.cut.hit;
-      const hitAim = vector(Math.cos(yaw) * Math.cos(lift), Math.sin(yaw) * Math.cos(lift), Math.sin(lift));
-      const hitSide = vector(-Math.sin(yaw), Math.cos(yaw), 0);
-      const flip = dot(cross(hitAim, CAM), hitSide) < 0 ? -1 : 1;
-      const A = unit(j.aim), S = unit(j.side), F = unit(cross(j.aim, CAM).map(v => v * flip));
-      // Roll the blade about its own length, from the guard's flat to the viewer's. Pointed straight at
-      // the viewer it has no flat to show, so the roll eases off.
+    // On guard and through a cut the flat of the blade turns to the viewer, so it never goes by
+    // edge-on. It eases back over the windup of a thrust, before contact.
+    const flat = p.cut ? 1 : wide ? p.hold : 0;
+    if (flat) {
+      const A = unit(j.aim), S = unit(j.side);
+      // Which way round the flat lies: for a cutting weapon it is settled by the contact pose, on
+      // guard too, so a curved blade never flips over on the way there.
+      const cut = p.cut || cuts[spec.weapon];
+      let flip;
+      if (cut) {
+        const [yaw, lift] = cut.hit;
+        const hitAim = vector(Math.cos(yaw) * Math.cos(lift), Math.sin(yaw) * Math.cos(lift), Math.sin(lift));
+        const hitSide = vector(-Math.sin(yaw), Math.cos(yaw), 0);
+        flip = dot(cross(hitAim, CAM), hitSide) < 0 ? -1 : 1;
+      } else flip = dot(cross(j.aim, CAM), j.side) < 0 ? -1 : 1;
+      const F = unit(cross(j.aim, CAM).map(v => v * flip));
+      // Roll the blade about its own length toward the viewer's flat. Pointed straight at the viewer
+      // it has no flat to show, so the roll eases off.
       const seen = Math.min(1, Math.hypot(...cross(A, CAM)) / .5);
-      const roll = Math.atan2(dot(cross(S, F), A), dot(S, F)) * (1 - (p.hold ?? 0)) * seen;
+      const roll = Math.atan2(dot(cross(S, F), A), dot(S, F)) * flat * seen;
       const size = Math.hypot(...j.side), T = cross(A, S);
       j.side = S.map((v, i) => (v * Math.cos(roll) + T[i] * Math.sin(roll)) * size);
     }
@@ -480,8 +517,11 @@
     } else if (gripping) {
       j.handL = add(j.handR, j.aim.map(v => v * support));
     } else if (wide && !p.droop) {
-      // A free hand leads, held up and forward against the next blow.
-      j.handL = within(P(shift + .5 + lean * .4 - st * .2, -.2, spec.appearance?.unarmed ? chestZ + .14 : chestZ - .2), j.shoulderL);
+      // A free hand leads, open in front of the chest, and swings back and out to balance a lunge.
+      const bare = spec.appearance?.unarmed;
+      j.handL = within(bare ? P(shift + .5 + lean * .4 - st * .2, -.2, chestZ + .14)
+        : P(shift + .48 + lean * .4 - st * .2 - p.lunge * 1.1, -.24 - Math.max(0, p.lunge) * .45, chestZ - .29), j.shoulderL);
+      p.open = !bare;
     } else {
       j.handL = P(shift + .12 - st * .3 + p.swing * .1, fine ? -.42 : -.48, .9 + tall * .6 + p.bob + (anim === 'run' ? .1 : 0));
     }
@@ -1680,6 +1720,7 @@
           for (const at of [.4, .76]) stroke([lerp(elbow, hand, at), lerp(elbow, hand, at + .05)], .15 - at * .03, metal.gold);
           stroke([lerp(shoulder, elbow, .3), lerp(shoulder, elbow, .74)], .02, look.shade);
         } else stroke([lerp(elbow, hand, .86), lerp(elbow, hand, .95)], .22, look.trim);
+        if (left && p.open) return openHand(lerp(hand, elbow, .08), hand, left, plate ? metal.dark : look.skin, look.shade);
         // A closed fist.
         const knuckle = lerp(hand, add(hand, sub(hand, elbow)), .13);
         fused([[lerp(hand, elbow, .06), knuckle, .15, .13, plate ? metal.dark : look.skin]]);
@@ -3107,6 +3148,31 @@
     g.fill();
   }
 
+  // A free hand held open: the palm, four fingers a little apart and the thumb out to the side.
+  function openHand(wrist, hand, left, color, shade) {
+    const wx = px(wrist), wy = py(wrist);
+    let dx = px(hand) - wx, dy = py(hand) - wy;
+    const l = Math.hypot(dx, dy);
+    if (l < res * .03) { dx = 0; dy = -1; } else { dx /= l; dy /= l; }
+    const side = left ? -1 : 1;
+    const at = (a, b) => [wx + (dx * a - dy * b * side) * res, wy + (dy * a + dx * b * side) * res];
+    const shape = [[-.02, -.06], [.08, -.085], [.21, -.11], [.235, -.082], [.15, -.05], [.255, -.052], [.262, -.018], [.16, -.012],
+      [.265, .016], [.255, .048], [.155, .036], [.22, .086], [.195, .108], [.1, .074], [.09, .09], [.13, .15], [.1, .167], [.02, .09], [-.02, .05]];
+    g.beginPath();
+    shape.forEach((point, i) => g[i ? 'lineTo' : 'moveTo'](...at(...point)));
+    g.closePath();
+    g.lineJoin = 'round';
+    g.strokeStyle = ink;
+    g.lineWidth = res * .03;
+    g.stroke();
+    g.fillStyle = color;
+    g.fill();
+    g.strokeStyle = shade;
+    g.lineWidth = res * .012;
+    g.lineCap = 'round';
+    g.beginPath(); g.moveTo(...at(.04, .06)); g.lineTo(...at(.12, -.02)); g.stroke();
+  }
+
   // A closed fist past the wrist: squared back of the hand, a row of four knuckles, finger
   // creases and the thumb folded across.
   function fist(wrist, hand, left, color, c) {
@@ -3526,7 +3592,8 @@
         const wrist = add(hand, sub(elbow, hand).map(v => v * .12 / (Math.hypot(...sub(elbow, hand)) || 1)));
         if (a?.bare) {
           drawLimb([shoulder, elbow, wrist], armProfile(shoulder, elbow, wrist, .96), c.skin);
-          fist(wrist, hand, left, c.skin, c);
+          if (left && p.open) openHand(wrist, hand, left, c.skin, c.shade);
+          else fist(wrist, hand, left, c.skin, c);
           return;
         }
         const S = drawLimb([shoulder, elbow, wrist], armProfile(shoulder, elbow, wrist, varro ? 1.08 : .98), c.skin);
@@ -3589,7 +3656,8 @@
           } else limbBand(S, tE + (1 - tE) * .78, 1, 1.08, c.leather, .012, .3);
         }
         if (worn?.shoulder) worn.shoulder(S, tE, away, left, c, look);
-        fist(wrist, hand, left, varro ? c.skin : left ? c.skin : c.leather, c);
+        if (left && p.open) openHand(wrist, hand, left, c.skin, c.shade);
+        else fist(wrist, hand, left, varro ? c.skin : left ? c.skin : c.leather, c);
       }, .07);
     }
 

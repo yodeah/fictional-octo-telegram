@@ -99,8 +99,9 @@ public/fight.html ── <script> tags ─────────────�
    frame. Fight Sim passes one visual rig per fighter index to the renderer. Both Varros use the
    same murmillo combat kit and differ only in the crest. An omitted rig draws Original Varro.
    Every fighter holding a melee weapon takes the wide stance, whatever the body or rig (`wideStance`
-   in `sprites.js`): `takeGuard` and its `guards` table set the crouch and how each weapon is held, and
-   `rig()` keeps hands within arm's reach and feet within leg's reach. A slash has its own path (`cuts` in `sprites.js`: windup, contact and end poses
+   in `sprites.js`): `takeGuard` and its `guards` table set the crouch and how each weapon is held,
+   `habits` gives each weapon family its idle motion (whole turns only, so the loop has no seam), and
+   `rig()` turns the flat of the blade to the viewer and keeps hands within arm's reach and feet within leg's reach. A slash has its own path (`cuts` in `sprites.js`: windup, contact and end poses
    per weapon family, `backCut` for the backhand). `HadesSprites.cutPath` samples the blade along that
    path, and `drawCutTrail` in `render.js` smears the trail over it, so change the pose and the trail follows. Edit the Temple theme in
    [`render.js`](../idle/public/engine/render.js) for the floor and lighting. Put static detail in the cached floor and layer bright accents around the rim so
