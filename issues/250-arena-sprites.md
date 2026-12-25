@@ -4,7 +4,7 @@ status: done
 depends_on: [249]
 priority: 2
 tokens: 20k
-tags: [open-issue, in-progress]
+tags: [done]
 source: docs/architecture-plan.md
 ---
 Follow [milestone G](../docs/architecture-plan.md#milestones).
