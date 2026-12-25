@@ -1,10 +1,10 @@
 ---
 title: Separate the browser storage and clock adapters
-status: open
+status: in-progress
 depends_on: [235]
 priority: 5
 tokens: 8k
-tags: [open-issue, blocked]
+tags: [open-issue, in-progress]
 source: docs/architecture-plan.md
 ---
 Follow [milestone C](../docs/architecture-plan.md#milestones).

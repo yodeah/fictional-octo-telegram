@@ -1,10 +1,10 @@
 ---
 title: Record rated bout fixtures
-status: open
+status: in-progress
 depends_on: [234]
 priority: 5
 tokens: 8k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/architecture-plan.md
 ---
 Follow [milestone D](../docs/architecture-plan.md#milestones).

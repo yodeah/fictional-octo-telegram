@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 20:44 +0100 · Recorded bouts guard your fights
+
+Wagers, pairs, boss rooms and trapped rooms are now recorded and checked to replay the same way while the arena code is reorganised. Nothing changes in play.
+
+**Check:** run `node --test tests/arena-bouts.test.ts` in `idle/` and look for eight passing cases.
+
 ### 2026-12-25 20:29 +0100 · Back and arena loading checks
 
 The tests now check that Back closes an open overlay and skips a stale entry. They also check that the arena can retry after a script fails to load.

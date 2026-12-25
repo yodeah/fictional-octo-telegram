@@ -4,7 +4,7 @@ status: open
 depends_on: [235]
 priority: 4
 tokens: 10k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: docs/architecture-plan.md
 ---
 Follow [milestone E](../docs/architecture-plan.md#milestones).
