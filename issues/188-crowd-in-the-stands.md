@@ -1,10 +1,10 @@
 ---
 title: Seat a crowd in curved stands
-status: in-progress
+status: done
 depends_on: [190]
 priority: 95
 tokens: 8k
-tags: [open-issue, in-progress]
+tags: [done]
 source: docs/arena-look-plan.md
 ---
 
@@ -39,3 +39,11 @@ source: docs/arena-look-plan.md
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no console errors.
 Compare the same seed and moment before and after. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and
 remove this idea's row from [fighting-ideas.md](../fighting-ideas.md).
+
+## Result
+
+Commit `480a419`.
+
+**Try:** open the Fight Sim, try each map and watch behind the ring at the first kill.
+
+**Unchecked:** a real phone, draw time, the lean at low life, the Cinder Pit and a full Catacombs run. The crowd adds four cached images, about 12 MB, which issue 009 should count. The stands hide much of the far backdrop, which issues 193–195 should plan around.
