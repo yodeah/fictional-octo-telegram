@@ -2,6 +2,7 @@
 // laptop (copy the code on one, paste it on the other). The save lives only on the device, so this
 // is the one way to carry it; there is no account to restore from.
 
+import { decodeShade } from './saveSafe.ts';
 import type { Shade } from './shade.ts';
 
 const PREFIX = 'AO1.';
@@ -14,7 +15,7 @@ const toBase64 = (text: string) => {
 };
 const fromBase64 = (code: string) => {
   const binary = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
-  return new TextDecoder().decode(Uint8Array.from(binary, c => c.charCodeAt(0)));
+  return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(binary, c => c.charCodeAt(0)));
 };
 
 export const exportCode = (shade: Shade): string => PREFIX + toBase64(JSON.stringify(shade));
@@ -23,9 +24,11 @@ export const exportCode = (shade: Shade): string => PREFIX + toBase64(JSON.strin
 export function importCode(text: string): Shade | string {
   const code = text.replace(/\s+/g, '');
   if (!code.startsWith(PREFIX)) return 'That is not an Ash & Obol save code. It should start with AO1.';
-  let shade: Shade;
-  try { shade = JSON.parse(fromBase64(code.slice(PREFIX.length))); } catch { return 'The code is damaged. Copy it again in full.'; }
-  const ok = shade && shade.v === 1 && typeof shade.name === 'string' && typeof shade.level === 'number'
-    && typeof shade.stats === 'object' && !!shade.stats && typeof shade.pack === 'object' && !!shade.pack && typeof shade.purse === 'number';
-  return ok ? shade : 'The code is not a complete gladiator.';
+  const damaged = 'The code is damaged. Copy it again in full.';
+  let raw: string;
+  try { raw = fromBase64(code.slice(PREFIX.length)); } catch { return damaged; }
+  const shade = decodeShade(raw);
+  if (shade === 'malformed') return damaged;
+  if (shade === 'incomplete') return 'The code is not a complete gladiator. Copy it again in full.';
+  return shade;
 }

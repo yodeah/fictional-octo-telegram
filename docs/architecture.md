@@ -302,13 +302,18 @@ The same build is resolved two different ways.
 payload. The local storage key identifies the slot, and `AO1.` identifies the save-code
 encoding. The backup wraps the payload in `{ at, save }`. These are separate compatibility
 decisions. The [migration protocol](architecture-plan.md#save-schema-migrations) defines
-future upgrades, validation and recovery. No new reader or schema version has shipped.
+future upgrades, validation and recovery.
 
 - One JSON save at `localStorage['ash-and-obol.shade.v1']`, typed as `Shade` in `rules/shade.ts`.
   `load()` accepts `v: 1` and runs `restoreTraining()` before catch-up. The optional
   `pointBudget` marker distinguishes old training from the one-point curve. Older saves
   get a proportional conversion, a one-time rebuild, and a refund for any open Pit wager.
-  Import uses the same path on reload. Optional fields need defaults for old saves.
+  Optional fields need defaults for old saves.
+- `decodeShade()` in `rules/saveSafe.ts` checks the v1 envelope and restores the parsed candidate
+  for primary saves, backup payloads and pasted codes. `rules/saveCode.ts` rejects damaged encoding,
+  malformed JSON and incomplete shades before either screen offers replacement. The Shade sheet
+  confirms a valid replacement. Recovery can restore directly. Both write the restored shade through
+  `replaceSave()`, which blocks later autosaves only after the write succeeds.
 - `rules/saveSafe.ts` reads a stored save from its text and tells none, ok and damaged apart. `load()` writes
   `ash-and-obol.shade.backup.v1` as `{ at, save }` from a save that has just read properly, at most once a
   day (sooner if the copy is unreadable or another gladiator's). `Grind` shows `ui/DamagedSave.tsx` for a

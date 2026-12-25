@@ -23,11 +23,10 @@ is on screen. Arena outcomes for wagers, raids and rooms come from the simulatio
 
 ### Save compatibility
 
-**High impact, reproduced with a synthetic shade.** In [saveCode.ts](../idle/src/rules/saveCode.ts)
-`importCode` checks a subset of fields. Both `ShadeSheet` and `DamagedSave` can then call
-`replaceSave`. Only on reload does [saveSafe.ts](../idle/src/rules/saveSafe.ts) attempt full
-restoration. A code missing equipment can therefore replace a working save and lead to recovery.
-Reproduce from `idle/` without writing any browser data.
+**Issue 215.** At `64714d5`, `importCode` accepted a synthetic shade without equipment.
+Both screens could replace a working save with it, then fail to restore it on reload.
+The [regression test](../idle/tests/save-code.test.ts) now exercises the shared reader before
+replacement. Run the probe from `idle/` without writing any browser data.
 
 ```sh
 node --input-type=module <<'JS'
@@ -36,16 +35,16 @@ import { exportCode, importCode } from './src/rules/saveCode.ts'
 import { readShade } from './src/rules/saveSafe.ts'
 const { equip, ...partial } = newShade('Probe', 'blade', 100, 1)
 const candidate = importCode(exportCode(partial))
-console.log(typeof candidate, readShade(JSON.stringify(candidate))) // object null
+console.log(typeof candidate, readShade(JSON.stringify(candidate))) // string null
 JS
 ```
 
-[Issue 215](../issues/215-save-import-preflight.md) is the smallest useful first change. Decode,
-validate required fields and restore a fresh candidate through the same reader as local saves and
-backups before allowing replacement. Distinguish invalid data from unavailable storage. Preserve
-`AO1.`, the v1 keys, missing optional fields and the original damaged text. Test load → save → load
-for idempotence, especially the one-time training refund. Coordinate later write ownership with
-[issue 144](../issues/144-two-tabs-one-save.md).
+The [preview tests](../idle/tests/preview/save-import.test.mjs) exercise both screens with synthetic
+storage, including a failed replacement. With Playwright installed locally or on `NODE_PATH` and
+Chrome available, run `node --test tests/preview/save-import.test.mjs` against `npm run preview`.
+The shared reader checks the envelope and runs restoration. Full field validation follows in
+[233](../issues/233-v1-save-validation.md). Coordinate write ownership with
+[144](../issues/144-two-tabs-one-save.md).
 
 ### Save schema migrations
 
@@ -269,7 +268,7 @@ throughout. Do not mask errors with casts or broad non-null assertions.
 ### Milestones
 
 Each row is a milestone. Deliver its steps as small, independently playable commits. Dependencies
-refer to this table. Only the import defect has been added to the issue queue.
+refer to this table. The progress table tracks the queued steps and release evidence.
 
 | ID | Depends on | Work in delivery order | Exit test |
 | --- | --- | --- | --- |
@@ -281,6 +280,24 @@ refer to this table. Only the import defect has been added to the issue queue.
 | F | C, D | Migrate Gloam attack, then Pit settlement and delve resume, one use case at a time. | Each success returns the saved result and replay request. Repeating settlement cannot pay twice. Failures show no successful outcome. |
 | G | D | Once current arena edits have landed, split impact classification, then independent drawing functions. Reassess after each extraction. | Script consumers load, seeded frames match at fixed poses, performance stays within baseline variation and both modes retain their traces. |
 | H | E, F, G | Move remaining actions by feature, starting with Hunt and Pack, then quests, trades and progression. Remove each obsolete wrapper after its last caller moves. | React delegates writes to the session. No feature imports another feature's internals. Every migrated boundary has tests and the application can load old saves offline. |
+
+### Progress
+
+Baseline `64714d5` passed 343 tests, both compiler passes, architecture and build. Chrome passed
+creation, hunt, reload and the seed 7 Fight Sim bout at 375×812 and 1280×800. The intervening
+`46d3405` records the arena decision for 161. The integrator owns contracts, commits and deployment.
+The C, D and E assignments below are planned until A and B pass.
+
+| Milestone | Owner | Dependencies | Tests | Commit | Pages | Remaining |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | Integrator | — | Missing equipment reproduced, 19 focused tests and four preview cases passed | 215 preflight | Pending | 232 fixtures, 233 field validation |
+| B | Integrator | A | `quality.test.ts` covers forbidden edges, cycles and private imports | Pending | Pending | 234 contracts, 235 browser coverage |
+| C | Session worker | A, B | Fixed clock, failing writer and reload | Pending | Pending | 236–238 storage, session, purchase with 144 ownership |
+| D | Arena worker | B | Rated traces and first terminal step | Pending | Pending | 239–242 fixtures, loader, bouts and playback |
+| E | Guide worker | B, D for Pit | Navigation, styles and both widths | Pending | Pending | 243–244 Workshop, Pit and independence check |
+| F | Integrator | C, D | Stale eligibility, failure and repeat settlement | Pending | Pending | 245–247 Gloam, Pit and delve |
+| G | Integrator | D, arena coordination | Script order, seeded frames and 009 profiles | Pending | Pending | 248–250 simulation, renderer and sprites |
+| H | Integrator | E, F, G | Old saves offline, strict compiler and architecture | Pending | Pending | 251–253 feature actions, wrappers and allowances |
 
 ### Split oversized files
 

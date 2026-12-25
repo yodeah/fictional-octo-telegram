@@ -10,11 +10,22 @@ const DAY = 24 * 3600 * 1000;
 export const REMIND_LEVEL = 10;
 export const REMIND_EVERY = 14 * DAY;
 
-/** The shade in a stored save, brought up to date, or null if the text can't be read. */
-export function readShade(raw: string): Shade | null {
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isShade(value: unknown): value is Shade {
+  return record(value) && value.v === 1 && typeof value.name === 'string'
+    && Number.isFinite(value.level) && Number.isFinite(value.purse)
+    && record(value.stats) && record(value.pack) && record(value.equip);
+}
+
+/** Restore a fresh candidate before exposing it to a caller that can replace the save. */
+export function decodeShade(raw: string): Shade | 'malformed' | 'incomplete' {
+  let shade: unknown;
+  try { shade = JSON.parse(raw); } catch { return 'malformed'; }
   try {
-    const shade = JSON.parse(raw) as Shade;
-    if (!shade || shade.v !== 1 || typeof shade.level !== 'number') return null;
+    if (!isShade(shade)) return 'incomplete';
     restoreLocation(shade);
     if (restoreTraining(shade) && shade.hunt) {
       stopHunt(shade);
@@ -24,8 +35,14 @@ export function readShade(raw: string): Shade | null {
     shade.seen ??= seenNow(shade);
     return shade;
   } catch {
-    return null;
+    return 'incomplete';
   }
+}
+
+/** The shade in a stored save, brought up to date, or null if the text can't be read. */
+export function readShade(raw: string): Shade | null {
+  const result = decodeShade(raw);
+  return typeof result === 'string' ? null : result;
 }
 
 export interface Backup { at: number; shade: Shade }

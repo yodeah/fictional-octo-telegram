@@ -1,10 +1,10 @@
 ---
 title: Reject unreadable save codes before replacing a gladiator
-status: open
+status: in-progress
 depends_on: []
 priority: 10.0
 tokens: 4k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/architecture-plan.md
 ---
 Follow [the save compatibility finding](../docs/architecture-plan.md#save-compatibility).

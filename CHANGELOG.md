@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 19:49 +0100 · Safer save imports
+
+Shade and the recovery screen now check a pasted save code before replacing your gladiator. A code missing equipment leaves your save and backup intact. Older codes still restore training and return an open Cinder Pit stake once.
+
+**Check:** open Shade, paste a save code with its last few characters removed and choose Import and replace. Look for an error and check that your gladiator is still there.
+
 ### 2026-12-25 19:36 +0100 · A quicker answer to a dodge, held back
 
 A change that lets a dodge lead straight into the next exchange is written, but it unbalances some weapons, so it is not in the game yet. Fights play as before.
