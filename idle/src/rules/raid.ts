@@ -4,6 +4,7 @@
 // share one path and every raid sees your purse and level exactly as they stood at that moment.
 
 import { advance, emptyReport, offlineCap, type Report } from './farm.ts';
+import type { BoutRequest } from './arena/index.ts';
 import { aggressionOf, botAt, raidsFrom, type Bot, type BotView } from './bots.ts';
 import { lineup, shadeFighter, type LineupSlot } from './build.ts';
 import { combatLevel } from './combat.ts';
@@ -29,9 +30,8 @@ export const RAID_CAP = 3, MARKED_RAID_CAP = 6;
 /** Keep the most recent raids so they can be watched again later. */
 export const RAID_HISTORY = 10;
 
-export interface RaidRecord {
+export interface RaidRecord extends BoutRequest {
   at: number; bot: string; cl: number; won: boolean; draw: boolean; gold: number; infamy: number;
-  seed: number; map: string; slots: LineupSlot[];
   /** The winner's share of life left (0 for a draw); missing on raids saved before it was kept. */
   margin?: number;
 }

@@ -10,12 +10,12 @@ import { itemName, tierForLevel } from './gear.ts';
 import { hash, Rng } from './rng.ts';
 import { note, type Shade } from './shade.ts';
 import { withBoons } from './boons.ts';
+import { BOUT_STEP } from './arena/index.ts';
 
 export const PIT_MAP = 'forge';
 export const HOUSE_CUT = .1;
 export const TRIALS = 24;
 export const BOUT_LIMIT = 150;
-const STEP = 1 / 60;
 
 export interface PitFighter {
   name: string; level: number; cl: number; build: string;
@@ -104,7 +104,7 @@ export function runBout(sim: SimApi, slots: LineupSlot[], seed: number, map = PI
 export function boutResult(sim: SimApi, slots: LineupSlot[], seed: number, map = PIT_MAP): { winner: number | null; margin: number } {
   const duel = sim.createBattle(slots, seed, map);
   while (duel.winner === null && duel.time < BOUT_LIMIT) {
-    sim.step(duel, STEP);
+    sim.step(duel, BOUT_STEP);
     duel.events.length = 0;
   }
   const side = (duel.fighters ?? []).filter(f => f.team === duel.winner);

@@ -3,6 +3,7 @@
 // or a fight. The sim is passed in (engine/sim.js), so these rules stay free of the DOM.
 // Creature bodies, speeds and natural weapons are in engine/data.js; every other number is here.
 
+import { BOUT_STEP, type BoutRequest } from './arena/index.ts';
 import { enemyFighter, sampleShade, shadeFighter, type LineupSlot, type SimEntry, type SimFighter, type SimStats } from './build.ts';
 import { xpToNext } from './curve.ts';
 import { goldPerKill } from './enemies.ts';
@@ -123,7 +124,6 @@ export const RANKS = ['Common', 'Rare', 'Epic'] as const;
 export const DELVE_COST = 2, DELVE_LEVEL = 5;
 /** A bout this long counts as a fall. */
 export const ROOM_LIMIT = 150;
-const STEP = 1 / 60;
 
 export interface Phase {
   below: number; name: string;
@@ -358,7 +358,11 @@ export function enterDoor(run: Run, i: number): string | null {
 
 export interface Wave { when: 'thin' | 'phase'; slots: LineupSlot[] }
 /** dress is what the renderer scatters on the floor; it has no say in the fight. */
-export interface RoomBattle { slots: LineupSlot[]; waves: Wave[]; traps: Trap[]; seed: number; map: string; dress: { kind: RoomKind; seed: number } }
+export interface RoomBattle extends BoutRequest {
+  waves: Wave[];
+  traps: Trap[];
+  dress: { kind: RoomKind; seed: number };
+}
 
 /** The stock enemy of a level that creature numbers multiply. */
 const stock = (level: number) => enemyFighter({
@@ -493,7 +497,7 @@ export function finishRoom(run: Run, champion: SimFighter, sim: CatacombSim): Ro
   const { slots, waves, traps, seed, map } = roomBattle(run, champion);
   const duel = sim.createBattle(slots, seed, map, { waves, traps });
   while (duel.winner === null && duel.time < ROOM_LIMIT) {
-    sim.step(duel, STEP);
+    sim.step(duel, BOUT_STEP);
     duel.events.length = 0;
   }
   const hero = duel.fighters[0];

@@ -54,6 +54,9 @@ public/fight.html ── <script> tags ─────────────�
   rolls, dashes and wall slams when to smear. Every 6 s of bout time the layer takes a thin dark coat.
   `reset()` clears all of it.
 - **`src/rules/`** never imports the engine. Code that needs a bout takes a `SimApi` argument.
+- `rules/arena/index.ts` defines the seeded bout request for raids and rooms. Pit and room rules
+  use the same headless step of 1/60 s. The Pit treats a timeout as a draw and a room treats it as a fall.
+  `tests/arena-contract.test.ts` checks the plain engine and a substitute against both policies.
 - **`fight/FightView.tsx`** is the only way the app loads the engine. `loadHades()` injects the
   scripts once. One arena canvas is shared; the view mounted last has it (`claimArena`).
 - **`public/sprite-preview.html`** uses the same engine scripts to inspect champion poses over
@@ -329,6 +332,9 @@ future upgrades, validation and recovery.
 - `ui` changes the save through `game.act(fn)`: catch up, clone, run `fn`, save, then copy back onto
   the same object. An error string from `fn` discards the clone. The copy back is `copyShade()`
   (`rules/shade.ts`), which also drops the fields `fn` deleted; a plain `Object.assign` would keep them.
+- `application/session.ts` defines the clock, writer, action result and session interfaces.
+  `store.ts` implements the existing callback type and uses the shared 90 s threshold.
+  `tests/session-contract.test.ts` exercises the current callback with a fixed clock and a failing writer.
 - Rules functions mutate the shade they are given and return an error string or `null`.
 - `shade.locked` lists item keys that `sell()` and `salvageable()` refuse. Code that changes a weapon's key
   calls `carryLock()` (`rules/shade.ts`). Screens sell through `ui/sales.ts`, which asks before a rare piece

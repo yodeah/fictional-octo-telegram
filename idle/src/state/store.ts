@@ -2,6 +2,7 @@
 // catches up on return; both run the same catchUp() from rules/farm.ts.
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { AWAY_SECONDS, type LegacyAction } from '../application/session.ts';
 import { loadHades } from '../fight/FightView.tsx';
 import { mergeAway, type AwayReport } from '../rules/away.ts';
 import { makeBots, type Bot } from '../rules/bots.ts';
@@ -16,8 +17,6 @@ import { copyShade, note, type Shade } from '../rules/shade.ts';
 const KEY = 'ash-and-obol.shade.v1';
 const BACKUP_KEY = 'ash-and-obol.shade.backup.v1';
 const REMINDER_KEY = 'ash-and-obol.code-reminder.v1';
-// A gap longer than this between ticks counts as time away and gets a summary.
-const AWAY_SECONDS = 90;
 
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 
@@ -81,7 +80,7 @@ export interface Game {
   moments: Moment[];
   takeMoment: (moment: Moment) => void;
   /** Runs a change on the shade, saves it and redraws. Returns the action's error, if any. */
-  act: (change: (shade: Shade, now: number) => string | null | void) => string | null;
+  act: (change: LegacyAction) => string | null;
 }
 
 export function useGame(shade: Shade): Game {
@@ -148,7 +147,7 @@ export function useGame(shade: Shade): Game {
     };
   }, [shade, ready, collect]);
 
-  const act = useCallback((change: (s: Shade, now: number) => string | null | void) => {
+  const act = useCallback((change: LegacyAction) => {
     const now = Date.now();
     const sim = simRef.current, bots = botsRef.current;
     const before = { level: ref.current.level, stats: { ...ref.current.stats } };

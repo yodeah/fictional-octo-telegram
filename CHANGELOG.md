@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 20:21 +0100 · Purchase and fight checks
+
+The tests now follow a Sutler purchase through a failed save and a successful retry. They also check a seeded Pit bout, a Catacombs room and the moment Shield Bash appears in its demonstration.
+
+**Check:** run `node --test tests/session-contract.test.ts tests/arena-contract.test.ts` in `idle/` and look for five passing cases.
+
 ### 2026-12-25 20:08 +0100 · Check the contents of a save
 
 Ash & Obol now checks your Pack, equipment, training and active fights before restoring a save. If a pasted code comes from a newer version, the game asks you to update before trying again.
