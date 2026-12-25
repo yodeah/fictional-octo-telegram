@@ -1,9 +1,10 @@
 // The Cinder Pit tab: pick a side, stake obols and watch the bout on the Molten Forge.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { pitSettlement, pitWager, type PitBout } from '../application/pit.ts';
 import { loadHades } from '../fight/arena.ts';
 import {
-  candidatesFor, gearLine, HOUSE_CUT, maxStake, nextCard, oddsFrom, payoutOf, PIT_MAP, pitCard, pitRecord, placeWager, settle,
+  candidatesFor, gearLine, HOUSE_CUT, maxStake, nextCard, oddsFrom, payoutOf, PIT_MAP, pitCard, pitRecord,
   trialSeed, TRIALS, type PitCard, type PitFighter, type Settlement
 } from '../rules/pit.ts';
 import { runBout, type SimApi } from '../rules/arena/index.ts';
@@ -33,7 +34,8 @@ export async function oddsFor(card: PitCard): Promise<[number, number]> {
   return odds;
 }
 
-interface Show { card: PitCard; side: 0 | 1 | null; stake: number }
+/** The bout on screen; a free one has no side. */
+type Show = PitBout | { card: PitCard; side: null; stake: 0 };
 
 export function Pit({ game, say, onFreeBoutEnd }: {
   game: Game; say: (m: string | null) => void; onFreeBoutEnd: () => void;
@@ -60,14 +62,20 @@ export function Pit({ game, say, onFreeBoutEnd }: {
     return () => { alive = false; };
   }, [card]);
 
+  /** Pays the wager on card `n`, if it is still open; only a saved payment is answered. */
+  const settleOpen = async (n: number) => {
+    const sim = await simApi();
+    if (shade.wager?.n !== n) return null;
+    const settled = game.execute(pitSettlement(sim, n));
+    if (settled.ok) return settled.value;
+    say(settled.error);
+    return null;
+  };
+
   // A wager left open by a closed tab or a reload is settled from the same seed it was placed on.
   useEffect(() => {
     if (!shade.wager || show) return;
-    simApi().then(sim => {
-      let done: Settlement | null = null;
-      game.act((s, now) => { done = settle(s, sim, now); });
-      if (done) say(verdictOf(done, pitCard(shade, (done as Settlement).wager.n, (done as Settlement).wager.around, candidatesFor((done as Settlement).wager))));
-    });
+    settleOpen(shade.wager.n).then(done => { if (done) say(verdictOf(done)); });
   }, [shade.wager, show]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const stakeNow = Math.max(0, Math.min(Math.floor(stake) || 0, cap));
@@ -76,10 +84,10 @@ export function Pit({ game, say, onFreeBoutEnd }: {
   const returns = odds?.[side] ? payoutOf(stakeNow, odds[side]) : null;
   const back = () => {
     if (!odds) return;
-    const error = game.act(s => placeWager(s, side, stakeNow, odds));
-    if (error) return say(error);
+    const placed = game.execute(pitWager({ n: rec.n, around: shade.level, side, stake: stakeNow, odds }));
+    if (!placed.ok) return say(placed.error);
     setResult(null);
-    setShow({ card, side, stake: stakeNow });
+    setShow(placed.value);
   };
   const watchFree = () => {
     game.act(s => nextCard(s));
@@ -87,12 +95,8 @@ export function Pit({ game, say, onFreeBoutEnd }: {
     setShow({ card, side: null, stake: 0 });
   };
   const ended = useCallback(() => {
-    simApi().then(sim => {
-      let done: Settlement | null = null;
-      game.act((s, now) => { done = settle(s, sim, now); });
-      if (done) setResult(done);
-    });
-  }, [game]);
+    settleOpen(show!.card.n).then(done => { if (done) setResult(done); });
+  }, [game, say, show]); // eslint-disable-line react-hooks/exhaustive-deps
   const close = useCallback(() => {
     setShow(null);
     setResult(null);
@@ -155,7 +159,7 @@ export function Pit({ game, say, onFreeBoutEnd }: {
           seed={show.card.seed} again={false} onClose={close} onEnd={show.side === null ? onFreeBoutEnd : ended}
           verdict={end => show.side === null || !result
             ? (end.winner === null ? 'A draw.' : `${show.card.fighters[end.winner].name} wins.`)
-            : verdictOf(result, show.card)}
+            : verdictOf(result)}
           note={show.side === null ? 'No stake on this one.' : `Your stake: ${fmt(show.stake)} on ${show.card.fighters[show.side].name}.`}
           after={<button className="primary" onClick={close}>Back to the Pit</button>} />
       )}
@@ -163,9 +167,9 @@ export function Pit({ game, say, onFreeBoutEnd }: {
   );
 }
 
-function verdictOf(done: Settlement, card: PitCard): string {
+function verdictOf(done: Settlement): string {
   if (done.winner === null) return `A draw. Your ${fmt(done.wager.stake)} obols come back.`;
-  const winner = card.fighters[done.winner].name;
+  const winner = done.card.fighters[done.winner].name;
   return done.returned ? `${winner} wins! You collect ${fmt(done.returned)} obols.` : `${winner} wins. Your ${fmt(done.wager.stake)} obols burn.`;
 }
 

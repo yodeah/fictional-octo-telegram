@@ -133,7 +133,8 @@ export function nextCard(shade: Shade) {
   shade.pit = { ...rec, n: rec.n + 1 };
 }
 
-export interface Settlement { winner: number | null; returned: number; wager: Wager }
+/** `card` is the pair whose bout decided the payment, so it can be told and watched again. */
+export interface Settlement { winner: number | null; returned: number; wager: Wager; card: PitCard }
 
 /** Pays out the open wager from the bout's result and moves to the next pair. */
 export function settle(shade: Shade, sim: SimApi, now: number): Settlement | null {
@@ -154,5 +155,5 @@ export function settle(shade: Shade, sim: SimApi, now: number): Settlement | nul
     ? `The Cinder Pit called a draw. Your ${wager.stake} obols came back.`
     : returned ? `${backed} won in the Cinder Pit: +${returned - wager.stake} obols.`
       : `${backed} fell in the Cinder Pit. Your ${wager.stake} obols burned.`);
-  return { winner, returned, wager };
+  return { winner, returned, wager, card };
 }

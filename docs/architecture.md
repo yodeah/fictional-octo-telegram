@@ -361,7 +361,10 @@ future upgrades, validation and recovery.
   with `purchase()` (`application/sutler.ts`, `tests/sutler-purchase.test.ts`), and a Gloam attack is
   settled through `gloamAttack()` (`application/gloam.ts`, `tests/gloam-session.test.ts`): eligibility,
   the bout, the ladder rank and the replay's inputs all come from the one draft, and an order carries the
-  attack count so it is paid once. Every other change still uses `act`, the item page's Buy included.
+  attack count so it is paid once. The Pit takes a stake with `pitWager()` and pays it with
+  `pitSettlement()` (`application/pit.ts`, `tests/pit-session.test.ts`): both answer with the pair drawn from
+  the saved wager, an order names the card it was made for, and nothing is told as paid unless it was saved.
+  Every other change still uses `act`, the item page's Buy and the Pit's Next pair included.
 - Rules functions mutate the shade they are given and return an error string or `null`.
 - `shade.locked` lists item keys that `sell()` and `salvageable()` refuse. Code that changes a weapon's key
   calls `carryLock()` (`rules/shade.ts`). Screens sell through `ui/sales.ts`, which asks before a rare piece

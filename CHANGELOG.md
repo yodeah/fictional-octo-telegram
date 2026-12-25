@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 22:04 +0100 · Cinder Pit payments stick
+
+A win or loss in the Cinder Pit is now announced only once it has been saved. If saving fails you are told, and the stake stays open.
+
+**Check:** place a stake in the Pit, reload during the bout, and see one result and one payment.
+
 ### 2026-12-25 21:51 +0100 · Gloam attacks settle in one step
 
 The Gloam result you watch now comes from exactly what was saved. If the save fails, nothing is spent and no bout is shown.
