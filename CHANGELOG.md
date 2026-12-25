@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 22:11 +0100 · Fight engine split into smaller parts
+
+The arena simulation is now several smaller files. Fights play exactly as before.
+
+**Check:** start a hunt, then run a Fight Sim duel, also offline after a reload.
+
 ### 2026-12-25 22:04 +0100 · Cinder Pit payments stick
 
 A win or loss in the Cinder Pit is now announced only once it has been saved. If saving fails you are told, and the stake stays open.

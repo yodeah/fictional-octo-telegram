@@ -9,7 +9,8 @@ import { createArenaLoader, loadHades, type ArenaEngine, type ScriptHost } from 
 import { enemyFighter, lineup, sampleShade, shadeFighter } from '../src/rules/build.ts';
 import { enemyById } from '../src/rules/enemies.ts';
 
-const ORDER = ['data', 'sim', 'sprites', 'monsters', 'render'].map(name => `./engine/${name}.js`);
+const ORDER = ['data', 'sim-core', 'sim-fighter', 'sim-damage', 'sim-hazards', 'sim-actions', 'sim-decisions', 'sim',
+  'sprites', 'monsters', 'render'].map(name => `./engine/${name}.js`);
 const required: ArenaEngine['Sim'] = createRequire(import.meta.url)('../public/engine/sim.js');
 
 /** A page with no modules: each script sees only what the ones before it left as globals. */
@@ -21,7 +22,9 @@ function scriptPage() {
   const host: ScriptHost = {
     load: async src => {
       loaded.push(src);
-      runInContext(readFileSync(new URL('../public/' + src, import.meta.url), 'utf8'), page);
+      // Named by its file, so coverage sees which browser lines ran.
+      const file = new URL('../public/' + src, import.meta.url);
+      runInContext(readFileSync(file, 'utf8'), page, { filename: file.href });
     },
     scope: () => page
   };

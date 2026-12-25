@@ -31,14 +31,21 @@ index.html → src/main.tsx → ui/App.tsx          hash routes: menu, #grind[/t
                    │               rules/*          pure TypeScript, no DOM, no React
                    │                    │ fighter lineups, and `sim` passed in
                    ▼                    ▼
-            adapters/arena.ts ────loadHades()──▶ public/engine/  data → sim → sprites → monsters → render
+            adapters/arena.ts ────loadHades()──▶ public/engine/  data → sim-* → sim → sprites → monsters → render
                                                       ▲
 public/fight.html ── <script> tags ───────────────────┘ + main.js (Fight Sim page only)
 ```
 
 - **`public/engine/`** is plain script, copied as is by Vite. Each file sets a global
-  (`HadesData`, `HadesSim`, `HadesSprites`, `HadesRender`), except `monsters.js`, which adds to `HadesSprites.monsters`; `data.js` and `sim.js` also export for
+  (`HadesData`, `HadesSim`, `HadesSprites`, `HadesRender`), except `monsters.js`, which adds to `HadesSprites.monsters`; `data.js` and the sim files also export for
   Node, which is how tests and `tools/` run bouts. It has its own `package.json` marking it CommonJS.
+- **The sim is several plain scripts.** Each sets its own `HadesSim…` global and takes the earlier ones as it
+  loads, so a page lists them in this order, before `sim.js`: `sim-core.js` (seeded numbers, events, sides,
+  derived stats and floor geometry), `sim-fighter.js` (`createFighter`), `sim-damage.js` (blows, signatures,
+  boons, wounds and death), `sim-hazards.js` (floor warnings, boss spells, phases, waves and traps),
+  `sim-actions.js` (dashes, attacks and shots) and `sim-decisions.js` (what a fighter chooses). `sim.js` keeps
+  `createBattle()`, the one step coordinator and `HadesSim`; in Node, `require` of it loads the rest. All
+  state that changes during a bout is on the duel, and the floor is read from `duel.arena`.
 - **Scenery is painted once** by `resize()` in `render.js`: the `floor` and blood (`decals`) layers
   cover 30 × 20 arena units at 1.25× screen resolution. A portrait canvas (the camera zooms to
   2.85×) paints them at 2.5×, capped at `MAX_SCENERY` pixels each (about 17 MB), and adds a coarse
@@ -199,7 +206,7 @@ anything that builds per-fighter UI must handle the `spawn` event. A bout using 
 A kit with `casts` (the three bosses; the spell numbers are in `data.js`) casts them as an action of kind `cast`,
 and the renderer treats it as the boss (`title` and `roar` are for its introduction).
 Each cast puts a floor warning in `duel.warnings` (circles, lanes or a cone, `HadesSim.inWarning()`), which the renderer
-draws from that state and every fighter it would hit answers through `heed()` in `sim.js`, one roll of
+draws from that state and every fighter it would hit answers through `heed()` in `sim-hazards.js`, one roll of
 `duel.random` per warning. Traps use the same list and function, with `team: null` to hurt both
 sides and `trap` in place of a caster. `createBattle(…, { traps })` sets `duel.traps`, never the map alone; each goes
 idle, warning, striking, resting, emitting `trap` and `trapHit`, and is placed on the room's `trapSpots` or its pit.
@@ -294,7 +301,7 @@ The same build is resolved two different ways.
 - A balance change usually has to be made, or at least checked, in both models.
 - `rules/milestones.ts` defines the thresholds and descriptions. `fighterFrom()` passes trained
   technique IDs and display names in the rated fighter's optional `stats.milestones` block.
-  `engine/sim.js` resolves the effects, stores cooldowns on the fighter, and emits technique callouts
+  `engine/sim-damage.js` and `sim-actions.js` resolve the effects, stores cooldowns on the fighter, and emits technique callouts
   through the same event as alternate weapon moves. A missing block keeps NPC behavior, including
   for legacy replays and Fight Sim. Idle hunt formulas use the new stat budget and enemy stats.
 - The secondary weapon (`Loadout.reserve`) is the sim's backup. In the formulas `combatant()` builds the same
@@ -448,7 +455,7 @@ future upgrades, validation and recovery.
 - Signature effects (`rules/signatures.ts`): each unique weapon type has a `sim` half and a `hunt` half.
   `combatant()` sets `Combatant.sig` from the held weapon and `swing()`/`huntInfo()` apply it (`executeMul`
   for the Headsman). `fighterFrom()` puts the `sim` half in `stats.sig` and the secondary's in
-  `stats.reserve.sig`; `sim.js` reads `(hit.rating || rating(f)).sig`, so it follows the weapon in hand and
+  `stats.reserve.sig`; `sim-damage.js` reads `(hit.rating || rating(f)).sig`, so it follows the weapon in hand and
   works only in rated bouts. `sigPower()` changes a blow before armor, `sigOnHit()` acts after it lands, and
   `stepDots()` ticks bleeds and burns (`f.dots`). The sim emits `signature` events (`who` is the wielder,
   `target` the foe; the renderer draws `signatureEffect()` by `kind`) and `dot` ticks; announcements that
@@ -460,7 +467,7 @@ future upgrades, validation and recovery.
 - Enemies with `slayer` set are skipped by bots.
 - Boons (`rules/boons.ts`): `withBoons(slots, seed)` adds `entry.boon` per side, drawn from the bout's seed. Gloam
   attacks, raids (`raid.ts`), Gloam practice bouts (`odds.ts`) and Pit cards (`pit.ts`) call it before the bout, so the
-  stored or shown slots replay with the same boons. `sim.js` reads `f.boon` (`createFighter`), announces it with a `boon`
+  stored or shown slots replay with the same boons. `createFighter` in `sim-fighter.js` reads `kit.boon`; the sim, announces it with a `boon`
   event at creation and applies it in `strike()` (`boonOnHit`), `startDash()` and the fighter's start. A lineup without
   boons is unchanged, so the Fight Sim hash holds. Watch and the Pit card name them with `boonsOf()`.
 
@@ -474,7 +481,7 @@ future upgrades, validation and recovery.
   change can make an old raid replay disagree with its recorded result** (signature effects did, for a
   shade holding a unique weapon). Open Pit wagers regenerate
   their fights. The one-point migration refunds stakes because it changes how the fighters are drawn.
-- `Math.random` is fine in `render.js` and `main.js`, never in `sim.js` or `rules/`.
+- `Math.random` is fine in `render.js` and `main.js`, never in the sim files or `rules/`.
 - Cross-browser floating-point differences are not handled (plan §14.3). It matters only once results
   are shared between devices.
 
@@ -483,9 +490,9 @@ future upgrades, validation and recovery.
 | Change | Also change | Guard |
 | --- | --- | --- |
 | Weapon, shield or armor numbers | `engine/data.js` and `rules/gear.ts` | `rules.test.ts`: "gear numbers match the arena engine" |
-| Hit chance | `rules/combat.ts` and `engine/sim.js` | `fight.test.ts` |
+| Hit chance | `rules/combat.ts` and `engine/sim-core.js` (`hitChance`) | `fight.test.ts` |
 | Enemy spellbooks | `rules/build.ts` and `engine/data.js` | `fight.test.ts` |
-| A new weapon | also `techniques` in `data.js`, `altRules` in `sim.js`, drawing in `sprites.js` | none |
+| A new weapon | also `techniques` in `data.js`, `altRules` in `sim-decisions.js`, drawing in `sprites.js` | none |
 | Mechanics, progression, quests, stages, enemies | `ui/Encyclopedia.tsx`, including the tutorial `lessons`; Workshop articles in `ui/workshop/guide.ts` | `workshop-guide.test.ts` pins article order |
 | An enemy, or how `build.ts` dresses one | `tools/contact-sheet-data.js`: `node tools/contact-sheet-data.ts` in `idle/` | `contact-sheet.test.ts` |
 | A unique weapon | an entry in `rules/signatures.ts` | `signatures.test.ts`: every unique weapon has one, inside its band |
@@ -495,7 +502,7 @@ bit-identical: `sim-identity.test.ts` hashes 100 of them. Gate RPG behavior on `
 and rated damage need both sides to have it. The hash does not cover rated bouts. If you change the
 unrated sim on purpose, run `node tools/hades-balance.js` and update the hash.
 
-`tools/fight-lab.js` is the balance lab for the sim: `range` prints damage by distance for each weapon, `duel a b` and `matrix` give seeded win rates between weapons, and `charges` compares 1, 2 and 3 dash charges per style. `tests/fight-lab.test.ts` pins the range bands and the dash rules. A long thrust is drawn in one of three looks by where it lands (`thrustReach` in `render.js` picks `thrust`, `thrust-mid` or `thrust-jab` once per action; `posture` in `sprites.js` shortens the arm and body and sets `choke`, the weapon's slide back through the hand), so the sprite cache holds three thrusts, not one per distance. Weapons carry `range: 'long' | 'short'` and, for long thrusts, `lunge` (the step forward, `lungeStep` in `sim.js`) in `data.js`; the bands themselves are in `rangeBand` in `sim.js`. `idle/tools/arena-balance.ts` asks the same weapon question the way the game plays it: rated level-30 sample shades built by `build.ts` on the path that fits the weapon (Blade, Bow or Staff), differing only in the weapon; a staff is named with its spellbook (`staff:frost`). `node tools/arena-balance.ts [bouts] [level] [melee|ranged|all|weapon ...]` in `idle/` prints each one's average win rate, worst and best matchup and bout length. `tests/arena-balance.test.ts` keeps every weapon and spellbook between 30% and 70%, the spread under 9 points and bouts under 30 s. The sim's melee and ranged `damage` in `data.js` is tuned against it and so differs from `gear.ts`, which the idle hunt and shop use. Rated fighters read only `READ_SHOT` (40%) of incoming shots in `juke` in `sim.js`, and the Fight Sim's unrated champions `READ_UNRATED` (70%), checked by `node tools/fight-lab.js shooters` (each ranged weapon against every blade, and the archer mirror's length). A lineup entry's `charges` sets a fighter's dashes (`milestones.ts` `dashCharges` and `build.ts` `enemyCharges`); an entry without it keeps its move's 2.
+`tools/fight-lab.js` is the balance lab for the sim: `range` prints damage by distance for each weapon, `duel a b` and `matrix` give seeded win rates between weapons, and `charges` compares 1, 2 and 3 dash charges per style. `tests/fight-lab.test.ts` pins the range bands and the dash rules. A long thrust is drawn in one of three looks by where it lands (`thrustReach` in `render.js` picks `thrust`, `thrust-mid` or `thrust-jab` once per action; `posture` in `sprites.js` shortens the arm and body and sets `choke`, the weapon's slide back through the hand), so the sprite cache holds three thrusts, not one per distance. Weapons carry `range: 'long' | 'short'` and, for long thrusts, `lunge` (the step forward, `lungeStep` in `sim-actions.js`) in `data.js`; the bands themselves are in `rangeBand` in `sim-actions.js`. `idle/tools/arena-balance.ts` asks the same weapon question the way the game plays it: rated level-30 sample shades built by `build.ts` on the path that fits the weapon (Blade, Bow or Staff), differing only in the weapon; a staff is named with its spellbook (`staff:frost`). `node tools/arena-balance.ts [bouts] [level] [melee|ranged|all|weapon ...]` in `idle/` prints each one's average win rate, worst and best matchup and bout length. `tests/arena-balance.test.ts` keeps every weapon and spellbook between 30% and 70%, the spread under 9 points and bouts under 30 s. The sim's melee and ranged `damage` in `data.js` is tuned against it and so differs from `gear.ts`, which the idle hunt and shop use. Rated fighters read only `READ_SHOT` (40%) of incoming shots in `juke` in `sim-decisions.js`, and the Fight Sim's unrated champions `READ_UNRATED` (70%), checked by `node tools/fight-lab.js shooters` (each ranged weapon against every blade, and the archer mirror's length). A lineup entry's `charges` sets a fighter's dashes (`milestones.ts` `dashCharges` and `build.ts` `enemyCharges`); an entry without it keeps its move's 2.
 
 ## Pacing tool
 

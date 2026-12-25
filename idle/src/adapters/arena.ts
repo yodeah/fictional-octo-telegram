@@ -56,8 +56,9 @@ export interface ScriptHost {
   scope(): object;
 }
 
-// The order the Fight Sim page uses.
-const SCRIPTS = ['data', 'sim', 'sprites', 'monsters', 'render'];
+// The order the Fight Sim page uses. sim.js takes the sim-* parts as it loads, so they come first.
+const SIM = ['core', 'fighter', 'damage', 'hazards', 'actions', 'decisions'].map(part => `sim-${part}`);
+const SCRIPTS = ['data', ...SIM, 'sim', 'sprites', 'monsters', 'render'];
 
 /** The functions the app calls on each script's global. */
 const REQUIRED = {

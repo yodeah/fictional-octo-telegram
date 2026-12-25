@@ -40,7 +40,7 @@
   };
 
   // Every weapon's second attack. A fighter uses it when the moment fits (use names the rule in
-  // sim.js altRules) and then waits cooldown seconds. Unset values come from the weapon. hook is a
+  // sim-decisions.js altRules) and then waits cooldown seconds. Unset values come from the weapon. hook is a
   // backhand cut, spin a full turn that hits all round. push below zero drags the rival in;
   // guardBreak keeps a shield down that long; pierce ignores armor; lob flies over pillars.
   const techniques = {
