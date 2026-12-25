@@ -97,7 +97,10 @@ public/fight.html ── <script> tags ─────────────�
    visual poses. Keep armor and weapon art attached to the rig's joints so it follows each
    loadout through the swing. `HadesSprites.get` bakes and caches each pose by rig, gear, facing and
    frame. Fight Sim passes one visual rig per fighter index to the renderer. Both Varros use the
-   same murmillo combat kit. An omitted rig draws Original Varro. Edit the Temple theme in
+   same murmillo combat kit and differ only in the crest. An omitted rig draws Original Varro.
+   Every fighter holding a melee weapon takes the wide stance, whatever the body or rig (`wideStance`
+   in `sprites.js`): `takeGuard` and its `guards` table set the crouch and how each weapon is held, and
+   `rig()` keeps hands within arm's reach and feet within leg's reach. Edit the Temple theme in
    [`render.js`](../idle/public/engine/render.js) for the floor and lighting. Put static detail in the cached floor and layer bright accents around the rim so
    the fighting area stays readable. Rebuild and reload to compare.
 4. For a live rig comparison, open the

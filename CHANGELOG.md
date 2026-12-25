@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 12:17 +0100 · A real fighting stance
+
+Every gladiator with a blade, haft or point now fights low, feet apart and shoulders turned, with the weapon held up on guard and the free hand leading. Lunges bend the knees deeper, and hands stay on their grips. Bows, slings, javelins and staves stand as before, and fights play out exactly as they did.
+
+**Check:** start a hunt or a Fight Sim bout with swords, spears or axes and watch the guard, the lunge and the recovery.
+
 ### 2026-12-25 11:58 +0100 · A whole body without armor
 
 A gladiator without armor now has shoulders, a chest and stomach, and a loincloth that goes all the way round, so the arms no longer float beside a thin torso. The black holes that showed in the arms of every gladiator, armored or not, are gone.

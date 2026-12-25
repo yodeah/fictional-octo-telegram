@@ -268,11 +268,36 @@
     return out;
   }
 
+  // ---- The fighting stance ----
+
+  // Everyone with a blade, haft or point fights low, feet apart and shoulders turned into the blow.
+  const wideStance = spec => weapons[spec.weapon]?.style === 'melee';
+  // How each weapon is held on guard, on top of its pose: [turn toward the shield side, lift of the point].
+  const guards = {
+    gladius: [-.32, .53], sword: [-.32, .5], khopesh: [-.34, .48], sica: [-.34, .45], katar: [-.3, .14], rapier: [-.08, .2],
+    spear: [-.32, .24], trident: [-.32, .26], tidelance: [-.32, .26],
+    axe: [-.14, .08], mace: [-.16, .12], hammer: [-.14, .08], flail: [-.3, .16],
+    greatsword: [-1.24, .28], falx: [-.98, .12], glaive: [-.9, -.12], maul: [-.5, -.22]
+  };
+
+  // Settles into guard at rest and on the move, lets it go into the blow and gathers it back after.
+  function takeGuard(p, weapon, anim, t) {
+    p.crouch += .09 + Math.max(0, p.lunge) * .14;
+    p.high += .17 * (1 - p.droop);
+    p.lean += .07;
+    const hold = anim === 'windup' ? 1 - ease(t) : anim === 'recover' ? ease(t) : anim === 'dead' ? 1 - ease(t)
+      : anim === 'dash' ? 1 - Math.sin(Math.PI * t) : anim === 'active' || anim === 'stun' ? 0 : 1;
+    const [turn, lift] = guards[weapon] || [0, 0];
+    p.yaw += turn * hold;
+    p.pitch += lift * hold;
+    p.hold = hold;
+  }
+
   // Split the stance and turn the shoulders around the spine as weight moves forward.
-  function varroStance(j, p, P, vector, lean, shift, chestZ) {
-    j.footL = add(j.footL, vector(.24, -.14, 0));
-    j.footR = add(j.footR, vector(-.23, .14, 0));
-    const turn = .50 - p.lunge * 1.9 + p.swing * .18;
+  function splitStance(j, p, P, vector, lean, shift, chestZ, spread) {
+    j.footL = add(j.footL, vector(.24 * spread, -.14 * spread, 0));
+    j.footR = add(j.footR, vector(-.23 * spread, .14 * spread, 0));
+    const turn = .50 - p.lunge * 1.15 + p.swing * .18;
     const depth = Math.sin(turn) * .42, width = Math.cos(turn) * .42;
     const chest = shift + lean * .76;
     j.shoulderL = P(chest + depth, -width, chestZ + .10);
@@ -290,23 +315,8 @@
       p.lean += .14;
       p.crouch += .1;
     }
-    const wide = newVarro(spec);
-    if (wide) {
-      p.crouch += .09;
-      p.high += .17;
-      p.lean += .10;
-      // In guard the sword crosses the chest and the spear rests above the shield.
-      // Release that guard into the shared strike curve, then gather it back on recovery.
-      const guard = anim === 'windup' ? 1 - ease(t) : anim === 'recover' ? ease(t)
-        : anim === 'idle' || anim === 'run' ? 1 : 0;
-      if (spec.weapon === 'greatsword') {
-        p.yaw -= guard * 1.24;
-        p.pitch += guard * .28;
-      } else if (spec.weapon === 'gladius' || spec.weapon === 'spear') {
-        p.pitch += guard * (spec.weapon === 'gladius' ? .53 : .24);
-        p.yaw -= guard * .32;
-      }
-    }
+    const wide = wideStance(spec);
+    if (wide) takeGuard(p, spec.weapon, anim, t);
     // Champions stand on longer legs with a longer torso: human proportions, not a squat doll.
     const tall = fine ? .18 : 0, chestUp = fine ? .08 : 0;
     if (fine) p.high += .1;
@@ -353,22 +363,39 @@
       j.footL = P(.09 + forward, -stance + lateral, Math.max(0, lift));
       j.footR = P(-.09 - forward, stance - lateral, Math.max(0, -lift));
     }
-    if (wide) varroStance(j, p, P, vector, lean, shift, chestZ);
+    if (wide) {
+      // Running brings the feet closer under the body, so the stride stays readable.
+      splitStance(j, p, P, vector, lean, shift, chestZ, (anim === 'run' ? .5 : 1) * (1 - p.kick));
+      // Keep each foot within the leg's reach, so a deep lunge bends the knee and never stretches the shin.
+      for (const [hip, foot] of [['hipL', 'footL'], ['hipR', 'footR']]) {
+        const [x, y, z] = j[foot], dx = x - j[hip][0], dy = y - j[hip][1];
+        const rise = Math.max(0, j[hip][2] - z - .09);
+        const most = Math.sqrt(Math.max(0, (.95 * SIZE) ** 2 - rise * rise)), far = Math.hypot(dx, dy);
+        if (far > most && !p.fall) j[foot] = [j[hip][0] + dx * most / far, j[hip][1] + dy * most / far, z];
+      }
+    }
     const reach = .22 + p.out + p.lunge * .4;
     const handZ = p.high - p.crouch + p.bob;
     j.handR = P(shift + Math.cos(p.yaw) * reach - p.swing * .14, Math.sin(p.yaw) * reach + (wide ? .23 : .08), handZ + Math.abs(p.swing) * .03);
     j.aim = vector(Math.cos(p.yaw) * Math.cos(p.pitch), Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch));
     j.side = vector(-Math.sin(p.yaw), Math.cos(p.yaw), 0);
-    if (wide && ['gladius', 'spear', 'greatsword'].includes(spec.weapon)) {
-      // At full extension the forward shoulder carries the hand. Cap the wrist target
-      // inside the two-bone arm's reach so the forearm doesn't stretch on a thrust.
-      const span = sub(j.handR, j.shoulderR);
-      const reach = Math.min(1, .71 * SIZE / Math.hypot(...span));
-      j.handR = add(j.shoulderR, span.map(v => v * reach));
-    }
-    // Staggered, the weapon arm hangs and the point drags on the sand, never through it.
-    if (p.droop) j.aim = onSand(j.handR, j.aim, weaponLength[spec.weapon]);
     const support = supportGrips[spec.weapon];
+    const gripping = !spec.shield && support !== undefined && anim !== 'dead';
+    // At full extension the forward shoulder carries the hand. The weapon is drawn in until both
+    // hands are within arm's reach, so no forearm stretches and no hand leaves its grip.
+    const within = (hand, shoulder) => {
+      const span = sub(hand, shoulder), far = Math.hypot(...span), most = .71 * SIZE;
+      return far > most ? add(shoulder, span.map(v => v * most / far)) : hand;
+    };
+    if (wide) for (let i = 0; i < 4; i++) {
+      j.handR = within(j.handR, j.shoulderR);
+      if (!gripping) break;
+      const second = add(j.handR, j.aim.map(v => v * support));
+      j.handR = add(j.handR, sub(within(second, j.shoulderL), second));
+    }
+    // Staggered, the weapon arm hangs and the point drags on the sand, never through it. From the
+    // low stance a smashed-down head stops on the sand too.
+    if (p.droop || wide && !p.fall) j.aim = onSand(j.handR, j.aim, weaponLength[spec.weapon]);
     // A fallen hand lets its weapon down: the hand drops to the floor beside the body and the weapon
     // lies flat, its point splayed out past the feet. A shield arm drops on the other side.
     function dropGear() {
@@ -385,16 +412,21 @@
       j.aim = settle(j.aim, floor(Math.cos(splay) * SIZE, Math.sin(splay) * SIZE, 0));
       j.side = settle(j.side, floor(-Math.sin(splay) * SIZE, Math.cos(splay) * SIZE, 0));
     }
-    const gripping = !spec.shield && support !== undefined && anim !== 'dead';
     if (spec.shield) {
       const forward = (wide ? .52 : .4) - p.droop * .14 + (shape === 'bash' ? p.lunge : 0);
       j.handL = P(shift + forward + lean * .4, (wide ? -.43 : -.3) - p.droop * .08,
         1.04 + chestUp - p.crouch + p.bob - p.droop * .3);
+      if (wide) j.handL = within(j.handL, j.shoulderL);
     } else if (gripping) {
       j.handL = add(j.handR, j.aim.map(v => v * support));
+    } else if (wide && !p.droop) {
+      // A free hand leads, held up and forward against the next blow.
+      j.handL = within(P(shift + .5 + lean * .4 - st * .2, -.2, spec.appearance?.unarmed ? chestZ + .14 : chestZ - .2), j.shoulderL);
     } else {
       j.handL = P(shift + .12 - st * .3 + p.swing * .1, fine ? -.42 : -.48, .9 + tall * .6 + p.bob + (anim === 'run' ? .1 : 0));
     }
+    // Bare hands come up into a brawler's guard, both fists in front of the chest.
+    if (wide && spec.appearance?.unarmed && !p.droop) j.handR = lerp(j.handR, within(P(shift + .36 + lean * .4, .24, chestZ + .08), j.shoulderR), p.hold);
     if (p.fall) dropGear();
     // Champions keep their elbows in and down, close to the ribs, instead of flaring them out.
     j.elbowL = add(lerp(j.shoulderL, j.handL, .5), fine ? vector(-.12, -.09, -.22) : vector(-.14, -.2, -.1));
@@ -475,14 +507,17 @@
       p.sling = { whirl: slinging && anim === 'windup' ? t : -1, raise, whip,
         loaded: !(slinging && (anim === 'active' || anim === 'recover' && t < .5)) };
     }
-    if (fine) {
+    if (fine || wide) {
       if (drawHint) j.elbowR = drawHint;
+      // In the stance the knees ride out over the toes.
+      const out = wide ? .1 : 0;
       j.elbowL = bend(j.shoulderL, j.handL, j.elbowL, .37 * SIZE, .35 * SIZE);
       j.elbowR = bend(j.shoulderR, j.handR, j.elbowR, .37 * SIZE, .35 * SIZE);
-      j.kneeL = bend(j.hipL, add(j.footL, [0, 0, .09]), add(j.kneeL, vector(.12, 0, 0)), .5 * SIZE, .47 * SIZE);
-      j.kneeR = bend(j.hipR, add(j.footR, [0, 0, .09]), add(j.kneeR, vector(.12, 0, 0)), .5 * SIZE, .47 * SIZE);
+      j.kneeL = bend(j.hipL, add(j.footL, [0, 0, .09]), add(j.kneeL, vector(.12, -out, 0)), .5 * SIZE, .47 * SIZE);
+      j.kneeR = bend(j.hipR, add(j.footR, [0, 0, .09]), add(j.kneeR, vector(.12, out, 0)), .5 * SIZE, .47 * SIZE);
     }
-    return { j, p, P, vector, lean: shift + lean, chestZ, hipZ, gripping };
+    // The rear foot turns out to brace.
+    return { j, p, P, vector, lean: shift + lean, chestZ, hipZ, gripping, wide, splay: wide ? .14 : 0 };
   }
 
   // ---- Painting ----
@@ -1467,10 +1502,10 @@
     const part = (at, draw, bias = 0) => parts.push({ depth: at[1] * K + at[2] * .55 + bias, draw });
 
     // Legs.
-    for (const [hip, knee, foot] of [[j.hipL, j.kneeL, j.footL], [j.hipR, j.kneeR, j.footR]]) {
+    for (const [hip, knee, foot, splay] of [[j.hipL, j.kneeL, j.footL, 0], [j.hipR, j.kneeR, j.footR, r.splay]]) {
       part(lerp(hip, foot, .5), () => {
         const ankle = add(foot, [0, 0, .07]);
-        const toe = add(foot, add(vector(.2, 0, 0), [0, 0, .02]));
+        const toe = add(foot, add(vector(.2 - splay * .4, splay, 0), [0, 0, .02]));
         const thigh = robes ? look.deep : plate ? '#2c2236' : look.skin;
         const shin = plate ? metal.iron : '#4a2a36';
         const calf = lerp(knee, ankle, .35);
@@ -1524,7 +1559,9 @@
     // Torso: wide shoulders, narrow waist.
     part(lerp(j.waist, j.chest, .6), () => {
       const body = plate ? metal.iron : robes ? look.main : look.skin;
-      const yokeL = P(lean * .76, -.24, chestZ + .07), yokeR = P(lean * .76, .24, chestZ + .07);
+      // In the stance the shoulders are turned, and the yoke turns with them.
+      const yokeL = r.wide ? add(lerp(j.shoulderL, j.shoulderR, .18), [0, 0, -.07]) : P(lean * .76, -.24, chestZ + .07);
+      const yokeR = r.wide ? add(lerp(j.shoulderL, j.shoulderR, .82), [0, 0, -.07]) : P(lean * .76, .24, chestZ + .07);
       fused([[P(lean * .3, 0, hipZ), j.waist, .36, .3, robes ? look.main : '#2c1c28'], [j.waist, j.chest, .3, .58, body],
         [yokeL, yokeR, .34, .34, body], [j.chest, j.neck, .22, .15, plate ? metal.dark : robes ? look.deep : look.skin]]);
       const front = Math.sin(facing) > -.35;
@@ -3096,10 +3133,10 @@
 
     const linen = '#b89d88';   // the loincloth and chest band of a body without armor
     // Legs.
-    for (const [hip, knee, foot, lead] of [[j.hipL, j.kneeL, j.footL, true], [j.hipR, j.kneeR, j.footR, false]]) {
+    for (const [hip, knee, foot, lead, splay] of [[j.hipL, j.kneeL, j.footL, true, 0], [j.hipR, j.kneeR, j.footR, false, r.splay]]) {
       part(lerp(hip, foot, .5), () => {
         const ankle = add(foot, [0, 0, .09]);
-        const toe = add(foot, add(vector(.26, 0, 0), [0, 0, .03]));
+        const toe = add(foot, add(vector(.26 - splay * .5, splay * 1.2, 0), [0, 0, .03]));
         const calf = lerp(knee, ankle, .32);
         // Muscle masses: the quadriceps swell at the front of the thigh, the calf at the back of the shin.
         const front = vector(.05, 0, 0), back = vector(-.05, 0, 0);
