@@ -2,7 +2,7 @@
 title: Close the armor at the waist
 status: open
 depends_on: []
-priority: 92
+priority: 103
 tokens: 5k
 tags: [open-issue, ready]
 source: docs/arena-look-plan.md

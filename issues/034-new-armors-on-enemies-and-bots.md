@@ -1,10 +1,10 @@
 ---
 title: New armors on enemies and bots
 status: open
-depends_on: []
+depends_on: [201]
 priority: 4.0
 tokens: 5k
-tags: [open-issue, ready]
+tags: [open-issue, blocked]
 source: ideas.md
 ---
 **Goal:** the ten newer armors turn up in the world, on enemies, as loot and on rivals.

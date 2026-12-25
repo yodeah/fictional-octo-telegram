@@ -100,7 +100,7 @@ The body says what to do and when it is done. Link the plan or backlog it comes 
 - `status` is `open`, `in-progress`, `done`, `failed` or `on-hold` (needs something no agent here can do,
   such as a server, an image generator or an artist; say what in the body). You set it.
 - `priority` is a number, higher first. Catacombs stages are 100. The fight comes next, by the user's decision of 2026-12-25:
-  issues in `docs/arena-look-plan.md` have a set place from 61 to 99, and every other idea in `fighting-ideas.md` is 50 plus its backlog
+  its poses and looks group in `docs/arena-look-plan.md` is 101–112, above everything else, the plan's other issues have a set place from 61 to 99, and every other idea in `fighting-ideas.md` is 50 plus its backlog
   score. Everything else is its backlog score: impact (1–5) per 10k estimated tokens.
 - `tokens` is the estimated cost of the work, the same figure as in the backlog row.
 - `depends_on` lists the numbers of the issues that must be `done` first. Fill it in when you create an issue.

@@ -1,12 +1,14 @@
 ---
 title: Distinct looks for the shared-body enemies
 status: open
-depends_on: [74, 154]
-priority: 53.3
+depends_on: [74, 154, 201, 203]
+priority: 93
 tokens: 12k
 tags: [open-issue, blocked]
 source: fighting-ideas.md
 ---
+
+**Pose review, 2026-12-25:** every enemy also wears the same bright blue, in the flooded temple, the forge and the garden alike. Start each batch with a palette for its zone. Do this after [201](201-enemies-wear-their-armor.md) and [203](203-enemy-heads-in-profile.md), which fix the shared body itself.
 **Goal:** every hunt enemy is recognizable on sight. 13 of the 19 enemies still wear a shared kit body.
 
 ## What happens now

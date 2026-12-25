@@ -127,6 +127,30 @@ reactions by weapon ([080](../issues/080-hit-reactions-by-weapon.md)), impacts i
 | Still Water | Temple | Falls into shallow water; ripples carry the blood outward |
 | Laid to Rest | Garden | Petals settle on the body as the grass bends |
 
+## Poses and looks: review
+
+Every melee and shooting weapon in eight moments, ten body moves, all 20 armors from eight sides and 17 hunt enemies were laid out on sheets on 2026-12-25 and looked at one by one. Two repairs and new poses were
+tried on a private copy ([poses.diff](arena-look/poses.diff)); a full bout ran on it without errors.
+
+![Cuts and unarmored body, today and tried, and enemies today](arena-look/poses.jpg)
+
+| # | What looks wrong | Cause | Tried? | Issue |
+| --- | --- | --- | --- | --- |
+| 1 | Without armor the arms float, and all champion arms have black holes | Torso without shoulders; two outlines cancel each other | Fixed in the copy | [198](../issues/198-whole-arms-and-bare-body.md) |
+| 2 | Upright stance, knees together | Wide stance used for one build only | Works | [152](../issues/152-wide-stance.md) |
+| 3 | Cuts scoop upward | Flat sweep at one height | Better; worst angles need work | [199](../issues/199-cuts-come-down.md) |
+| 4 | Guard points at the floor, hand by the ear | Rest pose numbers | Better; blades can turn edge-on | [200](../issues/200-guard-pose.md) |
+| 5 | Enemies in 17 of 20 armors are bare-chested | Shared body draws plate and robes only | No | [201](../issues/201-enemies-wear-their-armor.md) |
+| 6 | Thrusts freeze during the hit | Contact starts at 94% of the move | Slightly better | [182](../issues/182-strike-poses.md) |
+| 7 | One spike for two horns, eyes in front of the face | Heads drawn for the front | No | [203](../issues/203-enemy-heads-in-profile.md) |
+| 8 | Robes are aprons or boxes | Flat panels | No | [178](../issues/178-robes-all-round.md) |
+| 9 | Armor shows its front on the back | One drawing for both sides | No | [153](../issues/153-dressed-backs.md) |
+| 10 | Bare belly in lunges | Armor ends at the ribs | No | [181](../issues/181-armor-closes-at-the-waist.md) |
+| 11 | Crossbows do not kick, the bolt never leaves | Only the heavy crossbow has it | No | [202](../issues/202-shots-kick.md) |
+| 12 | Run, dash, stagger and hurt look alike | Arms stay in guard | Run arm only | [204](../issues/204-tell-moves-apart.md) |
+
+All enemies also share one bright blue. That is part of their own looks in [083](../issues/083-distinct-looks-for-the-shared-body-enemies.md), which now follows this group.
+
 ## Arenas: plan
 
 **Step 1 · The stage, for all three.** Remove the horizontal cut ([190](../issues/190-backdrop-cut.md)), seat a crowd in curved stands
@@ -156,9 +180,10 @@ The queue follows `priority`. Fight work goes first by the user's decision; the 
 
 | Wave | Priority | Issues | You should notice |
 | --- | --- | --- | --- |
-| 1 · Foundation | 89–99 | 074, 190, 152, 179, 188, 189, 153, 181, 154, 184, 191 | Solid fighters in a real arena |
+| 0 · Poses and looks | 101–112 | 198, 152, 199, 200, 201, 182, 203, 178, 153, 181, 202, 204 | Whole bodies, readable blows, dressed enemies |
+| 1 · Foundation | 89–99 | 074, 190, 154, 179, 188, 189, 083, 184, 191 | Solid fighters in a real arena |
 | Check | 88 | 009 | Smooth on a real phone before more is added |
-| 2 · Weight | 78–85 | 182, 159, 185, 080, 183, 017, 163, 160 | Every blow and death reads at a glance |
+| 2 · Weight | 78–84 | 159, 185, 080, 183, 017, 163, 160 | Every blow and death reads at a glance |
 | 3 · Character | 69–77 | 186, 078, 192, 193, 194, 195, 079, 082, 155 | Finishers, and three different places |
 | 4 · Life | 61–68 | 161, 162, 187, 196, 197, 085, 023 | Better framing, an arena that reacts |
 | Rest | 50 + score | Every other fight issue | |

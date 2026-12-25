@@ -2,7 +2,7 @@
 title: Redraw the crested helmet from the side and back
 status: open
 depends_on: []
-priority: 91
+priority: 97
 tokens: 6k
 tags: [open-issue, ready]
 source: tasks.md

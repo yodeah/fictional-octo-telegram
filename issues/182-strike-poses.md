@@ -1,12 +1,15 @@
 ---
 title: Give every blow poses that read in one frame
 status: open
-depends_on: [152]
-priority: 85
+depends_on: [152, 199, 200]
+priority: 107
 tokens: 10k
 tags: [open-issue, blocked]
 source: docs/arena-look-plan.md
 ---
+
+**Pose review, 2026-12-25:** slashes are now [199](199-cuts-come-down.md), the guard is [200](200-guard-pose.md) and shots are [202](202-shots-kick.md). This issue covers thrusts, slams, hooks and the spin, plus loading the body.
+On the review sheet a thrust shows almost the same picture through the whole hit, because contact already starts at .94 of the way. The [patch](../docs/arena-look/poses.diff) starts it at .8, pulls the arm further back first and holds the point at chest height.
 
 **Goal:** pause at any moment of a blow and see what is happening: loading, hitting or spent.
 

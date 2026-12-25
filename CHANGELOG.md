@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 11:46 +0100 · Fighters get better poses first
+
+Every weapon, armor and hunt enemy was checked pose by pose, and the repairs now come before everything else. Nothing has changed in the game yet. First in line are a whole body for gladiators without armor, cuts that come down across the opponent, and enemies who wear the armor they carry.
+
+**Check:** open **Changelog** on the start screen and read this entry.
+
 ### 2026-12-25 11:41 +0100 · Every fighter on one review page
 
 Nothing looks or plays differently yet. Work on better-looking fights now has a behind-the-scenes page that shows every weapon pose, armor and enemy side by side, as they are and as black shapes, and points out the ones that look too alike.
