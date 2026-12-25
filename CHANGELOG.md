@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 19:04 +0100 · Small arena faults written down
+
+Sixteen small faults seen while the arena was being improved are now queued, from hats that lose their face to name panels that cover the stands. Nothing in the game changes yet.
+
+**Check:** open `fighting-ideas.md` and look for the rows marked “parallel run”.
+
 ### 2026-12-25 19:00 +0100 · Read a fighter by their outline
 
 Fighters now show what they are doing by their shape. They lean and pump their arms on the run, stretch into one long line in a dash, stand open with head back and knees caving when staggered, and fold around a blow with the weapon arm knocked out of guard.
