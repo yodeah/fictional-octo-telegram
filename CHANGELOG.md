@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 13:24 +0100 · Fight improvements, several at a time
+
+Nothing looks or plays differently yet. The 56 planned improvements to the arena fight are now sorted into five rounds, so several can be made at once without getting in each other's way. First come clearer blows, enemies who wear their own armor and a crowd in the stands.
+
+**Check:** open **Changelog** on the start screen and read this entry.
+
 ### 2026-12-25 13:23 +0100 · Artwork review
 
 The artwork review found eight places where a picture could help players recognize a foe, a piece of gear or a quest delivery. The task list now includes portraits for Gloam rivals and the six Catacomb creatures, along with new scenes for two deliveries on Hunt.
