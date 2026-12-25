@@ -3,6 +3,7 @@
 // moment before the technique to a moment after, then loops. Pure data: no DOM, and the save is
 // never touched. The sim is passed in (engine/sim.js), like the rest of the rules.
 
+import type { ArenaDuel, ArenaEvent, ArenaSim } from './arena/index.ts';
 import { defaultAppearance, skinTones, hairColors, type Appearance } from './appearance.ts';
 import { activeBook, grimoires } from './magic.ts';
 import { fighterFrom, lineup, enemyFighter, type LineupSlot } from './build.ts';
@@ -21,19 +22,14 @@ const SEARCH_LIMIT = 45;
 export const LEAD = 2, TAIL = 2.2;
 export const DEMO_MAP = 'temple';
 
-interface DemoEvent { type: string; who?: number; by?: number; name?: string; heavy?: boolean }
-interface DemoDuel { time: number; winner: number | null; events: DemoEvent[] }
-export interface DemoSim {
-  createBattle(slots: LineupSlot[], seed: number, map: string): DemoDuel;
-  step(duel: DemoDuel, dt: number): void;
-}
+export type DemoSim = ArenaSim<Omit<ArenaDuel, 'fighters'>>;
 
 interface Setup {
   weapon: string; shield?: string; armor?: string; foe: string;
   /** Share of the shade's life it fights with; some techniques need it hurt. */
   hp?: number;
   /** Matches the sim event that shows the technique at work, when it has no callout of its own. */
-  find?: (e: DemoEvent) => boolean;
+  find?: (e: ArenaEvent) => boolean;
 }
 
 const blade: Setup = { weapon: 'sword', shield: 'round', foe: 'centurion' };
@@ -97,7 +93,7 @@ export interface Demo { id: MilestoneId; seed: number; at: number; start: number
 /** Searches the seeds for the first bout where the technique fires, and returns the clip around it. */
 export function findDemo(sim: DemoSim, id: MilestoneId): Demo {
   const slots = demoSlots(id), { find } = setups[id], name = milestone(id).name;
-  const matches = find ?? ((e: DemoEvent) => e.type === 'technique' && e.who === 0 && e.name === name);
+  const matches = find ?? ((e: ArenaEvent) => e.type === 'technique' && e.who === 0 && e.name === name);
   const base = hash(`demo:${id}`) >>> 0;
   for (let i = 0; i < SEEDS; i++) {
     const seed = (base + i) >>> 0, duel = sim.createBattle(slots, seed, DEMO_MAP);

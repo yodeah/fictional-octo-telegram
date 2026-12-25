@@ -54,11 +54,15 @@ public/fight.html ── <script> tags ─────────────�
   rolls, dashes and wall slams when to smear. Every 6 s of bout time the layer takes a thin dark coat.
   `reset()` clears all of it.
 - **`src/rules/`** never imports the engine. Code that needs a bout takes a `SimApi` argument.
-- `rules/arena/index.ts` is the public arena module: the seeded bout request for raids and rooms, `SimApi`,
-  and the headless operations. `runToEnd` steps at 1/60 s to the first terminal step or a time limit, for Pit,
-  Gloam, raid, room and hunt-picture bouts; `runBout` and `boutResult` report the winner and margin. The Pit
-  treats a timeout as a draw and a room treats it as a fall. Demo searches and playback step on their own.
-  `tests/arena-contract.test.ts` checks the plain engine and a substitute against both policies.
+- `rules/arena/index.ts` is the public arena module: the seeded bout request for raids and rooms, the sim
+  contracts (`SimApi` for headless bouts, `ArenaSim` for rooms, demos and the loaded engine) and the headless
+  operations. A seat (`BoutSlot`) holds a shade's entry or a catacomb creature's. `runToEnd` steps at 1/60 s to the
+  first terminal step or a time limit, for Pit, Gloam, raid, room and hunt-picture bouts and for Skip in a watched
+  bout; `runBout` and `boutResult` report the winner and margin. The Pit treats a timeout as a draw and a room
+  treats it as a fall. A watched bout takes its result from `terminalOutcome` at that same step, then plays on for
+  the picture. Demo searches step on their own.
+  `tests/arena-contract.test.ts` checks the plain engine and a substitute against both policies, and
+  `tests/arena-playback.test.ts` compares headless, watched, skipped and resumed results.
 - **`adapters/arena.ts`** is the only way the app loads the engine. `loadHades()` injects the
   scripts once and in order, checks the functions the app calls on their globals, and forgets a failed
   load so the next call starts again. Screens import it through `fight/arena.ts`, without React. One arena

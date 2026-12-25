@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 21:43 +0100 · Watched bouts report the deciding blow
+
+A watched fight's time and damage totals now stop at the deciding blow, the same as when you skip it.
+
+**Check:** watch a Pit or Gloam bout to the end, then look at the time and damage under the verdict.
+
 ### 2026-12-25 21:36 +0100 · The Cinder Pit's guide moves in with the Pit
 
 The Cinder Pit's guide and styles now live with the Pit screen's code. Nothing looks or reads differently.

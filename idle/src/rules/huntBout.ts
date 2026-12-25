@@ -2,8 +2,7 @@
 // the bout is only the picture of it: one the shade wins, paced so the enemy falls as the kill
 // lands. Nothing here changes the save.
 
-import type { LineupSlot } from './build.ts';
-import { runToEnd, type SimApi } from './arena/index.ts';
+import { runToEnd, type BoutSlot, type SimApi } from './arena/index.ts';
 
 const TRIES = 8;
 // How far the bout may be slowed or hurried to fit the hunt's time to kill.
@@ -11,13 +10,13 @@ const SLOWEST = .6, FASTEST = 2.5;
 // The killing blow plays in slow motion, as in a watched bout.
 const SLOW_FOR = 1.1, SLOW_RATE = .3;
 
-export interface HuntBout { slots: LineupSlot[]; seed: number; kill: number }
+export interface HuntBout { slots: BoutSlot[]; seed: number; kill: number }
 
 /**
  * Finds a bout that side 0 wins and when it ends. If it loses every try, the enemy is weakened in
  * the picture until the shade wins.
  */
-export function planBout(sim: SimApi, slots: LineupSlot[], seed: number, map: string): HuntBout {
+export function planBout(sim: SimApi, slots: BoutSlot[], seed: number, map: string): HuntBout {
   let tried = slots;
   for (let round = 0; ; round++) {
     for (let i = 0; i < TRIES; i++) {

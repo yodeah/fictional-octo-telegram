@@ -5,6 +5,7 @@
 
 import { memo, useEffect, useRef, type DependencyList, type RefObject } from 'react';
 import { loadHades, type ArenaEngine, type Duel, type Renderer, type SimFighterState } from '../adapters/arena.ts';
+import { runToEnd, terminalOutcome } from '../rules/arena/index.ts';
 import type { LineupSlot } from '../rules/build.ts';
 import { hitStop, isPack } from './hitStop.ts';
 
@@ -110,6 +111,8 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
     let alive = true, frame = 0, last = 0;
     const arena = claimArena(), node = host.current;
     let duel: Duel | null = null, hades: ArenaEngine | null = null;
+    // The result as it stood at the first terminal step, the same watched, skipped or headless.
+    let end: BoutEnd | null = null;
     let accumulator = 0, pause = 0, slow = 0, settle = -1, idle = -1, stopped = false, seen = skipped.current;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // How far through each part of the staging; a part that doesn't apply starts finished.
@@ -169,11 +172,9 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
       if (skipping) {
         // Run the rest unseen; only the fall is shown.
         seen = skipped.current;
-        while (duel.winner === null && duel.time < LIMIT) {
-          hades.Sim.step(duel, STEP);
-          for (const e of duel.events) if (e.type === 'death') hades.Render.onEvent(e, duel);
-          duel.events.length = 0;
-        }
+        const current = duel, render = hades.Render;
+        runToEnd(hades.Sim, current, LIMIT, e => { if (e.type === 'death') render.onEvent(e, current); });
+        end ??= terminalOutcome(current, LIMIT);
         pause = slow = 0;
         settle = 0;
       }
@@ -187,6 +188,7 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
           // After the winner is settled the sim keeps running so the fall and stray bolts play out.
           hades.Sim.step(duel, STEP);
           accumulator -= STEP;
+          end ??= terminalOutcome(duel, LIMIT);
           if (duel.events.length) handle();
           if (pause > 0) { accumulator = 0; break; }
         }
@@ -202,7 +204,7 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
       frame = requestAnimationFrame(tick);
     };
 
-    const report = () => ending.current?.({ winner: duel!.winner, time: duel!.time, fighters: duel!.fighters.map(f => ({ ...f })) });
+    const report = () => ending.current?.(end!);
 
     const onVisibility = () => {
       if (document.hidden) { cancelAnimationFrame(frame); frame = 0; }

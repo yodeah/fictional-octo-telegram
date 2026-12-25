@@ -3,8 +3,8 @@
 // or a fight. The sim is passed in (engine/sim.js), so these rules stay free of the DOM.
 // Creature bodies, speeds and natural weapons are in engine/data.js; every other number is here.
 
-import { runToEnd, type BoutRequest } from './arena/index.ts';
-import { enemyFighter, sampleShade, shadeFighter, type LineupSlot, type SimEntry, type SimFighter, type SimStats } from './build.ts';
+import { runToEnd, type ArenaDuel, type ArenaSim, type BoutOptions, type BoutRequest, type BoutSlot } from './arena/index.ts';
+import { enemyFighter, sampleShade, shadeFighter, type SimFighter, type SimStats } from './build.ts';
 import { xpToNext } from './curve.ts';
 import { goldPerKill } from './enemies.ts';
 import { weapons, type Style } from './gear.ts';
@@ -356,7 +356,7 @@ export function enterDoor(run: Run, i: number): string | null {
 
 // ---- The bout ----
 
-export interface Wave { when: 'thin' | 'phase'; slots: LineupSlot[] }
+export interface Wave { when: 'thin' | 'phase'; slots: BoutSlot[] }
 /** dress is what the renderer scatters on the floor; it has no say in the fight. */
 export interface RoomBattle extends BoutRequest {
   waves: Wave[];
@@ -380,13 +380,14 @@ const TRAITS: Record<Trait, (entry: CreatureEntry) => void> = {
 export interface CreatureEntry {
   kit: CreatureId;
   stats: SimStats;
+  boon?: string;
   size?: number;
   elite?: boolean;
   blessings?: Record<string, Record<string, unknown>>;
   phases?: Phase[];
 }
 
-function creatureSlot(run: Run, id: CreatureId, elite: Trait | null, style: Style): LineupSlot {
+function creatureSlot(run: Run, id: CreatureId, elite: Trait | null, style: Style): BoutSlot {
   const aid = AID[style] * lowLevel(run.level, style);
   const d = DUNGEONS[run.dungeon];
   const deep = run.length > 1 ? (run.room - 1) / (run.length - 1) : 1;
@@ -408,11 +409,11 @@ function creatureSlot(run: Run, id: CreatureId, elite: Trait | null, style: Styl
   };
   if (elite) TRAITS[elite](entry);
   const name = elite ? `${elite[0].toUpperCase()}${elite.slice(1)} ${CREATURES[id].name}` : CREATURES[id].name;
-  return { entry: entry as unknown as SimEntry, team: 1, name };
+  return { entry, team: 1, name };
 }
 
 /** The champion as they stand now: carried life and every boon. */
-function championSlot(run: Run, champion: SimFighter): LineupSlot {
+function championSlot(run: Run, champion: SimFighter): BoutSlot {
   const heavy = 1 + boonValue(run, 'heavy');
   const more = (power: Record<Style, number>) =>
     ({ melee: power.melee * heavy, ranged: power.ranged * heavy, magic: power.magic * heavy });
@@ -471,12 +472,9 @@ export function roomBattle(run: Run, champion: SimFighter): RoomBattle {
   };
 }
 
-export interface CatacombSim {
-  createBattle(slots: LineupSlot[], seed: number, map: string, options: { waves: Wave[]; traps?: Trap[] }): {
-    winner: number | null; time: number; events: unknown[];
-    fighters: { team: number; hp: number; maxHP: number; dead?: boolean }[];
-  };
-  step(duel: unknown, dt: number): void;
+/** A room always sends its waves, if only an empty list. */
+export interface CatacombSim extends ArenaSim<ArenaDuel> {
+  createBattle(slots: BoutSlot[], seed: number, map: string, options: BoutOptions & { waves: Wave[] }): ArenaDuel;
 }
 
 export interface RoomResult {

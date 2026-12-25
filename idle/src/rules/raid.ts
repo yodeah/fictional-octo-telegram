@@ -29,7 +29,7 @@ export const RAID_CAP = 3, MARKED_RAID_CAP = 6;
 /** Keep the most recent raids so they can be watched again later. */
 export const RAID_HISTORY = 10;
 
-export interface RaidRecord extends BoutRequest {
+export interface RaidRecord extends BoutRequest<LineupSlot> {
   at: number; bot: string; cl: number; won: boolean; draw: boolean; gold: number; infamy: number;
   /** The winner's share of life left (0 for a draw); missing on raids saved before it was kept. */
   margin?: number;

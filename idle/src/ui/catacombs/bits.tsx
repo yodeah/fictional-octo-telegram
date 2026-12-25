@@ -1,7 +1,7 @@
 // Small pieces the catacomb screens share.
 
 import { useEffect, useRef } from 'react';
-import { loadHades, type SpriteSpec } from '../../fight/arena.ts';
+import { loadHades } from '../../fight/arena.ts';
 import { BOONS, RANKS, type BoonId, type CreatureId, type Run } from '../../rules/catacombs.ts';
 import { Icon, type IconName } from '../icons.tsx';
 
@@ -58,7 +58,7 @@ export function CreaturePortrait({ id, elite = false }: { id: CreatureId; elite?
     loadHades().then(({ Sprites }) => {
       const ctx = ref.current?.getContext('2d');
       if (!alive || !ctx) return;
-      const s = Sprites.get({ monster: id, elite, frozen: false } as unknown as SpriteSpec, .8, 'idle', null, 0);
+      const s = Sprites.get({ monster: id, elite, frozen: false }, .8, 'idle', null, 0);
       const [x, y, w, h] = inked(s.image as HTMLCanvasElement);
       const scale = 138 / Math.max(w, h);
       ctx.clearRect(0, 0, 144, 144);

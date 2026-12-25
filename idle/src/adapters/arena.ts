@@ -1,31 +1,35 @@
 // The browser loader for the arena: the plain scripts in public/engine/, their typed exports and
 // the one shared load of them. Importing this file touches no DOM, so Node can use it.
 
-import type { EnemyLook, LineupSlot } from '../rules/build.ts';
+import type { ArenaDuel, ArenaEvent, ArenaFighter, ArenaSim } from '../rules/arena/index.ts';
+import type { EnemyLook } from '../rules/build.ts';
+import type { CreatureId } from '../rules/catacombs.ts';
 
-export interface SimEvent { type: string; who?: number; by?: number; damage?: number; glance?: boolean; critical?: boolean; heavy?: boolean; perfect?: boolean }
-export interface SimFighterState {
-  name: string; team: number; hp: number; maxHP: number; mana: number; maxMana: number; dead: boolean; dealt: number; glances: number;
+export interface SimEvent extends ArenaEvent { damage?: number; glance?: boolean; critical?: boolean; perfect?: boolean }
+export interface SimFighterState extends ArenaFighter {
+  name: string; mana: number; maxMana: number; dead: boolean; dealt: number; glances: number;
   /** `monster` marks a catacomb creature. */
   kit?: { monster?: string; casts?: unknown[] };
 }
-export interface Duel { time: number; winner: number | null; map: string; events: SimEvent[]; fighters: SimFighterState[] }
+export interface Duel extends ArenaDuel { map: string; events: SimEvent[]; fighters: SimFighterState[] }
 export type SpritePose = 'idle' | 'run' | 'windup' | 'active' | 'recover' | 'dead';
 export interface SpriteSpec {
   team: number; kit: string; rig?: 'original' | 'new'; armor: string; weapon: string; spare: string;
-  weaponTier?: number; spareTier?: number;
-  weaponLook?: string; spareLook?: string; enemyLook?: EnemyLook;
-  shield: string | null; cracks: number; frozen: boolean; appearance?: object;
+  weaponTier?: number | undefined; spareTier?: number | undefined;
+  weaponLook?: string | undefined; spareLook?: string | undefined; enemyLook?: EnemyLook | undefined;
+  shield: string | null; cracks: number; frozen: boolean; appearance?: object | undefined;
 }
+/** A catacomb creature, painted from its kit alone. */
+export interface MonsterSpec { monster: CreatureId; elite: boolean; frozen: boolean }
 /** What the engine scripts put on the page, as far as the app uses it. */
 export interface ArenaEngine {
   Sprites: {
-    get(spec: SpriteSpec, facing: number, anim: SpritePose, shape: string | null, progress: number):
+    get(spec: SpriteSpec | MonsterSpec, facing: number, anim: SpritePose, shape: string | null, progress: number):
       { image: CanvasImageSource; x: number; y: number; w: number; h: number };
     /** Bakes creatures ahead of a fight: call the result each frame until it answers false. */
     warm(creatures: { monster: string; elite: boolean }[]): (ms: number) => boolean;
   };
-  Sim: { createBattle(lineup: LineupSlot[], seed: number, map: string, options?: { waves?: object[]; traps?: object[] }): Duel; step(duel: Duel, dt: number): void };
+  Sim: ArenaSim<Duel>;
   Render: {
     init(canvas: HTMLCanvasElement): void;
     draw(duel: Duel, dt: number, options?: object): void;
