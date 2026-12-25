@@ -2,6 +2,8 @@
 // catches up on return; both run the same catchUp() from rules/farm.ts.
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { browserClock, browserSlots } from '../adapters/browser.ts';
+import { createSaves } from '../application/saves.ts';
 import { AWAY_SECONDS, type LegacyAction } from '../application/session.ts';
 import { loadHades } from '../fight/FightView.tsx';
 import { mergeAway, type AwayReport } from '../rules/away.ts';
@@ -11,63 +13,10 @@ import { momentsOf, queueMoments, type Moment } from '../rules/moments.ts';
 import type { SimApi } from '../rules/pit.ts';
 import { catchUpWithRaids } from '../rules/raid.ts';
 import { restock } from '../rules/shop.ts';
-import { nextBackup, readShade, remindDue, saveState, type SaveState } from '../rules/saveSafe.ts';
 import { copyShade, note, type Shade } from '../rules/shade.ts';
 
-const KEY = 'ash-and-obol.shade.v1';
-const BACKUP_KEY = 'ash-and-obol.shade.backup.v1';
-const REMINDER_KEY = 'ash-and-obol.code-reminder.v1';
-
-const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
-
-export function load(): Shade | null {
-  const raw = read(KEY);
-  if (raw === null) return null;
-  const shade = readShade(raw);
-  if (shade) keepBackup(raw, shade);
-  return shade;
-}
-
-/** Whether there is no save, a good one or one that can't be read, and the backup if so. */
-export const storedSave = (): SaveState => saveState(read(KEY), read(BACKUP_KEY));
-
-function keepBackup(raw: string, shade: Shade) {
-  try {
-    const backup = nextBackup(raw, shade, read(BACKUP_KEY), Date.now());
-    if (backup) localStorage.setItem(BACKUP_KEY, backup);
-  } catch { /* A full storage must not stop the game. */ }
-}
-
-export const codeReminderDue = (level: number) => remindDue(level, read(REMINDER_KEY), Date.now());
-
-/** Keeps the save code note away for a while: it was dismissed, or a code was just copied. */
-export function quietCodeReminder() {
-  try { localStorage.setItem(REMINDER_KEY, String(Date.now())); } catch { /* The note just comes back. */ }
-}
-
-/** Set while a save code is being restored, so the running game's autosave can't overwrite it. */
-let replacing = false;
-
-/** Deleted shades. The game saves once more as it closes, which must not bring one back. */
-const deleted = new WeakSet<Shade>();
-
-export function save(shade: Shade) {
-  if (replacing || deleted.has(shade)) return true;
-  try { localStorage.setItem(KEY, JSON.stringify(shade)); return true; } catch { return false; }
-}
-
-/** Writes an imported shade over the save and stops every later autosave until the page reloads. */
-export function replaceSave(shade: Shade) {
-  try { localStorage.setItem(KEY, JSON.stringify(shade)); } catch { return false; }
-  replacing = true;
-  return true;
-}
-
-export function wipe(shade?: Shade) {
-  if (shade) deleted.add(shade);
-  localStorage.removeItem(KEY);
-  localStorage.removeItem(BACKUP_KEY);
-}
+export const { load, storedSave, save, replaceSave, wipe, codeReminderDue, quietCodeReminder } =
+  createSaves(browserSlots, browserClock);
 
 export interface Game {
   shade: Shade;
@@ -121,7 +70,7 @@ export function useGame(shade: Shade): Game {
       return { ...catchUp(shade, now), raids: [], purseBefore };
     };
     const tick = () => {
-      const now = Date.now();
+      const now = browserClock();
       const before = { level: shade.level, stats: { ...shade.stats } };
       const report = catchUpNow(now);
       restock(shade, now);
@@ -148,7 +97,7 @@ export function useGame(shade: Shade): Game {
   }, [shade, ready, collect]);
 
   const act = useCallback((change: LegacyAction) => {
-    const now = Date.now();
+    const now = browserClock();
     const sim = simRef.current, bots = botsRef.current;
     const before = { level: ref.current.level, stats: { ...ref.current.stats } };
     const report = sim && bots ? catchUpWithRaids(ref.current, bots, now, sim).report : catchUp(ref.current, now);
@@ -164,5 +113,5 @@ export function useGame(shade: Shade): Game {
     return error;
   }, [collect]);
 
-  return { shade, now: Date.now(), ready, away, dismissAway: () => setAway(null), moments, takeMoment, act };
+  return { shade, now: browserClock(), ready, away, dismissAway: () => setAway(null), moments, takeMoment, act };
 }

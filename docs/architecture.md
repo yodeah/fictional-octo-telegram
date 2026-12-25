@@ -322,6 +322,10 @@ future upgrades, validation and recovery.
   replacement. It reads the serialized result again before allowing replacement. The Shade sheet
   confirms a valid replacement. Recovery can restore directly. Both write the restored shade through
   `replaceSave()`, which blocks later autosaves only after the write succeeds.
+- `application/saves.ts` owns the three slots and every read, write and delete of them, through its
+  `Slots` interface and the session's `Clock`. `adapters/browser.ts` supplies both from `localStorage`
+  and `Date.now()`. `state/store.ts` creates one per page load, so the replacement and deletion guards
+  last until a reload.
 - `rules/saveSafe.ts` reads a stored save from its text and tells none, ok and damaged apart. `load()` writes
   `ash-and-obol.shade.backup.v1` as `{ at, save }` from a save that has just read properly, at most once a
   day (sooner if the copy is unreadable or another gladiator's). `Grind` shows `ui/DamagedSave.tsx` for a

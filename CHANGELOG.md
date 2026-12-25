@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 21:00 +0100 · Saving moves out of the screens
+
+Saving works as before; the code behind it is now separate from the screens, with more tests around failed writes, deletion and imported codes.
+
+**Check:** create a shade, reload, and it is still there. Import a save code from Shade and the imported gladiator stays after a reload.
+
 ### 2026-12-25 20:57 +0100 · Ash & Obol is built from the main branch
 
 The game is now developed and published from the repository's main branch. Its address and your save stay as they were.
