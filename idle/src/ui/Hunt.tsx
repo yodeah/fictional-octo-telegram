@@ -2,11 +2,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { enemyFighter, lineup, shadeFighter } from '../rules/build.ts';
 import { rarestMissing } from '../rules/uniques.ts';
 import { dropTable, enemies, enemyTier, enemyById, enemyCombatant, type Enemy } from '../rules/enemies.ts';
-import { DEADLY, followHunt, phase, QUICK_KILLS, quickKill, RISK_BONUS, shadeHunt, startHunt, stopHunt } from '../rules/farm.ts';
+import { beginHunt, endHunt, followChoice } from '../application/hunt.ts';
+import { DEADLY, phase, QUICK_KILLS, quickKill, RISK_BONUS, shadeHunt } from '../rules/farm.ts';
 import { itemName, weapons } from '../rules/gear.ts';
 import { locationInfo, locationOf } from '../rules/locations.ts';
 import { combatOf, type Shade } from '../rules/shade.ts';
 import { codeReminderDue, quietCodeReminder, type Game } from '../state/store.ts';
+import { perform } from './perform.ts';
 import { useWorld } from './Board.tsx';
 import { clock, duration, fmt } from './format.ts';
 import { Watch } from './Watch.tsx';
@@ -52,10 +54,8 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
     document.querySelector('.card.current')?.scrollIntoView({ block: 'start', behavior: still ? 'instant' : 'smooth' });
   });
   const hunt = (e: Enemy) => {
-    const error = game.act((s, now) => startHunt(s, e, now));
-    const info = shadeHunt(shade, e);
-    started.current = !error;
-    say(error ?? (info.risky ? `${deadly(info.fall) ? 'A deadly' : 'A risky'} hunt: ${pct(info.fall)} to fall each kill. Stop in time to keep what you win.` : null));
+    started.current = perform(game, say, beginHunt(e), ({ risky, fall }) =>
+      risky ? `${deadly(fall) ? 'A deadly' : 'A risky'} hunt: ${pct(fall)} to fall each kill. Stop in time to keep what you win.` : null).ok;
   };
 
   return (
@@ -70,7 +70,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
         <label className="follow">
           <input type="checkbox" checked={!!shade.follow} onChange={e => {
             const on = e.target.checked;
-            game.act((s, now) => { s.follow = on; followHunt(s, now); });
+            game.execute(followChoice(on));
           }} />
           Move to a better safe hunt here as I level
         </label>
@@ -184,7 +184,7 @@ function Current({ game, enemy, inspect }: { game: Game; enemy: Enemy; inspect: 
         <h2>Hunting <button type="button" className="enemy-title" aria-haspopup="dialog" onClick={inspect}>{enemy.name}</button> <span className="lvl">Lv {enemy.level}</span></h2>
         <div className="row-tools">
           <button className="watch-btn" onClick={() => setWatching(true)}>Watch a kill</button>
-          <button onClick={() => game.act(s => stopHunt(s))}>{info.risky ? 'Stop and keep it' : 'Stop'}</button>
+          <button onClick={() => game.execute(endHunt)}>{info.risky ? 'Stop and keep it' : 'Stop'}</button>
         </div>
       </div>
       {info.risky && <p className="warn risk-run">

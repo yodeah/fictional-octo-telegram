@@ -390,7 +390,11 @@ future upgrades, validation and recovery.
   attack count so it is paid once. The Pit takes a stake with `pitWager()` and pays it with
   `pitSettlement()` (`application/pit.ts`, `tests/pit-session.test.ts`): both answer with the pair drawn from
   the saved wager, an order names the card it was made for, and nothing is told as paid unless it was saved.
-  Every other change still uses `act`, the item page's Buy and the Pit's Next pair included.
+  Hunting, its follow box, stopping and travel go through `application/hunt.ts`; the Pack's and its item
+  pages' wear, take off, swap, lock, salvage, auto-equip, sale and Undo through `application/pack.ts`
+  (`tests/hunt-pack-session.test.ts`). Screens commit them with `perform()` (`ui/perform.ts`).
+  Every other change still uses `act`, the item page's Buy, the Sutler's gems and Lantern, quests, Slayer
+  and the Pit's Next pair included.
 - Rules functions mutate the shade they are given and return an error string or `null`.
 - `shade.locked` lists item keys that `sell()` and `salvageable()` refuse. Code that changes a weapon's key
   calls `carryLock()` (`rules/shade.ts`). Screens sell through `ui/sales.ts`, which asks before a rare piece

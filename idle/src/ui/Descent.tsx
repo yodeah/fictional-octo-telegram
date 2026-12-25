@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { zones, type LocationId } from '../rules/enemies.ts';
-import { travel } from '../rules/farm.ts';
+import { journey } from '../application/hunt.ts';
 import { locationGate, locationOf } from '../rules/locations.ts';
 import { sutlers } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { stageArt } from './LocationArt.ts';
+import { perform } from './perform.ts';
 import route from './art/stages/descent.jpg';
 
 type Props = { game: Game; say: (message: string | null) => void };
@@ -35,12 +36,10 @@ export function Descent({ game, say }: Props) {
           <small>{current ? 'You are here' : gate ?? 'Open for travel'}</small>
           {!current && !gate && <button className="travel-go" aria-label={`Travel to the ${place.name}`}
             onClick={() => {
-              const error = game.act((s, now) => travel(s, place.id, now));
-              if (!error) {
+              if (perform(game, say, journey(place.id)).ok) {
                 setPreview(null);
                 focusOnArrival.current = true;
               }
-              say(error);
             }}>Travel</button>}
         </li>;
       })}

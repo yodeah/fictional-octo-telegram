@@ -131,9 +131,11 @@ for UI and engine work. Screenshots alone cannot satisfy it.
 
 The [browser coverage tests](../idle/tests/browser-coverage.test.ts) collect real LCOV from
 isolated Node runs of the Back hook and arena loader. Each test checks the original file and
-line, first with a missing path and then with the callback exercised. The JSX harness preserves
-offsets before the JSX and line counts across it. Check the original location of each new path
-when extending that harness, especially inside JSX. Use a preview to verify the real controls.
+line, first with a missing path and then with the callback exercised. The screen harnesses compile
+`.tsx` through [one function](../idle/tests/screen-compile.ts) with a source map, which
+`test:coverage` reads with `--enable-source-maps`. Node merges coverage across test processes, so
+every harness that runs a screen's code must load that same output. Use a preview to verify the real
+controls.
 
 `npm run test:coverage` runs the full Node suite and writes `idle/coverage.lcov`. The hook
 generates a fresh report in the staged checkout and checks it against the diff. The suite's

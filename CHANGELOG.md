@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 00:08 +0100 · Hunt and Pack wait for the save
+
+Hunt and Pack choices now report success only once they are saved, and Undo takes a sale back only once.
+
+**Check:** hunt, equip something, sell an item, press Undo and reload.
+
 ### 2026-12-25 23:53 +0100 · Stray copies removed from the project
 
 Duplicate copies of some notes, made by file syncing, had been added to the project by mistake and are gone again. The game is unchanged.

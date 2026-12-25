@@ -3,9 +3,11 @@ import { describe, item, itemName, requirement, slotOf, socketed, value } from '
 import { enemyById } from '../rules/enemies.ts';
 import { gainText, huntComparison, LOST_BONUS_NOTE, type GearSwap } from '../rules/gearGain.ts';
 import { locationOf } from '../rules/locations.ts';
-import { equip, fits, forgedInPack, isLocked, setLock, type Shade } from '../rules/shade.ts';
+import { fits, forgedInPack, isLocked, type Shade } from '../rules/shade.ts';
 import { spareCopies } from '../rules/sales.ts';
 import { trade, type Say } from './sales.ts';
+import { lockChoice, wear } from '../application/pack.ts';
+import { perform } from './perform.ts';
 import { buy, drinkLethe, lethePrice, packPrice, stockFor, sutlers } from '../rules/shop.ts';
 import { forgedPrice } from '../rules/trades.ts';
 import type { Game } from '../state/store.ts';
@@ -151,9 +153,9 @@ export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${sour
         {locked && <p className="gold">Locked: it can’t be sold or salvaged.</p>}
         {lethe && <p className="muted">Price rises with your level · {fmt(price)} obols</p>}
         <div className="item-actions">
-          {source === 'pack' && count > 0 && slot && <button className="primary" disabled={!!preview?.reason} onClick={() => say(game.act(s => equip(s, itemKey)))}>Equip</button>}
-          {source === 'pack' && count > 0 && asReserve && <button disabled={!!asReserve.reason} onClick={() => say(game.act(s => equip(s, itemKey, 'reserve')))}>As secondary</button>}
-          {source === 'pack' && owned && <button aria-pressed={locked} onClick={() => say(game.act(s => setLock(s, itemKey, !locked)))}>{locked ? 'Unlock' : 'Lock'}</button>}
+          {source === 'pack' && count > 0 && slot && <button className="primary" disabled={!!preview?.reason} onClick={() => perform(game, say, wear(itemKey))}>Equip</button>}
+          {source === 'pack' && count > 0 && asReserve && <button disabled={!!asReserve.reason} onClick={() => perform(game, say, wear(itemKey, 'reserve'))}>As secondary</button>}
+          {source === 'pack' && owned && <button aria-pressed={locked} onClick={() => perform(game, say, lockChoice(itemKey, !locked))}>{locked ? 'Unlock' : 'Lock'}</button>}
           {source === 'pack' && count > 0 && !socketed(itemKey) && !locked && <div className="sell-actions">
             <button disabled={!packPrice(shade, itemKey, 1)} onClick={() => trade(game, say, { [itemKey]: 1 })}>Sell one · {fmt(packPrice(shade, itemKey, 1))}</button>
             {extra > 0 && <button disabled={!packPrice(shade, itemKey, extra)} onClick={() => trade(game, say, { [itemKey]: extra })}>Sell spares · {fmt(packPrice(shade, itemKey, extra))}</button>}

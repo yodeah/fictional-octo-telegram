@@ -22,6 +22,10 @@ export type WriteSave = (shade: Readonly<Shade>) => boolean;
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 export type Action<T> = (draft: Shade, now: number) => Result<T>;
 
+export const done: Result<null> = { ok: true, value: null };
+/** A rule's answer, null or why it refused, as a result. */
+export const outcome = (error: string | null): Result<null> => error === null ? done : { ok: false, error };
+
 /** The existing React callback remains available while callers switch to typed results. */
 export type LegacyAction = (draft: Shade, now: number) => string | null | void;
 

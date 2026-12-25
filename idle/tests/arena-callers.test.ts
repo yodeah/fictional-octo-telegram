@@ -1,38 +1,20 @@
-// The screens that take the arena from fight/arena.ts, imported without a browser. Only their JSX
-// is rewritten, line for line, so coverage still counts the source's own lines.
+// The screens that take the arena from fight/arena.ts, imported without a browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire, registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { parseSync, transformSync, Visitor } from 'rolldown/utils';
+import { compileScreen } from './screen-compile.ts';
 import { pitCard, trialOdds } from '../src/rules/pit.ts';
 import { newShade } from '../src/rules/shade.ts';
-
-function withoutJsx(file: string) {
-  let code = readFileSync(file, 'utf8');
-  const elements: { start: number; end: number }[] = [];
-  const outer = (node: { start: number; end: number }) => {
-    if (!elements.some(e => node.start >= e.start && node.end <= e.end)) elements.push(node);
-  };
-  new Visitor({ JSXElement: outer, JSXFragment: outer }).visit(parseSync(file, code).program);
-  for (const { start, end } of elements.reverse()) {
-    const part = code.slice(start, end);
-    const built = transformSync('part.tsx', `(${part});`, { sourceType: 'module', jsx: { runtime: 'automatic' } }).code;
-    const call = built.replace(/^import .*$/gm, '').trim().replace(/;$/, '').replace(/\s*\n\s*/g, ' ');
-    code = code.slice(0, start) + call + '\n'.repeat(part.split('\n').length - 1) + code.slice(end);
-  }
-  // Imports are hoisted, so the runtime can follow the last line without moving any.
-  return code + "\nimport { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from 'react/jsx-runtime';\n";
-}
 
 const hooks = registerHooks({
   load(url, context, next) {
     // Vite gives the screens their art's address.
     if (/\.(jpg|png|webp|svg|css)$/.test(url)) return { format: 'module', shortCircuit: true, source: "export default ''" };
     if (!/\/src\/.*\.tsx?$/.test(url)) return next(url, context);
-    const file = fileURLToPath(url);
-    const source = url.endsWith('.tsx') ? withoutJsx(file) : readFileSync(file, 'utf8');
+    if (url.endsWith('.tsx')) return { format: 'module', shortCircuit: true, source: compileScreen(url) };
+    const source = readFileSync(fileURLToPath(url), 'utf8');
     // Vite fills these folders of art in at build time.
     return { format: 'module-typescript', shortCircuit: true, source: source.replace(/import\.meta\.glob.*;$/gm, '{};') };
   }

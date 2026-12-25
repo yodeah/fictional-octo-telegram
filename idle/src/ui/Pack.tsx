@@ -4,12 +4,13 @@ import { shadeFighter } from '../rules/build.ts';
 import { locationInfo, locationOf } from '../rules/locations.ts';
 import { newItems } from '../rules/seen.ts';
 import { ChampionPreview } from './ChampionPreview.tsx';
-import { equip, fits, isLocked, PACK_SLOTS, slotsUsed, swapWeapons, unequip, type EquipSlot } from '../rules/shade.ts';
+import { equip, fits, isLocked, PACK_SLOTS, slotsUsed, type EquipSlot } from '../rules/shade.ts';
+import { autoEquipChoice, salvageAll, salvageChoice, swapHands, takeOff, wear } from '../application/pack.ts';
+import { perform } from './perform.ts';
 import { spareCopies } from '../rules/sales.ts';
 import { buyFromSutler, trade, type Say } from './sales.ts';
 import { Icon } from './icons.tsx';
-import { salvageSpares, spares } from '../rules/salvage.ts';
-import { autoEquip } from '../rules/farm.ts';
+import { spares } from '../rules/salvage.ts';
 import { buyGem, EXCHANGE_LEVEL, exchangeOpen, listings, untilExchange } from '../rules/exchange.ts';
 import { packPrice, buyLantern, LANTERN_LEVEL, LANTERN_PRICE, lethePrice, stockFor, sutlers, untilReset } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
@@ -77,11 +78,7 @@ export function Pack({ game, say }: Props) {
   const [filter, setFilter] = useState<Category | 'all'>('all');
   const [trial, setTrial] = useState<Trial | null>(null);
   const drag = usePackDrag((move, to) => {
-    say(game.act(s => {
-      if (move.from === 'pack') return equip(s, move.key, to === 'reserve' ? 'reserve' : undefined);
-      if (s.equip[move.slot] === move.key) return unequip(s, move.slot);
-      return null;
-    }));
+    perform(game, say, move.from === 'pack' ? wear(move.key, to === 'reserve' ? 'reserve' : undefined) : takeOff(move.slot, move.key));
   });
   const keys = Object.keys(shade.pack).sort((a, b) => sortKey(a) - sortKey(b) || itemName(a).localeCompare(itemName(b)));
   const visible = keys.filter(k => filter === 'all' || item(k)?.kind === filter);
@@ -113,8 +110,8 @@ export function Pack({ game, say }: Props) {
       <div className="pack-slot-name">{slots[slot]}{key && isLocked(shade, key) && <LockMark />}</div>
       {key ? <div className="pack-slot-item">
         <ItemLink source="pack" itemKey={key} onPointerDown={e => drag.start(e, { from: 'equipped', key, slot })} />
-        <button aria-label={`Remove ${slots[slot].toLowerCase()}`} onClick={() => say(game.act(s => unequip(s, slot)))}>Remove</button>
-        {slot === 'reserve' && <button data-tutor="swap" aria-label="Swap main and secondary weapons" onClick={() => say(game.act(swapWeapons))}>Swap</button>}
+        <button aria-label={`Remove ${slots[slot].toLowerCase()}`} onClick={() => perform(game, say, takeOff(slot))}>Remove</button>
+        {slot === 'reserve' && <button data-tutor="swap" aria-label="Swap main and secondary weapons" onClick={() => perform(game, say, swapHands)}>Swap</button>}
       </div> : <p className="muted">{slot === 'reserve' ? 'Empty · drawn when it suits the fight' : 'Empty'}</p>}
     </li>;
   });
@@ -134,7 +131,7 @@ export function Pack({ game, say }: Props) {
                   {!swap.madeSafe && !swap.madeRisky && (hunted ? ` against the ${hunted}` : ' on your hunt')}</p>}
               </>}
               {!dragged && <div className="item-actions">
-                {!fitting?.error && <button className="primary" onClick={() => { say(game.act(s => equip(s, shown.key, shown.as))); setTrial(null); }}>Wear it</button>}
+                {!fitting?.error && <button className="primary" onClick={() => { perform(game, say, wear(shown.key, shown.as)); setTrial(null); }}>Wear it</button>}
                 <button onClick={() => setTrial(null)}>Back</button>
               </div>}
             </div>}
@@ -151,26 +148,18 @@ export function Pack({ game, say }: Props) {
         {drag.active?.move.from === 'equipped' && <p className="muted">Drop here to put it back in your Pack.</p>}
         {used >= PACK_SLOTS && <p className="warn">Your pack is full. New loot goes straight to the Sutler at 40%.</p>}
         <label className="follow">
-          <input type="checkbox" checked={!!shade.salvage} onChange={e => { const on = e.target.checked; game.act(s => { s.salvage = on; }); }} />
+          <input type="checkbox" checked={!!shade.salvage} onChange={e => game.execute(salvageChoice(e.target.checked))} />
           Salvage spare loot into scrap
         </label>
         <p className="fine">Keeps one of each. A further copy no better in metal than what you wear in its slot becomes 1 scrap.</p>
         <label className="follow">
-          <input type="checkbox" checked={!!shade.autoEquip} onChange={e => {
-            const on = e.target.checked;
-            let put: string[] = [];
-            const error = game.act((s, now) => { s.autoEquip = on; if (on) put = autoEquip(s, now); });
-            say(error ?? (put.length ? `Put on ${put.map(itemName).join(', ')}.` : null));
-          }} />
+          <input type="checkbox" checked={!!shade.autoEquip} onChange={e => perform(game, say, autoEquipChoice(e.target.checked),
+            put => put.length ? `Put on ${put.map(itemName).join(', ')}.` : null)} />
           Put on upgrades for my hunt
         </label>
         <p className="fine">When loot or a level makes Pack gear safer or faster for your current hunt, your shade wears it, even while you are away.</p>
         {spare > 0 && <div className="spare-actions">
-          <button onClick={() => {
-            let n = 0;
-            const error = game.act(s => { n = salvageSpares(s); });
-            say(error ?? `Salvaged ${n} spare${n > 1 ? 's' : ''} into scrap.`);
-          }}>Salvage {spare} spare{spare > 1 ? 's' : ''} now</button>
+          <button onClick={() => perform(game, say, salvageAll, n => `Salvaged ${n} spare${n > 1 ? 's' : ''} into scrap.`)}>Salvage {spare} spare{spare > 1 ? 's' : ''} now</button>
           <button disabled={!spareValue} onClick={() => trade(game, say, spareLots)}>Sell all spares · {fmt(spareValue)}</button>
         </div>}
         <Suggestions suggested={suggested} source="pack" />
@@ -194,12 +183,12 @@ export function Pack({ game, say }: Props) {
                     {locked && <LockMark />}</>} />
                 <div className="item-actions">
                   {slot && <button data-tutor={slot === 'weapon' ? 'equip' : undefined} disabled={!qualified}
-                    onClick={() => say(game.act(s => equip(s, key)))}>Equip</button>}
+                    onClick={() => perform(game, say, wear(key))}>Equip</button>}
                   {slot && qualified && <button aria-pressed={trial?.key === key} onClick={() => {
                     setTrial(trial?.key === key ? null : { key });
                     if (trial?.key !== key) document.querySelector('.paper-doll')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                   }}>Try on</button>}
-                  {slot === 'weapon' && <button disabled={!qualified} onClick={() => say(game.act(s => equip(s, key, 'reserve')))}>As secondary</button>}
+                  {slot === 'weapon' && <button disabled={!qualified} onClick={() => perform(game, say, wear(key, 'reserve'))}>As secondary</button>}
                   {!socketed(key) && !locked && <div className="sell-actions">
                     <button disabled={!packPrice(shade, key, 1)} onClick={() => trade(game, say, { [key]: 1 })}>Sell · {fmt(packPrice(shade, key, 1))}</button>
                     {extra > 0 && <button disabled={!packPrice(shade, key, extra)} onClick={() => trade(game, say, { [key]: extra })}>Sell spares · {fmt(packPrice(shade, key, extra))}</button>}

@@ -2,26 +2,7 @@
 import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { parseSync, transformSync, Visitor } from 'rolldown/utils';
-
-// Only the JSX is rewritten, on the same number of lines, and the runtime import goes last, so
-// coverage counts the source's own lines.
-function withoutJsx(file: string, source: string) {
-  const elements: { start: number; end: number }[] = [];
-  const found = (node: { start: number; end: number }) => {
-    if (!elements.some(outer => node.start >= outer.start && node.end <= outer.end)) elements.push(node);
-  };
-  new Visitor({ JSXElement: found, JSXFragment: found }).visit(parseSync(file, source).program);
-  if (!elements.length) return source;
-  let code = source;
-  for (const { start, end } of elements.reverse()) {
-    const part = source.slice(start, end);
-    const built = transformSync('part.tsx', `(${part});`, { sourceType: 'module', jsx: { runtime: 'automatic' } }).code;
-    const call = built.replace(/^import .*$/gm, '').trim().replace(/;$/, '').replace(/\s*\n\s*/g, ' ');
-    code = code.slice(0, start) + call + '\n'.repeat(part.split('\n').length - 1) + code.slice(end);
-  }
-  return code + "\nimport { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from 'react/jsx-runtime';\n";
-}
+import { compileScreen } from './screen-compile.ts';
 
 registerHooks({
   resolve(specifier, context, next) {
@@ -43,10 +24,11 @@ registerHooks({
     if (art) return stand(`export default ${JSON.stringify(art[1])};`);
     const file = url.match(/\/src\/.*\.tsx?$/) ? fileURLToPath(url) : null;
     if (!file) return next(url, context);
+    if (file.endsWith('.tsx')) return stand(compileScreen(url));
     // Vite's eager picture lookups answer with the path asked for.
     const source = readFileSync(file, 'utf8').replace(/import\.meta\.glob(<[^>]*>)?\([^)]*\)/g,
       'new Proxy({}, { get: (_, path) => path })');
-    return { format: 'module-typescript', shortCircuit: true, source: file.endsWith('.tsx') ? withoutJsx(file, source) : source };
+    return { format: 'module-typescript', shortCircuit: true, source };
   }
 });
 

@@ -1,8 +1,9 @@
 // The one way the screens sell (ask before a rare piece goes, then offer Undo), and the Sutler's Buy.
 
+import { sellItems, takeBack } from '../application/pack.ts';
 import { purchase } from '../application/sutler.ts';
 import { itemName } from '../rules/gear.ts';
-import { sellLots, undoSale, type Sale } from '../rules/sales.ts';
+import type { Sale } from '../rules/sales.ts';
 import { packPrice } from '../rules/shop.ts';
 import type { Shade } from '../rules/shade.ts';
 import { rarityNames, rarityOf, uniqueOf } from '../rules/uniques.ts';
@@ -30,13 +31,17 @@ function summary({ items, gold }: Sale): string {
 /** Sells these counts of Pack items. */
 export function trade(game: Game, say: Say, lots: Record<string, number>) {
   for (const [key, qty] of Object.entries(lots)) if (rarityOf(key) && !confirm(question(game.shade, key, qty))) return;
-  let sale: Sale = { items: {}, gold: 0 };
-  const error = game.act(s => {
-    sale = sellLots(s, lots);
-    return sale.gold ? null : 'Nothing was sold.';
-  });
-  if (error) return say(error);
-  say(summary(sale), { label: 'Undo', run: () => say(game.act(s => undoSale(s, sale)) ?? 'Sale undone.') });
+  const sold = game.execute(sellItems(lots));
+  if (!sold.ok) return say(sold.error);
+  const sale = sold.value;
+  // The button stays up until the next redraw: a second tap must not take the sale back twice.
+  let undone = false;
+  say(summary(sale), { label: 'Undo', run: () => {
+    if (undone) return;
+    const back = game.execute(takeBack(sale));
+    undone = back.ok;
+    say(back.ok ? 'Sale undone.' : back.error);
+  } });
 }
 
 /** Buys one from the local sutler and says how it went. */

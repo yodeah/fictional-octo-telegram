@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
 import { nextGear, nextHunt, nextQuest } from '../rules/next.ts';
-import { startHunt, travel } from '../rules/farm.ts';
+import { beginHunt, journey } from '../application/hunt.ts';
+import { wear } from '../application/pack.ts';
 import { itemName, statNames } from '../rules/gear.ts';
 import { locationInfo, locationOf } from '../rules/locations.ts';
-import { equip } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { fmt } from './format.ts';
+import { perform } from './perform.ts';
 
 type Go = (tab: 'shade' | 'pack' | 'quests' | 'sutler') => void;
 
@@ -26,7 +27,7 @@ export function NextSteps({ game, say, go }: { game: Game; say: (m: string | nul
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     card?.scrollIntoView({ block: 'start', behavior: still ? 'instant' : 'smooth' });
   };
-  const away = (zone: typeof here) => <button onClick={() => say(game.act((s, now) => travel(s, zone, now)))}>Travel</button>;
+  const away = (zone: typeof here) => <button onClick={() => perform(game, say, journey(zone))}>Travel</button>;
   return <section className="card next-steps" aria-labelledby="next-title">
     <h2 id="next-title">What next</h2>
     <ul>
@@ -35,7 +36,7 @@ export function NextSteps({ game, say, go }: { game: Game; say: (m: string | nul
           <div><strong>Hunt {hunt.enemy.name}</strong>
             <small>{fmt(hunt.xpPerHour)} XP/h{hunt.enemy.zone !== here && ` in the ${locationInfo(hunt.enemy.zone)!.name}`}</small></div>
           {hunt.enemy.zone !== here ? away(hunt.enemy.zone)
-            : <button disabled={ashore} onClick={() => say(game.act((s, now) => startHunt(s, hunt.enemy, now)))}>Hunt</button>}
+            : <button disabled={ashore} onClick={() => perform(game, say, beginHunt(hunt.enemy))}>Hunt</button>}
         </> : <div><strong>Work toward {hunt.enemy.name}</strong>
           <small>A kill would take {Math.round(hunt.hurtShare * 100)}% of your life. Better stats and gear bring it down.</small></div>}
       </li>}
@@ -47,7 +48,7 @@ export function NextSteps({ game, say, go }: { game: Game; say: (m: string | nul
           <div><strong>{itemName(gear.key)}</strong>
             <small>In your Pack · {gear.madeSafe ? 'makes this hunt safe'
               : gear.gain === undefined ? 'a better metal' : `+${Math.round(gear.gain * 100)}% kills an hour`}</small></div>
-          <button onClick={() => say(game.act(s => equip(s, gear.key)))}>Equip</button>
+          <button onClick={() => perform(game, say, wear(gear.key))}>Equip</button>
         </> : gear.kind === 'wield' ? <>
           <div><strong>{gear.name} weapon</strong>
             <small>You can wield one. {gear.tier <= 3 ? 'Forge it or buy it from a sutler.' : 'Forge it in the Workshop.'}</small></div>
