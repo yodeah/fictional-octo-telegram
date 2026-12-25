@@ -1,14 +1,14 @@
 # GitHub Pages is one site, so each deploy publishes every game together:
 #   /                 swords-and-sandals                          (Salt & Sand)
 #   /arena-2d/        claude/detailed-2d-assets-poc-63e424        (Arena Ledger, 2D art)
-#   /idle/            claude/idle-rpg-6210f4                      (Ash & Obol PWA: Fight Sim + offline grind; built with npm)
-# A push to either of the first two deploys. The others are picked up by the next deploy.
-# Keep this file identical on the first two branches.
+#   /idle/            main                                        (Ash & Obol PWA: Fight Sim + offline grind; built with npm)
+# A push to any of these three branches deploys.
+# Keep this file identical on all three.
 name: Deploy games to Pages
 
 on:
   push:
-    branches: [swords-and-sandals, claude/detailed-2d-assets-poc-63e424]
+    branches: [main, swords-and-sandals, claude/detailed-2d-assets-poc-63e424]
   workflow_dispatch:
 
 permissions:
@@ -36,7 +36,7 @@ jobs:
           path: arena-2d
       - uses: actions/checkout@v4
         with:
-          ref: claude/idle-rpg-6210f4
+          ref: main
           path: ash-and-obol
       - uses: actions/setup-node@v4
         with:
