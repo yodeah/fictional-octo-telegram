@@ -1,10 +1,10 @@
 ---
 title: Give every blow poses that read in one frame
-status: in-progress
+status: done
 depends_on: [152, 199, 200]
 priority: 107
 tokens: 10k
-tags: [open-issue, in-progress]
+tags: [done]
 source: docs/arena-look-plan.md
 ---
 
@@ -42,3 +42,11 @@ the blade is often hidden behind the head or shield: see the third row of [fight
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no console errors.
 Compare the same seed and moment before and after. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and
 remove this idea's row from [fighting-ideas.md](../fighting-ideas.md).
+
+## Result
+
+Commit `904fe4b`.
+
+**Try:** open the Fight Sim, choose Sun & Tide and watch the tide lance thrust.
+
+**Unchecked:** a real phone, the Catacombs, and the motion at full frame rate (judged from stills and stepped frames). Enemies on shared bodies have only 3 recovery frames, so their heavy and light recoveries look alike; more frames wait for issue 009.
