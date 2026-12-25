@@ -27,8 +27,10 @@ export function importCode(text: string): Shade | string {
   const damaged = 'The code is damaged. Copy it again in full.';
   let raw: string;
   try { raw = fromBase64(code.slice(PREFIX.length)); } catch { return damaged; }
-  const shade = decodeShade(raw);
+  const candidate = decodeShade(raw);
+  const shade = typeof candidate === 'string' ? candidate : decodeShade(JSON.stringify(candidate));
   if (shade === 'malformed') return damaged;
+  if (shade === 'future') return 'This save needs a newer version of Ash & Obol. Update the game and try again.';
   if (shade === 'incomplete') return 'The code is not a complete gladiator. Copy it again in full.';
   return shade;
 }

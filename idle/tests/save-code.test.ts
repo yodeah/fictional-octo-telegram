@@ -17,7 +17,7 @@ test('GIVEN a shade missing equipment WHEN its code is pasted THEN the importer 
 test('GIVEN damaged or incomplete data WHEN decoded THEN all three readers reject the candidate', () => {
   const shade = newShade('Probe', 'blade', 100, 1);
   for (const data of [
-    null, [], { ...shade, v: 2 }, { ...shade, name: null }, { ...shade, level: null },
+    null, [], { ...shade, v: 0 }, { ...shade, name: null }, { ...shade, level: null },
     { ...shade, purse: '25' }, { ...shade, stats: null }, { ...shade, pack: [] },
     { ...shade, equip: null }, { ...shade, seen: null, pointBudget: null, log: null, wager: { stake: 40 } }
   ]) {

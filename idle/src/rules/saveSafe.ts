@@ -4,39 +4,31 @@
 import { stopHunt } from './farm.ts';
 import { restoreLocation } from './locations.ts';
 import { seenNow } from './seen.ts';
+import { isShade, record } from './saveValidation.ts';
 import { note, restoreTraining, stowUnqualified, type Shade } from './shade.ts';
 
 const DAY = 24 * 3600 * 1000;
 export const REMIND_LEVEL = 10;
 export const REMIND_EVERY = 14 * DAY;
 
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isShade(value: unknown): value is Shade {
-  return record(value) && value.v === 1 && typeof value.name === 'string'
-    && Number.isFinite(value.level) && Number.isFinite(value.purse)
-    && record(value.stats) && record(value.pack) && record(value.equip);
-}
-
 /** Restore a fresh candidate before exposing it to a caller that can replace the save. */
-export function decodeShade(raw: string): Shade | 'malformed' | 'incomplete' {
+export function decodeShade(raw: string): Shade | 'malformed' | 'incomplete' | 'future' {
   let shade: unknown;
   try { shade = JSON.parse(raw); } catch { return 'malformed'; }
-  try {
-    if (!isShade(shade)) return 'incomplete';
-    restoreLocation(shade);
-    if (restoreTraining(shade) && shade.hunt) {
-      stopHunt(shade);
-      note(shade, shade.lastSeen, 'info', 'Your hunt ended safely while your training was adjusted. Open Shade for a free rebuild.');
-    }
-    stowUnqualified(shade);
-    shade.seen ??= seenNow(shade);
-    return shade;
-  } catch {
-    return 'incomplete';
+  return restoreShade(shade);
+}
+
+function restoreShade(shade: unknown): Shade | 'incomplete' | 'future' {
+  if (record(shade) && typeof shade.v === 'number' && shade.v > 1) return 'future';
+  if (!isShade(shade)) return 'incomplete';
+  restoreLocation(shade);
+  if (restoreTraining(shade) && shade.hunt) {
+    stopHunt(shade);
+    note(shade, shade.lastSeen, 'info', 'Your hunt ended safely while your training was adjusted. Open Shade for a free rebuild.');
   }
+  stowUnqualified(shade);
+  shade.seen ??= seenNow(shade);
+  return isShade(shade) ? shade : 'incomplete';
 }
 
 /** The shade in a stored save, brought up to date, or null if the text can't be read. */
@@ -51,9 +43,10 @@ export interface Backup { at: number; shade: Shade }
 export function readBackup(raw: string | null): Backup | null {
   if (raw === null) return null;
   try {
-    const { at, save } = JSON.parse(raw) as { at: number; save: unknown };
-    const shade = typeof at === 'number' ? readShade(JSON.stringify(save)) : null;
-    return shade ? { at, shade } : null;
+    const wrapper: unknown = JSON.parse(raw);
+    if (!record(wrapper) || typeof wrapper.at !== 'number' || !Number.isFinite(wrapper.at)) return null;
+    const shade = restoreShade(wrapper.save);
+    return typeof shade === 'string' ? null : { at: wrapper.at, shade };
   } catch {
     return null;
   }

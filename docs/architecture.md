@@ -309,9 +309,11 @@ future upgrades, validation and recovery.
   `pointBudget` marker distinguishes old training from the one-point curve. Older saves
   get a proportional conversion, a one-time rebuild, and a refund for any open Pit wager.
   Optional fields need defaults for old saves.
-- `decodeShade()` in `rules/saveSafe.ts` checks the v1 envelope and restores the parsed candidate
-  for primary saves, backup payloads and pasted codes. `rules/saveCode.ts` rejects damaged encoding,
-  malformed JSON and incomplete shades before either screen offers replacement. The Shade sheet
+- `rules/saveSafe.ts` checks the version and restores the parsed candidate for primary saves, backup
+  payloads and pasted codes. `rules/saveValidation.ts` checks required v1 fields, quantities, clocks,
+  equipment and active references before and after restoration. `rules/saveCode.ts` rejects damaged
+  encoding, malformed JSON, future versions and incomplete shades before either screen offers
+  replacement. It reads the serialized result again before allowing replacement. The Shade sheet
   confirms a valid replacement. Recovery can restore directly. Both write the restored shade through
   `replaceSave()`, which blocks later autosaves only after the write succeeds.
 - `rules/saveSafe.ts` reads a stored save from its text and tells none, ok and damaged apart. `load()` writes

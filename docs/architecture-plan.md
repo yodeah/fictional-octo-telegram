@@ -42,8 +42,9 @@ JS
 The [preview tests](../idle/tests/preview/save-import.test.mjs) exercise both screens with synthetic
 storage, including a failed replacement. With Playwright installed locally or on `NODE_PATH` and
 Chrome available, run `node --test tests/preview/save-import.test.mjs` against `npm run preview`.
-The shared reader checks the envelope and runs restoration. Full field validation follows in
-[233](../issues/233-v1-save-validation.md). Coordinate write ownership with
+The shared reader checks v1 fields and runs restoration. [233](../issues/233-v1-save-validation.md)
+adds validation before and after restoration. Current input and output are both v1.
+Coordinate write ownership with
 [144](../issues/144-two-tabs-one-save.md).
 
 ### Save schema migrations
@@ -290,7 +291,7 @@ The C, D and E assignments below are planned until A and B pass.
 
 | Milestone | Owner | Dependencies | Tests | Commit | Pages | Remaining |
 | --- | --- | --- | --- | --- | --- | --- |
-| A | Integrator | — | 346 tests, 28 changed lines covered and four preview cases for 215. Three v1 fixtures pass all readers and two reloads. | `2068552` preflight, `27b5e12` issue update | [215 verified](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51832275932) | 232 release, 233 field validation |
+| A | Integrator | — | 346 tests and 28 changed lines covered for 215. Three v1 fixtures pass all readers and two reloads. Validation covers damaged references, unknown versions and a failed replacement. | `2068552` preflight, `b2a4c1f` fixtures, 233 validation | [215](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51832275932), [232](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51833401616) verified | 233 release, storage access and ownership in C |
 | B | Integrator | A | `quality.test.ts` covers forbidden edges, cycles and private imports | Pending | Pending | 234 contracts, 235 browser coverage |
 | C | Session worker | A, B | Fixed clock, failing writer and reload | Pending | Pending | 236–238 storage, session, purchase with 144 ownership |
 | D | Arena worker | B | Rated traces and first terminal step | Pending | Pending | 239–242 fixtures, loader, bouts and playback |

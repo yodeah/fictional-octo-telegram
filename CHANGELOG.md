@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 20:08 +0100 · Check the contents of a save
+
+Ash & Obol now checks your Pack, equipment, training and active fights before restoring a save. If a pasted code comes from a newer version, the game asks you to update before trying again.
+
+**Check:** open Shade and import a code from an older gladiator. Check your gear and Pack after the page reloads.
+
 ### 2026-12-25 19:58 +0100 · Save restoration checks
 
 The save tests now cover a gladiator from the first release, a legacy Pit wager and a current hunt with a Catacombs fight in progress. Each case checks that a code, a backup and a local save give the same result after two reloads.

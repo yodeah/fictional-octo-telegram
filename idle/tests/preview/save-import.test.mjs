@@ -41,18 +41,25 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1280, height: 800 
       const submit = page.getByRole('button', { name: recovery ? 'Restore from code' : 'Import and replace' });
       const slots = () => page.evaluate(keys => keys.map(key => localStorage.getItem(key)), [primary, backup]);
       const fits = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-      await field.fill(broken);
-      await fits();
       const prompts = [];
       page.on('dialog', async dialog => {
         prompts.push(dialog.message());
         await dialog.accept();
       });
-      await submit.click();
-      await page.getByText(/not a complete gladiator/).waitFor();
-      assert.deepEqual(prompts, []);
-      assert.deepEqual(await slots(), initial);
-      await fits();
+      const failures = [
+        [broken, /not a complete gladiator/],
+        [exportCode({ ...incoming, v: 2 }), /newer version/],
+        [exportCode({ ...incoming, pack: { 'sword@1': -1 } }), /not a complete gladiator/]
+      ];
+      for (const [code, message] of failures) {
+        await field.fill(code);
+        await fits();
+        await submit.click();
+        await page.getByText(message).waitFor();
+        assert.deepEqual(prompts, []);
+        assert.deepEqual(await slots(), initial);
+        await fits();
+      }
 
       const candidate = structuredClone(incoming);
       if (recovery) {

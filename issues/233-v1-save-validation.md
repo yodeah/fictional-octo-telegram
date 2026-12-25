@@ -1,10 +1,10 @@
 ---
 title: Validate v1 saves before restoration
-status: open
+status: in-progress
 depends_on: [232]
 priority: 4
 tokens: 10k
-tags: [open-issue, blocked]
+tags: [open-issue, in-progress]
 source: docs/architecture-plan.md
 ---
 Follow [milestone A](../docs/architecture-plan.md#milestones).
