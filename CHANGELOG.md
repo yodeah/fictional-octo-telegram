@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 21:19 +0100 · Sturdier Sutler purchases
+
+Buying from a Sutler's stock list works as before, and a purchase that cannot be saved takes no obols or stock.
+
+**Check:** open the Sutler, buy an item and reload; it is in your Pack once.
+
 ### 2026-12-25 21:15 +0100 · Sturdier arena loading
 
 If the arena files arrive incomplete, the game now tries again on the next load instead of keeping a broken arena. Fights look and play as before.

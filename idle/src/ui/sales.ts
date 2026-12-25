@@ -1,5 +1,6 @@
-// The one way the screens sell: ask before a rare piece goes, then offer Undo.
+// The one way the screens sell (ask before a rare piece goes, then offer Undo), and the Sutler's Buy.
 
+import { purchase } from '../application/sutler.ts';
 import { itemName } from '../rules/gear.ts';
 import { sellLots, undoSale, type Sale } from '../rules/sales.ts';
 import { packPrice } from '../rules/shop.ts';
@@ -36,4 +37,10 @@ export function trade(game: Game, say: Say, lots: Record<string, number>) {
   });
   if (error) return say(error);
   say(summary(sale), { label: 'Undo', run: () => say(game.act(s => undoSale(s, sale)) ?? 'Sale undone.') });
+}
+
+/** Buys one from the local sutler and says how it went. */
+export function buyFromSutler(game: Game, say: Say, key: string) {
+  const bought = game.execute(purchase(key));
+  say(bought.ok ? `Bought ${itemName(bought.value)}. Equip it from your Pack.` : bought.error);
 }

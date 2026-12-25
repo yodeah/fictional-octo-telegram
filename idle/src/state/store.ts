@@ -4,7 +4,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { browserClock, browserSlots } from '../adapters/browser.ts';
 import { createSaves } from '../application/saves.ts';
-import { createSession, type Session } from '../application/session.ts';
+import { createSession, type Action, type Result, type Session } from '../application/session.ts';
 import { loadHades } from '../fight/FightView.tsx';
 import type { AwayReport } from '../rules/away.ts';
 import type { Moment } from '../rules/moments.ts';
@@ -26,6 +26,8 @@ export interface Game {
   takeMoment: (moment: Moment) => void;
   /** Runs a change on the shade, saves it and redraws. Returns the action's error, if any. */
   act: Session['act'];
+  /** `act` with a typed result: the value once saved, or why not. */
+  execute: <T>(action: Action<T>) => Result<T>;
 }
 
 export function useGame(shade: Shade): Game {
@@ -67,5 +69,7 @@ export function useGame(shade: Shade): Game {
     };
   }, [shade, session, ready]);
 
-  return { shade, now: browserClock(), ready, away, dismissAway, moments, takeMoment, act };
+  const execute: Game['execute'] = action => session.execute(browserClock(), action);
+
+  return { shade, now: browserClock(), ready, away, dismissAway, moments, takeMoment, act, execute };
 }

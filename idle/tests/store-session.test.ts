@@ -334,3 +334,15 @@ test('GIVEN time not yet ticked WHEN the page hides and returns THEN hiding save
   show();
   assert.equal(shade.lastSeen, NOW + 2000);
 });
+
+test('GIVEN time not yet ticked WHEN a typed action runs THEN it sees the clock and answers with its saved value', async t => {
+  const { mounted, disk, jump, load, shade } = await play(t, idler());
+  await load();
+  jump(2000);
+  assert.deepEqual(mounted.game.execute((draft, now) => {
+    draft.vault = 4;
+    return { ok: true, value: now };
+  }), { ok: true, value: NOW + 2000 });
+  assert.equal(shade.vault, 4);
+  assert.equal(disk.writes, 1);
+});

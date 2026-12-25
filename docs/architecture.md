@@ -349,6 +349,9 @@ future upgrades, validation and recovery.
   catch-up over 90 s found there is not told. The copy back is `copyShade()` (`rules/shade.ts`), which
   also drops the fields `fn` deleted; a plain `Object.assign` would keep them.
   `tests/session.test.ts`, `tests/store-session.test.ts` and `tests/session-contract.test.ts` pin this.
+- `game.execute(action)` is the same commit with a typed result. The Sutler's stock list buys through it
+  with `purchase()` (`application/sutler.ts`, `tests/sutler-purchase.test.ts`); every other change still
+  uses `act`, the item page's Buy included.
 - Rules functions mutate the shade they are given and return an error string or `null`.
 - `shade.locked` lists item keys that `sell()` and `salvageable()` refuse. Code that changes a weapon's key
   calls `carryLock()` (`rules/shade.ts`). Screens sell through `ui/sales.ts`, which asks before a rare piece

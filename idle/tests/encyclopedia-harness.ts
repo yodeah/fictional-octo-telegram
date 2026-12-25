@@ -34,6 +34,7 @@ registerHooks({
       export const useState = start => [typeof start === 'function' ? start() : start, () => {}];
       export const useRef = current => ({ current });
       export const useEffect = () => {};
+      export const useMemo = make => make();
       export const useLayoutEffect = () => {};
       export const useCallback = run => run;
       export const useReducer = (_, start) => [start, () => {}];

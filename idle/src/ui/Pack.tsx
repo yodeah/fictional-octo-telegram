@@ -6,12 +6,12 @@ import { newItems } from '../rules/seen.ts';
 import { ChampionPreview } from './ChampionPreview.tsx';
 import { equip, fits, isLocked, PACK_SLOTS, slotsUsed, swapWeapons, unequip, type EquipSlot } from '../rules/shade.ts';
 import { spareCopies } from '../rules/sales.ts';
-import { trade, type Say } from './sales.ts';
+import { buyFromSutler, trade, type Say } from './sales.ts';
 import { Icon } from './icons.tsx';
 import { salvageSpares, spares } from '../rules/salvage.ts';
 import { autoEquip } from '../rules/farm.ts';
 import { buyGem, EXCHANGE_LEVEL, exchangeOpen, listings, untilExchange } from '../rules/exchange.ts';
-import { packPrice, buy, buyLantern, LANTERN_LEVEL, LANTERN_PRICE, lethePrice, stockFor, sutlers, untilReset } from '../rules/shop.ts';
+import { packPrice, buyLantern, LANTERN_LEVEL, LANTERN_PRICE, lethePrice, stockFor, sutlers, untilReset } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
 import { gainTone, ItemLink, LETHE, type ItemSource } from './ItemView.tsx';
@@ -289,8 +289,7 @@ export function Sutler({ game, say }: Props) {
               </>} />
               <div className="item-actions">
                 <small>{remaining ? `${remaining} left` : 'Sold out'}</small>
-                <button data-tutor="buy" disabled={!remaining || shade.purse < price || !fits(shade.pack, key)} onClick={() =>
-                  say(game.act((s, now) => buy(s, key, now)) ?? `Bought ${itemName(key)}. Equip it from your Pack.`)}>Buy · {fmt(price)}</button>
+                <button data-tutor="buy" disabled={!remaining || shade.purse < price || !fits(shade.pack, key)} onClick={() => buyFromSutler(game, say, key)}>Buy · {fmt(price)}</button>
               </div>
             </li>;
           })}
