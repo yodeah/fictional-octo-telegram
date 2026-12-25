@@ -4,7 +4,7 @@ status: open
 depends_on: [169]
 priority: 10.0
 tokens: 4k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: tasks.md
 ---
 
