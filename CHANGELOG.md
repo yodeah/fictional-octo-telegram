@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 11:58 +0100 · A whole body without armor
+
+A gladiator without armor now has shoulders, a chest and stomach, and a loincloth that goes all the way round, so the arms no longer float beside a thin torso. The black holes that showed in the arms of every gladiator, armored or not, are gone.
+
+**Check:** open **Enter Lanternfall** with a new gladiator, turn the figure on the **Pack** screen and watch a hunt.
+
 ### 2026-12-25 11:46 +0100 · Fighters get better poses first
 
 Every weapon, armor and hunt enemy was checked pose by pose, and the repairs now come before everything else. Nothing has changed in the game yet. First in line are a whole body for gladiators without armor, cuts that come down across the opponent, and enemies who wear the armor they carry.

@@ -2891,21 +2891,29 @@
     }
     S.n = n;
     S.elbow = profile.elbow ?? .5;
-    const outline = () => {
+    const joints = [S[0], S[n], S[Math.round(S.elbow * n)]];
+    const contour = () => {
       g.beginPath();
       S.forEach((s, i) => g[i ? 'lineTo' : 'moveTo'](s.x + s.nx * s.w, s.y + s.ny * s.w));
       for (let i = n; i >= 0; i--) g.lineTo(S[i].x - S[i].nx * S[i].w, S[i].y - S[i].ny * S[i].w);
       g.closePath();
-      for (const s of [S[0], S[n], S[Math.round(S.elbow * n)]]) { g.moveTo(s.x + s.w, s.y); g.arc(s.x, s.y, s.w, 0, Math.PI * 2); }
     };
     g.lineJoin = 'round';
     g.strokeStyle = ink;
     g.lineWidth = res * fw;
-    outline();
+    contour();
+    for (const s of joints) { g.moveTo(s.x + s.w, s.y); g.arc(s.x, s.y, s.w, 0, Math.PI * 2); }
     g.stroke();
+    // Filled piece by piece: the contour and a joint circle can wind opposite ways, and as one path
+    // they would cancel into a hole with the ink showing.
     g.fillStyle = color;
-    outline();
-    g.fill('nonzero');
+    contour();
+    g.fill();
+    for (const s of joints) {
+      g.beginPath();
+      g.arc(s.x, s.y, s.w, 0, Math.PI * 2);
+      g.fill();
+    }
     return S;
   }
 
@@ -3086,6 +3094,7 @@
       P(lean * (.3 + .46 * Math.min(1, (up - hipZ) / (chestZ - hipZ))) + out, right, up);
     const across = (point, half, tilt = 0) => [add(point, vector(0, -half, tilt)), add(point, vector(0, half, -tilt))];
 
+    const linen = '#b89d88';   // the loincloth and chest band of a body without armor
     // Legs.
     for (const [hip, knee, foot, lead] of [[j.hipL, j.kneeL, j.footL, true], [j.hipR, j.kneeR, j.footR, false]]) {
       part(lerp(hip, foot, .5), () => {
@@ -3096,6 +3105,8 @@
         const front = vector(.05, 0, 0), back = vector(-.05, 0, 0);
         if (a?.bare) {
           fused([[hip,knee,.29,.17,c.skin],[knee,calf,.17,.20,c.skin],[calf,ankle,.20,.10,c.skin],[ankle,toe,.14,.09,c.skin]]);
+          // The loincloth's legs, so a fallen body's thighs don't lie bare across it.
+          taper(hip, lerp(hip, knee, .22), .29, .24, linen, false);
           return;
         }
         const thigh = varro ? c.skin : c.cloth, shin = varro ? c.skin : c.leather;
@@ -3224,11 +3235,8 @@
     // Hips: the murmillo's bronze belt and loincloth, the archer's leather strips.
     part(j.waist, () => {
       const belt = [P(lean * .32, -.2, hipZ + .12), P(lean * .32, .2, hipZ + .12)];
-      if (a?.bare) {
-        taper(...belt, .25, .25, '#61404a');
-        poly([P(.17,-.19,hipZ+.08),P(.17,.19,hipZ+.08),P(.19,.13,hipZ-.22),P(.19,-.13,hipZ-.22)], '#b89d88');
-        return;
-      }
+      // A bare body's loincloth is wound on after its torso, below.
+      if (a?.bare) return;
       if (varro) {
         fused([[P(lean * .3 - .02, -.17, hipZ), P(lean * .3 - .02, .17, hipZ), .3, .3, c.linen]]);
         if (front) {
@@ -3270,30 +3278,29 @@
 
     // Torso.
     part(lerp(j.waist, j.chest, .6), () => {
-      if (a?.bare) {
-        const chest = a.gender === 'Woman' ? .44 : a.gender === 'Man' ? .54 : .49;
-        fused([[j.waist,j.chest,.32,chest,c.skin],[j.chest,j.neck,.24,.14,c.skin]]);
-        if (a.gender !== 'Man') taper(lerp(j.waist,j.chest,.69),j.chest,chest*.94,chest,'#b89d88');
-        return;
-      }
-      const body = worn?.body || (varro ? c.skin : c.leather);
-      const under = worn?.under?.(look);
+      const bare = a?.bare;
+      const body = bare ? c.skin : worn?.body || (varro ? c.skin : c.leather);
+      const under = bare ? c.skin : worn?.under?.(look) || (varro ? c.skin : c.leatherDeep);
+      const trap = varro && !worn?.body ? c.skin : body;
+      // Without armor the ribcage is a little narrower on women and nonbinary gladiators.
+      const build = !bare || a.gender === 'Man' ? 1 : a.gender === 'Woman' ? .86 : .93;
       // A point that follows the spine's lean between hips and chest.
       const spine = (forward, right, up) => P(lean * (.3 + .46 * clamp01((up - hipZ) / (chestZ - hipZ))) + forward, right, up);
       // Built from masses like a figure drawing: pelvis, a narrow waist, a broad ribcage flaring
       // into the lats, a shoulder girdle reaching out to the deltoids, trapezius and a thick neck.
+      // Armored and bare bodies share it.
       const torso = [
-        [spine(0, -.1, hipZ + .03), spine(0, .1, hipZ + .03), .3, .3, under || (varro ? c.skin : c.leatherDeep)],
+        [spine(0, -.1, hipZ + .03), spine(0, .1, hipZ + .03), .3, .3, under],
         [spine(0, -.07, hipZ + .16), spine(0, .07, hipZ + .16), .32, .32, body],
-        [spine(.01, 0, hipZ + .14), spine(.02, 0, chestZ - .14), .34, .46, body],
-        [add(lerp(j.shoulderL, j.shoulderR, .3), [0, 0, -.2]), add(lerp(j.shoulderL, j.shoulderR, .7), [0, 0, -.2]), .42, .42, body],
+        [spine(.01, 0, hipZ + .14), spine(.02, 0, chestZ - .14), .34 * build, .46 * build, body],
+        [add(lerp(j.shoulderL, j.shoulderR, .3), [0, 0, -.2]), add(lerp(j.shoulderL, j.shoulderR, .7), [0, 0, -.2]), .42 * build, .42 * build, body],
         [add(lerp(j.shoulderL, j.shoulderR, .12), [0, 0, -.06]), add(lerp(j.shoulderL, j.shoulderR, .88), [0, 0, -.06]), .24, .24, body],
-        [spine(-.02, -.17, chestZ + .14), spine(-.03, 0, chestZ + .22), .17, .2, varro && !worn?.body ? c.skin : body],
-        [spine(-.02, .17, chestZ + .14), spine(-.03, 0, chestZ + .22), .17, .2, varro && !worn?.body ? c.skin : body],
+        [spine(-.02, -.17, chestZ + .14), spine(-.03, 0, chestZ + .22), .17, .2, trap],
+        [spine(-.02, .17, chestZ + .14), spine(-.03, 0, chestZ + .22), .17, .2, trap],
         [spine(0, 0, chestZ + .12), j.neck, .2, .17, c.skin],
         // Depth front to back, so the side view has a chest and a seat, not a pole.
-        [spine(-.07, 0, chestZ - .08), spine(.07, 0, chestZ - .05), .34, .36, body],
-        [spine(-.07, 0, hipZ + .06), spine(.02, 0, hipZ + .08), .26, .24, under || (varro ? c.skin : c.leatherDeep)]
+        [spine(-.07, 0, chestZ - .08), spine(.07, 0, chestZ - .05), .34 * build, .36 * build, body],
+        [spine(-.07, 0, hipZ + .06), spine(.02, 0, hipZ + .08), .26, .24, under]
       ];
       fused(torso);
       // Surface details sit a little proud of the masses; clipped to them, the ones near the edge
@@ -3304,36 +3311,90 @@
         for (const [a, b, wa, wb] of torso) taperPath(a, b, wa, wb, false);
         g.clip();
       };
-      // The front or back surface of the torso, curving away toward the sides.
-      const surface = (right, up) => spine((front ? 1 : -1) * (.27 - Math.abs(right) * .36), right, up);
-      const custom = worn?.torso && worn.torso({ surface, spine, P, vector, lean, chestZ, hipZ, front, look, c, clipToTorso, varro, facing }) !== 'native';
-      if (custom) { /* drawn by the armor */ }
-      else if (varro && front) {
+      // Pectorals, a six-pack, obliques and collarbones.
+      const muscles = (shade, navel, scar) => {
         clipToTorso();
-        // Bare chest: pectorals, a six-pack, obliques, collarbones and an old scar.
         for (const s of [-1, 1]) {
           // The outer muscles of a side turned away from the camera crowd into the edge of the
           // torso and smear over the shoulder behind it, so only the turned-toward side gets them.
           if (.6 * Math.sin(facing) + .8 * s * Math.cos(facing) > .15) {
             poly([on(s * .03, chestZ + .12), on(s * .24, chestZ + .13), on(s * .25, chestZ - .02), on(s * .04, chestZ - .06)], c.glint, false);
-            fine([on(s * .26, chestZ - .01), on(s * .14, chestZ - .09), on(s * .02, chestZ - .06)], c.shade, .03);
-            fine([on(s * .05, chestZ + .17), on(s * .24, chestZ + .19)], c.shade, .016);
-            fine([on(s * .22, chestZ - .1), on(s * .19, hipZ + .26), on(s * .13, hipZ + .16)], c.shade, .02);
+            fine([on(s * .26, chestZ - .01), on(s * .14, chestZ - .09), on(s * .02, chestZ - .06)], shade, .03);
+            fine([on(s * .05, chestZ + .17), on(s * .24, chestZ + .19)], shade, .016);
+            fine([on(s * .22, chestZ - .1), on(s * .19, hipZ + .26), on(s * .13, hipZ + .16)], shade, .02);
           }
           for (let row = 0; row < 3; row++) {
             const z = chestZ - .15 - row * .085;
-            fine([on(s * .025, z), on(s * .1, z - .012)], c.shade, .016);
+            fine([on(s * .025, z), on(s * .1, z - .012)], shade, .016);
             poly([on(s * .03, z + .07), on(s * .09, z + .065), on(s * .09, z + .015), on(s * .03, z + .015)], c.glint, false);
           }
         }
-        fine([on(0, chestZ + .02), on(0, hipZ + .2)], c.shade, .018);
-        disc(on(0, hipZ + .2), .014, c.deep, false);
-        fine([on(-.2, chestZ + .08), on(-.05, chestZ - .02), on(.08, chestZ - .14)], c.scar, .014);
+        fine([on(0, chestZ + .02), on(0, hipZ + .2)], shade, .018);
+        disc(on(0, hipZ + .2), .014, navel, false);
+        if (scar) fine([on(-.2, chestZ + .08), on(-.05, chestZ - .02), on(.08, chestZ - .14)], scar, .014);
         g.restore();
+      };
+      // Spine and shoulder blades.
+      const shoulderBlades = shade => {
+        fine([P(lean * .76 - .25, 0, chestZ + .12), P(lean * .45 - .22, 0, hipZ + .18)], shade, .022);
+        for (const s of [-1, 1]) fine([P(lean * .7 - .2, s * .06, chestZ + .06), P(lean * .7 - .22, s * .2, chestZ - .02), P(lean * .6 - .2, s * .16, chestZ - .16)], shade, .018);
+      };
+      if (bare) {
+        // Translucent, so the lines stay darker than every skin tone.
+        const shade = 'rgba(90,30,24,.45)';
+        if (front) muscles(shade, shade);
+        else {
+          clipToTorso();
+          shoulderBlades(shade);
+          g.restore();
+        }
+        // Cloth wound all the way round, square to the spine and sagging toward the hips as a band
+        // looks from above. With below, the body is covered from that line down.
+        const wrap = (up, width, color, below) => {
+          const at = spine(0, 0, up), low = spine(0, 0, up - .3);
+          const dx = px(low) - px(at), dy = py(low) - py(at), length = Math.hypot(dx, dy) || 1;
+          const x = dx / length * res, y = dy / length * res;
+          const left = [px(at) - y * .45, py(at) + x * .45], right = [px(at) + y * .45, py(at) - x * .45];
+          clipToTorso();
+          g.beginPath();
+          g.moveTo(...left);
+          g.quadraticCurveTo(px(at) + x * .12, py(at) + y * .12, ...right);
+          if (below) {
+            g.lineTo(right[0] + x, right[1] + y);
+            g.lineTo(left[0] + x, left[1] + y);
+            g.fillStyle = below;
+            g.fill();
+            g.beginPath();
+            g.moveTo(...left);
+            g.quadraticCurveTo(px(at) + x * .12, py(at) + y * .12, ...right);
+          }
+          g.lineCap = 'butt';
+          for (const [paint, wide] of [[ink, width + .024], [color, width]]) {
+            g.strokeStyle = paint;
+            g.lineWidth = res * wide;
+            g.stroke();
+          }
+          g.restore();
+        };
+        if (a.gender !== 'Man') wrap(chestZ + .01, .16, linen);
+        // The loincloth: closed round the hips, with a flap on the side the camera sees.
+        const belt = '#61404a', side = front ? 1 : -1;
+        wrap(hipZ + .13, .07, belt, linen);
+        poly([P(lean * .3 + side * .17, -.13, hipZ + .08), P(lean * .3 + side * .17, .13, hipZ + .08),
+          P(lean * .15 + side * .2, .09, hipZ - .23), P(lean * .15 + side * .2, -.09, hipZ - .23)], linen,
+          // Seen edge-on, the flap's outline alone would draw a stray black line.
+          Math.abs(Math.sin(facing)) > .3 ? .012 : false);
+        return;
+      }
+      // The front or back surface of the torso, curving away toward the sides.
+      const surface = (right, up) => spine((front ? 1 : -1) * (.27 - Math.abs(right) * .36), right, up);
+      const custom = worn?.torso && worn.torso({ surface, spine, P, vector, lean, chestZ, hipZ, front, look, c, clipToTorso, varro, facing }) !== 'native';
+      if (custom) { /* drawn by the armor */ }
+      else if (varro && front) {
+        // Bare chest, with an old scar.
+        muscles(c.shade, c.deep, c.scar);
       } else if (varro) {
-        // Spine and shoulder blades.
-        fine([P(lean * .76 - .25, 0, chestZ + .12), P(lean * .45 - .22, 0, hipZ + .18)], c.shade, .022);
-        for (const s of [-1, 1]) fine([P(lean * .7 - .2, s * .06, chestZ + .06), P(lean * .7 - .22, s * .2, chestZ - .02), P(lean * .6 - .2, s * .16, chestZ - .16)], c.shade, .018);
+        shoulderBlades(c.shade);
       } else if (front) {
         // Lorica squamata: rows of overlapping bronze-edged scales, then the quiver baldric.
         clipToTorso();
