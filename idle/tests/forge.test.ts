@@ -233,10 +233,10 @@ test('a remembered metal above the rank is not used', () => {
   assert.deepEqual(forgeDefault(s), { tier: 1, type: 'sword' });
 });
 
-test('cancelling the only order stays cancelled when the change is copied onto the running shade', () => {
+test('GIVEN one forge order WHEN its cancel is copied onto the running shade THEN it stays cancelled', () => {
   const s = smithAt();
   assert.equal(queueForge(s, 1, 'sword', 2, 0), null);
-  // As game.act() does: change a copy, then copy it back onto the object the game holds.
+  // As the session does: change a copy, then copy it back onto the object the game holds.
   const next = structuredClone(s);
   assert.equal(cancelForge(next, 0, 1000), null);
   copyShade(s, next);

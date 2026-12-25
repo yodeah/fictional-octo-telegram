@@ -1,6 +1,7 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
+import { outcome } from '../src/application/session.ts';
 import { makeBots } from '../src/rules/bots.ts';
 import { sampleShade } from '../src/rules/build.ts';
 import { xpToNext } from '../src/rules/curve.ts';
@@ -10,7 +11,7 @@ import { catchUpWithRaids, raidCandidates } from '../src/rules/raid.ts';
 import { newShade, type Shade } from '../src/rules/shade.ts';
 
 // The store mounted in Node over hooks that keep state between renders, so what the screens see
-// (`ready`, `away`, `moments`, `act`) is observed the way they see it.
+// (`ready`, `away`, `moments`, `execute`) is observed the way they see it.
 interface Hooks {
   useState: (initial: unknown) => [unknown, (next: unknown) => void];
   useReducer: (reduce: (x: number) => number, initial: number) => [number, () => void];
@@ -41,6 +42,12 @@ const hooks = registerHooks({
 });
 const { useGame } = await import('../src/state/store.ts');
 hooks.deregister();
+
+/** One action through the store: null once saved, or why not. */
+function act(game: ReturnType<typeof useGame>, change: (draft: Shade, now: number) => string | null | void) {
+  const result = game.execute((draft, now) => outcome(change(draft, now) ?? null));
+  return result.ok ? null : result.error;
+}
 
 const KEY = 'ash-and-obol.shade.v1';
 const NOW = Date.UTC(2026, 10, 28, 12);
@@ -246,7 +253,7 @@ test('GIVEN a rich shade WHEN an action passes a raid THEN the raid is recorded 
   jump(shade.lastSeen - NOW);
   await load();
   jump(at - Date.now());
-  assert.equal(mounted.game.act(() => null), null);
+  assert.equal(act(mounted.game, () => null), null);
   assert.equal(shade.raids?.length, 1);
   assert.equal(mounted.game.away, null);
 });
@@ -257,7 +264,7 @@ test('GIVEN a running game WHEN the Sutler day turns THEN only the next tick res
   const day = shade.shop.day;
   jump(2 * 86400000);
   let seen = -1;
-  assert.equal(mounted.game.act(draft => { seen = draft.shop.day; }), null);
+  assert.equal(act(mounted.game, draft => { seen = draft.shop.day; }), null);
   assert.equal(seen, day);
   show();
   assert.equal(shade.shop.day, day + 2);
@@ -270,7 +277,7 @@ test('GIVEN a hunt the shade may no longer take WHEN it catches up THEN only a t
   await load();
   shade.hunt = gated.id;
   jump(1000);
-  mounted.game.act(() => null);
+  act(mounted.game, () => null);
   assert.equal(stopped(shade), 0);
   shade.hunt = gated.id;
   jump(1000);
@@ -283,7 +290,7 @@ test('GIVEN time not yet ticked WHEN an action levels the shade THEN the action 
   await load();
   jump(60000);
   let kills = 0;
-  assert.equal(mounted.game.act((draft, now) => {
+  assert.equal(act(mounted.game, (draft, now) => {
     assert.equal(now, NOW + 60000);
     kills = draft.kills;
     draft.level += 3;
@@ -300,12 +307,12 @@ test('GIVEN a full storage WHEN an action is refused or cannot be saved THEN tim
   await load();
   jump(60000);
   disk.blocked = true;
-  assert.equal(mounted.game.act(draft => { draft.level = 50; }), SAVE_ERROR);
+  assert.equal(act(mounted.game, draft => { draft.level = 50; }), SAVE_ERROR);
   assert.equal(shade.lastSeen, NOW + 60000);
   assert.equal(shade.level, 2);
   assert.equal(mounted.game.moments[0]?.kind, 'level');
   jump(1000);
-  assert.equal(mounted.game.act(draft => { draft.purse = 9; return 'No.'; }), 'No.');
+  assert.equal(act(mounted.game, draft => { draft.purse = 9; return 'No.'; }), 'No.');
   assert.equal(shade.lastSeen, NOW + 61000);
   assert.notEqual(shade.purse, 9);
   assert.equal(disk.writes, 0);
@@ -315,7 +322,7 @@ test('GIVEN a throttled tab WHEN an action is the first to pass 90 seconds THEN 
   const { mounted, jump, load, shade } = await play(t, climber());
   await load();
   jump(3600000);
-  assert.equal(mounted.game.act(() => null), null);
+  assert.equal(act(mounted.game, () => null), null);
   assert.ok(shade.level > 1);
   assert.equal(mounted.game.away, null);
   assert.deepEqual(mounted.game.moments, []);

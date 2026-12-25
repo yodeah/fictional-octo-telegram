@@ -1,13 +1,15 @@
 // The anvil: a queue of timed orders (rules/trades.ts) and the form that adds to it.
 
 import { useState } from 'react';
+import { cancelOrder, forgeOrder, swapOrders } from '../application/workshop.ts';
 import { errands, errandOffered, FORGE_QUEUE_QUEST } from '../rules/errands.ts';
 import { armors, itemName, requirement, shields, tiers, weapons } from '../rules/gear.ts';
-import { cancelForge, FORGE_BATCH, forgeBlocked, forgeDefault, forgeLeft, forgeSeconds, forgeSlots, queueForge, recipes, skillLevel, swapForge } from '../rules/trades.ts';
+import { FORGE_BATCH, forgeBlocked, forgeDefault, forgeLeft, forgeSeconds, forgeSlots, recipes, skillLevel } from '../rules/trades.ts';
 import type { ForgeOrder, Shade } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { duration } from './format.ts';
 import { ItemLink } from './ItemView.tsx';
+import { perform } from './perform.ts';
 import { rankProgress } from './Hearth.tsx';
 import { workshopHref, workshopItemHref } from './workshopRoutes.ts';
 
@@ -30,7 +32,7 @@ function Order({ game, say, order, index }: Props & { order: ForgeOrder; index: 
   const total = piece + (rest - 1) * order.ms / 1000;
   const cancel = () => {
     if (!window.confirm(`Cancel this order? The scrap for the ${rest} unmade ${rest === 1 ? 'piece' : 'pieces'} comes back to your Pack.`)) return;
-    say(game.act((s, t) => cancelForge(s, index, t)) ?? 'Order cancelled. Scrap returned to your Pack.');
+    perform(game, say, cancelOrder(index), () => 'Order cancelled. Scrap returned to your Pack.');
   };
   return <li className="forge-order" data-state={blocked ? 'blocked' : active ? 'active' : 'waiting'}>
     <div className="forge-head">
@@ -61,7 +63,7 @@ function Slots({ game, say }: Props) {
     {orders.length === 2 && <>
       <p className="forge-total">Whole queue done in {duration(left)}.</p>
       <div className="forge-swap">
-        <button onClick={() => say(game.act(swapForge) ?? 'Orders swapped.')}>Swap orders</button>
+        <button onClick={() => perform(game, say, swapOrders, () => 'Orders swapped.')}>Swap orders</button>
         <span>The piece in hand starts over. Finished pieces stay.</span>
       </div>
     </>}
@@ -126,9 +128,9 @@ export function Forge({ game, say }: Props) {
     <p className="forge-summary">{qty} × {itemName(gear)} · {need} scrap · {duration(seconds)} at the anvil</p>
     <button className="primary" data-tutor="forge" disabled={!!why}
       onClick={() => {
-        const error = game.act((s, t) => queueForge(s, metal, recipe.type, qty, t));
-        if (!error) setCount(1);
-        say(error ?? (orders ? `Queued ${qty} × ${itemName(gear)}.` : `Forging ${qty} × ${itemName(gear)}.`));
+        const queued = perform(game, say, forgeOrder(metal, recipe.type, qty), () =>
+          orders ? `Queued ${qty} × ${itemName(gear)}.` : `Forging ${qty} × ${itemName(gear)}.`);
+        if (queued.ok) setCount(1);
       }}>{orders ? 'Add to queue' : 'Start forging'}</button>
     {why && <p className="forge-why">{why}</p>}
     </>}

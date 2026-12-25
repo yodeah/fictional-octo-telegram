@@ -25,7 +25,7 @@ so trades can use errand unlocks without a circular dependency.
 ```
 index.html → src/main.tsx → ui/App.tsx          hash routes: menu, #grind[/tab], item details, #encyclopedia, #catacombs
                               │
-                 ui/*  ──act()──▶  state/store.ts ──▶ localStorage (one save and its backup)
+                 ui/*  ─execute()▶  state/store.ts ──▶ localStorage (one save and its backup)
                    │                    │
                    │                    ▼
                    │               rules/*          pure TypeScript, no DOM, no React
@@ -259,7 +259,7 @@ balance and `tests/catacombs-balance.test.ts` keeps the clear rates in wide band
 refused), and `resumeDelve()` fights out a room nobody is watching. `ui/catacombs/Lanternfall.tsx` is the tab;
 watched and left rooms are both settled by
 `application/delve.ts` through `game.execute()`, which answers with the result and the bout's replay request only
-once it is saved. The other steps go from `Run.tsx` through `game.act()`, and it sets `shade.delve = null` when the result is dismissed.
+once it is saved. The other steps go through `advanceDelve()`, and `leaveDelve` sets `shade.delve = null` when the result is dismissed.
 A change to the sim changes how a saved room in progress comes out.
 On a clear, `settle()` adds the dungeon's materials to the Pack or to `shade.catacombs.waiting` if full.
 `collectScrap()` transfers one clear's reward at a time. The optional `delve.scrap` records the result text
@@ -377,24 +377,22 @@ future upgrades, validation and recovery.
   continues without raids.
 - `tick(now)` catches up, restocks the sutlers and notes why a hunt stopped. A gap over 90 s or any raid
   is told as an away report (merged with one still open) and saved; anything less is told as moments.
-- `ui` changes the save through `game.act(fn)`, a wrapper over the session's `execute()`: catch up,
-  clone, run `fn`, save, then copy back onto the same object. An error string from `fn` or a failed write
-  discards the clone and keeps the elapsed time. `act` does not restock or make an away report, so what a
+- `ui` changes the save only through `game.execute(action)`, over the session's `execute()`: catch up,
+  clone, run the action, save, then copy back onto the same object. A refusal or a failed write
+  discards the clone and keeps the elapsed time. `execute` does not restock or make an away report, so what a
   catch-up over 90 s found there is not told. The copy back is `copyShade()` (`rules/shade.ts`), which
-  also drops the fields `fn` deleted; a plain `Object.assign` would keep them.
+  also drops the fields the action deleted; a plain `Object.assign` would keep them.
   `tests/session.test.ts`, `tests/store-session.test.ts` and `tests/session-contract.test.ts` pin this.
-- `game.execute(action)` is the same commit with a typed result. The Sutler's stock list buys through it
-  with `purchase()` (`application/sutler.ts`, `tests/sutler-purchase.test.ts`), and a Gloam attack is
-  settled through `gloamAttack()` (`application/gloam.ts`, `tests/gloam-session.test.ts`): eligibility,
-  the bout, the ladder rank and the replay's inputs all come from the one draft, and an order carries the
-  attack count so it is paid once. The Pit takes a stake with `pitWager()` and pays it with
-  `pitSettlement()` (`application/pit.ts`, `tests/pit-session.test.ts`): both answer with the pair drawn from
-  the saved wager, an order names the card it was made for, and nothing is told as paid unless it was saved.
-  Hunting, its follow box, stopping and travel go through `application/hunt.ts`; the Pack's and its item
-  pages' wear, take off, swap, lock, salvage, auto-equip, sale and Undo through `application/pack.ts`
-  (`tests/hunt-pack-session.test.ts`). Screens commit them with `perform()` (`ui/perform.ts`).
-  Every other change still uses `act`, the item page's Buy, the Sutler's gems and Lantern, quests, Slayer
-  and the Pit's Next pair included.
+- The actions are typed use cases in `application/`, one file a feature: `hunt.ts`, `pack.ts`, `quests.ts`
+  (Quest Journal and the chapters on Hunt), `slayer.ts`, `workshop.ts`, `training.ts` (the Shade tab and the
+  seen marks), `sutler.ts`, `gloam.ts`, `pit.ts` and `delve.ts`. Screens commit them with `perform()`
+  (`ui/perform.ts`), which tells success only for a saved value. `tests/progression-session.test.ts` and the
+  other `*-session.test.ts` files pin this.
+  A Gloam attack is settled through `gloamAttack()`: eligibility, the bout, the ladder rank and the replay's
+  inputs all come from the one draft, and an order carries the attack count so it is paid once. The Pit takes
+  a stake with `pitWager()` and pays it with `pitSettlement()`: both answer with the pair drawn from the saved
+  wager, an order names the card it was made for, and nothing is told as paid unless it was saved.
+- Creating, importing and deleting a save go through `application/saves.ts`, not the session.
 - Rules functions mutate the shade they are given and return an error string or `null`.
 - `shade.locked` lists item keys that `sell()` and `salvageable()` refuse. Code that changes a weapon's key
   calls `carryLock()` (`rules/shade.ts`). Screens sell through `ui/sales.ts`, which asks before a rare piece
@@ -422,7 +420,7 @@ future upgrades, validation and recovery.
   Scrap and gems use their own inventory art. Gear illustrations use the shapes and color accents drawn by the `public/engine/sprites-*.js` files as references.
   Pack and Sutler open the same item detail view through their own hash routes. Hunt estimates try a swap on
   copied equipment and inventory using `equip()` and the same `huntInfo()` as Hunt. Drag-and-drop and
-  the Pack buttons pass the real swap through `game.act()`.
+  the Pack buttons commit the real swap through `application/pack.ts`.
   The Pack's paper doll (`ui/Pack.tsx`) previews a Try on, or the item being dragged, by running `equip()` on a
   `structuredClone` of the shade and drawing `shadeFighter()` of the copy; only Wear it or a drop changes the save.
 - Hunt journal entries for kept gear and charms record an optional `itemKey`. Entries from older

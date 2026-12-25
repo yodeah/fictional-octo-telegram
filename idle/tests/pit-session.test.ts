@@ -79,7 +79,7 @@ function storage(map = new Map<string, string>()) {
 function open(shade = bettor(), kept = storage()) {
   const { disk, map, saves } = kept;
   assert.equal(saves.save(shade), true);
-  const session = createSession(shade, { clock: () => NOW, write: saves.save, engine: () => null, changed: () => {} });
+  const session = createSession(shade, { write: saves.save, engine: () => null, changed: () => {} });
   const load = () => saves.load()!;
   const reload = () => open(load(), kept);
   return { disk, map, shade, session, load, reload };
@@ -203,7 +203,7 @@ function mount(shade: Shade, session: Session) {
   const said: (string | null)[] = [];
   const game: Game = {
     shade, now: NOW, ready: true, away: null, moments: [],
-    dismissAway: session.dismissAway, takeMoment: session.takeMoment, act: session.act,
+    dismissAway: session.dismissAway, takeMoment: session.takeMoment,
     execute: action => session.execute(NOW, action)
   };
   const render = () => {

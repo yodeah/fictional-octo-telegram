@@ -43,7 +43,7 @@ const failingWriter = { write: () => false } satisfies SaveWriter
 - Keep rules deterministic and usable directly in Node. Pass time, seeds and simulation
   capabilities explicitly. Keep React, storage, script loading and DOM access at the edges.
 - Give session code ownership of catch-up, action ordering and committed state. Screens render
-  results and initiate actions. Use the existing `game.act` path while the session is extracted.
+  results and initiate actions. Writes are typed use cases in `application/`, committed by `game.execute`.
 - Group feature logic, styles, guide entries and tests by owner. Use public exports across
   features, keep dependencies acyclic and prefer typed data for ordinary content additions.
   Preserve saved identifiers, seeded ordering and the difference between idle and arena combat.
@@ -71,8 +71,7 @@ cycles. Keep dynamic import paths literal and use ESM inside `src/`.
 
 Within a layer, keep dependencies acyclic. Use relative imports. Rules and application code
 cannot import packages or browser assets. A feature subdirectory exposes `index.ts` or
-`index.tsx` to outside callers. The two existing Catacombs screen entry points are allowed
-until their callers move. Keep plain engine scripts under `public/` behind the browser loader.
+`index.tsx` to outside callers. Keep plain engine scripts under `public/` behind the browser loader.
 
 Run `npm run typecheck` for both compiler passes. The [migration guide](architecture-plan.md#typescript-rollout)
 defines the sequence for eliminating existing diagnostics. New files get zero allowance.

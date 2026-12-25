@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import entries from 'virtual:changelog';
 import { news } from '../rules/seen.ts';
 import { load } from '../state/store.ts';
-import { Practice } from './catacombs/Practice.tsx';
+import { Practice } from './catacombs/index.tsx';
 import { Encyclopedia } from './Encyclopedia.tsx';
 import { Grind, type Tab } from './Grind.tsx';
 import { guideArt } from './GuideArt.ts';

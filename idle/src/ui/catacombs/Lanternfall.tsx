@@ -2,18 +2,17 @@
 // is written to the save (rules/delve.ts); the screens of a run are the practice mode's.
 
 import { useEffect, useRef, useState } from 'react';
-import { delveRoom, type RoomOrder } from '../../application/delve.ts';
+import { advanceDelve, collectDelve, delveRoom, enterDelve, leaveDelve, type RoomOrder } from '../../application/delve.ts';
 import { loadHades } from '../../fight/arena.ts';
 import { DELVE_COST, DUNGEONS, type CatacombSim, type DungeonId, type Run } from '../../rules/catacombs.ts';
 import { xpToNext } from '../../rules/curve.ts';
-import {
-  beginDelve, cantDelve, clearRewards, collectScrap, dungeonLock, openDelve, recordOf, stepDelve
-} from '../../rules/delve.ts';
+import { cantDelve, clearRewards, dungeonLock, openDelve, recordOf } from '../../rules/delve.ts';
 import { itemCount } from '../../rules/gear.ts';
 import { DAILY_ENERGY, ENERGY_HOURS, ENERGY_MAX, energyIn, pkState } from '../../rules/energy.ts';
 import { goldPerKill } from '../../rules/enemies.ts';
 import type { Game } from '../../state/store.ts';
 import { duration, fmt } from '../format.ts';
+import { perform } from '../perform.ts';
 import { RunView } from './Run.tsx';
 
 export function Catacombs({ game, say }: { game: Game; say: (message: string | null) => void }) {
@@ -52,14 +51,12 @@ export function Catacombs({ game, say }: { game: Game; say: (message: string | n
   const dungeons = [1, 2, 3] as DungeonId[];
 
   function descend(dungeon: DungeonId) {
-    const error = game.act((s, at) => beginDelve(s, dungeon, at));
-    say(error);
-    if (!error) { setLeft(''); setOpen(true); }
+    if (perform(game, say, enterDelve(dungeon)).ok) { setLeft(''); setOpen(true); }
   }
 
   if (open && run) {
     const done = () => {
-      if (run.phase === 'over') say(game.act(s => { s.delve = null; }));
+      if (run.phase === 'over') perform(game, say, leaveDelve);
       setOpen(false);
       scrollTo(0, 0);
     };
@@ -67,7 +64,7 @@ export function Catacombs({ game, say }: { game: Game; say: (message: string | n
       <RunView key={run.seed} run={run} champion={run.champion} embedded opening={left} exit="Back to the stair"
         canSkip={record.cleared.includes(run.dungeon)}
         again={{ label: `Descend again · ${DELVE_COST} Energy`, why: cantDelve(shade, run.dungeon, now) }}
-        onRun={(next: Run) => say(game.act((s, at) => stepDelve(s, next, at)))}
+        onRun={(next: Run) => perform(game, say, advanceDelve(next))}
         onFought={sim => settle(sim, run)?.result ?? null}
         onAgain={() => descend(run.dungeon)} onExit={done} />
     );
@@ -106,7 +103,7 @@ export function Catacombs({ game, say }: { game: Game; say: (message: string | n
             <h2>{d.name}</h2>
             <p className="muted">{d.rooms.join('–')} rooms · {record.cleared.includes(id) ? 'Cleared' : best ? `Best: ${best} rooms passed` : 'Not yet tried'}</p>
             <p>A clear pays <b>{fmt(Math.round(xpToNext(shade.level) * d.xp))} XP</b>, about <b className="gold">{fmt(Math.round(goldPerKill(shade.level) * d.gold))} obols</b> and <b>{itemCount(key, qty)}</b>.</p>
-            {!!waiting && <button onClick={() => say(game.act((s, at) => collectScrap(s, id, at)))}>
+            {!!waiting && <button onClick={() => perform(game, say, collectDelve(id))}>
               Collect {itemCount(key, qty)}{waiting > qty && ` · ${waiting} waiting`}
             </button>}
             {lock ? <p className="warn">{lock}</p>

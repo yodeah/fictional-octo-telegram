@@ -1,9 +1,11 @@
 // Side quests with skill requirements (rules/errands.ts).
-import { completeErrand, errandDone, errandOffered, errandReady, errands, skillOf } from '../rules/errands.ts';
-import { apprenticeships, claimApprenticeship, skillNames, skillOpen, type SkillId } from '../rules/skillUnlocks.ts';
+import { learnTrade, turnIn } from '../application/quests.ts';
+import { errandDone, errandOffered, errandReady, errands, skillOf } from '../rules/errands.ts';
+import { apprenticeships, skillNames, skillOpen, type SkillId } from '../rules/skillUnlocks.ts';
 import { illustration, openErrandArt } from './GuideArt.ts';
 import type { Game } from '../state/store.ts';
 import { Icon } from './icons.tsx';
+import { perform } from './perform.ts';
 import { ItemLink } from './ItemView.tsx';
 import { workshopHref, type WorkshopStation } from './workshopRoutes.ts';
 
@@ -33,7 +35,7 @@ export function Quests({ game, say }: { game: Game; say: (m: string | null) => v
       <p className="quest-reward">Unlocks {skillNames[q.skill]}</p>
       {q.ready(shade) ?
         <button data-tutor={`learn-${q.skill}`} className="primary" onClick={() =>
-          say(game.act((s, t) => claimApprenticeship(s, q.skill, t)) ?? `${skillNames[q.skill]} unlocked.`)
+          perform(game, say, learnTrade(q.skill), () => `${skillNames[q.skill]} unlocked.`)
         }>Learn {skillNames[q.skill]}</button> :
         <a className="action-link" href={q.skill === 'slayer' ? '#grind/hunt' : workshopHref(trainingStation[q.skill])}>Continue task →</a>}
     </article>)}
@@ -55,7 +57,7 @@ export function Quests({ game, say }: { game: Game; say: (m: string | null) => v
         <p className="quest-reward"><Icon name="coin" size={18} /> {errand.obols} obols{errand.unlocks ? ` · unlocks ${errand.unlocks}` : ''}</p>
         {errand.weapon && <ItemLink source="pack" itemKey={errand.weapon} detail="Reward, and a new Workshop recipe" />}
         {errand.reward && <ItemLink source="pack" itemKey={errand.reward} detail="Reward" />}
-        <button className="primary" disabled={!ready} onClick={() => say(game.act((s, t) => completeErrand(s, errand.id, t)) ?? `${errand.title} complete.`)}>
+        <button className="primary" disabled={!ready} onClick={() => perform(game, say, turnIn(errand.id), () => `${errand.title} complete.`)}>
           Turn in{ready && <em className="badge" aria-hidden="true">!</em>}
         </button>
       </article>;

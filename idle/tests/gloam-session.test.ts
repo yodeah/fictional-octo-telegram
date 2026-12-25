@@ -72,7 +72,7 @@ function open(shade = fighter(), now = NOW) {
   };
   const saves = createSaves(slots, () => now);
   assert.equal(saves.save(shade), true);
-  const session = createSession(shade, { clock: () => now, write: saves.save, engine: () => null, changed: () => {} });
+  const session = createSession(shade, { write: saves.save, engine: () => null, changed: () => {} });
   const load = () => createSaves(slots, () => now).load()!;
   return { disk, map, shade, session, load };
 }
@@ -183,7 +183,7 @@ function mount(shade: Shade, session: Session) {
   const said: (string | null)[] = [];
   const game: Game = {
     shade, now: NOW, ready: true, away: null, moments: [],
-    dismissAway: session.dismissAway, takeMoment: session.takeMoment, act: session.act,
+    dismissAway: session.dismissAway, takeMoment: session.takeMoment,
     execute: action => session.execute(NOW, action)
   };
   const render = () => { screen.at = 0; return elements(Gloam({ game, say: text => { said.push(text); }, go: () => {} })); };

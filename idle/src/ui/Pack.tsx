@@ -7,12 +7,13 @@ import { ChampionPreview } from './ChampionPreview.tsx';
 import { equip, fits, isLocked, PACK_SLOTS, slotsUsed, type EquipSlot } from '../rules/shade.ts';
 import { autoEquipChoice, salvageAll, salvageChoice, swapHands, takeOff, wear } from '../application/pack.ts';
 import { perform } from './perform.ts';
+import { gemPurchase, lanternPurchase } from '../application/sutler.ts';
 import { spareCopies } from '../rules/sales.ts';
 import { buyFromSutler, trade, type Say } from './sales.ts';
 import { Icon } from './icons.tsx';
 import { spares } from '../rules/salvage.ts';
-import { buyGem, EXCHANGE_LEVEL, exchangeOpen, listings, untilExchange } from '../rules/exchange.ts';
-import { packPrice, buyLantern, LANTERN_LEVEL, LANTERN_PRICE, lethePrice, stockFor, sutlers, untilReset } from '../rules/shop.ts';
+import { EXCHANGE_LEVEL, exchangeOpen, listings, untilExchange } from '../rules/exchange.ts';
+import { packPrice, LANTERN_LEVEL, LANTERN_PRICE, lethePrice, stockFor, sutlers, untilReset } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { duration, fmt } from './format.ts';
 import { gainTone, ItemLink, LETHE, type ItemSource } from './ItemView.tsx';
@@ -293,7 +294,7 @@ export function Sutler({ game, say }: Props) {
             <div className="item-actions">
               <small>{left ? `${left} left` : 'Sold out'}</small>
               <button disabled={!left || shade.purse < price || !fits(shade.pack, `gem.${gem}`)}
-                onClick={() => say(game.act((s, now) => buyGem(s, gem, now)) ?? `Bought a ${gems[gem].name} gem.`)}>Buy · {fmt(price)}</button>
+                onClick={() => perform(game, say, gemPurchase(gem), () => `Bought a ${gems[gem].name} gem.`)}>Buy · {fmt(price)}</button>
             </div>
           </li>)}
         </ul>}
@@ -303,7 +304,7 @@ export function Sutler({ game, say }: Props) {
         <p className="muted">His lamp lights the way back, so your hunts keep going for 48 hours while you are away instead of 24. A one-time purchase from level {LANTERN_LEVEL}.</p>
         {shade.lantern ? <p className="muted">You carry the Lantern.</p>
           : <button className="primary" disabled={shade.level < LANTERN_LEVEL || shade.purse < LANTERN_PRICE}
-            onClick={() => say(game.act(buyLantern) ?? 'The Ferryman hands over his Lantern. Your hunts now run 48 hours while you are away.')}>Buy · {fmt(LANTERN_PRICE)}</button>}
+            onClick={() => perform(game, say, lanternPurchase, () => 'The Ferryman hands over his Lantern. Your hunts now run 48 hours while you are away.')}>Buy · {fmt(LANTERN_PRICE)}</button>}
       </div>
       <div className="card item-panel">
         <ItemLink source="sutler" itemKey={LETHE} detail={`Refunds spent stat points · ${fmt(lethePrice(shade.level))} obols`} />

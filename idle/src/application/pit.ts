@@ -1,8 +1,8 @@
 // What the Cinder Pit screen asks of the session.
 
 import type { SimApi } from '../rules/arena/index.ts';
-import { candidatesFor, pitCard, pitRecord, placeWager, settle, type PitCard, type Settlement } from '../rules/pit.ts';
-import type { Action } from './session.ts';
+import { candidatesFor, nextCard, pitCard, pitRecord, placeWager, settle, type PitCard, type Settlement } from '../rules/pit.ts';
+import { done, type Action } from './session.ts';
 
 export interface WagerOrder {
   /** The card on screen: its number and the level it was drawn around. */
@@ -27,6 +27,12 @@ export const pitWager = ({ n, around, side, stake, odds }: WagerOrder): Action<P
 
 /** Fights and pays the open wager on card `n`. The answer carries the pair and seed that decided it. */
 export const pitSettlement = (sim: SimApi, n: number): Action<Settlement> => (draft, now) => {
-  const done = draft.wager?.n === n ? settle(draft, sim, now) : null;
-  return done ? { ok: true, value: done } : { ok: false, error: 'That wager is already settled.' };
+  const settled = draft.wager?.n === n ? settle(draft, sim, now) : null;
+  return settled ? { ok: true, value: settled } : { ok: false, error: 'That wager is already settled.' };
+};
+
+/** Moves on to the next pair without a stake. */
+export const skipPair: Action<null> = draft => {
+  nextCard(draft);
+  return done;
 };

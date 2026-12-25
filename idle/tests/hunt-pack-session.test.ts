@@ -78,13 +78,13 @@ function open(shade = gladiator()) {
   const clock = { now: NOW };
   const saves = createSaves(slots, () => clock.now);
   assert.equal(saves.save(shade), true);
-  const session = createSession(shade, { clock: () => clock.now, write: saves.save, engine: () => null, changed: () => {} });
+  const session = createSession(shade, { write: saves.save, engine: () => null, changed: () => {} });
   const said: (string | null)[] = [];
   let undo: ToastAction | undefined;
   const say = (message: string | null, action?: ToastAction) => { if (message) said.push(message); if (action) undo = action; };
   const game: Game = {
     shade, now: NOW, ready: true, away: null, moments: [],
-    dismissAway: session.dismissAway, takeMoment: session.takeMoment, act: session.act,
+    dismissAway: session.dismissAway, takeMoment: session.takeMoment,
     execute: action => session.execute(clock.now, action)
   };
   Object.assign(screen, { cells: [], drop: null });

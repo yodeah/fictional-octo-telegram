@@ -1,11 +1,13 @@
 // Fishing and Cooking stations, plus the ration picker shared with Hunt.
-import { gatheringBlocked, stopGathering } from '../rules/gathering.ts';
+import { cookCatch, fishFor, rationChoice, stopJob } from '../application/workshop.ts';
+import { gatheringBlocked } from '../rules/gathering.ts';
 import { fishNames, tiers } from '../rules/gear.ts';
-import { burnChance, cook, currentMeal, FED_SHARE, FISHING_INTERVAL, FOOD_HEAL, MEAL_RULE, nextMealNote, setRations, startFishing } from '../rules/supplies.ts';
+import { burnChance, currentMeal, FED_SHARE, FISHING_INTERVAL, FOOD_HEAL, MEAL_RULE, nextMealNote } from '../rules/supplies.ts';
 import { nextSkillXp, skillLevel } from '../rules/trades.ts';
 import type { Game } from '../state/store.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import { ItemArt, ItemLink } from './ItemView.tsx';
+import { perform } from './perform.ts';
 import { workshopHref, workshopItemHref } from './workshopRoutes.ts';
 
 export const rankProgress = (xp = 0) => {
@@ -20,7 +22,7 @@ export function RationPicker({ game, say }: { game: Game; say: (m: string | null
     <p>Current meal: <b>{currentMeal(shade)}</b></p>
     <label className="auto">
       Next meal
-      <select data-tutor="rations" value={shade.rations ?? ''} onChange={e => say(game.act(s => setRations(s, Number(e.target.value) || null)))}>
+      <select data-tutor="rations" value={shade.rations ?? ''} onChange={e => perform(game, say, rationChoice(Number(e.target.value) || null))}>
         <option value="">eat nothing</option>
         {held.map(tier => <option key={tier} value={tier}>{fishNames[tier]} · +{Math.round(FOOD_HEAL[tier] * FED_SHARE)} life a kill · {shade.pack[`food.${tier}`] || 'none'} left</option>)}
       </select>
@@ -47,10 +49,10 @@ export function Fishing({ game, say }: Props) {
         <div><strong>Fishing for {fishNames[tier]}</strong><small>{shade.pack[`fish.${tier}`] ?? 0} in Pack</small></div>
       </div>
       {fishingBlocked && <p className="warn">Fishing paused. Make room in your Pack to resume.</p>}
-      <button onClick={() => say(game.act(s => stopGathering(s, 'creel')))}>Stop fishing</button>
+      <button onClick={() => perform(game, say, stopJob('creel'))}>Stop fishing</button>
     </> : <div className="seam-grid">{fishNames.slice(1, fishing + 1).map((name, i) =>
       <button className="seam-choice" key={name} data-tutor={i === 0 ? 'fish' : undefined}
-        onClick={() => say(game.act((s, t) => startFishing(s, i + 1, t)))}>
+        onClick={() => perform(game, say, fishFor(i + 1))}>
         <ItemArt itemKey={`fish.${i + 1}`} /><strong>Fish {name}</strong>
       </button>)}</div>}
     {cookingOpen ? <p className="skill-next"><a href={workshopHref('cooking')}>Take your catch to Cooking →</a></p>
@@ -63,18 +65,9 @@ export function Cooking({ game, say }: Props) {
   const cooking = skillLevel(shade.cookingXp);
   const raw = FOOD_HEAL.map((_, tier) => tier).filter(tier => tier && shade.pack[`fish.${tier}`] > 0);
 
-  function cookCatch(tier: number) {
-    let message = '';
-    const error = game.act((s, now) => {
-      const count = s.pack[`fish.${tier}`];
-      const before = s.pack[`food.${tier}`] ?? 0;
-      const failure = cook(s, tier, now);
-      if (failure) return failure;
-      const made = (s.pack[`food.${tier}`] ?? 0) - before;
-      const burned = count - made;
-      message = made ? `Cooked ${made} fish.${burned ? ` ${burned} burned.` : ''}` : 'The whole catch burned.';
-    });
-    say(error ?? message);
+  function cookAll(tier: number) {
+    perform(game, say, cookCatch(tier), ({ made, burned }) =>
+      made ? `Cooked ${made} fish.${burned ? ` ${burned} burned.` : ''}` : 'The whole catch burned.');
   }
 
   return <>
@@ -83,7 +76,7 @@ export function Cooking({ game, say }: Props) {
       {raw.length === 0 ? <p><a href={workshopHref('fishing')}>Catch some fish</a> to start cooking.</p> : <ul className="trade-list">{raw.map(tier => <li key={tier}>
         <ItemLink source="pack" itemKey={`fish.${tier}`} href={workshopItemHref('cooking', `fish.${tier}`)}
           detail={`×${shade.pack[`fish.${tier}`]} · ${tier > cooking ? `needs Cooking ${tier}` : `${Math.round(burnChance(cooking, tier) * 100)}% burn · heals ${FOOD_HEAL[tier]}`}`} />
-        <button data-tutor="cook" disabled={tier > cooking} onClick={() => cookCatch(tier)}>Cook all</button>
+        <button data-tutor="cook" disabled={tier > cooking} onClick={() => cookAll(tier)}>Cook all</button>
       </li>)}</ul>}
     </div>
     <div className="card station-controls">

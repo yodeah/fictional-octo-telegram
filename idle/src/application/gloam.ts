@@ -4,10 +4,10 @@ import { runBout, type BoutRequest, type SimApi } from '../rules/arena/index.ts'
 import { withBoons } from '../rules/boons.ts';
 import { botAt, type Bot } from '../rules/bots.ts';
 import type { LineupSlot } from '../rules/build.ts';
-import { claimLadderRank, ladderRankOf, swornFighter, swornOf, type LadderKind } from '../rules/ladder.ts';
+import { claimLadderRank, ladderRankOf, recruitSworn, swornFighter, swornOf, type LadderKind } from '../rules/ladder.ts';
 import { trialSlots } from '../rules/odds.ts';
-import { attackSeed, cantAttack, resolveAttack, type AttackResult } from '../rules/pk.ts';
-import type { Action } from './session.ts';
+import { attackSeed, cantAttack, claimDailyEnergy, deposit, resolveAttack, withdraw, type AttackResult } from '../rules/pk.ts';
+import { done, outcome, type Action } from './session.ts';
 
 export interface AttackOrder {
   /** The bot world of the shade that attacks. */
@@ -43,3 +43,15 @@ export const gloamAttack = (sim: SimApi, { bots, bot, mode, n }: AttackOrder): A
   if (result.won && rank) claimLadderRank(draft, mode, rank);
   return { ok: true, value: { foe: bot.name, slots, map, seed, result } };
 };
+
+/** The first visit of a day adds Energy. Answers with how much. */
+export const dailyEnergy: Action<number> = (draft, now) => ({ ok: true, value: claimDailyEnergy(draft, now) });
+
+export const recruit = (bot: number): Action<null> => draft => {
+  recruitSworn(draft, bot);
+  return done;
+};
+
+export const bankPurse: Action<null> = (draft, now) => outcome(deposit(draft, draft.purse, now));
+
+export const emptyVault: Action<null> = draft => outcome(withdraw(draft, draft.vault ?? 0));

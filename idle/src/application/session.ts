@@ -26,11 +26,7 @@ export const done: Result<null> = { ok: true, value: null };
 /** A rule's answer, null or why it refused, as a result. */
 export const outcome = (error: string | null): Result<null> => error === null ? done : { ok: false, error };
 
-/** The existing React callback remains available while callers switch to typed results. */
-export type LegacyAction = (draft: Shade, now: number) => string | null | void;
-
 export interface SessionPorts {
-  clock: Clock;
   write: WriteSave;
   /** The arena sim: undefined while it loads, null if it could not be loaded. */
   engine: () => SimApi | null | undefined;
@@ -54,13 +50,11 @@ export interface Session {
   tick: (now: number) => AwayReport;
   /** Catches up, runs `action` on a copy and commits it only once the copy is saved. */
   execute: <T>(now: number, action: Action<T>) => Result<T>;
-  /** `execute` at the clock's time, for callers that answer with an error string. */
-  act: (change: LegacyAction) => string | null;
   dismissAway: () => void;
   takeMoment: (moment: Moment) => void;
 }
 
-export function createSession(shade: Shade, { clock, write, engine, changed }: SessionPorts): Session {
+export function createSession(shade: Shade, { write, engine, changed }: SessionPorts): Session {
   const bots = makeBots(shade.seed, shade.created);
   let away: AwayReport | null = null;
   let moments: Moment[] = [];
@@ -118,15 +112,6 @@ export function createSession(shade: Shade, { clock, write, engine, changed }: S
       return report;
     },
     execute,
-    act: change => {
-      // An empty string is not a refusal: the change is saved and the string handed back.
-      let answer: string | null = null;
-      const result = execute(clock(), (draft, now) => {
-        answer = change(draft, now) ?? null;
-        return answer ? { ok: false, error: answer } : { ok: true, value: null };
-      });
-      return result.ok ? answer : result.error;
-    },
     dismissAway: () => {
       if (!away) return;
       away = null;

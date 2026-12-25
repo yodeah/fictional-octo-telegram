@@ -41,7 +41,7 @@ function open() {
   const shade = saves.load()!;
   // Restoring a v1 save ends its hunt. Starting one again gives the absence something to earn.
   shade.hunt = enemies[0]!.id;
-  const session = createSession(shade, { clock, write: saves.save, engine: () => null, changed: () => {} });
+  const session = createSession(shade, { write: saves.save, engine: () => null, changed: () => {} });
   return { disk, map, saves, shade, session, load };
 }
 
@@ -63,7 +63,7 @@ function elements(node: unknown): Element[] {
 function render(shade: Shade, session: Session, say: Say) {
   const game: Game = {
     shade, now: NOW, ready: true, away: null, moments: [],
-    dismissAway: session.dismissAway, takeMoment: session.takeMoment, act: session.act,
+    dismissAway: session.dismissAway, takeMoment: session.takeMoment,
     execute: action => session.execute(NOW, action)
   };
   return Sutler({ game, say });
@@ -129,7 +129,7 @@ test('GIVEN a risky hunt the stock can make safe WHEN the Sutler renders THEN it
   shade.purse = 100000;
   shade.hunt = 'reaver';
   restock(shade, NOW);
-  const session = createSession(shade, { clock: () => NOW, write: () => true, engine: () => null, changed: () => {} });
+  const session = createSession(shade, { write: () => true, engine: () => null, changed: () => {} });
   const screen = elements(render(shade, session, () => {}));
   assert.equal(screen.filter(e => e.props.children === LOST_BONUS_NOTE).length, 1);
 });

@@ -1,11 +1,14 @@
 // The Gaoler: Slayer tasks and the wares bought with Slayer points (rules/slayer.ts).
+import { beginHunt } from '../application/hunt.ts';
+import { dropTask, newTask, passTask, slayerPurchase } from '../application/slayer.ts';
 import { enemies, enemyById } from '../rules/enemies.ts';
-import { shadeHunt, startHunt, takeTask } from '../rules/farm.ts';
+import { shadeHunt } from '../rules/farm.ts';
 import { locationInfo, locationOf } from '../rules/locations.ts';
 import { itemName } from '../rules/gear.ts';
-import { abandonTask, buyWare, MAX_SLAYER, nextSlayerXp, SKIP_COST, skipTask, slayerLevel, slayerWares, slayerXpPerKill, taskEssence, taskPoints } from '../rules/slayer.ts';
+import { MAX_SLAYER, nextSlayerXp, SKIP_COST, slayerLevel, slayerWares, slayerXpPerKill, taskEssence, taskPoints } from '../rules/slayer.ts';
 import type { Game } from '../state/store.ts';
 import { fmt } from './format.ts';
+import { perform } from './perform.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import { SkillHeading } from './SkillCard.tsx';
 import { ItemLink } from './ItemView.tsx';
@@ -29,7 +32,7 @@ export function Slayer({ game, say }: { game: Game; say: (m: string | null) => v
       <p className="muted">{level >= MAX_SLAYER ? 'Master' : `${fmt(shade.slayerXp ?? 0)} / ${fmt(nextSlayerXp(level))} XP`} · <b className="gold">{points} points</b> · streak {streak}</p>
       {!task ? <>
         <p>The Gaoler names an enemy in your current location and a number. Only kills on your task earn Slayer XP. Finish it for points and soul essence; every fifth task in a row pays triple points.</p>
-        <button className="primary" data-tutor="task" onClick={() => say(game.act(takeTask))}>Take a task</button>
+        <button className="primary" data-tutor="task" onClick={() => perform(game, say, newTask)}>Take a task</button>
       </> : target && odds && <>
         <div className="skill-heading"><EnemyPortrait enemy={target} still /><h3>{task.total} × {target.name} <span className="lvl">Lv {target.level}</span></h3></div>
         <div className="cart-meter" aria-label={`Task ${task.total - task.left} of ${task.total}`}><i style={{ width: `${(task.total - task.left) / task.total * 100}%` }} /></div>
@@ -37,11 +40,11 @@ export function Slayer({ game, say }: { game: Game; say: (m: string | null) => v
         {odds.dangerous && !odds.risky && <p className="warn">Too dangerous for you now. Eat better food, upgrade, or give the task up.</p>}
         <div className="item-actions">
           {localTarget ? <button className="primary" data-tutor="task-hunt" disabled={shade.hunt === target.id || (shade.shore ?? 0) > now || (odds.dangerous && !odds.risky)}
-            onClick={() => say(game.act((s, t) => startHunt(s, target, t)) ?? `Hunting ${target.name}.`)}>
+            onClick={() => perform(game, say, beginHunt(target), () => `Hunting ${target.name}.`)}>
             {shade.hunt === target.id ? 'Hunting' : odds.risky ? 'Risk it' : 'Hunt it'}
           </button> : <a data-tutor="task-travel" href="#grind/hunt">Travel to the {locationInfo(target.zone)?.name} via Hunt →</a>}
-          <button disabled={points < SKIP_COST} onClick={() => say(game.act(skipTask))}>Skip · {SKIP_COST} points</button>
-          <button onClick={() => { if (confirm('Give up the task? Your streak resets to 0.')) say(game.act(abandonTask)); }}>Give up</button>
+          <button disabled={points < SKIP_COST} onClick={() => perform(game, say, passTask)}>Skip · {SKIP_COST} points</button>
+          <button onClick={() => { if (confirm('Give up the task? Your streak resets to 0.')) perform(game, say, dropTask); }}>Give up</button>
         </div>
       </>}
     </div>
@@ -52,7 +55,7 @@ export function Slayer({ game, say }: { game: Game; say: (m: string | null) => v
           {ware.blurb} <span className={level < ware.level ? 'warn' : undefined}>Slayer {ware.level}</span> · {ware.points} points
         </>} />
         <button disabled={level < ware.level || points < ware.points}
-          onClick={() => say(game.act(s => buyWare(s, ware.key)) ?? `Bought ${ware.qty > 1 ? `${ware.qty} × ` : ''}${itemName(ware.key)}.`)}>Buy</button>
+          onClick={() => perform(game, say, slayerPurchase(ware.key), () => `Bought ${ware.qty > 1 ? `${ware.qty} × ` : ''}${itemName(ware.key)}.`)}>Buy</button>
       </li>)}</ul>
     </div>
     <div className="card">

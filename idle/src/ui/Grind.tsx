@@ -5,7 +5,9 @@ import { xpToNext, MAX_LEVEL } from '../rules/curve.ts';
 import { locationOf } from '../rules/locations.ts';
 import { offlineCap } from '../rules/farm.ts';
 import { itemName, stacks } from '../rules/gear.ts';
-import { equip, newShade, type Shade } from '../rules/shade.ts';
+import { newShade, type Shade } from '../rules/shade.ts';
+import { wear } from '../application/pack.ts';
+import { acknowledge } from '../application/training.ts';
 import type { Branch } from '../rules/milestones.ts';
 import { closestRaid, type RaidRecord } from '../rules/raid.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
@@ -19,8 +21,9 @@ import { lessons } from './Encyclopedia.tsx';
 import { TutorialBar } from './Tutorial.tsx';
 import { Board } from './Board.tsx';
 import { DamagedSave } from './DamagedSave.tsx';
-import { Catacombs } from './catacombs/Lanternfall.tsx';
+import { Catacombs } from './catacombs/index.tsx';
 import { duration, fmt, signed } from './format.ts';
+import { perform } from './perform.ts';
 import { Hunt } from './Hunt.tsx';
 import { Quests } from './Quests.tsx';
 import { Slayer } from './Slayer.tsx';
@@ -153,10 +156,10 @@ function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: 
     return () => clearTimeout(id);
   }, [toast]);
   const say: Say = (message, action) => { if (message) setToast({ message, action }); };
-  // Acknowledge the state this tab rendered. Catch-up can add more during act().
+  // Acknowledge the state this tab rendered. Catch-up can add more during the commit.
   const seen = game.ready && !game.away ? look(game.shade, tab) : null;
   useEffect(() => {
-    if (seen && document.visibilityState === 'visible') game.act(s => { s.seen = seen; });
+    if (seen && document.visibilityState === 'visible') game.execute(acknowledge(seen));
   });
   const shownTabs = tabs.filter(t => t.id !== 'slayer' || t.id === tab || skillOpen(shade, 'slayer'));
   const waiting: Partial<Record<Tab, boolean>> = news(game.shade, game.now);
@@ -200,7 +203,7 @@ function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: 
       <Moments waiting={game.moments} take={game.takeMoment} shade={game.shade}
         onShade={() => { selectTab('shade'); window.scrollTo(0, 0); }}
         onItem={key => { location.hash = itemHref('pack', key); }}
-        onEquip={key => say(game.act(s => equip(s, key)) ?? `Equipped ${itemName(key)}.`)} />
+        onEquip={key => perform(game, say, wear(key), () => `Equipped ${itemName(key)}.`)} />
       {game.away && <Away report={game.away} game={game} go={selectTab} />}
     </main>
   );

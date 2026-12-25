@@ -15,7 +15,6 @@ function open(ports: Partial<SessionPorts> = {}) {
   shade.xp = xpToNext(1) - 1;
   const seen = { writes: 0, changes: 0 };
   const session = createSession(shade, {
-    clock: () => NOW,
     write: () => { seen.writes++; return true; },
     engine: () => null,
     changed: () => { seen.changes++; },
@@ -73,11 +72,4 @@ test('GIVEN a typed action WHEN it succeeds, refuses or cannot be saved THEN onl
   assert.deepEqual(session.execute(NOW, bank), { ok: true, value: 5 });
   assert.equal(shade.vault, 5);
   assert.equal(session.shade, shade);
-});
-
-test('GIVEN a callback that answers with an empty string WHEN it acts THEN the change is saved and the answer kept', () => {
-  const { shade, session, seen } = open();
-  assert.equal(session.act(draft => { draft.vault = 3; return ''; }), '');
-  assert.equal(shade.vault, 3);
-  assert.equal(seen.writes, 1);
 });

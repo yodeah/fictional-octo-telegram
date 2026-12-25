@@ -24,9 +24,7 @@ export interface Game {
   /** Levels and finds from the open game that are still waiting to be shown, first first. */
   moments: Moment[];
   takeMoment: (moment: Moment) => void;
-  /** Runs a change on the shade, saves it and redraws. Returns the action's error, if any. */
-  act: Session['act'];
-  /** `act` with a typed result: the value once saved, or why not. */
+  /** Catches up, runs `action` on a copy, saves it and redraws: the value once saved, or why not. */
   execute: <T>(action: Action<T>) => Result<T>;
 }
 
@@ -38,10 +36,10 @@ export function useGame(shade: Shade): Game {
   simRef.current = sim;
   const held = useRef<Session | null>(null);
   if (held.current?.shade !== shade) {
-    held.current = createSession(shade, { clock: browserClock, write: save, engine: () => simRef.current, changed: redraw });
+    held.current = createSession(shade, { write: save, engine: () => simRef.current, changed: redraw });
   }
   const session = held.current;
-  const { ready, away, moments, dismissAway, takeMoment, act } = session;
+  const { ready, away, moments, dismissAway, takeMoment } = session;
 
   useEffect(() => {
     let alive = true;
@@ -71,5 +69,5 @@ export function useGame(shade: Shade): Game {
 
   const execute: Game['execute'] = action => session.execute(browserClock(), action);
 
-  return { shade, now: browserClock(), ready, away, dismissAway, moments, takeMoment, act, execute };
+  return { shade, now: browserClock(), ready, away, dismissAway, moments, takeMoment, execute };
 }

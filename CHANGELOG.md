@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 00:24 +0100 · Save failures are never silent
+
+Training, the Pit, your Sworn and boss duels now tell you when a change could not be saved, and do not claim success.
+
+**Check:** hunt, finish a quest, forge, buy and train, then reload and see that everything stayed.
+
 ### 2026-12-26 00:08 +0100 · Hunt and Pack wait for the save
 
 Hunt and Pack choices now report success only once they are saved, and Undo takes a sale back only once.

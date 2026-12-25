@@ -8,7 +8,8 @@ import { spareCopies } from '../rules/sales.ts';
 import { trade, type Say } from './sales.ts';
 import { lockChoice, wear } from '../application/pack.ts';
 import { perform } from './perform.ts';
-import { buy, drinkLethe, lethePrice, packPrice, stockFor, sutlers } from '../rules/shop.ts';
+import { letheDraught, purchase } from '../application/sutler.ts';
+import { lethePrice, packPrice, stockFor, sutlers } from '../rules/shop.ts';
 import { forgedPrice } from '../rules/trades.ts';
 import type { Game } from '../state/store.ts';
 import { illustration } from './GuideArt.ts';
@@ -161,9 +162,9 @@ export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${sour
             {extra > 0 && <button disabled={!packPrice(shade, itemKey, extra)} onClick={() => trade(game, say, { [itemKey]: extra })}>Sell spares · {fmt(packPrice(shade, itemKey, extra))}</button>}
           </div>}
           {source === 'sutler' && soldHere && <button className="primary" disabled={!canBuy} onClick={() =>
-            say(game.act((s, now) => buy(s, itemKey, now)) ?? `Bought ${itemLabel(itemKey)}. Equip it from your Pack.`)}>Buy · {fmt(price)}</button>}
+            perform(game, say, purchase(itemKey), () => `Bought ${itemLabel(itemKey)}. Equip it from your Pack.`)}>Buy · {fmt(price)}</button>}
           {source === 'sutler' && lethe && <button className="primary" disabled={shade.purse < price} onClick={() => {
-            if (confirm(`Forget every stat point for ${fmt(price)} obols?`)) say(game.act(drinkLethe) ?? 'Your mind is clear. Spend your points on the Shade tab.');
+            if (confirm(`Forget every stat point for ${fmt(price)} obols?`)) perform(game, say, letheDraught, () => 'Your mind is clear. Spend your points on the Shade tab.');
           }}>Drink · {fmt(price)}</button>}
         </div>
       </div>

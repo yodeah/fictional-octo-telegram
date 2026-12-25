@@ -1,16 +1,17 @@
 // The Cinder Pit tab: pick a side, stake obols and watch the bout on the Molten Forge.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { pitSettlement, pitWager, type PitBout } from '../application/pit.ts';
+import { pitSettlement, pitWager, skipPair, type PitBout } from '../application/pit.ts';
 import { loadHades } from '../fight/arena.ts';
 import {
-  candidatesFor, gearLine, HOUSE_CUT, maxStake, nextCard, oddsFrom, payoutOf, PIT_MAP, pitCard, pitRecord,
+  candidatesFor, gearLine, HOUSE_CUT, maxStake, oddsFrom, payoutOf, PIT_MAP, pitCard, pitRecord,
   trialSeed, TRIALS, type PitCard, type PitFighter, type Settlement
 } from '../rules/pit.ts';
 import { runBout, type SimApi } from '../rules/arena/index.ts';
 import type { Game } from '../state/store.ts';
 import { fmt } from './format.ts';
 import { Icon } from './icons.tsx';
+import { perform } from './perform.ts';
 import { Watch } from './Watch.tsx';
 import { boonsOf, type Boon } from '../rules/boons.ts';
 
@@ -90,7 +91,7 @@ export function Pit({ game, say, onFreeBoutEnd }: {
     setShow(placed.value);
   };
   const watchFree = () => {
-    game.act(s => nextCard(s));
+    if (!perform(game, say, skipPair).ok) return;
     setResult(null);
     setShow({ card, side: null, stake: 0 });
   };
@@ -141,7 +142,7 @@ export function Pit({ game, say, onFreeBoutEnd }: {
         </button>
         <div className="row pit-more">
           <button data-tutor="pit" onClick={watchFree} disabled={!!shade.wager}><Icon name="eye" size={18} /> Watch without a stake</button>
-          <button onClick={() => game.act(s => nextCard(s))} disabled={!!shade.wager}>Next pair →</button>
+          <button onClick={() => perform(game, say, skipPair)} disabled={!!shade.wager}>Next pair →</button>
         </div>
         <p className="fine">You can stake up to {fmt(maxStake(shade))} obols at your level. A draw returns the stake.</p>
       </div>

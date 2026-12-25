@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useOdds } from './useOdds.ts';
-import { gloamAttack } from '../application/gloam.ts';
+import { bankPurse, dailyEnergy, emptyVault, gloamAttack, recruit as recruitShade } from '../application/gloam.ts';
 import { loadHades } from '../fight/arena.ts';
 import { botAt, makeBots, type Bot } from '../rules/bots.ts';
 import { shadeFighter, type LineupSlot } from '../rules/build.ts';
@@ -13,12 +13,12 @@ import { ItemArt } from './ItemView.tsx';
 import { FighterPortrait } from './FighterPortrait.tsx';
 import { zones } from '../rules/enemies.ts';
 import {
-  ladderBots, ladderRank, recruitSworn, swornCandidates, swornFighter, swornFor,
+  ladderBots, ladderRank, swornCandidates, swornFighter, swornFor,
   swornOf, LADDER_SIZE, type LadderKind
 } from '../rules/ladder.ts';
 import {
-  botGoldTaken, botLoadout, bracket, cantAttack, deposit, gloamTargets,
-  failedAttack, marked, pkInfamy, pkState, pkXp, shadeProtected, swornCut, SWORN_SHARE, withdraw, energyIn, ENERGY_COST, ENERGY_HOURS, ENERGY_MAX, claimDailyEnergy, type AttackResult
+  botGoldTaken, botLoadout, bracket, cantAttack, gloamTargets,
+  failedAttack, marked, pkInfamy, pkState, pkXp, shadeProtected, swornCut, SWORN_SHARE, energyIn, ENERGY_COST, ENERGY_HOURS, ENERGY_MAX, type AttackResult
 } from '../rules/pk.ts';
 import type { RaidRecord } from '../rules/raid.ts';
 import { allLikelyToBeatYou, inOrder, rankRivals, trialCount } from '../rules/odds.ts';
@@ -26,6 +26,7 @@ import type { Game } from '../state/store.ts';
 import type { Tab } from './Grind.tsx';
 import { duration, fmt } from './format.ts';
 import { Icon } from './icons.tsx';
+import { perform } from './perform.ts';
 import { Watch } from './Watch.tsx';
 import { RankEmblem } from './RankEmblem.tsx';
 
@@ -53,9 +54,7 @@ export function Gloam({ game, say, go }: { game: Game; say: (m: string | null) =
   const { shade, now } = game;
   const bots = useMemo(() => makeBots(shade.seed, shade.created), [shade.seed, shade.created]);
   useEffect(() => {
-    let got = 0;
-    game.act((s, at) => { got = claimDailyEnergy(s, at); });
-    if (got) say(`Daily Energy: +${got} for coming back to the Gloam.`);
+    perform(game, say, dailyEnergy, got => got ? `Daily Energy: +${got} for coming back to the Gloam.` : null);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const pk = pkState(shade, now);
   const myCL = combatLevel(shade.stats);
@@ -68,7 +67,7 @@ export function Gloam({ game, say, go }: { game: Game; say: (m: string | null) =
   const sworn = swornOf(shade, bots);
   const swornCl = sworn ? botAt(sworn, bucket)?.cl : null;
   const swornCandidatesList = useMemo(() => swornCandidates(bots, bucket, myCL), [bots, bucket, myCL]);
-  const recruit = (bot: Bot) => { game.act(s => { recruitSworn(s, bot.id); }); setPickingSworn(false); };
+  const recruit = (bot: Bot) => { if (perform(game, say, recruitShade(bot.id)).ok) setPickingSworn(false); };
   const targets = useMemo(() => gloamTargets(bots, bucket, myCL, pk.robbed), [bots, bucket, myCL, pk.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const ladder = useMemo(() => ladderBots(bots, bucket), [bots, bucket]);
   const [picked, setPicked] = useState(chosenMode);
@@ -138,8 +137,8 @@ export function Gloam({ game, say, go }: { game: Game; say: (m: string | null) =
         <div className="row"><h2>The Vault</h2><span className="gold">{fmt(vault)} obols</span></div>
         <p className="muted">Gold in the Vault can't be taken. Deposits cost 1%; withdrawals are free.{isMarked ? ' It refuses a Bloodmarked shade.' : ''}</p>
         <div className="row-tools">
-          <button disabled={isMarked || shade.purse < 2} onClick={() => say(game.act((s, t) => deposit(s, s.purse, t)) ?? 'Purse banked.')}>Bank purse</button>
-          <button disabled={vault < 1} onClick={() => say(game.act(s => withdraw(s, s.vault ?? 0)) ?? 'Vault emptied into your purse.')}>Withdraw all</button>
+          <button disabled={isMarked || shade.purse < 2} onClick={() => perform(game, say, bankPurse, () => 'Purse banked.')}>Bank purse</button>
+          <button disabled={vault < 1} onClick={() => perform(game, say, emptyVault, () => 'Vault emptied into your purse.')}>Withdraw all</button>
         </div>
       </div>
       <div className="card">

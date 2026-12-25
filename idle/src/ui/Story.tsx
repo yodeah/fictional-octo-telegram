@@ -1,10 +1,11 @@
 // The story chapter for the location you are in (rules/story.ts): its current step on Hunt, the
 // boss duel when a step asks for one, and the chapter's glimpse when it ends.
 import { useState } from 'react';
+import { storyChallenge, storyClaim, storyDuelWon } from '../application/quests.ts';
 import { enemyFighter, lineup, shadeFighter, type LineupSlot } from '../rules/build.ts';
 import type { LocationId } from '../rules/enemies.ts';
 import {
-  bossOf, challenge, chapterDone, chapterIn, claimStep, currentStep, progress, stepCount, stepGoal, stepReady, winDuel, type Chapter
+  bossOf, chapterDone, chapterIn, currentStep, progress, stepCount, stepGoal, stepReady, type Chapter
 } from '../rules/story.ts';
 import type { Game } from '../state/store.ts';
 import { Glimpse } from './Glimpse.tsx';
@@ -12,6 +13,7 @@ import { illustration } from './GuideArt.ts';
 import { Icon } from './icons.tsx';
 import { ItemLink } from './ItemView.tsx';
 import { stageArt } from './LocationArt.ts';
+import { perform } from './perform.ts';
 import { Watch } from './Watch.tsx';
 
 type Props = { game: Game; say: (message: string | null) => void; zone: LocationId };
@@ -72,21 +74,19 @@ export function StoryChapter({ game, say, zone }: Props) {
       </>}
       <p className="quest-reward"><Icon name="coin" size={18} /> {step.reward} obols{last && ` · ${chapter.opens}`}</p>
       {goal.kind === 'duel' && !ready && <button className="primary" onClick={() => {
-        let seed: number | null = null;
-        game.act(s => { seed = challenge(s, chapter.id); });
-        if (seed === null) return;
+        const spent = perform(game, say, storyChallenge(chapter.id));
+        if (!spent.ok || spent.value === null) return;
         const boss = enemyFighter(bossOf(goal));
-        setDuel({ seed, slots: lineup(shadeFighter(shade), { name: goal.name, entry: boss.entry }) });
+        setDuel({ seed: spent.value, slots: lineup(shadeFighter(shade), { name: goal.name, entry: boss.entry }) });
       }}>Challenge {goal.name}</button>}
       {(goal.kind !== 'duel' || ready) && <button className="primary" disabled={!ready} onClick={() => {
-        const error = game.act((s, t) => claimStep(s, chapter.id, zone, t));
-        if (!error && last) setGlimpse(true);
-        say(error ?? `${step.title} complete.${last ? ` ${chapter.opens}` : ''}`);
+        const claimed = perform(game, say, storyClaim(chapter.id, zone), () => `${step.title} complete.${last ? ` ${chapter.opens}` : ''}`);
+        if (claimed.ok && last) setGlimpse(true);
       }}>{step.claim}{ready && <em className="badge" aria-hidden="true">!</em>}</button>}
     </div>
     {duel && goal.kind === 'duel' && <Watch title={goal.name} slots={duel.slots} map={zone} seed={duel.seed} again={false} note={goal.line}
       onClose={() => setDuel(null)}
-      onEnd={end => { if (end.winner === 0) say(game.act(s => winDuel(s, chapter.id))); }}
+      onEnd={end => { if (end.winner === 0) perform(game, say, storyDuelWon(chapter.id)); }}
       verdict={end => end.winner === 0 ? `${goal.name} falls. The way is open.` : end.winner === null ? `Neither of you yields to ${goal.name}.` : `${goal.name} drives you back. Grow stronger and try again.`} />}
     {glimpseView}
   </div>;

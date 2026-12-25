@@ -8,7 +8,6 @@ const layers: Record<string, string[]> = {
   fight: ['rules', 'adapters'], state: ['rules', 'application', 'adapters', 'fight'],
   ui: ['rules', 'application', 'state', 'fight']
 };
-const entries = new Set(['ui/catacombs/Practice.tsx', 'ui/catacombs/Lanternfall.tsx']);
 
 export function checkArchitecture(files: Map<string, string>) {
   const edges = new Map<string, Set<string>>();
@@ -35,8 +34,7 @@ export function checkArchitecture(files: Map<string, string>) {
       }
       const [to, feature, internal] = target.split('/');
       if (layer !== to && layers[layer] && !layers[layer].includes(to!)) bad();
-      if (internal && !file.startsWith(`${to}/${feature}/`) &&
-          !entries.has(target) && !/^[^/]+\/[^/]+\/index\.tsx?$/.test(target)) {
+      if (internal && !file.startsWith(`${to}/${feature}/`) && !/^[^/]+\/[^/]+\/index\.tsx?$/.test(target)) {
         errors.push(`Private module: ${file} → ${target}. Import the feature index.`);
       }
       if (!typeOnly) dependencies.add(target);

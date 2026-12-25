@@ -1,16 +1,17 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { gatheringBlocked, stopGathering } from '../rules/gathering.ts';
+import { bindEnchant, masterwork, mineOre, setGem, stopJob, temper as temperWeapon } from '../application/workshop.ts';
+import { gatheringBlocked } from '../rules/gathering.ts';
 import { ores } from '../rules/ores.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
 import { armors, enchants, gems, gemIds, type GemId, fishNames, shields, weapons, item, itemName, PLUS_POWER, requirement, tiers, type EnchantId } from '../rules/gear.ts';
-import { socketGem } from '../rules/exchange.ts';
-import { breakChance, forgeBlocked, MINING_INTERVAL, reinforce, reinforcePlan, skillLevel, startMining } from '../rules/trades.ts';
-import { craftMasterwork, masterworkBlocked, masterworks } from '../rules/masterworks.ts';
+import { breakChance, forgeBlocked, MINING_INTERVAL, reinforcePlan, skillLevel } from '../rules/trades.ts';
+import { masterworkBlocked, masterworks } from '../rules/masterworks.ts';
 import { rarityNames, rarityOf } from '../rules/uniques.ts';
-import { enchant, ENCHANT_MAGIC, ENCHANT_MIN_TIER, enchantingOpen, enchantPlan } from '../rules/enchant.ts';
+import { ENCHANT_MAGIC, ENCHANT_MIN_TIER, enchantingOpen, enchantPlan } from '../rules/enchant.ts';
 import type { Shade } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { ItemLink } from './ItemView.tsx';
+import { perform } from './perform.ts';
 import { illustration } from './GuideArt.ts';
 import { Forge } from './Forge.tsx';
 import { Cooking, Fishing, rankProgress } from './Hearth.tsx';
@@ -118,10 +119,10 @@ function Mining({ game, say }: Props) {
         <small>{shade.pack[`scrap.${seam.tier}`] ?? 0} × {itemName(`scrap.${seam.tier}`)} in Pack</small>
       </div></div>
       {miningBlocked && <p className="warn">Mining paused. Make room in your Pack to resume.</p>}
-      <button onClick={() => say(game.act(s => stopGathering(s, 'mine')))}>Stop mining</button>
+      <button onClick={() => perform(game, say, stopJob('mine'))}>Stop mining</button>
     </> : <div className="seam-grid">{ores.slice(0, mining).map(ore =>
       <button className="seam-choice" key={ore.tier} data-tutor={ore.tier === 1 ? 'mine' : undefined}
-        onClick={() => say(game.act((s, t) => startMining(s, ore.tier, t)))}>
+        onClick={() => perform(game, say, mineOre(ore.tier))}>
         <img src={illustration(`ore-${ore.tier}`)} alt="" width="58" height="58" />
         <span><strong>Mine {ore.name}</strong><small>{itemName(`scrap.${ore.tier}`)}</small></span>
       </button>)}</div>}
@@ -156,17 +157,9 @@ function Smithing({ game, say, chosen, setChosen }: Props & WeaponSelection) {
 
   const temper = () => {
     if (!target || !plan || typeof plan === 'string') return;
-    let kept = false;
-    const error = game.act((s, t) => {
-      const slot = s.equip.weapon === target ? 'weapon' : s.equip.reserve === target ? 'reserve' : null;
-      const before = s.pack[plan.result] ?? 0;
-      const result = reinforce(s, target, t);
-      kept = slot ? s.equip[slot] === plan.result : (s.pack[plan.result] ?? 0) > before;
-      return result;
-    });
-    if (error) return say(error);
-    if (kept) setChosen(plan.result);
-    say(kept ? `Reinforced ${itemName(plan.result)}.` : `${itemName(target)} shattered on the anvil.`);
+    const tempered = perform(game, say, temperWeapon(target, plan.result), kept =>
+      kept ? `Reinforced ${itemName(plan.result)}.` : `${itemName(target)} shattered on the anvil.`);
+    if (tempered.ok && tempered.value) setChosen(plan.result);
   };
 
   return <div className="card station-controls">
@@ -200,7 +193,7 @@ function Masterworks({ game, say }: Props) {
       return <li key={work.key}>
         <ItemLink source="pack" itemKey={work.key} href={workshopItemHref('smithing', work.key)}
           detail={`${rarityNames[rarityOf(work.key)!]} · needs ${needs} · ${goods} · ${work.obols.toLocaleString('en-US')} obols`} />
-        <button disabled={!!blocked} title={blocked ?? undefined} onClick={() => say(game.act((s, t) => craftMasterwork(s, work.key, t)) ?? `Made ${itemName(work.key)}.`)}>Make</button>
+        <button disabled={!!blocked} title={blocked ?? undefined} onClick={() => perform(game, say, masterwork(work.key), () => `Made ${itemName(work.key)}.`)}>Make</button>
       </li>;
     })}</ul>
   </>;
@@ -223,10 +216,8 @@ function Sockets({ game, say, chosen, setChosen }: Props & WeaponSelection) {
       <ul className="trade-list">{gemIds.map((g: GemId) => <li key={g}>
         <div><strong>{gems[g].name} · {gems[g].summary}</strong><small>{shade.pack[`gem.${g}`] ?? 0} in Pack</small></div>
         <button disabled={!open || !(shade.pack[`gem.${g}`] > 0)} onClick={() => {
-          let next = '';
-          const error = game.act((s, t) => { const r = socketGem(s, target, g, t); if (typeof r === 'string') return r; next = r.result; return null; });
-          if (!error) setChosen(next);
-          say(error ?? `Set a ${gems[g].name} in ${itemName(next)}.`);
+          const set = perform(game, say, setGem(target, g), next => `Set a ${gems[g].name} in ${itemName(next)}.`);
+          if (set.ok) setChosen(set.value);
         }}>Set</button>
       </li>)}</ul>
       {!open && <p className="muted">Every socket is set.</p>}
@@ -250,9 +241,8 @@ function Enchanting({ game, say, chosen, setChosen }: Props & WeaponSelection) {
             <small>{typeof cost === 'string' ? cost : `${cost.essence} soul essence (you ${shade.pack.essence ?? 0}) · ${cost.scrap} × ${itemName(cost.material)} · ${cost.obols} obols`}</small></div>
           <button disabled={typeof cost === 'string' || short} onClick={() => {
             if (typeof cost === 'string') return;
-            const error = game.act((s, t) => enchant(s, target, id, t));
-            if (!error) setChosen(cost.result);
-            say(error ?? `Enchanted ${itemName(cost.result)}.`);
+            const bound = perform(game, say, bindEnchant(target, id), () => `Enchanted ${itemName(cost.result)}.`);
+            if (bound.ok) setChosen(cost.result);
           }}>Enchant</button>
         </li>;
       })}</ul>

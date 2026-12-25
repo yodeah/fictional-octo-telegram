@@ -38,7 +38,7 @@ test('GIVEN a fixed clock and a full browser store WHEN the purchase is retried 
   });
   t.mock.method(Date, 'now', clock);
   const write: WriteSave = createSaves(browserSlots, clock).save;
-  const session = createSession(shade, { clock, write, engine: () => null, changed: () => {} });
+  const session = createSession(shade, { write, engine: () => null, changed: () => {} });
   assert.equal(session.tick(clock()).seconds, 1);
   const before = structuredClone(shade);
   assert.equal(write(shade), false);

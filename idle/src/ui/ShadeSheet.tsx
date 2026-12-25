@@ -1,16 +1,18 @@
 import { useMemo, useState } from 'react';
+import { takeOff } from '../application/pack.ts';
+import { autoSpend, freeRebuild, spendAs, studyBook, train } from '../application/training.ts';
 import { exportCode, importCode } from '../rules/saveCode.ts';
 import { combatLevel, throughArmor } from '../rules/combat.ts';
 import { activeBook, grimoires, manaCapacity, type Book } from '../rules/magic.ts';
 import { MAX_STAT, pointsAt } from '../rules/curve.ts';
-import { stopHunt } from '../rules/farm.ts';
 import { nextUnlock, previewHunt, previewText, statPreview } from '../rules/statPreview.ts';
 import { locationOf } from '../rules/locations.ts';
 import { rationHeal } from '../rules/supplies.ts';
 import { describe, item, itemName, statNames, type StatKey } from '../rules/gear.ts';
-import { allocate, choosePreset, combatOf, presets, refundTraining, unequip, type EquipSlot, type Preset } from '../rules/shade.ts';
+import { combatOf, presets, type EquipSlot, type Preset } from '../rules/shade.ts';
 import { quietCodeReminder, replaceSave, type Game } from '../state/store.ts';
 import { fmt } from './format.ts';
+import { perform } from './perform.ts';
 import { SkillHeading } from './SkillCard.tsx';
 import { spellbookArt } from './GuideArt.ts';
 import { Icon } from './icons.tsx';
@@ -43,14 +45,7 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
     for (const k of Object.keys(statNames) as StatKey[]) lines[k] = shade.stats[k] < MAX_STAT ? previewText(statPreview(shade, k, enemy)) : '';
     return { enemy, current, lines };
   }, [measuredOn, !shade.unspent]);
-  function rebuild() {
-    say(game.act(s => {
-      if (!s.freeRebuild) return 'Your free rebuild has already been used.';
-      refundTraining(s);
-      stopHunt(s);
-      s.freeRebuild = null;
-    }) ?? 'Training refunded. Your points are ready to spend.');
-  }
+  const rebuild = () => perform(game, say, freeRebuild, () => 'Training refunded. Your points are ready to spend.');
   return (
     <section className="stack">
       <div className="card">
@@ -68,8 +63,8 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
             return <li key={k}>
               <div><strong>{statNames[k]}</strong><small>{statHelp[k]}</small></div>
               <b className="value">{shade.stats[k]}{bonus(k) ? <em> +{bonus(k)}</em> : null}</b>
-              <button data-tutor="stat" disabled={!shade.unspent || shade.stats[k] >= MAX_STAT} onClick={() => game.act(s => { allocate(s, k, 1); })}>+1</button>
-              <button disabled={shade.unspent < 2 || shade.stats[k] >= MAX_STAT} onClick={() => game.act(s => { allocate(s, k, 5); })}>+5</button>
+              <button data-tutor="stat" disabled={!shade.unspent || shade.stats[k] >= MAX_STAT} onClick={() => perform(game, say, train(k, 1))}>+1</button>
+              <button disabled={shade.unspent < 2 || shade.stats[k] >= MAX_STAT} onClick={() => perform(game, say, train(k, 5))}>+5</button>
               {(preview?.lines[k] || next) && <div className="stat-effect">
                 {preview?.lines[k] && <small className={preview.lines[k] === 'Nothing on this hunt' ? undefined : 'gain'}>{preview.lines[k]}</small>}
                 {next && <small>{next.technique ? <a href={techniquesHref(k)}>{unlock}</a> : unlock}</small>}
@@ -81,17 +76,14 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
           <div className="presets">
             <span>Spend all as</span>
             {(Object.keys(presets) as Preset[]).map(p => (
-              <button key={p} onClick={() => {
-                let kept = false;
-                game.act(s => { kept = choosePreset(s, p); });
-                if (kept) say(`Later points will be spent as ${presets[p].name} too. Change that below.`);
-              }}>{presets[p].name}</button>
+              <button key={p} onClick={() => perform(game, say, spendAs(p), kept =>
+                kept ? `Later points will be spent as ${presets[p].name} too. Change that below.` : null)}>{presets[p].name}</button>
             ))}
           </div>
         )}
         <label className="auto">
           Points earned while away
-          <select value={shade.auto ?? ''} onChange={e => game.act(s => { s.auto = (e.target.value || null) as Preset | null; s.autoSet = true; })}>
+          <select value={shade.auto ?? ''} onChange={e => perform(game, say, autoSpend((e.target.value || null) as Preset | null))}>
             <option value="">wait for me</option>
             {(Object.keys(presets) as Preset[]).map(p => <option key={p} value={p}>auto-spend as {presets[p].name}</option>)}
           </select>
@@ -110,10 +102,7 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
           {(Object.keys(grimoires) as Book[]).map(id => {
             const { name, magic } = grimoires[id];
             const locked = shade.stats.m < magic;
-            return <button key={id} aria-pressed={book === id} disabled={locked} onClick={() => say(game.act(s => {
-              if (s.stats.m < magic) return 'Train Magic to unlock this book.';
-              s.book = id;
-            }))}>
+            return <button key={id} aria-pressed={book === id} disabled={locked} onClick={() => perform(game, say, studyBook(id))}>
               <img src={spellbookArt[id]} alt="" width="64" height="64" />
               <span><strong>{name}</strong><small>{locked ? `Unlocks at Magic ${magic}` : `Magic ${magic}`}</small></span>
             </button>;
@@ -146,7 +135,7 @@ export function ShadeSheet({ game, say, onDelete }: { game: Game; say: (m: strin
               <li key={slot.id}>
                 <small>{slot.label}</small>
                 <div>{key ? <><strong>{itemName(key)}</strong><small>{describe(key)}</small></> : <span className="muted">empty</span>}</div>
-                {key && <button onClick={() => say(game.act(s => unequip(s, slot.id)))}>Take off</button>}
+                {key && <button onClick={() => perform(game, say, takeOff(slot.id))}>Take off</button>}
               </li>
             );
           })}
