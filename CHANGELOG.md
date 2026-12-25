@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 13:23 +0100 · Artwork review
+
+The artwork review found eight places where a picture could help players recognize a foe, a piece of gear or a quest delivery. The task list now includes portraits for Gloam rivals and the six Catacomb creatures, along with new scenes for two deliveries on Hunt.
+
+**Check:** open the artwork review in `tasks.md` and compare the Catacomb creatures entry in the Encyclopedia with the portraits you see at the doors in practice.
+
 ### 2026-12-25 13:18 +0100 · Heads up, backs straight
 
 Fighters in guard now stand like strong people: the head sits above the shoulders on a proper neck, the back is nearly upright, and capes and spare weapons hang close behind. Archers' hoods are rounded and frame the face from every side instead of turning into a blade when seen from the side. Feet stay wide, weapons stay up, and fights play out exactly as they did.

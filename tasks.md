@@ -1,5 +1,77 @@
 # Ash & Obol playtest and art improvements
 
+## December 25, 2026: missing and shared images
+
+A source review at `c16afbf` of the player screens in `idle/`. The 339 JPEGs and 51 PNGs all returned image dimensions. The checked UI imports, Chronicle lookups, icon paths and 48 frame references resolved. The item check covered 1,419 distinct keys, including all 130 named uniques, all eight tiers of each gear type, shop stock, enemy drops, quest goods and supplies. Each resolved to a picture, including shared paintings. This was a file and code check. The checks below cover how the art looks in play.
+
+**Already queued.** The matchup portraits and story bosses are covered by [129](issues/129-matchup-appearance.md), [130](issues/130-story-boss-portraits.md) and [131](issues/131-boss-silhouettes.md). Six errands borrow another scene in the Journal and Encyclopedia. [132](issues/132-living-sky.md) covers the living sky and is on hold. [133](issues/133-unpaid-toll.md), [134](issues/134-last-roll-call.md), [135](issues/135-ferrymans-wages.md), [136](issues/136-garden-storm.md) and [137](issues/137-charons-ledger.md) cover the other five. The three dungeon entrances, twelve Catacomb emblems, Pit header and contenders, and first ten metal variants have prompts [138–141](#catacombs-pit-and-equipment-art) below.
+
+**New work.** Start with the two story deliveries and the creature guide. The Gloam, Slayer and Workshop can reuse pictures the game already draws. The Pit and Gloam emblems wait for 139, and the next batch of metal paintings waits for 141.
+
+### [207 · Show the two story deliveries at the forge and gate](issues/207-story-deliveries.md)
+
+**Hunt and Encyclopedia.** In `ui/Story.tsx`, Metal that remembers shows a vein of grave-steel ore and Wedges for the hinges shows an obsidian seam. Both ask for ten pieces from the Pack. The Encyclopedia shares those pictures through `chapterArt`.
+
+**Prompt.** Paint the Iron Widow holding a broken sword over a brazier as the grave-steel remembers its heat. Show the Gardener setting an obsidian wedge under the rusted bronze hinge in the moonlit Garden. Use `items/scrap.3.jpg` and `items/scrap.4.jpg` for the materials. Give both scenes Chronicle keys, update the two descriptions in `chapterArt` and cover the new keys in `tests/art.test.ts`.
+
+**Check.** Compare both Hunt cards with their 66 px Encyclopedia thumbnails and the corresponding Pack items. Keep the sword and hinge clear above the captions at 375 and 1280 px. Mining still shows the ore seams.
+
+### [208 · Show rivals and Sworn before a Gloam fight](issues/208-gloam-portraits.md)
+
+**Gloam.** What rivals see has a portrait of your shade. Opening Gear shows the rival’s equipment and, in 2v2, their companion’s name. The Sworn list gives only names, levels and styles.
+
+**Prompt.** Use `FighterPortrait` in `ui/Gloam.tsx` with `botFighter(v)` for the rival and the same `swornFor` call as the fight for their partner. Show the current Sworn and candidates using `swornFighter` at the displayed time. Paint expanded targets and visible candidates only. Keep the compact target summary and gear details readable.
+
+**Check.** Open Gear in Alone and With your Sworn, recruit a different partner and compare the portraits with the first arena frame. Try Show all, a long name and a refresh while a target is open. At 375 and 1280 px, check that the Attack and Recruit buttons stay accessible.
+
+### [209 · Show the six boon emblems in the Pit and Gloam](issues/209-duel-boons.md)
+
+**Cinder Pit and Gloam.** The Pit cards and watched bouts use colored names for the six blessings. The Catacomb set in [139](issues/139-boon-art.md) includes all six.
+
+**Prompt.** Share the emblems for `ember`, `storm`, `leech`, `ward`, `fury` and `swift` by boon ID. In `ui/Pit.tsx` show each beside the contender’s boon before a bet. In `ui/Watch.tsx` use the recorded lineup to show the same emblem once per side, including raids and replays. Keep the names and effect descriptions.
+
+**Check.** Compare each emblem with the Catacomb choice. Watch a free bout, a wager, a raid replay and a 2v2. At 375 and 1280 px, check both sides, a shared boon and a story duel with no boons.
+
+### [210 · Show the four Slayer enemies on the Gaoler’s list](issues/210-slayer-quarry.md)
+
+**Slayer.** The active task shows its target, but the Slayer enemies list at the bottom of `ui/Slayer.tsx` has only names and ranks. Hunt already shows the quarry before a player accepts a task.
+
+**Prompt.** Use the still `EnemyPortrait` from `ui/HuntScene.tsx` beside each enemy in the existing list. Keep the level, required rank and locked styling together. Use the same enemy data as the task card.
+
+**Check.** Compare the Mire Lurker, Cinder Husk, Pale Banshee and Chained Gaoler with their Hunt portraits. Check locked and available entries at 375 and 1280 px and the active task after accepting it.
+
+### [211 · Make stronger charms recognizable in the Pack](issues/211-charm-ranks.md)
+
+**Pack, Sutler and Hunt drops.** The five stat paintings in `art/items/charm.*.jpg` serve every bonus. A +2 Attack charm and a +6 Attack charm look identical. The shop and enemy drops currently use 14 combinations across +2 to +6.
+
+**Prompt.** Keep each stat’s silhouette. Add a small, legible rank mark to the picture in `ui/ItemView.tsx` for ordinary stat charms, using the parsed bonus. Check the keys from `sutlers` and `dropTable` and support older saves. Keep the Ferry Bell, hood and named relics free of rank marks.
+
+**Check.** Compare the Garden shop’s +2 charms with the Pit Champions’ +6 Attack and Ranged drops. Inspect Pack tiles, the large item view and the smallest drop previews at 375 and 1280 px. Check the marks against the printed bonuses.
+
+### [212 · Show the weapon and gems before committing a Workshop upgrade](issues/212-workshop-previews.md)
+
+**Workshop.** Forge gear and Reinforce already show painted items. Set gems and Enchanting in `ui/Workshop.tsx` show the selected weapon as text in a menu. The three gem choices are text only, even though each has a painting.
+
+**Prompt.** Use `ItemArt` for the selected weapon beside each picker and for Ruby, Sapphire and Onyx beside the Set buttons. Show filled and open sockets with the weapon so a player can check the permanent choice. Keep the existing costs, quantities and disabled reasons visible.
+
+**Check.** Switch between two weapons, including an equipped one. Set a gem in a three-socket weapon and change its enchantment. Check that the selected picture, sockets and costs follow the item at 375 and 1280 px. Try an empty Pack and a full set of sockets.
+
+### [213 · Put the six Catacomb creatures in the Encyclopedia](issues/213-creature-guide.md)
+
+**Encyclopedia.** Catacomb creatures uses the same entrance painting as the other three Catacomb topics. The six creatures are described in a single paragraph. The door preview already draws each one.
+
+**Prompt.** In `ui/Encyclopedia.tsx`, pair the descriptions with `CreaturePortrait` from `ui/catacombs/bits.tsx` and the names from `CREATURES`. Show the Ash Hound, Grave Wisp and Tomb Brute, then each dungeon’s boss. Keep the elite explanation with the ordinary creatures. Draw the portraits when the topic opens and keep the names and abilities searchable.
+
+**Check.** Search for Grave Wisp, Hot Chain and Cold Gaze. Compare the portraits with door previews and boss introductions. At 375 and 1280 px, expand and collapse the topic and check the names, descriptions and full silhouettes.
+
+### [214 · Finish Iron and Grave-steel art for the common forge patterns](issues/214-forge-metal-art.md)
+
+**Workshop, Sutler and Pack.** After [141](issues/141-item-metal-art.md), seven of the ordinary forge patterns that take a metal finish still use a shared picture for Iron and Grave-steel.
+
+**Prompt.** Paint `@2` and `@3` versions of rapier, longbow, heavycrossbow, reedwand, cinderstaff, kite and codex. Match the shape and framing of the existing pieces. Use the sword variants for the metal finish and keep the wood, binding and pages distinct. Check `patterns` in `rules/trades.ts` against `arenaPalette` and exact-key precedence in `ui/ItemView.tsx`.
+
+**Check.** Compare all fourteen pictures in the forge and the full item view at 375 and 1280 px. Check the existing Obsidian rapier, longbow and heavy crossbow, and the fixed colors of Sun khopesh, Tide lance, Sunscale and Tideguard.
+
 ## December 25, 2026: the Catacombs, camera and creature models
 
 A review of the Catacombs at `947787d`, which the December 24 arena review left out. The questions were why the camera moves oddly when
