@@ -207,6 +207,10 @@ the run; it never writes the save, only its own localStorage key for the last ch
 passes `embedded`, and its own button labels). `CatacombFight.tsx`
 plays the room with `useBout()`, then calls `finishRoom()`.
 
+In bouts without creatures each health bar hangs over its own fighter (`fighterBars()` in `render.js`): `sprites.js`
+gives every fighter frame the painted position of its head, bars that would collide are moved and eased, and the page's
+name panels (`.hud` and `.fight-side` around the canvas) are kept clear of.
+
 The spectacle is all picture and reads the duel without changing it. `render.js` treats any bout with a creature in it
 as a pack: entrances, creature and boss bars, the outline round a covered champion, merged numbers, boon auras, the
 howl and the boss's chains, and a camera of its own. That camera (`packSpots()` and `followPack()`) never jumps: each

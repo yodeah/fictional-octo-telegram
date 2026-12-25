@@ -2966,7 +2966,9 @@
   // Over a scared fighter's head.
   function fearMark(duel, f) {
     if (f.dead || !(f.fearUntil > duel.time)) return;
-    const x = sx(f.x), y = sy(f.y, headroom(f)) - unit * .2 + (reducedMotion ? 0 : Math.sin(clock * 22) * unit * .05);
+    // Over the fighter's bar where there is one, so the two don't cross.
+    const bar = bars.get(f.index);
+    const x = sx(f.x), y = Math.min(sy(f.y, headroom(f)), bar ? bar.y : Infinity) - unit * .2 + (reducedMotion ? 0 : Math.sin(clock * 22) * unit * .05);
     ctx.save();
     ctx.font = `900 ${Math.max(18, unit * .75)}px "Trebuchet MS", sans-serif`;
     ctx.textAlign = 'center';
@@ -4195,7 +4197,7 @@
     const left = (4 * dpr - e) / a, right = ((width - 4) * dpr - e) / a;
     const top = (4 * dpr - f) / a;
     const used = [];
-    return (cx, y, w, h) => {
+    const place = (cx, y, w, h) => {
       const x = clamp(cx, left + w / 2, right - w / 2);
       for (;;) {
         const overlap = used.find(b => Math.abs(b.x - x) < (w + b.w) / 2 && y < b.y + b.h && y + h > b.y);
@@ -4206,13 +4208,152 @@
       used.push({ x, y, w, h });
       return { x, y };
     };
+    return Object.assign(place, { left, right, top, keep: box => used.push(box) });
   }
 
-  // bare leaves the life bar out: a pack's champion has a fixed one above the arena.
-  function labelFighter(f, place, ceiling, bare) {
+  // The name panels lie over the arena on a wide screen. Returns them in camera space, with the soft
+  // edge of their plates.
+  function namePanels() {
+    const cards = canvas.closest?.('.fight-stage, .fight')?.querySelectorAll('.hud, .fight-side') ?? [];
+    if (!cards.length) return [];
+    const { a, e, f } = ctx.getTransform();
+    const own = canvas.getBoundingClientRect(), edge = 8;
+    return [...cards].map(card => card.getBoundingClientRect()).map(r => ({
+      left: ((r.left - own.left - edge) * dpr - e) / a, right: ((r.right - own.left + edge) * dpr - e) / a,
+      top: ((r.top - own.top - edge) * dpr - f) / a, bottom: ((r.bottom - own.top + edge) * dpr - f) / a
+    }));
+  }
+
+  // The lowest edge among the panels a box would sit behind, or null if it is clear of them all.
+  const behind = (panels, x, y, w, h) => panels.reduce((low, p) =>
+    x + w / 2 > p.left && x - w / 2 < p.right && y < p.bottom && y + h > p.top ? Math.max(low ?? p.bottom, p.bottom) : low, null);
+
+  // The bars of a bout between fighters. Each hangs just above its own fighter's painted head, with
+  // a notch pointing down at it. Bars that would cover each other move only as far as it takes, and
+  // every correction is eased so none of them jumps.
+  const bars = new Map();
+  const BAR = 1.2;     // width, narrow enough that fighters side by side don't collide
+  const CLEAR = .62;   // from the middle of the head to the bar's notch, over helmet and crest
+
+  function fighterBars(duel, dt, place, panels) {
+    // The smallest sizes are in screen pixels, so a zoomed-in phone doesn't get chunky bars.
+    const px = 1 / camera.zoom, edge = Math.min(2, Math.max(px, unit * .04));
+    const w = unit * BAR, h = Math.max(5 * px, unit * .11), notch = Math.max(4 * px, unit * .11);
+    const pips = Math.max(3 * px, unit * .065), gap = Math.max(px, unit * .03);
+    const wide = w + edge * 2 + px * 2, tall = pips + gap + h + edge * 2 + notch;
+    const share = rate => 1 - Math.exp(-dt * rate);
+    const list = [];
+    for (const f of duel.fighters) {
+      if (f.dead) { bars.delete(f.index); continue; }
+      const head = shown[f.index]?.head ?? [0, -2.2];
+      let bar = bars.get(f.index);
+      const fresh = !bar;
+      if (fresh) bars.set(f.index, bar = { hx: head[0], hy: head[1], ox: 0, oy: 0, alpha: 1, lifted: false, hidden: false });
+      bar.hx += (head[0] - bar.hx) * share(8);
+      bar.hy += (head[1] - bar.hy) * share(10);
+      // Sideways the bar follows only part of the head's lean, so turning round doesn't swing it.
+      const ax = sx(f.x) + bar.hx * unit * .6, ay = sy(f.y) + (bar.hy - CLEAR) * unit - tall;
+      const x = clamp(ax, place.left + wide / 2, place.right - wide / 2);
+      let y = Math.max(ay, place.top);
+      // Just under a panel the bar slides down clear of it; deeper behind one it is left out. It
+      // starts down a little before it reaches the panel's side, so it never jumps.
+      const reach = unit * .7, low = behind(panels, x, y, wide + reach * 2, tall);
+      const near = low === null ? 0 : Math.max(0, ...panels.filter(p => y < p.bottom && y + tall > p.top)
+        .map(p => clamp(Math.min(x + wide / 2 + reach - p.left, p.right - x + wide / 2 + reach) / reach, 0, 1)));
+      const under = behind(panels, x, y, wide, tall);
+      bar.hidden = under !== null && under - ay > unit * (bar.hidden ? .8 : 1);
+      if (low !== null && !bar.hidden && low - ay <= unit) y += (low + 1 - y) * near;
+      list.push({ f, bar, fresh, ax, ay, x, y });
+    }
+    // Nearest the camera first: it keeps its place, and one further back makes way upward. A bar that
+    // was lifted counts as further back, so two level fighters don't trade places.
+    const rank = item => item.y - (item.bar.lifted ? unit * .5 : 0);
+    list.sort((a, b) => rank(b) - rank(a));
+    const placed = [];
+    for (const item of list) {
+      item.bar.lifted = false;
+      if (item.bar.hidden) continue;
+      // Only this bar moves, until it is clear of every bar already placed.
+      const room = wide + unit * .1;
+      for (let pass = 0; pass < 6; pass++) {
+        const other = placed.find(p => Math.abs(item.x - p.x) < room - .5 && Math.abs(item.y - p.y) < tall);
+        if (!other) break;
+        const overX = room - Math.abs(item.x - other.x);
+        // Barely touching side by side, it steps aside; otherwise it goes over the other.
+        if (overX < unit * .35 && pass < 2) item.x += item.x < other.x ? -overX : overX;
+        else {
+          const up = other.y - tall - 1;
+          // With no room above, it goes under instead.
+          item.y = up < place.top || behind(panels, item.x, up, wide, tall) !== null ? other.y + tall + 1 : up;
+          item.bar.lifted = true;
+        }
+      }
+      placed.push(item);
+    }
+    for (const item of list) {
+      const { bar, fresh, ax, ay, x, y } = item;
+      const ease = fresh ? 1 : share(20);
+      bar.ox += (x - ax - bar.ox) * ease;
+      bar.oy += (y - ay - bar.oy) * ease;
+      bar.alpha = fresh ? Number(!bar.hidden) : clamp(bar.alpha + (bar.hidden ? -dt : dt) * 8, 0, 1);
+      bar.x = ax + bar.ox;
+      bar.y = ay + bar.oy;
+      // Damage numbers and callouts move out of its way.
+      bar.box = { x: bar.x, y: bar.y, w: wide, h: tall };
+      if (bar.alpha) place.keep(bar.box);
+    }
+    // A bar lifted off its head keeps a thread down to it, under all the bars.
+    for (const { f, bar, ax, ay } of list) {
+      const lift = (ay - bar.y) / unit;
+      if (!bar.alpha || lift < .2) continue;
+      ctx.globalAlpha = bar.alpha * clamp((lift - .2) * 8, 0, 1);
+      for (const [width, color] of [[edge * 2, ink], [edge, f.team ? '#52b4ff' : '#ff5c50']]) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(bar.x, bar.y + tall - 2);
+        ctx.lineTo(ax, ay + tall);
+        ctx.stroke();
+      }
+    }
+    for (const { f, bar } of list) {
+      if (!bar.alpha) continue;
+      const top = bar.y + pips + gap + edge, mid = bar.x;
+      ctx.globalAlpha = bar.alpha;
+      ctx.fillStyle = ink;
+      ctx.fillRect(mid - w / 2 - edge, top - edge, w + edge * 2, h + edge * 2);
+      ctx.fillStyle = '#3a1620';
+      ctx.fillRect(mid - w / 2, top, w, h);
+      ctx.fillStyle = f.team ? '#52b4ff' : '#ff5c50';
+      ctx.fillRect(mid - w / 2, top, w * f.hp / f.maxHP, h);
+      // The notch points from the bar to the head under it.
+      ctx.beginPath();
+      ctx.moveTo(mid - notch, top + h + edge);
+      ctx.lineTo(mid + notch, top + h + edge);
+      ctx.lineTo(mid, top + h + edge + notch);
+      ctx.closePath();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = edge;
+      ctx.stroke();
+      ctx.fill();
+      escapePips(f, mid - w / 2, bar.y, pips);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Escape charges, as pips.
+  function escapePips(f, x, y, tall) {
+    for (let i = 0; i < moves[f.move].charges; i++) {
+      ctx.fillStyle = i < f.charges ? '#d9fff1' : '#1d3b3c';
+      ctx.fillRect(x + i * unit * .3, y, unit * .22, tall);
+    }
+  }
+
+  // A pack champion's bar. bare leaves the life bar out: there is a fixed one above the arena.
+  function labelFighter(f, place, bare) {
     if (f.dead) return;
     const w = unit * 1.5, h = Math.max(4, unit * .12);
-    const pos = place(sx(f.x), ceiling(f), w + 6, h + 8 + Math.max(3, unit * .07));
+    const pos = place(sx(f.x), sy(f.y, headroom(f)), w + 6, h + 8 + Math.max(3, unit * .07));
     if (!pos) return;
     const { x, y } = pos;
     if (!bare) {
@@ -4223,11 +4364,7 @@
       ctx.fillStyle = f.team ? '#52b4ff' : '#ff5c50';
       ctx.fillRect(x - w / 2, y, w * f.hp / f.maxHP, h);
     }
-    // Escape charges, as pips.
-    for (let i = 0; i < moves[f.move].charges; i++) {
-      ctx.fillStyle = i < f.charges ? '#d9fff1' : '#1d3b3c';
-      ctx.fillRect(x - w / 2 + i * unit * .3, y + h + 4, unit * .22, Math.max(3, unit * .07));
-    }
+    escapePips(f, x - w / 2, y + h + 4, Math.max(3, unit * .07));
   }
 
   // A creature's thin life bar, close over its head and only once it is hurt. It never moves to make
@@ -4807,21 +4944,13 @@
     scenery.motes();
 
     const place = labelLayout();
-    // Clear the taller silhouette when two fighters are shoulder to shoulder.
-    const ceiling = point => {
-      // In a pack a number stays over its own target, however crowded.
-      if (pack) return sy(point.y, point.high ?? headroom(point));
-      let y = point.y;
-      for (const other of duel.fighters) {
-        if (!other.dead && Math.abs(other.x - point.x) < 1.8) y = Math.min(y, other.y);
-      }
-      return sy(y, 3.98);
-    };
-    for (const f of duel.fighters) {
+    // A pack's dead and living creatures carry their own thin bars.
+    const panels = pack ? [] : namePanels();
+    if (pack) for (const f of duel.fighters) {
       if (f.kit.monster) creatureBar(duel, f);
-      else if (!resting) labelFighter(f, place, ceiling, pack && bare);
-      fearMark(duel, f);
-    }
+      else if (!resting) labelFighter(f, place, bare);
+    } else if (!resting) fighterBars(duel, dt, place, panels);
+    for (const f of duel.fighters) fearMark(duel, f);
     if (debug) {
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 1;
@@ -4856,7 +4985,10 @@
       ctx.font = `900 ${size}px "Trebuchet MS", "Avenir Next", sans-serif`;
       const w = Math.max(ctx.measureText(f.text).width, ctx.measureText(f.tag).width * .5) + size * .4;
       const h = size * (f.tag ? 1.95 : 1.36);
-      const pos = place(sx(f.x), ceiling(f) - (f.age * .72 + .1) * unit - h, w, h);
+      // A number starts over its own target's head; the bars there push it on up.
+      let at = sy(f.y, f.high ?? 3.7) - (f.age * .72 + .1) * unit - h;
+      at = behind(panels, sx(f.x), at, w, h) ?? at;
+      const pos = place(sx(f.x), at, w, h);
       if (!pos) continue;
       const x = pos.x, y = pos.y + size;
       ctx.globalAlpha = clamp((f.life - f.age) * 3, 0, 1);
@@ -4884,6 +5016,7 @@
   }
 
   function reset() {
+    bars.clear();
     struck.clear(); warded.clear(); furious.clear(); chainEnds.clear(); risen.clear();
     casts = [];
     particles = []; floaters = []; trails = []; ghosts = []; rings = []; pools = []; impacts = []; braced.clear(); marks = new Map(); sigCalled = new Map();

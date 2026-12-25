@@ -4646,7 +4646,9 @@
     addLights(out);
     baked++;
     bakeTime += performance.now() - start;
-    return { image, x: box.left + left / res, y: box.top + top / res, w: image.width / res, h: image.height / res };
+    // Where a fighter's head is painted, from its feet in picture units: its health bar hangs over it.
+    const head = art ? null : [r.j.head[0], r.j.head[1] * K - r.j.head[2] * Z];
+    return { image, x: box.left + left / res, y: box.top + top / res, w: image.width / res, h: image.height / res, head };
   }
 
   const SPELL_POSES = ['howl', 'fire', 'slag', 'stoke', 'chain', 'light', 'judge', 'gaze'];

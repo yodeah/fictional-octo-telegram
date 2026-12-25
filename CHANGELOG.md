@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 13:34 +0100 · Health bars stay with their fighters
+
+In duels and 2v2 bouts each health bar now hangs just above its own fighter's head, with a small pointer down to it, instead of jumping up over whoever stands behind. When a crowd forces a bar higher, a thin line leads back to its owner, and bars no longer slide in behind the name panels.
+
+**Check:** open the Fight Sim, begin a 2v2 bout and watch the bars through the opening and a clash.
+
 ### 2026-12-25 13:24 +0100 · Fight improvements, several at a time
 
 Nothing looks or plays differently yet. The 56 planned improvements to the arena fight are now sorted into five rounds, so several can be made at once without getting in each other's way. First come clearer blows, enemies who wear their own armor and a crowd in the stands.
