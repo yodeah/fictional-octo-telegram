@@ -1,10 +1,10 @@
 ---
 title: Make the unarmored gladiator whole
-status: open
+status: done
 depends_on: []
 priority: 112
 tokens: 3k
-tags: [open-issue, ready]
+tags: [done]
 source: docs/arena-look-plan.md
 ---
 **Goal:** a gladiator without armor has one connected body, and no arm in the game has black holes.
@@ -34,3 +34,27 @@ Two separate faults in `idle/public/engine/sprites.js`:
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no console errors.
 Compare the same seed and moment before and after. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and
 remove this idea's row from [fighting-ideas.md](../fighting-ideas.md).
+
+## Result
+
+Commit `d76e080`, pushed and live on `/idle/`.
+
+- Arms: the contour and each joint circle are filled on their own, so no more black holes.
+- Bare body: it uses the armored body's list of masses (ribcage narrower for women and nonbinary gladiators), with chest
+  and stomach lines in front, shoulder blades behind, a loincloth all the way round and the chest band kept. The top of
+  each thigh is loincloth colored too, so a fallen body is not bare across the hips.
+
+**Try:** `npm run build && npm run preview` in `idle/`, then **Enter Lanternfall**, make a gladiator, start a hunt and
+turn the figure on the **Pack** screen.
+
+**Checked:** `npm test` (318), `npm run typecheck`, `npm run build`. In 16 facings of guard, run, hurt, stagger and fallen
+for all three genders, every bare figure is one connected shape (18 of 240 were split before). Armored fighters in all
+20 armors are pixel for pixel the same as with only the arm fix. Looked at the new-gladiator screen, the Pack portrait, a
+live hunt, the Tollkeeper duel and a Fight Sim bout to its end, at phone and desktop sizes.
+
+**Left unchecked:** a real phone. The only console error was the browser pane failing to register the service worker.
+The Tollkeeper duel was reached by editing a test save, and was not watched to its end.
+
+**Note for later:** during this work the local ref of `claude/idle-rpg-6210f4` was found renamed to
+`idle-rpg-6210f4.lock` (not by these commands). No git process held it and it matched the pushed head, so it was renamed
+back. `.git` also holds an `index 2`, which looks like a file sync copy.
