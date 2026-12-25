@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 13:41 +0100 · Bars show under the name panels
+
+On a smaller desktop window, a fighter standing just under a name panel had no health bar at the start of a 2v2. The bar now slides down below the panel, over its own fighter's chest, so all four show.
+
+**Check:** open the Fight Sim in a window about 1024 wide and look at the two fighters furthest back before you begin the bout.
+
 ### 2026-12-25 13:34 +0100 · Health bars stay with their fighters
 
 In duels and 2v2 bouts each health bar now hangs just above its own fighter's head, with a small pointer down to it, instead of jumping up over whoever stands behind. When a crowd forces a bar higher, a thin line leads back to its owner, and bars no longer slide in behind the name panels.

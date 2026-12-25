@@ -4255,14 +4255,15 @@
       const ax = sx(f.x) + bar.hx * unit * .6, ay = sy(f.y) + (bar.hy - CLEAR) * unit - tall;
       const x = clamp(ax, place.left + wide / 2, place.right - wide / 2);
       let y = Math.max(ay, place.top);
-      // Just under a panel the bar slides down clear of it; deeper behind one it is left out. It
-      // starts down a little before it reaches the panel's side, so it never jumps.
+      // Under a panel the bar slides down clear of it, as far as its owner's chest; a fighter deeper
+      // behind one has no bar. It starts down a little before it reaches the panel's side, so it
+      // never jumps.
       const reach = unit * .7, low = behind(panels, x, y, wide + reach * 2, tall);
       const near = low === null ? 0 : Math.max(0, ...panels.filter(p => y < p.bottom && y + tall > p.top)
         .map(p => clamp(Math.min(x + wide / 2 + reach - p.left, p.right - x + wide / 2 + reach) / reach, 0, 1)));
       const under = behind(panels, x, y, wide, tall);
-      bar.hidden = under !== null && under - ay > unit * (bar.hidden ? .8 : 1);
-      if (low !== null && !bar.hidden && low - ay <= unit) y += (low + 1 - y) * near;
+      bar.hidden = under !== null && under - ay > unit * (bar.hidden ? 1.6 : 1.8);
+      if (low !== null && !bar.hidden && low - ay <= unit * 1.8) y += (low + 1 - y) * near;
       list.push({ f, bar, fresh, ax, ay, x, y });
     }
     // Nearest the camera first: it keeps its place, and one further back makes way upward. A bar that
@@ -4292,7 +4293,8 @@
     }
     for (const item of list) {
       const { bar, fresh, ax, ay, x, y } = item;
-      const ease = fresh ? 1 : share(20);
+      // A bar fading out stays put; one coming back starts in its place.
+      const ease = fresh || !bar.alpha ? 1 : bar.hidden ? 0 : share(20);
       bar.ox += (x - ax - bar.ox) * ease;
       bar.oy += (y - ay - bar.oy) * ease;
       bar.alpha = fresh ? Number(!bar.hidden) : clamp(bar.alpha + (bar.hidden ? -dt : dt) * 8, 0, 1);
