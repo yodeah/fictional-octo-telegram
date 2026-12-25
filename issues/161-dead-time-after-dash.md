@@ -1,10 +1,10 @@
 ---
 title: Cut the dead time after a dash
-status: open
+status: in-progress
 depends_on: []
 priority: 68
 tokens: 10k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: tasks.md
 ---
 

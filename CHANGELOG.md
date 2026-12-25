@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 18:49 +0100 · Enemy heads from every side
+
+Enemy heads now hold up from every side: eyes sit on the face, horns, ears and feathers show as two, and helms, hoods and hair wrap round to the back. You see it on the hunt's enemy portraits, and in bouts against the Mire Lurker, Cinder Husk, Banshee, Chained Gaoler and Tollkeeper.
+
+**Check:** open Hunt and look at the enemy portraits, from the Restless Shade's horns to the Banshee's hood.
+
 ### 2026-12-25 16:04 +0100 · Consistent trade ranks
 
 Quests and the Workshop now use one place to look up the XP needed for each trade rank. The thresholds are unchanged, and your current save still works as before.
