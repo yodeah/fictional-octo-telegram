@@ -480,18 +480,20 @@
     // The bellows: leather folds between two boards, pumped hard when he stokes.
     const swell = .2 + stoke * (.14 + .1 * Math.sin(t * TAU * 3)) + (anim === 'idle' ? stride * .04 : run ? Math.abs(stride) * .05 : 0) - dead * .1;
     const back = add(chest, P(-.56, 0, .12));
+    // The chimney over the shoulder. Its mouth, flame and sparks count toward the picture's size, which is
+    // measured before anything is painted.
+    const flue = add(back, P(-.06, -.3, .36)), lip = add(back, P(-.14, -.34, .86));
+    points.push(add(lip, [0, 0, (.3 + stoke * .5) * size]));
     part(add(back, P(-.1, 0, 0)), () => {
       const layer = (i, wide, color) => block(add(back, P(-.07 - i * swell * .42, 0, 0)), P(0, wide, 0), P(.02, 0, .46 - i * .03), P(.05, 0, 0), headstone, color);
       for (let i = 3; i >= 0; i--) layer(i, i % 3 ? .34 : .46, i % 3 ? (i % 2 ? leather : '#4f2f1f') : '#8a5a34');
-      // A chimney over the shoulder, spitting sparks.
-      const foot = add(back, P(-.06, -.3, .36)), lip = add(back, P(-.14, -.34, .86));
-      taper(foot, lip, .2 * size, .2 * size, iron);
+      // The chimney, spitting sparks.
+      taper(flue, lip, .2 * size, .2 * size, iron);
       taper(add(lip, [0, 0, -.06 * size]), lip, .28 * size, .28 * size, steel);
       if (fuel > .2) {
         flame(add(lip, [0, 0, .02 * size]), .09 * size, (.2 + stoke * .5) * size, Math.sin(cyc * 2) * .08 * size);
         for (let i = 0; i < 4; i++) shine(add(lip, [Math.sin(cyc + i * 2) * .14 * size, 0, (.2 + ((t + i / 4) % 1) * .6) * size]), .07 * size, `rgba(${glow},.8)`);
       }
-      points.push(add(lip, [0, 0, (.3 + stoke * .5) * size]));
     }, -.06);
 
     // The furnace belly: an iron drum, hooped and riveted, with a barred door on the fire.

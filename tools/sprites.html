@@ -10,7 +10,9 @@
 </head>
 <body>
   <p>Baked fighter frames at full resolution. <code>?kit=murmillo&amp;team=0&amp;weapon=gladius&amp;spare=pilum</code>
-    or <code>?monster=tomb-brute&amp;elite</code></p>
+    or <code>?monster=tomb-brute&amp;elite</code>.
+    <code>?edges</code> lists the creature frames that are cut off at the edge of their picture.</p>
+  <pre id="edges" hidden></pre>
   <canvas id="sheet"></canvas>
   <script>
     // Dev view: every facing and animation of one fighter, drawn large on a floor-colored ground.
@@ -31,17 +33,59 @@
     const facings = (q.get('facings') || '0,2,4,6,8,10,12,14').split(',').map(d => Number(d) / 16 * Math.PI * 2);
     const zoom = Number(q.get('scale') || 1);
     const cell = unit * Number(q.get('cell') || (creatures ? 4.6 : 3.9)) * zoom, c = document.getElementById('sheet'), g = c.getContext('2d');
-    c.width = cell * (facings.length + (creatures ? 1 : 0)); c.height = cell * rows.length;
+    const headroom = creatures ? unit * zoom * 1.5 : 0;   // a boss stands taller than its cell
+    c.width = q.has('edges') ? 0 : cell * (facings.length + (creatures ? 1 : 0)); c.height = q.has('edges') ? 0 : headroom + cell * rows.length;
     g.fillStyle = '#2c4a50'; g.fillRect(0, 0, c.width, c.height);
     g.fillStyle = '#cfe'; g.font = '12px system-ui';
     const place = (row, col, sprite, label) => {
-      const x = col * cell + cell / 2, y = row * cell + cell * (creatures ? .74 : .86), u = unit * zoom;
+      const x = col * cell + cell / 2, y = headroom + row * cell + cell * (creatures ? .74 : .86), u = unit * zoom;
       g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, y, u * .55, u * .55 * .64, 0, 0, 7); g.fill();
       g.drawImage(sprite.image, x + sprite.x * u, y + sprite.y * u, sprite.w * u, sprite.h * u);
-      g.fillStyle = '#cfe'; g.fillText(label, col * cell + 4, row * cell + 14);
+      g.fillStyle = '#cfe'; g.fillText(label, col * cell + 4, headroom + row * cell + 14);
     };
-    const attack = anim => ['windup', 'active', 'recover'].includes(anim) ? shape : null;
-    rows.forEach(({ anim, monster }, row) => {
+    const strikes = anim => ['windup', 'active', 'recover'].includes(anim);
+    const attack = anim => strikes(anim) ? shape : null;
+
+    // ?edges bakes every creature (or those of ?monster=), normal and elite, in every facing, pose, frame
+    // and boss spell, and lists each picture with anything painted on its border: that part is cut off.
+    async function edges() {
+      const report = document.getElementById('edges');
+      report.hidden = false;
+      const touching = sprite => {
+        const { image } = sprite, ctx = image.getContext('2d'), w = image.width, h = image.height;
+        return [['top', 0, 0, w, 1], ['bottom', 0, h - 1, w, 1], ['left', 0, 0, 1, h], ['right', w - 1, 0, 1, h]].filter(([, ...strip]) => {
+          const { data } = ctx.getImageData(...strip);
+          for (let i = 3; i < data.length; i += 4) if (data[i] > 8) return true;   // fainter than this is the last of a glow
+          return false;
+        }).map(([side]) => side);
+      };
+      const names = creatures || Object.keys(S.monsters), found = [];
+      // Lets the page show progress. A message, unlike a timer, is not slowed down in a hidden tab.
+      const breathe = () => new Promise(resolve => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => resolve(); port2.postMessage(0); });
+      let baked = 0, shown = performance.now();
+      for (const monster of names) for (const elite of [false, true]) {
+        // A leap is drawn with the ordinary dash, so it has no pose of its own.
+        const spells = (D.kits[monster].casts || []).map(c => c.key).filter(key => key !== 'leap');
+        for (const anim of Object.keys(S.frames)) for (const spell of [null, ...(strikes(anim) ? spells : [])]) {
+          const count = anim === 'run' ? 10 : S.frames[anim], looping = ['idle', 'run', 'stun'].includes(anim);
+          for (let d = 0; d < S.DIRECTIONS; d++) for (let i = 0; i < count; i++) {
+            const t = looping ? (i + .5) / count : count > 1 ? i / (count - 1) : 0;
+            const sides = touching(S.get({ monster, elite }, d / S.DIRECTIONS * Math.PI * 2, anim, spell, t));
+            baked++;
+            if (sides.length) found.push(`${monster}${elite ? ' elite' : ''}  facing ${d}  ${spell ? `${spell} ` : ''}${anim} frame ${i}  ${sides.join(', ')}`);
+          }
+          if (performance.now() - shown > 500) {
+            report.textContent = `Baking ${monster}… ${baked} frames, ${found.length} cut off`;
+            await breathe();
+            shown = performance.now();
+          }
+        }
+      }
+      report.textContent = [`${found.length} of ${baked} frames cut off (${names.join(', ')}; normal and elite; ${unit} px per unit)`, ...found].join('\n');
+    }
+
+    if (q.has('edges')) edges();
+    else rows.forEach(({ anim, monster }, row) => {
       const t = Number(q.get('t') || (anim === 'dead' || anim === 'windup' ? 1 : anim === 'stun' ? .3 : anim === 'hurt' ? .2 : .5));
       const look = monster ? { ...spec, monster, elite: q.has('elite') } : spec;
       facings.forEach((facing, col) => place(row, col, S.get(look, facing, anim, attack(anim), t), monster ? `${monster} ${anim}` : anim));

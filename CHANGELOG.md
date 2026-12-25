@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 08:05 +0100 · The Bellows Keeper gets his chimney back
+
+The chimney on the **Bellows Keeper’s** back is whole from every side, with its flame and sparks showing instead of ending in a flat cut. The glows around the Catacomb creatures, such as his ladle of molten iron, the **Pale Warden’s** lantern and the **Gate Hound’s** fire, no longer stop at a straight edge either.
+
+**Check:** add `sprite-preview.html` to the game’s address, set **Show** to **Bellows Keeper** and **Facing** to **Front**, and look above his shoulder. In the **Catacombs** he waits at the end of the Furnace Galleries.
+
 ### 2026-12-25 07:54 +0100 · Thirteen Catacombs improvements queued
 
 A close look at the **Catacombs** led to thirteen planned improvements, and none of them is changed in the game yet. The most important: on a phone, the picture will no longer jump when new creatures climb out of the floor. Better-looking **Ash Hounds**, **Tomb Brutes** and **Grave Wisps**, a proper robe for the **Pale Warden** and robes that go all the way round your mage are planned too.

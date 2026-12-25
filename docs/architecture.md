@@ -131,6 +131,9 @@ function from facing, pose and moment to a body of its own, painted with the bru
 baker, cache, ink outline and rim light are shared with the fighters. `Sprites.get({ monster, elite, frozen }, …)` ignores
 team and gear, and bakes 10 run frames instead of 32. The only attack shapes it keeps are the spell poses (`SPELL_POSES`). `specOf()` in `render.js` reads `monster` and
 `elite` from the fighter's `kit`. An elite is baked 1.35× larger, with a gold rim and a crown of fire, so don't scale its sprite again.
+A creature's picture is as large as the `points` it returns, measured before `draw()` runs: push every painted part's
+reach in the body of the function, not inside a `part()` callback. Glows need no points, the picture grows to hold them.
+`tools/sprites.html?edges` lists any creature frame cut off at the edge.
 The catacombs (`#catacombs`) and `fight.html?preset=pack` put creatures in a fight; the plan is in
 [catacombs-build.md](catacombs-build.md).
 

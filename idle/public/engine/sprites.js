@@ -4375,10 +4375,17 @@
     s.globalCompositeOperation = 'source-in';
     s.fillStyle = ink;
     s.fillRect(0, 0, w, h);
+    // A creature's glows may reach past its body, so its picture grows to hold them.
+    let left = 0, top = 0, right = w, bottom = h;
+    if (art) for (const [x, y, r] of lights) {
+      left = Math.min(left, Math.floor(x - r)); right = Math.max(right, Math.ceil(x + r));
+      top = Math.min(top, Math.floor(y - r)); bottom = Math.max(bottom, Math.ceil(y + r));
+    }
     const image = makeCanvas();
-    image.width = w;
-    image.height = h;
+    image.width = right - left;
+    image.height = bottom - top;
     const out = image.getContext('2d');
+    out.translate(-left, -top);
     const thick = Math.max(1.6, res * (fineInk ? .03 : .036));
     for (let i = 0; i < 8; i++) {
       const a = i / 8 * Math.PI * 2;
@@ -4393,7 +4400,7 @@
     addLights(out);
     baked++;
     bakeTime += performance.now() - start;
-    return { image, x: box.left, y: box.top, w: w / res, h: h / res };
+    return { image, x: box.left + left / res, y: box.top + top / res, w: image.width / res, h: image.height / res };
   }
 
   const SPELL_POSES = ['howl', 'fire', 'slag', 'stoke', 'chain', 'light', 'judge', 'gaze'];
