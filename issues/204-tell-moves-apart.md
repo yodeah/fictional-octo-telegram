@@ -1,10 +1,10 @@
 ---
 title: Tell run, dash, stagger and hurt apart
-status: open
+status: in-progress
 depends_on: [200]
 priority: 101
 tokens: 6k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/arena-look-plan.md
 ---
 **Goal:** you can tell what a fighter is doing from the outline alone.

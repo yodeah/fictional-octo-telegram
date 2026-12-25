@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 14:46 +0100 · The ring lit like a stage
+
+The middle of the floor is now the brightest ground, while the stands, far shore and edges sink into a haze of each arena's own color. Scenery has softer, finer outlines, a dimmer gold rim and calmer fires, and half as much litter, different in each arena.
+
+**Check:** open the Fight Sim in the Drowned Temple, Molten Forge and Elysian Garden and squint: the fighters should stand out before anything else.
+
 ### 2026-12-25 14:42 +0100 · Shots that kick
 
 Every shot now has weight: crossbows jump up and back, stand empty, then take a new bolt or are worked by their lever, and an archer's string hand flies wide and reaches back for the next arrow. Casters step into the spell and keep the head of the staff high.

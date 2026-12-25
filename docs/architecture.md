@@ -35,7 +35,10 @@ public/fight.html ── <script> tags ─────────────�
   `apron` of sky and water behind them, since its camera can pull back past the floor layer. In an arena the
   stone tiers behind the ring are part of the floor layer (`paintStands`), and their crowd is four more
   images, two calm and two cheering (`paintShades`), of which `drawCrowd` draws two a frame. A dressed
-  catacomb room has neither.
+  catacomb room has neither. The light is painted into the same layer: `stageLight` brightens the middle of the
+  floor, and `atmosphere` lays haze and dark over everything outside it (`paintShades` puts the same `hazeFill`
+  on the crowd). Each map in `themes` sets those colors and `dusk`, the ink all scenery is outlined in, finer
+  than a fighter's.
 - **Blood is paint:** stains go onto `decals` once and can't be moved. The canvas is never read back
   (`getImageData` stalls phones); `spilled`, a set of half-unit floor cells filled as blood is drawn, tells
   rolls, dashes and wall slams when to smear. Every 6 s of bout time the layer takes a thin dark coat.

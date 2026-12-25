@@ -85,6 +85,55 @@
     g.fill();
   }
 
+  // ---- Stage light ----
+  // The eye goes to the fighters first: everything round the ring sinks into haze, the middle of the
+  // floor is the brightest ground, and scenery is inked in the arena's own dark, finer than a fighter.
+  const dusk = () => theme().dusk;
+  const SCENE_LINE = .6; // scenery outlines, as a share of the widths written beside each shape
+
+  // Distance haze in the arena's own color: thickest at the horizon, gone by the floor's middle.
+  function hazeFill(g) {
+    const [rgb, alpha] = theme().haze;
+    const fill = g.createLinearGradient(0, bounds.y, 0, -1.5);
+    for (const [at, k] of [[0, .2], [.28, .75], [.42, 1], [.56, .72], [.76, .3], [1, 0]]) fill.addColorStop(at, `rgba(${rgb},${alpha * k})`);
+    return fill;
+  }
+
+  // Haze and darkening over everything outside the floor. The ring itself stays clear.
+  function atmosphere(g, rx, ry) {
+    const [rgb, alpha] = theme().night;
+    g.save();
+    g.beginPath();
+    g.rect(bounds.x, bounds.y, bounds.w, bounds.h);
+    g.ellipse(0, 0, rx + .1, ry + .1, 0, 0, Math.PI * 2);
+    g.clip('evenodd');
+    g.fillStyle = hazeFill(g);
+    g.fillRect(bounds.x, bounds.y, bounds.w, -1.5 - bounds.y);
+    const side = g.createRadialGradient(0, 0, 9.5, 0, 0, 17);
+    side.addColorStop(0, `rgba(${rgb},0)`);
+    side.addColorStop(1, `rgba(${rgb},${alpha})`);
+    g.fillStyle = side;
+    g.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
+    g.restore();
+  }
+
+  // The floor as a stage: a soft light on the middle, falling off to a darker, cooler edge.
+  function stageLight(g, rx, ry) {
+    const { light, lift, mid, edge } = theme().stage;
+    g.save();
+    g.scale(1, ry / rx);
+    const wash = (mode, stops) => {
+      const fill = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+      stops.forEach(([at, color]) => fill.addColorStop(at, color));
+      g.globalCompositeOperation = mode;
+      g.fillStyle = fill;
+      g.fillRect(-rx, -rx, rx * 2, rx * 2);
+    };
+    wash('soft-light', [[0, `rgba(${light},${lift})`], [.4, `rgba(${light},${lift * .65})`], [.75, `rgba(${light},0)`]]);
+    wash('multiply', [[0, '#ffffff'], [.4, '#ffffff'], [.72, mid], [1, edge]]);
+    g.restore();
+  }
+
   function paintFloor(g) {
     const t = theme();
     cracks = [];
@@ -117,14 +166,14 @@
     debris(g, noise(57), rx, ry);
     if (dress) scatter(g, rx, ry);
     floorLight(g, ry, t.pools);
-    const light = g.createRadialGradient(-2, -1.5, 1, 0, 0, rx);
-    t.shade.forEach((color, i) => light.addColorStop([0, .65, 1][i], color));
-    g.fillStyle = light;
-    g.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
+    stageLight(g, rx, ry);
     for (const o of arena.obstacles) if (o.kind === 'pit') paintPit(g, o); else if (o.kind === 'pool') paintPool(g, o);
     g.restore();
     platformRim(g, rx, ry, t.rim);
+    // A room's columns stand on the floor's far edge, where haze would cut them in two.
+    if (dress) atmosphere(g, rx, ry);
     t.surroundings(g, r, rx, ry);
+    if (!dress) atmosphere(g, rx, ry);
     if (dress?.kind === 'boss') paintGate(g, ry);
   }
 
@@ -175,7 +224,7 @@
     const bar = (x, y, turn, long, wide, color) => {
       const c = Math.cos(turn) * long / 2, s = Math.sin(turn) * long / 2 * K;
       g.lineCap = 'round';
-      for (const [w, col] of [[wide + .05, ink], [wide, color]]) {
+      for (const [w, col] of [[wide + .05, dusk()], [wide, color]]) {
         g.strokeStyle = col;
         g.lineWidth = w;
         g.beginPath();
@@ -186,9 +235,9 @@
       return [[x - c, y - s], [x + c, y + s]];
     };
     const skull = (x, y) => {
-      blob(g, x, y, .17, ink);
+      blob(g, x, y, .17, dusk());
       blob(g, x, y - .01, .13, '#d9d0b8');
-      for (const dx of [-.05, .05]) blob(g, x + dx, y, .032, ink);
+      for (const dx of [-.05, .05]) blob(g, x + dx, y, .032, dusk());
     };
     const things = {
       bones() {
@@ -235,7 +284,7 @@
           a += (r() - .5) * .9;
           x += Math.cos(a) * .2;
           y += Math.sin(a) * .2 * K;
-          for (const [w, color] of [[.09, ink], [.04, '#8b929c']]) {
+          for (const [w, color] of [[.09, dusk()], [.04, '#8b929c']]) {
             g.strokeStyle = color;
             g.lineWidth = w;
             ellipsePath(g, x, y, .12, i % 2 ? .04 : .08);
@@ -270,7 +319,7 @@
         radial(g, x, y, 1, [[0, 'rgba(255,205,80,.35)'], [1, 'rgba(255,205,80,0)']]);
         for (let k = 0; k < 26; k++) {
           const px = x + (r() - .5) * 1.1 * r(), py = y + (r() - .5) * .6 * r();
-          blob(g, px, py, .085, ink);
+          blob(g, px, py, .085, dusk());
           blob(g, px, py - .01, .062, r() < .3 ? '#fff0a8' : '#e2ac38');
         }
         if (i % 3 === 0) urn(g, x + .5, y - .1, .7);
@@ -279,7 +328,7 @@
     if (dress.kind === 'font') {
       const y = -ry * .34;
       radial(g, 0, y, 4, [[0, 'rgba(120,255,230,.45)'], [1, 'rgba(120,255,230,0)']]);
-      for (const [rad, color] of [[1.7, ink], [1.6, '#8d8a7c'], [1.3, '#c2bca6'], [1.1, ink], [1, '#1f8f92']]) {
+      for (const [rad, color] of [[1.7, dusk()], [1.6, '#8d8a7c'], [1.3, '#c2bca6'], [1.1, dusk()], [1, '#1f8f92']]) {
         ellipsePath(g, 0, y, rad, rad * K);
         g.fillStyle = color;
         g.fill();
@@ -313,7 +362,7 @@
     const fill = (color, line = .08) => {
       g.fillStyle = color;
       g.fill();
-      g.strokeStyle = ink;
+      g.strokeStyle = dusk();
       g.lineWidth = line;
       g.stroke();
     };
@@ -332,7 +381,7 @@
     blob(g, -.9, foot + .25, .9, '#6f8f4e');
     blob(g, 1, foot + .35, .8, '#5c7c42');
     const iron = (x0, y0, x1, y1) => {
-      for (const [w, color] of [[.2, ink], [.11, '#3b3f48']]) {
+      for (const [w, color] of [[.2, dusk()], [.11, '#3b3f48']]) {
         g.strokeStyle = color;
         g.lineWidth = w;
         g.beginPath();
@@ -353,7 +402,7 @@
     ellipsePath(g, x, y + .08, R + .45, (R + .45) * K);
     g.fillStyle = 'rgba(0,0,0,.4)';
     g.fill();
-    for (const [rad, color] of [[R + .36, ink], [R + .3, garden ? '#ddd5bc' : '#4d7074'], [R + .02, ink], [R - .05, garden ? '#3d8f96' : '#06262e']]) {
+    for (const [rad, color] of [[R + .36, dusk()], [R + .3, garden ? '#ddd5bc' : '#4d7074'], [R + .02, dusk()], [R - .05, garden ? '#3d8f96' : '#06262e']]) {
       ellipsePath(g, x, y, rad, rad * K);
       g.fillStyle = color;
       g.fill();
@@ -492,7 +541,7 @@
     for (const [down, wide, color] of [[.16, .13, P.bands[0]], [deep * .94, .1, P.bands[1]]]) {
       g.beginPath();
       g.ellipse(0, down, rx, ry, 0, 0, Math.PI);
-      g.strokeStyle = ink;
+      g.strokeStyle = dusk();
       g.lineWidth = wide + .08;
       g.stroke();
       g.strokeStyle = color;
@@ -534,7 +583,7 @@
       g.stroke();
     }
     ellipsePath(g, 0, 0, rx - .06, ry - .04);
-    for (const [wide, color] of [[.32, ink], [.2, P.lip[0]], [.07, P.lip[1]]]) {
+    for (const [wide, color] of [[.32, dusk()], [.2, P.lip[0]], [.07, P.lip[1]]]) {
       g.strokeStyle = color;
       g.lineWidth = wide;
       g.stroke();
@@ -542,13 +591,13 @@
     for (let i = 0; i < 24; i++) {
       const [x, y] = at(i / 24 * keys, .06);
       const big = i % 3 === 0, size = big ? .27 : .15;
-      blob(g, x, y, size, ink);
+      blob(g, x, y, size, dusk());
       blob(g, x, y - .02, size * .74, P.boss[0]);
       blob(g, x - size * .18, y - size * .22, size * .22, P.boss[1]);
       if (!big) continue;
-      blob(g, x, y - .02, size * .42, ink);
+      blob(g, x, y - .02, size * .42, dusk());
       blob(g, x, y - .02, size * .32, P.gems[i % 6 ? 0 : 1]);
-      blob(g, x - .03, y - .06, size * .1, '#ffffff');
+      blob(g, x - .03, y - .06, size * .1, 'rgba(255,255,255,.45)');
     }
   }
 
@@ -679,15 +728,22 @@
     }
   }
 
-  // What earlier bouts left behind near the edge: old bloodstains, broken blades, a dropped shield,
-  // a dented helmet and spent arrows. Painted into the floor once, so it costs nothing per frame.
+  // What earlier bouts left behind near the edge, painted into the floor once, so it costs nothing per
+  // frame: old bloodstains and a few things of the arena's own. The temple's metal has turned green,
+  // the forge keeps scrap and ingots, and the garden dried laurel.
+  const LITTER = {
+    temple: { kinds: ['shield', 'arrows', 'helm', 'spear', 'arrows'], metal: '#6f8c8a', face: '#2c5a52' },
+    forge: { kinds: ['blade', 'ingots', 'spear', 'blade', 'ingots'], metal: '#6a6870', face: '#5e2620' },
+    garden: { kinds: ['laurel', 'helm', 'laurel', 'arrows', 'blade'], metal: '#9aa8ac', face: '#35587c' }
+  };
   function debris(g, r, rx, ry) {
     const spot = (d0, d1) => {
       const a = r() * Math.PI * 2, d = d0 + r() * (d1 - d0);
       return [Math.cos(a) * d * rx, Math.sin(a) * d * ry];
     };
-    for (let i = 0; i < 16; i++) {
-      const [x, y] = spot(.45, .92), size = .25 + r() * .45;
+    const L = LITTER[look()];
+    for (let i = 0; i < 8; i++) {
+      const [x, y] = spot(.72, .93), size = .25 + r() * .4;
       for (let k = 0; k < 4; k++) {
         g.fillStyle = `rgba(${60 + r() * 30},8,${18 + r() * 10},${.16 + r() * .14})`;
         g.beginPath();
@@ -702,15 +758,17 @@
       g.ellipse(x + .06, y + .06, w * 1.7, w * 1.7 * K * .45, 0, 0, Math.PI * 2);
       g.fill();
     };
-    const kinds = ['blade', 'arrows', 'shield', 'spear', 'helm', 'arrows', 'blade', 'shield', 'arrows', 'helm'];
-    for (const kind of kinds) {
-      const [x, y] = spot(.74, .88), turn = r() * Math.PI * 2;
+    // One piece to each fifth of the ring, so they never heap up.
+    const first = r() * Math.PI * 2;
+    for (const [i, kind] of L.kinds.entries()) {
+      const a = first + (i + r() * .5) / L.kinds.length * Math.PI * 2, d = .78 + r() * .11, turn = r() * Math.PI * 2;
+      const x = Math.cos(a) * d * rx, y = Math.sin(a) * d * ry;
       const c = Math.cos(turn), sn = Math.sin(turn);
       const S = 1.7;
       const at = (u, v) => [x + (u * c - v * sn) * S, y + (u * sn + v * c) * K * S];
       if (kind === 'blade') {
         shadow(x, y, .4);
-        shapeAt(g, [at(-.36, -.04), at(-.12, -.05), at(.18, -.04), at(.26, .02), at(.12, .05), at(-.36, .04)], '#a9bcc6', .03);
+        shapeAt(g, [at(-.36, -.04), at(-.12, -.05), at(.18, -.04), at(.26, .02), at(.12, .05), at(-.36, .04)], L.metal, .03);
         g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = .015;
         g.beginPath(); g.moveTo(...at(-.3, -.015)); g.lineTo(...at(.12, -.02)); g.stroke();
         shapeAt(g, [at(-.4, -.13), at(-.36, -.13), at(-.36, .13), at(-.4, .13)], '#8a6a2e', .025);
@@ -718,11 +776,11 @@
         blob(g, ...at(-.6, 0), .045, '#b58a3a');
       } else if (kind === 'spear') {
         shadow(x, y, .7);
-        g.strokeStyle = ink; g.lineWidth = .075;
+        g.strokeStyle = dusk(); g.lineWidth = .075;
         g.beginPath(); g.moveTo(...at(-.75, 0)); g.lineTo(...at(.4, 0)); g.stroke();
         g.strokeStyle = '#7a4a2c'; g.lineWidth = .045;
         g.beginPath(); g.moveTo(...at(-.75, 0)); g.lineTo(...at(.4, 0)); g.stroke();
-        shapeAt(g, [at(.38, -.07), at(.7, 0), at(.38, .07)], '#a9bcc6', .025);
+        shapeAt(g, [at(.38, -.07), at(.7, 0), at(.38, .07)], L.metal, .025);
         // Snapped: a splintered stub lies apart from the head.
         g.strokeStyle = '#5e3824'; g.lineWidth = .04;
         g.beginPath(); g.moveTo(...at(-.9, .2)); g.lineTo(...at(-1.15, .32)); g.stroke();
@@ -732,10 +790,10 @@
         g.translate(x, y);
         g.scale(S, K * S);
         g.rotate(turn);
-        for (const [rad, color] of [[.36, '#8a6a2e'], [.3, r() < .5 ? '#7c2230' : '#25507e'], [.08, '#c39b4c']]) {
+        for (const [rad, color] of [[.36, '#6e5a34'], [.3, L.face], [.08, '#8f7a4a']]) {
           g.beginPath(); g.arc(0, 0, rad, 0, Math.PI * 2);
           g.fillStyle = color; g.fill();
-          g.strokeStyle = ink; g.lineWidth = .03; g.stroke();
+          g.strokeStyle = dusk(); g.lineWidth = .03; g.stroke();
         }
         g.strokeStyle = 'rgba(10,4,8,.8)'; g.lineWidth = .025;
         g.beginPath(); g.moveTo(.06, -.06); g.lineTo(.18, -.16); g.lineTo(.16, -.26); g.stroke();
@@ -745,18 +803,33 @@
         g.save();
         g.translate(x, y);
         g.scale(S, K * S);
-        g.fillStyle = '#9a7432'; g.strokeStyle = ink; g.lineWidth = .03;
+        g.fillStyle = '#75603a'; g.strokeStyle = dusk(); g.lineWidth = .03;
         g.beginPath(); g.ellipse(0, .03, .27, .2, turn, 0, Math.PI * 2); g.fill(); g.stroke();
-        g.fillStyle = '#7d8e9a';
+        g.fillStyle = L.metal;
         g.beginPath(); g.arc(0, -.02, .17, 0, Math.PI * 2); g.fill(); g.stroke();
         g.fillStyle = 'rgba(255,255,255,.45)';
         g.beginPath(); g.arc(-.05, -.07, .05, 0, Math.PI * 2); g.fill();
         g.restore();
+      } else if (kind === 'ingots') {
+        // Cold bars knocked off a smith's stack.
+        shadow(x, y, .32);
+        for (const [u, v] of [[-.2, .06], [.16, -.04], [-.02, -.1]]) {
+          shapeAt(g, [at(u - .18, v - .06), at(u + .14, v - .06), at(u + .18, v + .06), at(u - .14, v + .06)], '#4c4347', .035);
+          shapeAt(g, [at(u - .15, v - .04), at(u + .12, v - .04), at(u + .13, v - .01), at(u - .14, v - .01)], '#73646a', 0);
+        }
+      } else if (kind === 'laurel') {
+        // A victor's sprig, dropped and drying.
+        g.strokeStyle = '#5c5434'; g.lineWidth = .04;
+        g.beginPath(); g.moveTo(...at(-.42, .1)); g.quadraticCurveTo(...at(0, -.18), ...at(.42, .08)); g.stroke();
+        for (let k = 0; k < 8; k++) {
+          const u = -.36 + k * .1, v = -.08 + u * u * .9, side = k % 2 ? 1 : -1;
+          shapeAt(g, [at(u, v), at(u + .06, v + side * .11), at(u + .17, v + side * .08), at(u + .09, v)], k % 3 ? '#66803f' : '#8a8248', .025);
+        }
       } else {
         for (let k = 0; k < 3; k++) {
           const u = (r() - .5) * .8, v = (r() - .5) * .8, a2 = turn + (r() - .5) * .8;
           const tip = [x + u + Math.cos(a2) * .5, y + (v + Math.sin(a2) * .5) * K], tail = [x + u - Math.cos(a2) * .5, y + (v - Math.sin(a2) * .5) * K];
-          g.strokeStyle = ink; g.lineWidth = .045;
+          g.strokeStyle = dusk(); g.lineWidth = .045;
           g.beginPath(); g.moveTo(...tail); g.lineTo(...tip); g.stroke();
           g.strokeStyle = '#d6b27a'; g.lineWidth = .022;
           g.beginPath(); g.moveTo(...tail); g.lineTo(...tip); g.stroke();
@@ -773,8 +846,8 @@
     g.fillStyle = color;
     g.fill();
     if (!line) return;
-    g.strokeStyle = ink;
-    g.lineWidth = line;
+    g.strokeStyle = dusk();
+    g.lineWidth = line * SCENE_LINE;
     g.lineJoin = 'round';
     g.stroke();
   }
@@ -943,7 +1016,7 @@
   function seal(g, r) {
     g.save();
     g.scale(1, K);
-    blob(g, 0, 0, 2.86, ink);
+    blob(g, 0, 0, 2.86, dusk());
     blob(g, 0, 0, 2.78, '#8d6a2e');
     blob(g, 0, 0, 2.62, '#123a42');
     const point = (a, radius) => [Math.cos(a) * radius, Math.sin(a) * radius];
@@ -956,7 +1029,7 @@
         g.closePath();
         g.fillStyle = color;
         g.fill();
-        g.strokeStyle = ink;
+        g.strokeStyle = dusk();
         g.lineWidth = .028;
         g.stroke();
       }
@@ -972,7 +1045,7 @@
     }
     blob(g, 0, 0, .86, '#0e2f38');
     for (let i = 0; i < 3; i++) shard(i / 3 * Math.PI * 2 - Math.PI / 2, .28, .8, .55, '#b6ffe6', '#4fc7ac');
-    blob(g, 0, 0, .2, ink);
+    blob(g, 0, 0, .2, dusk());
     blob(g, 0, 0, .14, '#d8fff2');
     // Wear, so the inlay sits in the floor.
     for (let i = 0; i < 240; i++) {
@@ -1017,7 +1090,7 @@
 
   function urn(g, x, y, s) {
     g.lineWidth = .07;
-    g.strokeStyle = ink;
+    g.strokeStyle = dusk();
     g.fillStyle = '#8c3b3a';
     g.beginPath();
     g.moveTo(x - s * .3, y - s * 1.2);
@@ -1027,7 +1100,7 @@
     g.closePath();
     g.fill();
     g.stroke();
-    g.fillStyle = gold;
+    g.fillStyle = '#8f7444';
     g.fillRect(x - s * .38, y - s * 1.3, s * .76, s * .14);
     g.fillRect(x - s * .55, y - s * .66, s * 1.1, s * .09);
   }
@@ -1046,16 +1119,16 @@
       g.closePath();
       g.fillStyle = color;
       g.fill();
-      g.strokeStyle = ink;
-      g.lineWidth = .055;
+      g.strokeStyle = dusk();
+      g.lineWidth = .055 * SCENE_LINE;
       g.stroke();
     };
     const [east, south, west] = corners;
     face(west, south, 0, tall, '#2f5f66');
     face(south, east, 0, tall, '#1d3f4b');
     for (const [from, to] of [[0, .16], [tall - .2, tall]]) {
-      face(west, south, from, to, '#c0964a');
-      face(south, east, from, to, '#83652f');
+      face(west, south, from, to, '#8a7448');
+      face(south, east, from, to, '#5f5032');
     }
     // A carved medallion with a gem on each face, and vines spilling over the rim.
     for (const [side, lit] of [[[west, south], true], [[south, east], false]]) {
@@ -1064,10 +1137,10 @@
       g.save();
       g.translate(x, y);
       g.transform(1, slope, 0, 1, 0, 0);
-      shapeAt(g, [[0, -.27], [.24, 0], [0, .27], [-.24, 0]], lit ? '#b8903f' : '#7d5f2a', .04);
-      shapeAt(g, [[0, -.15], [.13, 0], [0, .15], [-.13, 0]], lit ? '#7ff5d2' : '#43b8a0', .03);
-      shapeAt(g, [[0, -.15], [0, 0], [-.13, 0]], 'rgba(255,255,255,.55)', 0);
-      for (const dx of [-.34, .34]) blob(g, dx, 0, .035, '#d9b866');
+      shapeAt(g, [[0, -.27], [.24, 0], [0, .27], [-.24, 0]], lit ? '#86703f' : '#5c4b2a', .04);
+      shapeAt(g, [[0, -.15], [.13, 0], [0, .15], [-.13, 0]], lit ? '#5cbfa4' : '#368d7c', .03);
+      shapeAt(g, [[0, -.15], [0, 0], [-.13, 0]], 'rgba(255,255,255,.3)', 0);
+      for (const dx of [-.34, .34]) blob(g, dx, 0, .035, '#9c8556');
       g.restore();
     }
     g.beginPath();
@@ -1075,8 +1148,8 @@
     g.closePath();
     g.fillStyle = '#10272e';
     g.fill();
-    g.strokeStyle = ink;
-    g.lineWidth = .055;
+    g.strokeStyle = dusk();
+    g.lineWidth = .055 * SCENE_LINE;
     g.stroke();
     // The top: a recessed stone slab ringed in gold with a glowing gem, no growth.
     const top = scale => corners.map(([x, y]) => [x * scale, y * scale - tall]);
@@ -1092,15 +1165,15 @@
       g.stroke();
     };
     slab(top(.96), '#3c6a70');
-    slab(top(.78), '#264c55', '#c0964a');
-    slab(top(.5), '#1a3a44', '#83652f');
+    slab(top(.78), '#264c55', '#8a7448');
+    slab(top(.5), '#1a3a44', '#5f5032');
     const gem = g.createRadialGradient(0, -tall, 0, 0, -tall, r * .4);
-    gem.addColorStop(0, 'rgba(160,255,225,.9)');
-    gem.addColorStop(.35, 'rgba(70,200,170,.45)');
+    gem.addColorStop(0, 'rgba(160,255,225,.6)');
+    gem.addColorStop(.35, 'rgba(70,200,170,.3)');
     gem.addColorStop(1, 'rgba(70,200,170,0)');
     g.fillStyle = gem;
     g.fillRect(-r, -tall - r * .5, r * 2, r);
-    shapeAt(g, [[0, -tall - .1], [.14, -tall], [0, -tall + .1], [-.14, -tall]], '#7ff5d2', .025);
+    shapeAt(g, [[0, -tall - .1], [.14, -tall], [0, -tall + .1], [-.14, -tall]], '#5cbfa4', .025);
     // Chipped edges and a crack so the stone reads as old.
     g.strokeStyle = 'rgba(8,20,26,.8)';
     g.lineWidth = .03;
@@ -1462,6 +1535,10 @@
         g.fill();
         g.globalCompositeOperation = 'source-over';
       }
+      // The same haze as the stone they sit on, painted on the people alone.
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = hazeFill(g);
+      g.fillRect(-end, top, end * 2, bottom - top);
       return c;
     }));
   }
@@ -1614,7 +1691,7 @@
       const cx = x + sway * ((y - from) / (to - from)) ** 2;
       if (k % 2) {
         ellipsePath(g, cx, y, .1, .19);
-        g.strokeStyle = ink;
+        g.strokeStyle = dusk();
         g.lineWidth = .08;
         g.stroke();
         g.strokeStyle = '#4a3a34';
@@ -1728,8 +1805,8 @@
       if (r() < .22) blob(g, x + .05, y - .14, .035 + r() * .03, ['#fff6e8', '#ffd2e2', '#ffe27a', '#c8b8ff'][Math.floor(r() * 4)]);
     }
     // A mosaic disc inside the course of curved stones: pale marble, green and gold petals.
-    blob(g, 0, 0, 2.92, ink);
-    blob(g, 0, 0, 2.85, '#d8cfb2');
+    blob(g, 0, 0, 2.92, dusk());
+    blob(g, 0, 0, 2.85, '#bcb498');
     for (let i = 0; i < 16; i++) {
       const a = i / 16 * Math.PI * 2;
       g.save();
@@ -1738,9 +1815,9 @@
       shapeAt(g, [[2.12, 0], [2.4, -.13], [2.62, 0], [2.4, .13]], i % 2 ? '#c4e0a0' : '#f2d27a', 0);
       g.restore();
     }
-    blob(g, 0, 0, 1.92, '#bfb596');
-    blob(g, 0, 0, 1.4, '#e2dac2');
-    for (const [radius, w, color] of [[1.55, .2, ink], [1.55, .13, '#a8883e'], [1.55, .05, '#f2d27a'], [1.98, .04, 'rgba(242,210,122,.7)']]) {
+    blob(g, 0, 0, 1.92, '#a9a184');
+    blob(g, 0, 0, 1.4, '#c4bda4');
+    for (const [radius, w, color] of [[1.55, .2, dusk()], [1.55, .13, '#a8883e'], [1.55, .05, '#f2d27a'], [1.98, .04, 'rgba(242,210,122,.7)']]) {
       g.strokeStyle = color;
       g.lineWidth = w;
       ellipsePath(g, 0, 0, radius, radius);
@@ -1787,9 +1864,9 @@
       shapeAt(g, [[px, y - R * K - .1], [px + .1, y - R * K * .2 + r() * .3], [px + .2, y - R * K - .1]], 'rgba(10,2,2,.45)', 0);
     }
     const lava = g.createRadialGradient(x, y + .3, .1, x, y + .3, R);
-    lava.addColorStop(0, '#fff2a8');
-    lava.addColorStop(.35, '#ffb43c');
-    lava.addColorStop(.75, '#e2480e');
+    lava.addColorStop(0, '#e8923a');
+    lava.addColorStop(.35, '#c05c18');
+    lava.addColorStop(.75, '#a22c0a');
     lava.addColorStop(1, '#7a1606');
     g.fillStyle = lava;
     ellipsePath(g, x, y + .3, R * .97, R * K * .92);
@@ -1834,7 +1911,7 @@
     ctx.globalCompositeOperation = 'lighter';
     ctx.translate(x, y);
     ctx.scale(1, K);
-    glow(0, 0, R * 2.3, '255,120,40', .22 + Math.sin(clock * 1.3) * .05);
+    glow(0, 0, R * 2.1, '255,120,40', .09 + Math.sin(clock * 1.3) * .02);
     ctx.restore();
     ctx.save();
     ctx.beginPath();
@@ -1845,7 +1922,7 @@
     ctx.clip();
     ctx.globalCompositeOperation = 'lighter';
     const wide = R * 2.4, tall = R * K * 2.2;
-    for (const [speed, alpha, flip] of [[.08, .5, 1], [-.05, .35, -1]]) {
+    for (const [speed, alpha, flip] of [[.08, .24, 1], [-.05, .16, -1]]) {
       const slide = ((clock * speed) % 1 + 1) % 1 * wide;
       ctx.globalAlpha = alpha * (.8 + Math.sin(clock * 2.1 + flip) * .2);
       for (const dx of [-wide, 0]) ctx.drawImage(lavaArt, x - R * 1.2 + slide + dx, y - tall / 2 + .3 * unit, wide, tall * flip);
@@ -1856,7 +1933,7 @@
       const cycle = clock * .5 + i * .27, t = cycle % 1, seed = Math.floor(cycle) * 7 + i * 13;
       const a = seed * 2.39, d = .2 + (seed * .618 % 1) * .6;
       const bx = x + Math.cos(a) * R * d, by = y + .3 * unit + Math.sin(a) * R * K * .85 * d;
-      glow(bx, by, unit * (.08 + t * .22), t < .85 ? '255,240,170' : '255,255,230', t < .85 ? .6 : (1 - t) * 6);
+      glow(bx, by, unit * (.08 + t * .22), t < .85 ? '255,240,170' : '255,255,230', t < .85 ? .4 : (1 - t) * 4);
     }
     ctx.restore();
   }
@@ -1884,7 +1961,7 @@
   const STONE_TINT = {
     temple: { balustrade: 'rgba(20,80,86,.62)', column: 'rgba(20,80,86,.5)' },
     forge: { plinth: 'rgba(62,52,60,.66)', column: 'rgba(62,52,60,.6)', balustrade: 'rgba(66,54,60,.66)' },
-    garden: { plinth: 'rgba(235,226,196,.55)' }
+    garden: { plinth: 'rgba(235,226,196,.55)', column: 'rgba(150,126,86,.24)', balustrade: 'rgba(150,126,86,.24)' }
   };
 
   function paintObstacles(res) {
@@ -1926,16 +2003,16 @@
       g.closePath();
       g.fillStyle = fill;
       g.fill();
-      g.strokeStyle = ink;
-      g.lineWidth = .05;
+      g.strokeStyle = dusk();
+      g.lineWidth = .05 * SCENE_LINE;
       g.stroke();
     };
     const lid = (radius, z, color) => {
       ellipsePath(g, 0, -z, radius, radius * K);
       g.fillStyle = color;
       g.fill();
-      g.strokeStyle = ink;
-      g.lineWidth = .04;
+      g.strokeStyle = dusk();
+      g.lineWidth = .04 * SCENE_LINE;
       g.stroke();
     };
     drum(base, 0, .2, '#f4eedc', '#d6cdb4', '#8e8774');
@@ -1958,7 +2035,7 @@
       drum(R * 1.12, h, h + .12, '#f0d888', '#caa24c', '#7a5826');
       shapeAt(g, [[-R * 1.5, -h - .12], [R * 1.5, -h - .12], [R * 1.5, -h - .3], [-R * 1.5, -h - .3]], '#efe8d4', .04);
       for (const side of [-1, 1]) {
-        blob(g, side * R * 1.45, -h - .2, .13, ink);
+        blob(g, side * R * 1.45, -h - .2, .13, dusk());
         blob(g, side * R * 1.45, -h - .2, .1, '#e8e0c8');
         blob(g, side * R * 1.45, -h - .2, .045, '#b4a888');
       }
@@ -2037,7 +2114,7 @@
       g.beginPath();
       mouth.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x, y));
       g.clip();
-      radial(g, mx, near - .14, .42, [[0, 'rgba(255,236,150,.95)'], [.4, 'rgba(255,130,40,.7)'], [1, 'rgba(255,80,20,0)']]);
+      radial(g, mx, near - .14, .42, [[0, 'rgba(255,196,104,.9)'], [.4, 'rgba(226,104,34,.65)'], [1, 'rgba(255,80,20,0)']]);
       for (let k = 0; k < 5; k++) blob(g, mx + (r() - .5) * .4, near - .08 - r() * .06, .05 + r() * .04, r() < .5 ? '#ffd36a' : '#7a200c');
       g.restore();
     }
@@ -2065,7 +2142,7 @@
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     [L / 2 - L * .32, L / 2, L / 2 + L * .32].forEach((mx, k) => {
-      const flicker = .3 + Math.sin(clock * (9 + k) + k * 2) * .08 + Math.sin(clock * 23 + k) * .05;
+      const flicker = .18 + Math.sin(clock * (9 + k) + k * 2) * .05 + Math.sin(clock * 23 + k) * .03;
       glow(sx(o.x + mx), y, unit * .55, '255,140,50', flicker);
     });
     const top = sy(o.y) - .8 * unit;
@@ -2117,7 +2194,7 @@
       g.closePath();
       g.fillStyle = '#ede7d3';
       g.fill();
-      g.strokeStyle = ink;
+      g.strokeStyle = dusk();
       g.lineWidth = .025;
       g.stroke();
       shapeAt(g, [[bx + .01, by], [bx + .05, by], [bx + .1, by + span * .35], [bx + .03, by + span * .66], [bx + .01, by + span * .66]], 'rgba(120,108,80,.3)', 0);
@@ -2130,7 +2207,7 @@
       const box = z => [at(t - post, R + .02, z), at(t + post, R + .02, z), at(t + post, -R - .02, z), at(t - post, -R - .02, z)];
       shapeAt(g, [at(t - post, R + .02, 0), at(t + post, R + .02, 0), at(t + post, R + .02, cap + .1), at(t - post, R + .02, cap + .1)], '#cfc8b0', .045);
       shapeAt(g, box(cap + .1), '#f5f0e2', .04);
-      blob(g, ...at(t, 0, cap + .24), .11, ink);
+      blob(g, ...at(t, 0, cap + .24), .11, dusk());
       blob(g, ...at(t, 0, cap + .24), .085, '#dcb75e');
       blob(g, ...at(t, -.03, cap + .28), .03, '#fff2c0');
     }
@@ -2257,15 +2334,15 @@
     const sway = t => (Math.sin(clock * 1.6 + phase + t * 2.2) * .5 + Math.sin(clock * 2.7 + phase * 2) * .25) * t * unit * .22;
     ctx.save();
     ctx.lineCap = 'round';
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = unit * .1;
+    ctx.strokeStyle = dusk();
+    ctx.lineWidth = unit * .08;
     ctx.beginPath();
     ctx.moveTo(px, base);
     ctx.lineTo(px, top - unit * .1);
     ctx.moveTo(px - w * .62, top);
     ctx.lineTo(px + w * .62, top);
     ctx.stroke();
-    ctx.strokeStyle = '#b08a44';
+    ctx.strokeStyle = '#8a6e3a';
     ctx.lineWidth = unit * .05;
     ctx.stroke();
     ctx.beginPath();
@@ -2278,8 +2355,8 @@
     ctx.closePath();
     ctx.fillStyle = cloth;
     ctx.fill();
-    ctx.lineWidth = Math.max(1, unit * .04);
-    ctx.strokeStyle = ink;
+    ctx.lineWidth = Math.max(1, unit * .04 * SCENE_LINE);
+    ctx.strokeStyle = dusk();
     ctx.stroke();
     ctx.fillStyle = trim;
     ctx.fillRect(px - w / 2 + sway(.1), top + l * .08, w, unit * .06);
@@ -2324,7 +2401,7 @@
       backdrop: cavern,
       sky: ['#06020c', '#12061f'], overhead: (g, r) => caveRoof(g, r, '#1d0c2e', 'rgba(200,110,170,.35)'),
       wall: { hue: 184, turn: 55, sat: 38, light: 25, drop: 17, buttress: '#2c5c62', buttressLight: 'rgba(170,245,225,.22)', niche: '#061820',
-        glow: ['rgba(255,160,90,.28)', '#ffc07a', 'rgba(110,255,220,.18)', '#8ff7da'], bands: ['#8a6a30', '#4c4a3a'] },
+        glow: ['rgba(255,160,90,.28)', '#ffc07a', 'rgba(110,255,220,.18)', '#8ff7da'], bands: ['#5a4a2c', '#3a3a30'] },
       platform: '#304548', grout: '#24383c', stone: templeStone,
       tones: { lit: 'rgba(177,210,213,.13)', dark: 'rgba(0,8,24,.22)', chipDark: 'rgba(0,20,30,.16)', chipLit: 'rgba(180,218,220,.08)', crack: 'rgba(4,20,28,.36)' },
       inlay(g, r) {
@@ -2334,10 +2411,11 @@
         seal(g, r);
         g.restore();
       },
-      pools: ry => [[0, -ry - .8, 5.5, '255,120,120', .31], [-10.5, .5, 4.8, '60,255,215', .25], [10.5, .5, 4.8, '60,255,215', .25],
+      pools: ry => [[0, -ry - .8, 5.5, '255,120,120', .18], [-10.5, .5, 4.8, '60,255,215', .12], [10.5, .5, 4.8, '60,255,215', .12],
         [-8, ry, 7, '60,20,110', .42, 'multiply'], [8, ry, 7, '60,20,110', .42, 'multiply']],
-      shade: ['rgba(150,210,219,.05)', 'rgba(10,50,60,0)', 'rgba(2,14,24,.45)'],
-      rim: { band: 'rgba(8,26,34,.82)', line: 'rgba(201,164,84,.85)', key: '#d2ab58', lip: ['#8f6c2e', '#f0cf7e'], boss: ['#c79c48', '#ffeaa8'], gems: ['#6ff0cd', '#ff6a7c'] },
+      dusk: '#0b222c', haze: ['20,58,92', .46], night: ['2,9,24', .76],
+      stage: { light: '214,250,240', lift: .75, mid: '#c3cddd', edge: '#5d7092' },
+      rim: { band: 'rgba(8,26,34,.82)', line: 'rgba(132,116,80,.6)', key: '#7f724e', lip: ['#4c4430', '#857650'], boss: ['#736240', '#a8966a'], gems: ['#459a84', '#9c4a56'] },
       surroundings: (g, r, rx, ry) => surroundings(g, r, rx, ry),
       fall: { core: r => `${150 + r() * 100},255,235`, edge: '120,255,225', sheet: 'rgba(45,190,175,.2)', glow: '110,255,220', spray: '200,255,240',
         at: [[-6.3, -7.7, -5.45, .8], [-2.5, -7.1, -5.35, .55], [2.5, -7.1, -5.35, .55], [6.3, -7.7, -5.45, .8]] },
@@ -2353,30 +2431,30 @@
         drawCrackPulse('90,255,210');
         drawBats();
         drawFalls();
-        drawMist(-5.5, .35, .55, 1.7);
-        drawMist(-6.6, -.2, .3, 2.2);
+        drawMist(-5.5, .35, .32, 1.7);
+        drawMist(-6.6, -.2, .18, 2.2);
         drawCrowd(duel);
       },
       front() {
-        drawMist(6.1, .5, .35, 1.9);
+        drawMist(6.1, .5, .22, 1.9);
         drawShafts();
       },
       motes: () => drawMotes(38, ['255,230,170', '130,255,215', '130,255,215', '130,255,215'])
     },
     forge: {
-      moat: ['#ffb347', '#a8300e', '#1e0606'],
+      moat: ['#a85a1e', '#5c1a08', '#130303'],
       ripple: r => `rgba(255,${120 + r() * 100},${40 + r() * 50},${.06 + r() * .14})`,
       backdrop: forgeBackdrop,
       sky: ['#030101', '#0a0405'], overhead: (g, r) => caveRoof(g, r, '#1c0a08', 'rgba(255,130,60,.3)'),
       wall: { hue: 14, turn: -10, sat: 26, light: 18, drop: 12, buttress: '#3a2420', buttressLight: 'rgba(255,160,90,.2)', niche: '#120504',
-        glow: ['rgba(255,140,60,.35)', '#ffb060', 'rgba(255,90,40,.25)', '#ff7a3a'], bands: ['#7a4a2a', '#3a2a22'] },
+        glow: ['rgba(255,140,60,.35)', '#ffb060', 'rgba(255,90,40,.25)', '#ff7a3a'], bands: ['#52321f', '#2c201b'] },
       platform: '#3a2622', grout: '#120807', stone: (r, lift = 0) => `hsl(${8 + r() * 22}, ${10 + r() * 12}%, ${13 + r() * 8 + lift * .7}%)`,
       tones: { lit: 'rgba(255,170,110,.16)', dark: 'rgba(0,0,0,.5)', chipDark: 'rgba(0,0,0,.3)', chipLit: 'rgba(255,160,100,.1)', crack: 'rgba(0,0,0,.6)' },
       inlay(g, r) {
         fissures(g, r, ['rgba(255,110,30,.12)', 'rgba(255,130,40,.32)', '#1a0603', '#ffcf6a']);
         g.save();
         g.scale(1, K);
-        for (const [radius, w, color] of [[2.35, .16, ink], [2.35, .09, '#9a6a2e'], [2.35, .03, '#ffd08a']]) {
+        for (const [radius, w, color] of [[2.35, .16, dusk()], [2.35, .09, '#6e4824'], [2.35, .03, '#a87e4c']]) {
           g.strokeStyle = color;
           g.lineWidth = w;
           ellipsePath(g, 0, 0, radius, radius);
@@ -2384,17 +2462,20 @@
         }
         g.restore();
       },
-      pools: ry => [[0, -ry - .5, 7.5, '255,120,60', .34], [-10.5, .5, 6, '255,90,40', .2], [10.5, .5, 6, '255,90,40', .2], [0, .2, 4.8, '255,160,70', .28],
+      pools: ry => [[0, -ry - .5, 7.5, '255,120,60', .18], [-10.5, .5, 6, '255,90,40', .08], [10.5, .5, 6, '255,90,40', .08], [0, .2, 8, '255,190,135', .34],
         [-8, ry, 7, '40,8,8', .45, 'multiply'], [8, ry, 7, '40,8,8', .45, 'multiply']],
-      shade: ['rgba(255,170,110,.12)', 'rgba(40,10,6,0)', 'rgba(10,2,2,.55)'],
-      rim: { band: 'rgba(20,8,6,.85)', line: 'rgba(190,120,60,.85)', key: '#c07a3a', lip: ['#6e4022', '#e8a860'], boss: ['#9a6a3a', '#ffd9a0'], gems: ['#ff8a3a', '#ffd24a'] },
+      dusk: '#27100b', haze: ['88,32,22', .4], night: ['12,2,4', .72],
+      stage: { light: '255,206,150', lift: .9, mid: '#cbbcc0', edge: '#6b4c58' },
+      rim: { band: 'rgba(20,8,6,.85)', line: 'rgba(134,86,48,.6)', key: '#80522e', lip: ['#3f2616', '#8a5c36'], boss: ['#64442a', '#9e7a52'], gems: ['#a8582a', '#9c7c30'] },
       surroundings: (g, r, rx, ry) => surroundings(g, r, rx, ry, { rock: rockLooks.forge, column: columnLooks.forge, statue: statueLooks.forge }),
       fall: { core: r => `255,${150 + r() * 80},${60 + r() * 40}`, edge: '255,140,50', sheet: 'rgba(220,80,20,.25)', glow: '255,140,50', spray: '255,220,140',
         at: [[-8.6, -7.9, -5.45, .7], [-6.8, -8.4, -5.5, .5], [6.9, -8.4, -5.5, .5], [8.7, -7.9, -5.45, .7]] },
       mist: '255,120,60', shaft: ['255,170,110', '255,110,60'], shafts: [],
       crowd: { face: '#3b2a2a', foot: '#120a0b', lip: '#8a4426', shade: '#0b0506', step: 'rgba(190,100,55,.4)', joint: 'rgba(0,0,0,.5)', haze: '140,55,30', finial: 'rgba(255,135,55,.85)',
         rows: ['#130708', '#1d0b0a', '#29100c', '#38170f'], rim: 'rgba(255,140,65,.6)' },
-      braziers: [[-8.6, -4.9, '255,140,60'], [8.6, -4.9, '255,140,60'], [-8.9, 4.7, '255,180,90'], [8.9, 4.7, '255,180,90']],
+      flameCore: '#ffd88a',
+      braziers: [[-8.6, -4.9, '255,140,60', '188,66,18', '232,126,36'], [8.6, -4.9, '255,140,60', '188,66,18', '232,126,36'],
+        [-8.9, 4.7, '255,160,70', '196,78,20', '238,138,40'], [8.9, 4.7, '255,160,70', '196,78,20', '238,138,40']],
       back(duel) {
         for (const o of arena.obstacles) if (o.kind === 'pit') drawPit(o);
         drawShimmer('255,200,110');
@@ -2411,19 +2492,20 @@
       motes: () => drawMotes(54, ['255,170,70', '255,220,140', '255,120,40'], 2.4, 4.2, .1)
     },
     garden: {
-      moat: ['#c6f8e8', '#3aa8a0', '#183c4e'],
+      moat: ['#aedbcc', '#32877f', '#152f46'],
       ripple: r => `rgba(255,${235 + r() * 20},${190 + r() * 50},${.06 + r() * .12})`,
       backdrop: gardenBackdrop,
       sky: ['#090d26', '#1c2656'], overhead: nightSky,
       wall: { hue: 48, turn: 30, sat: 14, light: 66, drop: 34, buttress: '#d4ccb0', buttressLight: 'rgba(255,255,240,.45)', niche: '#33483a',
-        glow: ['rgba(255,230,150,.3)', '#ffe9a0', 'rgba(150,255,200,.22)', '#c8ffd8'], bands: ['#c9a24e', '#7a8a6a'] },
+        glow: ['rgba(255,230,150,.3)', '#ffe9a0', 'rgba(150,255,200,.22)', '#c8ffd8'], bands: ['#9a8350', '#66735a'] },
       platform: '#9aa284', grout: '#56643f', stone: (r, lift = 0) => `hsl(${38 + r() * 26}, ${12 + r() * 14}%, ${50 + r() * 12 + lift * .5}%)`,
       tones: { lit: 'rgba(255,255,240,.35)', dark: 'rgba(40,50,30,.32)', chipDark: 'rgba(60,70,40,.22)', chipLit: 'rgba(255,255,230,.2)', crack: 'rgba(60,60,40,.5)' },
       inlay: gardenInlay,
-      pools: ry => [[0, -ry - .5, 7.5, '255,220,150', .3], [-10.5, .5, 6, '150,255,210', .16], [10.5, .5, 6, '150,255,210', .16], [0, .2, 4.2, '255,245,200', .14],
+      pools: ry => [[0, -ry - .5, 7.5, '255,220,150', .16], [-10.5, .5, 6, '150,255,210', .07], [10.5, .5, 6, '150,255,210', .07], [0, .2, 5.5, '255,245,200', .18],
         [-8, ry, 7, '80,70,130', .32, 'multiply'], [8, ry, 7, '80,70,130', .32, 'multiply']],
-      shade: ['rgba(255,250,220,.16)', 'rgba(60,80,60,0)', 'rgba(20,30,40,.42)'],
-      rim: { band: 'rgba(70,82,58,.8)', line: 'rgba(240,210,130,.9)', key: '#ecca70', lip: ['#a88a4a', '#fff0b0'], boss: ['#e0c070', '#fff8d0'], gems: ['#7fe0ff', '#ff8aa8'] },
+      dusk: '#47483a', haze: ['124,112,164', .36], night: ['26,32,74', .62],
+      stage: { light: '255,246,206', lift: .8, mid: '#d3d3de', edge: '#8489ac' },
+      rim: { band: 'rgba(70,82,58,.8)', line: 'rgba(182,164,112,.7)', key: '#a8945f', lip: ['#766640', '#b6a570'], boss: ['#99864f', '#cdbc88'], gems: ['#5a96aa', '#aa6278'] },
       surroundings: (g, r, rx, ry) => surroundings(g, r, rx, ry, { rock: rockLooks.garden, column: columnLooks.garden, statue: statueLooks.garden }),
       fall: { core: r => `${220 + r() * 35},250,255`, edge: '220,250,255', sheet: 'rgba(200,245,255,.22)', glow: '200,250,255', spray: '255,255,255',
         at: [[-6.3, -7.6, -5.45, .7], [6.3, -7.6, -5.45, .7]] },
@@ -2443,10 +2525,10 @@
         drawShimmer('255,250,215');
         drawBirds();
         drawFalls();
-        drawMist(-5.5, .25, .4, 1.7);
+        drawMist(-5.5, .25, .26, 1.7);
         drawCrowd(duel);
         for (const [x, foot, tall, phase] of [[-10.1, -3.0, 2.1, 0], [-2.5, -4.8, 1.6, 2.2], [2.5, -4.8, 1.6, 3.6], [10.1, -3.0, 2.1, 5.1]]) {
-          banner(x, foot, tall, .5, tall * .58, ['#f4efe0', '#d8b45c', '#7fae5a'], phase);
+          banner(x, foot, tall, .5, tall * .58, ['#c9c4bb', '#b39a58', '#6f9452'], phase);
         }
       },
       front() {
@@ -4389,14 +4471,14 @@
     g.fillStyle = 'rgba(0,10,18,.5)';
     g.fill();
     // Three clawed legs, a stem and a wide bowl.
-    for (const [foot, color] of [[-.42, '#a47d36'], [.42, '#6f5224'], [0, '#c79c48']]) {
+    for (const [foot, color] of [[-.42, '#74592c'], [.42, '#4e3a1e'], [0, '#8b6d38']]) {
       shapeAt(g, [[-.07, -.5], [.07, -.5], [foot + .09, .04], [foot - .09, .04]], color, .05);
     }
-    shapeAt(g, [[-.09, -.8], [.09, -.8], [.07, -.46], [-.07, -.46]], '#8d6a2e', .05);
-    shapeAt(g, [[-.52, -1.04], [.52, -1.04], [.36, -.8], [.14, -.72], [-.14, -.72], [-.36, -.8]], '#b88f40', .06);
-    shapeAt(g, [[.06, -1.02], [.5, -1.02], [.34, -.82], [.1, -.75]], '#7a5a27', 0);
-    shapeAt(g, [[-.6, -1.12], [.6, -1.12], [.55, -1.0], [-.55, -1.0]], '#e8c46a', .05);
-    for (const dx of [-.3, 0, .3]) blob(g, dx, -.9, .045, '#8ff7da');
+    shapeAt(g, [[-.09, -.8], [.09, -.8], [.07, -.46], [-.07, -.46]], '#654d26', .05);
+    shapeAt(g, [[-.52, -1.04], [.52, -1.04], [.36, -.8], [.14, -.72], [-.14, -.72], [-.36, -.8]], '#806534', .06);
+    shapeAt(g, [[.06, -1.02], [.5, -1.02], [.34, -.82], [.1, -.75]], '#564020', 0);
+    shapeAt(g, [[-.6, -1.12], [.6, -1.12], [.55, -1.0], [-.55, -1.0]], '#a48a52', .05);
+    for (const dx of [-.3, 0, .3]) blob(g, dx, -.9, .045, '#62b09c');
   }
 
   // A pointed tongue of flame that sways and stretches.
@@ -4420,10 +4502,14 @@
     ctx.globalCompositeOperation = t.washLight ? 'source-over' : 'lighter';
     ctx.translate(px, py);
     ctx.scale(1, K);
-    glow(0, 0, unit * 2.7, hue, (t.washLight ? .34 : .2) + Math.sin(clock * 7 + x) * .03);
+    glow(0, 0, unit * 2.4, hue, (t.washLight ? .2 : .11) + Math.sin(clock * 7 + x) * .02);
     ctx.restore();
     ctx.drawImage(brazierSprite, px - unit, py - unit * 1.6, unit * 2, unit * 2);
-    flames(px, py - unit * 1.08, unit, x, hue, outer, inner);
+    // Smaller and dimmer than its bowl could hold: the fire is scenery, not what to look at.
+    ctx.save();
+    ctx.globalAlpha = .85;
+    flames(px, py - unit * 1.08, unit * .72, x, hue, outer, inner);
+    ctx.restore();
   }
 
   // The fire of a brazier or bowl: u is its scale and x sets its flicker apart from the others.
