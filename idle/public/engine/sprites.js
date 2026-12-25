@@ -1596,8 +1596,11 @@
   function figure(spec, facing, r) {
     const look = spec.enemyLook ? { ...looks[spec.team], ...quarryPalettes[spec.enemyLook] } : looks[spec.team];
     const { j, p, P, vector, lean, chestZ, hipZ } = r;
-    const plate = spec.armor === 'plate' || spec.enemyLook === 'husk';
+    const plate = spec.armor === 'plate';
     const robes = spec.armor === 'robes' || spec.enemyLook === 'banshee' || spec.enemyLook === 'tollkeeper';
+    // The other armors are the champions' own (armorLooks). Plate and robes keep this body's drawing,
+    // leather is its plain form, and the Tollkeeper wears nothing but his own gown.
+    const worn = plate || spec.armor === 'robes' || spec.enemyLook === 'tollkeeper' ? undefined : armorLooks[spec.armor];
     const parts = [];
     const part = (at, draw, bias = 0) => parts.push({ depth: at[1] * K + at[2] * .55 + bias, draw });
 
@@ -1625,8 +1628,10 @@
     const c = (forward, right, up) => P(forward, right, Math.max(.04, up));
     // The cape hangs from the shoulders, so it leans and lunges with the back.
     const hang = (forward, right, up) => c(forward * .66 + lean * (.2 + .5 * clamp01((up - hipZ) / (chestZ - hipZ))), right * .9, up);
+    // Over armor it is pinned below the shoulder blades, so the back of the armor shows.
+    const pin = worn ? chestZ - .16 : chestZ + .12;
     const capeShape = [
-      c(lean * .76 - .1, -.33, chestZ + .12), c(lean * .76 - .1, .33, chestZ + .12),
+      c(lean * (worn ? .5 : .76) - .1, worn ? -.26 : -.33, pin), c(lean * (worn ? .5 : .76) - .1, worn ? .26 : .33, pin),
       hang(-.3 - sway * .45, .48, .75 + sway * .25), hang(-.46 - sway * .9, .46, drop - .1), hang(-.38 - sway * .62, .22, drop + .22),
       hang(-.55 - sway * 1.15, .04, drop - .14), hang(-.38 - sway * .6, -.18, drop + .2), hang(-.46 - sway * .92, -.46, drop - .06),
       hang(-.3 - sway * .45, -.48, .75 + sway * .25)
@@ -1635,6 +1640,7 @@
       poly(capeShape, robes ? look.deep : look.main);
       poly([capeShape[0], hang(-.3 - sway * .5, -.12, .8 + sway * .2), capeShape[5], capeShape[6], capeShape[7], capeShape[8]], look.deep, false);
       stroke([capeShape[3], capeShape[4], capeShape[5], capeShape[6], capeShape[7]], .035, look.trim);
+      if (worn) stroke([capeShape[0], capeShape[1]], .05, look.trim);
     });
 
     // The spare weapon rides across the back.
@@ -1660,16 +1666,31 @@
 
     // Torso: wide shoulders, narrow waist.
     part(lerp(j.waist, j.chest, .6), () => {
-      const body = plate ? metal.iron : robes ? look.main : look.skin;
+      const body = worn?.body || (plate ? metal.iron : robes ? look.main : look.skin);
+      const under = worn?.under?.(look) || (robes ? look.main : '#2c1c28');
       // In the stance the shoulders are turned, and the yoke turns with them.
       const yokeL = r.wide ? add(lerp(j.shoulderL, j.shoulderR, .18), [0, 0, -.07]) : P(lean * .76, -.24, chestZ + .07);
       const yokeR = r.wide ? add(lerp(j.shoulderL, j.shoulderR, .82), [0, 0, -.07]) : P(lean * .76, .24, chestZ + .07);
-      fused([[P(lean * .3, 0, hipZ), j.waist, .36, .3, robes ? look.main : '#2c1c28'], [j.waist, j.chest, .3, .58, body],
-        [yokeL, yokeR, .34, .34, body], [j.chest, lerp(j.neck, j.head, .55), .22, .16, plate ? metal.dark : robes ? look.deep : look.skin]]);
+      // Over armor the neck starts above the collar, so bare skin doesn't run down the breastplate.
+      const torso = [[P(lean * .3, 0, hipZ), j.waist, .36, .3, under], [j.waist, j.chest, .3, .58, body],
+        [yokeL, yokeR, .34, .34, body], [worn ? lerp(j.chest, j.neck, .7) : j.chest, lerp(j.neck, j.head, .55), worn ? .19 : .22, .16, plate ? metal.dark : robes ? look.deep : look.skin]];
+      fused(torso);
       const front = Math.sin(facing) > -.35;
       // Points on the front of the chest.
       const on = (right, up, out = .24) => P(lean * (.3 + .46 * Math.min(1, (up - hipZ) / (chestZ - hipZ))) + out, right, up);
-      if (front) {
+      // What an armor's torso needs: the front or back surface, clipped to the body without the neck.
+      const spine = (forward, right, up) => P(lean * (.3 + .46 * clamp01((up - hipZ) / (chestZ - hipZ))) + forward, right, up);
+      const surface = (right, up) => spine((front ? 1 : -1) * (.25 - Math.abs(right) * .3), right, up);
+      const clipToTorso = () => {
+        g.save();
+        g.beginPath();
+        for (const [a, b, wa, wb] of torso.slice(0, 3)) taperPath(a, b, wa, wb, false);
+        g.clip();
+      };
+      // The pelt leaves this bare chest showing, as it does Varro's.
+      const custom = worn?.torso && worn.torso({ surface, spine, P, vector, lean, chestZ, hipZ, front, look, clipToTorso, varro: true, facing }) !== 'native';
+      if (custom) { /* drawn by the armor */ }
+      else if (front) {
         if (plate) {
           poly([on(-.27, chestZ + .12, .17), on(0, chestZ + .16), on(.27, chestZ + .12, .17), on(.2, chestZ - .16, .2),
             on(0, chestZ - .27, .27), on(-.2, chestZ - .16, .2)], metal.steel);
@@ -1706,6 +1727,7 @@
           right ? look.deep : look.main);
         }
       }
+      if (worn?.hips) worn.hips({ P, vector, lean, hipZ, p, look, front });
     }, .06);
 
     // Arms and shoulders.
@@ -1729,7 +1751,7 @@
         stroke([hand, knuckle], .018, plate ? metal.steel : look.shade);
       }, .07);
       part(shoulder, () => {
-        const big = plate ? 1.25 : left && !robes ? 1.1 : robes ? .8 : .62;
+        const big = worn ? .62 : plate ? 1.25 : left && !robes ? 1.1 : robes ? .8 : .62;
         const at = (forward, right, up) => add(shoulder, vector(forward, right * (left ? -1 : 1), up));
         if (big > .75) {
           poly([at(.2, -.1, .06), at(0, 0, .2 * big), at(-.1, .2 * big, .22 * big), at(0, .3 * big, -.04), at(.04, .18, -.14), at(.18, .02, -.08)],
@@ -1738,8 +1760,15 @@
           if (plate) poly([at(-.02, .12, .22), at(-.14, .34, .46), at(.04, .24, .16)], metal.gold);
           disc(at(.08, .08, .03), .052, look.light);
         } else disc(shoulder, .105, robes ? look.main : look.skin, false);
+        if (worn?.shoulder) {
+          const S = limbSamples([shoulder, elbow, hand], armProfile(shoulder, elbow, hand, .8));
+          worn.shoulder(S, S.elbow, shadowSide(S), left, null, look);
+        }
       }, .12);
     }
+    // A fallen body's mantle lies with the torso, or the torso would be painted over it.
+    if (worn?.mantle) part(p.fall ? lerp(j.waist, j.chest, .6) : P(lean * .74, 0, chestZ + .1),
+      () => worn.mantle({ P, vector, lean, chestZ, front: Math.sin(facing) > -.3, look }), p.fall ? .065 : .1);
 
     if (spec.enemyLook === 'husk' || spec.enemyLook === 'gaoler') {
       part(j.chest, () => {
@@ -1858,8 +1887,9 @@
     return { A, s, U, L: cross(A, U) };
   }
 
-  // Armor a champion can wear over their own outfit. Each look recolors the torso and adds its
-  // own torso, shoulder, hip and mantle details; a champion in their own outfit has none.
+  // Armor a champion can wear over their own outfit, and the shared bodies in figure() too. Each look
+  // recolors the torso and adds its own torso, shoulder, hip and mantle details; a champion in their
+  // own outfit has none.
   const steelLight = '#b9c7d0';
   const bronze = { base: '#d39a3e', deep: '#7d5020', light: '#ffdc8c', shade: 'rgba(110,60,18,.55)' };
   // A hanging leather strip (pteryx) from top to bottom, d across, ending in a bronze stud.
@@ -3009,7 +3039,7 @@
   // A smooth limb: the bone chain sampled in screen space, each sample pushed out both ways by the
   // width profile, inked and filled as one shape with rounded ends. Returns the samples so armor,
   // sleeves and muscle lines can follow the same contour.
-  function drawLimb(chain, profile, color, n = 22) {
+  function limbSamples(chain, profile, n = 22) {
     const S = [];
     let normal = [0, -1];
     for (let i = 0; i <= n; i++) {
@@ -3031,6 +3061,11 @@
     }
     S.n = n;
     S.elbow = profile.elbow ?? .5;
+    return S;
+  }
+
+  function drawLimb(chain, profile, color, n = 22) {
+    const S = limbSamples(chain, profile, n);
     const joints = [S[0], S[n], S[Math.round(S.elbow * n)]];
     const contour = () => {
       g.beginPath();
@@ -3059,12 +3094,13 @@
 
   const sampleAt = (S, t) => S[Math.max(0, Math.min(S.n, Math.round(t * S.n)))];
 
+  // Which side of a limb (+1 or -1 along its normals) is turned away from the light.
+  const shadowSide = S => S.reduce((sum, s) => sum + s.ny + s.nx * .6, 0) > 0 ? 1 : -1;
+
   // Form shading on a limb: a soft shadow down the side turned away from the light (upper left)
   // and a thin highlight along the lit side, so a round arm reads round.
   function limbShade(S, shadow, light) {
-    let score = 0;
-    for (const s of S) score += s.ny + s.nx * .6;
-    const away = score > 0 ? 1 : -1;
+    const away = shadowSide(S);
     g.beginPath();
     for (let i = 0; i <= S.n; i++) g[i ? 'lineTo' : 'moveTo'](S[i].x + S[i].nx * S[i].w * away * .1, S[i].y + S[i].ny * S[i].w * away * .1);
     for (let i = S.n; i >= 0; i--) g.lineTo(S[i].x + S[i].nx * S[i].w * away * .96, S[i].y + S[i].ny * S[i].w * away * .96);
