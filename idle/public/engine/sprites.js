@@ -285,8 +285,13 @@
           p.yaw = key(.4, .55, -.05); p.pitch = key(.12, .3, -.05); p.out = key(.28, -.38, .72); p.high = key(1.15, 1.8, 1.25);
           p.lean = key(.06, -.22, .42); p.lunge = key(0, -.12, .3); p.sway = key(.06, .1, .5);
         } else if (weapon === 'staff') {
-          p.yaw = key(p.yaw, .4, .06); p.pitch = key(p.pitch, 1.25, .22); p.out = key(p.out, .26, .66); p.high = key(p.high, 1.3, 1.15);
-          p.lean = key(.06, -.14, .3);
+          // The spell leaves on the first active frame, so the cast and the step are already most of
+          // the way through by then. The head stops high, clear of whoever stands in front.
+          const cast = (rest, coil, follow) => anim === 'active' ? mix(coil, follow, .75 + .25 * ease(t)) : key(rest, coil, follow);
+          p.yaw = cast(p.yaw, .4, .06); p.pitch = cast(p.pitch, 1.3, .84); p.out = cast(p.out, .22, .48); p.high = cast(p.high, 1.3, 1.42);
+          p.lean = cast(.06, -.16, .3); p.lunge = cast(0, -.06, .22); p.crouch = cast(.04, p.crouch, .2);
+          p.tread = cast(0, .06, .34);
+          p.raised = anim === 'windup' ? .16 * ease(t) : 0;
         } else { p.yaw = key(p.yaw, 0, 0); p.out = key(p.out, .42, .2); p.lean = key(.06, .1, -.18); }
       }
     }
@@ -416,6 +421,41 @@
     j.shoulderR = P(chest - depth, width, chestZ + .08);
   }
 
+  // ---- Shots ----
+
+  // Where each crossbow sits, as [forward, right, height over the chest, pitch]: carried, aimed and
+  // being loaded, and how hard it kicks.
+  const crossbows = {
+    heavycrossbow: { low: [.25, .13, -.42, -.22], up: [.25, .13, -.1, .03], load: [.34, .12, -.3, -1.0], kick: 1 },
+    crossbow: { low: [.2, .2, -.4, -.72], up: [.3, .1, -.02, 0], load: [.16, .2, -.34, .68], kick: .8 },
+    bow: { low: [.26, .2, -.5, -.3], up: [.3, .16, -.22, .02], load: [.24, .18, -.4, .1], kick: .6 }
+  };
+  // A shot kicks hardest on the frame it leaves and has died away a third into the recovery.
+  const shotKick = (anim, t) => anim === 'active' ? 1 - .2 * ease(t) : anim === 'recover' ? .8 * (1 - ease(Math.min(1, t / .35))) : 0;
+
+  // The shoulders and head take the kick: the trigger shoulder is driven back, the chest gives and
+  // the head snaps away from the sight. A negative kick hunches over the weapon instead.
+  function takeKick(j, vector, k) {
+    if (!k) return;
+    j.shoulderR = add(j.shoulderR, vector(-.16 * k, .02 * k, .04 * k));
+    j.shoulderL = add(j.shoulderL, vector(-.05 * k, 0, .02 * k));
+    j.chest = add(j.chest, vector(-.08 * k, 0, 0));
+    j.neck = add(j.neck, vector(-.12 * k, 0, 0));
+    j.head = add(j.head, vector(-.18 * k, 0, .02 * k));
+  }
+
+  // The string hand after the release: it flies wide past the ear, reaches back to the quiver and
+  // brings the next arrow to the string. The bow stays in the other hand, so the weapon is told how
+  // far the hand has left it.
+  function stringHand(j, p, anim, t, P, vector, back, chestZ) {
+    const nock = j.handR, wide = add(nock, vector(-.16, .26, .03));
+    const quiver = P(back - .46, .36, chestZ + .56);
+    j.handR = anim === 'active' ? lerp(nock, wide, .8 + .2 * ease(Math.min(1, t * 2.5)))
+      : t <= .5 ? lerp(wide, quiver, ease(t * 2)) : lerp(quiver, nock, ease((t - .5) * 4));
+    const ammo = anim === 'recover' && t >= .4 ? j.handR : null;
+    p.charge = { flung: sub(j.handR, nock), ammo, up: vector(.3, -.2, .93) };
+  }
+
   const newVarro = spec => spec.kit === 'murmillo' && spec.rig === 'new';
   const sameWeaponArt = spec => spec.spare === spec.weapon && spec.spareLook === spec.weaponLook;
 
@@ -452,7 +492,7 @@
     const st = p.stride;
     const j = {
       hipL: P(shift, -.15, hipZ), hipR: P(shift, .15, hipZ),
-      footL: P(.12 + st * .52 + p.lunge * .5 + p.chamber * .12 + p.kick * .8, -.2, Math.max(0, st) * .2 + p.chamber * .4 + p.kick * .32),
+      footL: P(.12 + st * .52 + p.lunge * .5 + p.chamber * .12 + p.kick * .8 + (p.tread || 0), -.2, Math.max(0, st) * .2 + p.chamber * .4 + p.kick * .32 + (p.raised || 0)),
       footR: P(-.16 - st * .52 - p.lunge * .2 - p.kneel * .34, .24, Math.max(0, -st) * .2),
       kneeL: P(.2 + st * .28 + p.crouch * .5 + p.chamber * .3 + p.kick * .4, -.22, hipZ * .52 + Math.max(0, st) * .1 + p.chamber * .42 + p.kick * .16),
       kneeR: P(.04 - st * .22 + p.crouch * .4 - p.kneel * .1, .24, hipZ * .52 + Math.max(0, -st) * .1 - p.kneel * .36),
@@ -590,34 +630,69 @@
       let draw = BRACE;
       if (shooting && anim === 'windup') draw = mix(BRACE, .32 + p.charge * (FULL_DRAW - .32), raise);
       else if (shooting && anim === 'active') draw = FULL_DRAW + .14 * ease(Math.min(1, t * 2.5));
-      else if (shooting && anim === 'recover' && t < .5) { draw = mix(FULL_DRAW + .14, BRACE, ease(t / .5)); p.charge = -.01; }
+      else if (shooting && anim === 'recover' && t < .75) { draw = mix(FULL_DRAW + .14, BRACE, ease(Math.min(1, t / .5))); p.charge = -.01; }
       p.draw = draw;
       // Aimed, the arrow runs from the cheek to the bow hand, so full draw brings the string to the jaw.
       const cheek = P(shift + lean * 1.02 + .13, .07, chestZ + .3);
       j.handL = lerp(add(j.shoulderL, j.aim.map(v => v * .5)), add(cheek, j.aim.map(v => v * FULL_DRAW)), raise);
       j.handR = add(j.handL, j.aim.map(v => -v * draw));
+      // Only the champions draw the bow from the bow hand, so only theirs can leave the string.
+      const loose = fine && shooting && (anim === 'active' || anim === 'recover' && t < .75);
+      if (loose) stringHand(j, p, anim, t, P, vector, shift + lean * .7, chestZ);
       j.elbowL = add(lerp(j.shoulderL, j.handL, .5), vector(-.05, -.14, -.06));
-      drawHint = add(lerp(j.shoulderR, j.handR, .5), raise > .3 ? vector(-.25, .3, .06) : vector(-.05, .25, -.12));
+      drawHint = add(lerp(j.shoulderR, j.handR, .5), loose ? vector(-.34, .46, .1) : raise > .3 ? vector(-.25, .3, .06) : vector(-.05, .25, -.12));
+      if (shooting) takeKick(j, vector, .6 * shotKick(anim, t));
     }
-    if (spec.weapon === 'heavycrossbow' && !['dead', 'stun', 'dash', 'hurt'].includes(anim)) {
-      const shot = shape === 'bolt';
-      const lift = !shot ? 0 : anim === 'windup' ? ease(Math.min(1, t * 1.8)) : anim === 'active' ? 1 : 1 - ease(t);
-      const recoil = shot && anim === 'active' ? Math.sin(Math.PI * t) : 0;
-      const reload = shot && anim === 'recover' ? Math.sin(Math.PI * t) : 0;
-      const pitch = -.22 + lift * .26 + recoil * .14;
+    const stock = crossbows[spec.weapon];
+    if (stock && !['dead', 'stun', 'dash', 'hurt'].includes(anim)) {
+      // Carried low, raised to the eye, kicked up and back by the shot, then reloaded: a crossbow
+      // takes a new bolt from the hip, the heavy one spanned muzzle down, and the repeating bow
+      // is worked by its lever.
+      const shot = shape === 'bolt', reloading = shot && anim === 'recover';
+      const repeater = spec.weapon === 'bow';
+      const lift = !shot ? 0 : anim === 'windup' ? ease(Math.min(1, t * 1.8)) : anim === 'active' ? 1 : 1 - ease(clamp01((t - .75) * 4));
+      const kick = shot ? shotKick(anim, t) : 0;
+      // How far into the reload the weapon is.
+      const load = reloading ? ease(clamp01(t / .3)) * (1 - ease(clamp01((t - .75) * 4))) : 0;
+      const mixed = stock.low.map((v, i) => mix(mix(v, stock.up[i], lift), stock.load[i], load));
+      const [ahead, right, height, tilt] = mixed;
+      const pitch = tilt + stock.kick * .5 * kick;
       j.aim = vector(Math.cos(pitch), 0, Math.sin(pitch));
       j.side = vector(0, 1, 0);
-      j.handR = P(shift + lean * .7 + .25 - recoil * .11, .13, chestZ - .42 + lift * .30);
-      j.handL = add(add(j.handR, j.aim.map(v => v * (.44 - reload * .32))), vector(0, -.04, -.04 + reload * .12));
-      p.charge = shot && (anim === 'active' || anim === 'recover' && t < .55) ? -1 : 0;
+      j.handR = within(P(shift + lean * .7 + ahead - stock.kick * .22 * kick, right, chestZ + height + stock.kick * .06 * kick), j.shoulderR);
+      const grip = add(add(j.handR, j.aim.map(v => v * supportGrips[spec.weapon])), vector(0, -.04, -.04));
+      const rest = spec.shield ? j.handL : grip;
+      let hand = rest, ammo = null, lever = 0;
+      if (repeater) {
+        // The lever goes up and back, then forward again, dropping the next bolt into the groove.
+        const on = reloading ? ease(clamp01(t / .25)) * (1 - ease(clamp01((t - .75) * 4))) : 0;
+        lever = reloading ? Math.sin(Math.PI * clamp01(t / .9)) : 0;
+        hand = lerp(rest, leverEnd(j.handR, j.aim, j.side, lever), on);
+      } else if (reloading && t < 1) {
+        // Down to the hip for a bolt, up with it where it can be seen, then down into the groove.
+        const hip = P(shift - .3, -.46, hipZ + .02);
+        const groove = add(add(j.handR, j.aim.map(v => v * .34)), [0, 0, .12 * SIZE]);
+        const shown = add(groove, [0, 0, .34 * SIZE]);
+        hand = t <= .25 ? lerp(rest, hip, ease(t * 4)) : t <= .5 ? lerp(hip, shown, ease((t - .25) * 4))
+          : t <= .75 ? lerp(shown, groove, ease((t - .5) * 4)) : lerp(groove, rest, ease((t - .75) * 4));
+        if (t > .25 && t < .9) ammo = hand;
+      }
+      j.handL = within(hand, j.shoulderL);
+      takeKick(j, vector, kick * (.45 + .75 * stock.kick) - (spec.weapon === 'heavycrossbow' ? .7 * load : 0));
+      j.elbowL = add(lerp(j.shoulderL, j.handL, .5), fine ? vector(-.12, -.14, -.2) : vector(-.14, -.2, -.1));
+      j.elbowR = add(lerp(j.shoulderR, j.handR, .5), fine ? vector(-.16, .14, -.18) : vector(-.14, .2, -.1));
+      const charge = shot && (anim === 'active' || anim === 'recover' && t < .9) ? -1 : shot && anim === 'windup' ? t : 0;
+      p.charge = lever || ammo ? { charge, lever, ammo } : charge;
     }
     if (fine && spec.weapon === 'pilum' && ['idle', 'run', 'windup', 'active', 'recover'].includes(anim)) {
       // An overhand javelin throw. Carried level at the shoulder, cocked high behind the head with
       // the shoulders turned back, then whipped forward over the shoulder. The javelin leaves the
       // hand on the throw and the next one is drawn during the recovery.
       const throwing = shape === 'bolt';
-      const cock = throwing && anim === 'windup' ? ease(t) : throwing && anim === 'active' ? 1 - ease(Math.min(1, t * 1.4)) : 0;
-      const whip = throwing && anim === 'active' ? ease(Math.min(1, t * 1.4)) : throwing && anim === 'recover' ? 1 - ease(t) : 0;
+      // The first frame after the release is already well into the throw.
+      const snap = ease(Math.min(1, .55 + t * 1.4));
+      const cock = throwing && anim === 'windup' ? ease(t) : throwing && anim === 'active' ? 1 - snap : 0;
+      const whip = throwing && anim === 'active' ? snap : throwing && anim === 'recover' ? 1 - ease(t) : 0;
       const twist = -.55 * cock + .5 * whip;
       const shoulderZ = chestZ + .1;
       j.shoulderR = P(shift + lean * .76 + Math.sin(twist) * .34, Math.cos(twist) * .34, shoulderZ);
@@ -635,8 +710,9 @@
       // The sling hangs from the hand at rest, is raised and whirled flat over the head through
       // the windup, and loosed with a forward snap of the arm.
       const slinging = shape === 'bolt';
-      const raise = slinging && anim === 'windup' ? ease(Math.min(1, t / .3)) : slinging && anim === 'active' ? 1 - ease(Math.min(1, t * 1.4)) : 0;
-      const whip = slinging && anim === 'active' ? ease(Math.min(1, t * 1.4)) : slinging && anim === 'recover' ? 1 - ease(t) : 0;
+      const snap = ease(Math.min(1, .55 + t * 1.4));
+      const raise = slinging && anim === 'windup' ? ease(Math.min(1, t / .3)) : slinging && anim === 'active' ? 1 - snap : 0;
+      const whip = slinging && anim === 'active' ? snap : slinging && anim === 'recover' ? 1 - ease(t) : 0;
       const carry = [.14, .38, hipZ + .2], overhead = [.04, .2, chestZ + .66], thrown = [.6, .14, chestZ + .12];
       const at = carry.map((v, i) => mix(mix(v, overhead[i], raise), thrown[i], whip));
       j.handR = P(shift + lean * .6 + at[0], at[1], at[2] + p.bob * .5 + (anim === 'run' ? Math.abs(p.swing) * .03 : 0));
@@ -835,13 +911,14 @@
         stroke([p, add(barb, [0, 0, -.04])], .032, '#d6c3a9');
       });
     },
-    mourning(al) {
+    mourning(al, aim, side, look, charge) {
       taper(al(-.2), al(.57), .086, .081, '#362e42');
       const limbs = [al(.29, -.7), al(.46, -.58), al(.54, -.37), al(.4, 0), al(.54, .37), al(.46, .58), al(.29, .7)];
       stroke(limbs, .12, ink);
       stroke(limbs, .071, '#a48162');
       for (const w of [-.15, -.075, .075, .15]) stroke([al(.33, w), al(.47, w)], .024, '#bca27b');
-      stroke([limbs[0], al(.13), limbs[6]], .026, '#ded5bd');
+      stroke([limbs[0], al(charge < 0 ? .29 : .13), limbs[6]], .026, '#ded5bd');
+      if (charge < 0) return;
       stroke([al(.12), al(.82)], .031, '#7b6662');
       poly([al(.8, -.06), al(.98, 0), al(.8, .06)], '#bdafc2');
     },
@@ -854,14 +931,15 @@
       stroke([al(.3, -.18), al(.98, -.2)], .03, '#7d6a58');
       disc(al(.86, -.08), .05, ink);
     },
-    ribbow(al) {
+    ribbow(al, aim, side, look, charge) {
       taper(al(-.2), al(.6), .1, .085, '#d9cdb0');
       // Curved ribs for limbs, each tipped in black.
       const limbs = [al(.3, -.62), al(.5, -.5), al(.6, -.26), al(.48, 0), al(.6, .26), al(.5, .5), al(.3, .62)];
       stroke(limbs, .12, ink);
       stroke(limbs, .07, '#efe3c6');
       for (const w of [-.42, -.22, .22, .42]) stroke([al(.42, w), al(.6, w * 1.05)], .03, '#b8a888');
-      stroke([limbs[0], al(.12), limbs[6]], .024, '#f2e7cf');
+      stroke([limbs[0], al(charge < 0 ? .3 : .12), limbs[6]], .024, '#f2e7cf');
+      if (charge < 0) return;
       stroke([al(.12), al(.84)], .03, '#7b6662');
       poly([al(.8, -.06), al(.98, 0), al(.8, .06)], '#e0d6c2');
     },
@@ -926,14 +1004,14 @@
       for (const d of [-.32, -.22, -.12]) stroke([al(d, -.18), al(d, .18)], .02, '#3a1e12');
       shine(al(.7), .3, 'rgba(255,150,60,.5)');
     },
-    slagsight(al, aim, side) {
+    slagsight(al, aim, side, look, charge) {
       // A crossbow with a soot-black stock and a glowing obsidian sight.
       taper(al(-.22), al(.82), .1, .08, '#2e2630');
       for (const sign of [-1, 1]) stroke([al(.66, 0), al(.7, .24 * sign), al(.56, .5 * sign)], .07, '#5a5560');
-      stroke([al(.56, -.5), al(.1), al(.56, .5)], .02, '#ffe8c9');
+      stroke([al(.56, -.5), al(charge < 0 ? .56 : .1), al(.56, .5)], .02, '#ffe8c9');
       disc(al(.3, -.1), .045, '#7a2ab0');
       shine(al(.3, -.1), .14, 'rgba(190,120,255,.6)');
-      poly([al(.78, -.05), al(.98, 0), al(.78, .05)], '#d3e2ea');
+      if (!(charge < 0)) poly([al(.78, -.05), al(.98, 0), al(.78, .05)], '#d3e2ea');
     },
     rimeheart(al) {
       taper(al(-.85), al(.82), .075, .065, '#2a3a5a');
@@ -1163,14 +1241,15 @@
       shine(al(1.5), .26, 'rgba(160,215,255,.45)');
     },
     hoarfrost(al, aim, side, look, charge) {
-      const ch = typeof charge === 'number' ? charge : 0;
+      const ch = typeof charge === 'number' ? Math.max(0, charge) : 0;
       taper(al(-.2), al(.6), .1, .085, '#e4ecf0');
       const limbs = [al(.3, -.6), al(.5, -.5), al(.6, -.26), al(.48, 0), al(.6, .26), al(.5, .5), al(.3, .6)];
       stroke(limbs, .11, ink);
       stroke(limbs, .066, '#dfe8ee');
       for (const w of [-.5, -.3, .3, .5]) poly([al(.5, w), al(.62, w * 1.08), al(.52, w * 1.14)], '#a8d8f8');
       stroke([limbs[0], al(.3 - ch * .3), limbs[6]], .022, '#f4fbff');
-      poly([al(.8, -.06), al(.98, 0), al(.8, .06)], '#cfeaff');
+      if (!(charge < 0)) stroke([al(.3 - ch * .3), al(.84)], .035, '#9ac8e8');
+      if (!(charge < 0)) poly([al(.8, -.06), al(.98, 0), al(.8, .06)], '#cfeaff');
     },
     mattock(al) {
       taper(al(-.27), al(.96), .08, .065, '#4a3a2a');
@@ -1208,11 +1287,11 @@
         }
       });
     },
-    shackle(al) {
+    shackle(al, aim, side, look, charge) {
       taper(al(-.22), al(.82), .1, .08, '#3a3630');
       for (const sign of [-1, 1]) stroke([al(.66, 0), al(.7, .24 * sign), al(.56, .5 * sign)], .07, '#6a6458');
-      stroke([al(.56, -.5), al(.1), al(.56, .5)], .02, '#e8dcc0');
-      poly([al(.78, -.05), al(.98, 0), al(.78, .05)], '#b8c0c4');
+      stroke([al(.56, -.5), al(charge < 0 ? .56 : .1), al(.56, .5)], .02, '#e8dcc0');
+      if (!(charge < 0)) poly([al(.78, -.05), al(.98, 0), al(.78, .05)], '#b8c0c4');
       // A short chain and an open cuff hanging under the stock.
       stroke([al(.3, .1), al(.22, .2), al(.12, .26)], .025, '#8a8478');
       disc(al(.06, .3), .07, '#6a6458');
@@ -1262,7 +1341,7 @@
       shine(al(.6), .3, 'rgba(255,215,120,.35)');
     },
     dawnstring(al, aim, side, look, charge) {
-      const ch = typeof charge === 'number' ? charge : 0;
+      const ch = typeof charge === 'number' ? Math.max(0, charge) : 0;
       taper(al(-.2), al(.6), .1, .085, '#7a4a24');
       const limbs = [al(.3, -.6), al(.52, -.48), al(.62, -.24), al(.5, 0), al(.62, .24), al(.52, .48), al(.3, .6)];
       stroke(limbs, .12, ink);
@@ -1271,7 +1350,8 @@
       // A string of morning light.
       stroke([limbs[0], al(.3 - ch * .3), limbs[6]], .03, '#fff6c8');
       shine(al(.3 - ch * .3), .2, 'rgba(255,230,150,.55)');
-      poly([al(.8, -.06), al(.98, 0), al(.8, .06)], '#ffe8a0');
+      if (!(charge < 0)) stroke([al(.3 - ch * .3), al(.84)], .035, '#d8a848');
+      if (!(charge < 0)) poly([al(.8, -.06), al(.98, 0), al(.8, .06)], '#ffe8a0');
     },
     brokenstair(al) {
       taper(al(-.4), al(1.0), .08, .07, '#4a3a2a');
@@ -1283,7 +1363,49 @@
     }
   };
 
+  // Where the hand holds the repeating bow's lever: 0 lies along the top, 1 is pulled up and back.
+  function leverEnd(hand, aim, side, lever) {
+    const up = upOf(aim, side), size = Math.hypot(...aim), angle = .2 + 1.15 * lever;
+    return hand.map((v, i) => v + aim[i] * (.56 - .52 * Math.cos(angle)) + up[i] * size * (.14 + .52 * Math.sin(angle)));
+  }
+
+  // The repeating bow's magazine on top of the stock and the lever hinged at its front.
+  function repeaterLever(hand, aim, side, lever) {
+    const up = upOf(aim, side), size = Math.hypot(...aim);
+    const at = (d, h) => hand.map((v, i) => v + aim[i] * d + up[i] * size * h);
+    poly([at(.16, .04), at(.56, .04), at(.54, .22), at(.18, .22)], '#8a5a34');
+    stroke([at(.18, .2), at(.54, .2)], .035, metal.gold);
+    const end = leverEnd(hand, aim, side, lever);
+    stroke([at(.56, .14), end], .11, ink);
+    stroke([at(.56, .14), end], .06, '#b9c7d0');
+    disc(end, .06, metal.gold);
+    disc(at(.56, .14), .045, metal.iron);
+  }
+
+  // A bolt or arrow carried in the free hand, pointing along dir.
+  function carried(at, dir, long) {
+    const size = Math.hypot(...dir) || 1, u = dir.map(v => v / size * SIZE);
+    const to = d => at.map((v, i) => v + u[i] * d);
+    const tail = to(-.14 - long), tip = to(.34);
+    stroke([tail, tip], .09, ink);
+    stroke([tail, tip], .045, '#ead3a6');
+    const W = flatAcross(u, [-u[1], u[0], 0]);
+    poly([add(to(.31), W.map(v => v * .075)), to(.47), add(to(.31), W.map(v => -v * .075))], metal.edge);
+    poly([add(tail, W.map(v => v * .07)), to(-long), add(tail, W.map(v => -v * .07))], '#c83b3b', .012);
+  }
+
+  // What the hands add to a weapon during a shot: a bolt or arrow on its way back and, on a
+  // repeating bow, the magazine and lever, whatever its stock.
   function weapon(kind, hand, aim, side, look, charge, tier = 1, model) {
+    const worked = charge?.lever !== undefined ? charge : null;
+    heldWeapon(kind, hand, aim, side, look, worked ? worked.charge : charge, tier, model);
+    if (kind === 'bow') repeaterLever(hand, aim, side, worked?.lever ?? 0);
+    if (worked?.ammo) carried(worked.ammo, aim, 0);
+    const nocking = charge?.charge?.ammo ? charge.charge : null;
+    if (nocking) carried(nocking.ammo, nocking.up, .24);
+  }
+
+  function heldWeapon(kind, hand, aim, side, look, charge, tier, model) {
     const al = (d, w = 0) => hand.map((v, i) => v + aim[i] * d + side[i] * w);
     if (model && Object.hasOwn(questGear, model)) return questGear[model](al, aim, side, look, charge);
     if (championGear[kind]) return championGear[kind](al, aim, side, look, charge, tier >= 4);
@@ -1324,9 +1446,13 @@
       taper(al(-.2), al(.6), .12, .09, metal.wood);
       const wing = kind === 'bow' ? '#79d49a' : metal.iron;
       poly([al(.3, -.58), al(.55, -.34), al(.66, 0), al(.55, .34), al(.3, .58), al(.46, .3), al(.52, 0), al(.46, -.3)], wing);
-      stroke([al(.3, -.58), al(.3 - charge * .32), al(.3, .58)], .022, '#fff4d6');
-      stroke([al(.3 - charge * .32), al(.84)], .04, metal.wood);
-      poly([al(.8, -.07), al(1.0, 0), al(.8, .07)], metal.steel);
+      const nock = al(charge < 0 ? .3 : .3 - charge * .32);
+      stroke([al(.3, -.58), nock, al(.3, .58)], .022, '#fff4d6');
+      // A negative charge is a shot just loosed: nothing lies in the groove.
+      if (!(charge < 0)) {
+        stroke([nock, al(.84)], .04, metal.wood);
+        poly([al(.8, -.07), al(1.0, 0), al(.8, .07)], metal.steel);
+      }
       if (charge > .5) shine(al(.9), .3, `rgba(${look.glow},.8)`);
       disc(al(.5), .06, metal.gold);
     }
@@ -2607,7 +2733,8 @@
     longbow(al, aim, side, look, charge, ornate, tint) {
       const state = typeof charge === 'object' ? charge : { draw: BRACE, charge };
       const { A, U, s } = bowAxes(aim, side, state.stowed ? 0 : CANT);
-      const draw = state.draw ?? BRACE, grip = al(draw);
+      const flung = state.charge?.flung;
+      const draw = state.draw ?? BRACE, grip = flung ? sub(al(draw), flung) : al(draw);
       const at = (x, y) => grip.map((v, i) => v + s * (A[i] * x + U[i] * y));
       const loaded = state.charge >= 0 && !state.stowed;
       const pull = loaded ? clamp01((draw - BRACE) / (FULL_DRAW - BRACE)) : 0;
@@ -2910,11 +3037,12 @@
       // drawn as a solid strip with faces: dark sinew back, pale horn belly, laminated sides.
       // The string hand is at the nock (this weapon's hand) and the grip is `draw` ahead of it.
       const state = typeof charge === 'object' ? charge : { draw: BRACE, charge };
-      const loosed = state.charge < 0 || state.stowed;
+      const flung = state.charge?.flung;
+      const loosed = flung || state.charge < 0 || state.stowed;
       const { A, U, L, s } = bowAxes(aim, side, state.stowed ? 0 : CANT);
       const draw = state.draw, brace = BRACE * s;
       const f = loosed ? 0 : clamp01((draw - BRACE) / (FULL_DRAW - BRACE));
-      const grip = al(draw);
+      const grip = flung ? sub(al(draw), flung) : al(draw);
       const at = (x, y) => grip.map((v, i) => v + A[i] * x + U[i] * y);
       const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
       const scaled = (v, k) => v.map(x => x * k);
@@ -4795,7 +4923,8 @@
     if (newVarro(spec)) points.push(add(j.head, r.vector(-.9 - r.p.sway * .22, 0, .25)));
     if (spec.weapon === 'sling') for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) points.push(add(j.handR, [x * .75, y * .75, .1]));
     if (handBow(spec.weapon)) {
-      const grip = add(j.handR, j.aim.map(v => v * (r.p.draw ?? BRACE))), { U } = atRest(r.p, () => bowAxes(j.aim, j.side));
+      // A string hand that has left the bow (stringHand) takes none of it along.
+      const grip = sub(add(j.handR, j.aim.map(v => v * (r.p.draw ?? BRACE))), r.p.charge?.flung ?? [0, 0, 0]), { U } = atRest(r.p, () => bowAxes(j.aim, j.side));
       const half = spec.weapon === 'longbow' ? 1.13 * Math.hypot(...j.aim) : .95;
       points.push(add(grip, U.map(v => v * half)), add(grip, U.map(v => -v * half)));
     }

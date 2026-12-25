@@ -1,10 +1,10 @@
 ---
 title: Fix enemy heads from the side
-status: open
+status: in-progress
 depends_on: []
 priority: 106
 tokens: 6k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/arena-look-plan.md
 ---
 **Goal:** enemy heads look right from every side. Today they are drawn for the front.

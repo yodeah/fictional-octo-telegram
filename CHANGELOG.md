@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 14:42 +0100 · Shots that kick
+
+Every shot now has weight: crossbows jump up and back, stand empty, then take a new bolt or are worked by their lever, and an archer's string hand flies wide and reaches back for the next arrow. Casters step into the spell and keep the head of the staff high.
+
+**Check:** in the Fight Sim, choose Crossbow or Repeating bow as a main weapon, or open Armory exhibition, and watch the moment after each shot.
+
 ### 2026-12-25 14:39 +0100 · Robes all the way round
 
 Mages now wear a real robe from the front, side and back, instead of an apron over trousers or a flat box. The hem follows the legs: it trails on the run, opens at a slit on a long step, and lies flat when its wearer falls.
