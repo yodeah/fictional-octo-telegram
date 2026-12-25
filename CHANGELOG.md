@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 12:31 +0100 · Cuts come down
+
+Swords, axes, maces, glaives and the other slashing weapons now rise over the shoulder, cut down across the opponent with the body's weight behind them, and finish low before returning to guard. Light blades flick from the shoulder, axes and maces drop in hard, and two-handed weapons swing right round from behind the back, with a trail that follows the blade. Fights play out exactly as they did.
+
+**Check:** watch a Fight Sim bout or a hunt with a sword, axe or greatsword and follow one swing from windup to guard.
+
 ### 2026-12-25 12:17 +0100 · A real fighting stance
 
 Every gladiator with a blade, haft or point now fights low, feet apart and shoulders turned, with the weapon held up on guard and the free hand leading. Lunges bend the knees deeper, and hands stay on their grips. Bows, slings, javelins and staves stand as before, and fights play out exactly as they did.

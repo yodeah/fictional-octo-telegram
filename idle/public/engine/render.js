@@ -3379,7 +3379,9 @@
       // A thrust's streak stops where its point meets the nearest rival's body.
       let reach = e.reach;
       if (e.shape === 'thrust') for (const o of duel.fighters) if (o.team !== who.team && !o.dead) reach = Math.min(reach, Math.max(.4, Math.hypot(o.x - who.x, o.y - who.y) - .4));
-      trails.push({ x: who.x, y: who.y, who: e.who, team: who.team, shape: e.shape, angle: e.angle, reach, spread: e.spread, radius: e.radius, heavy: e.heavy, age: 0, life: e.shape === 'spin' ? .4 : e.heavy ? .34 : .24 });
+      // A cut's trail follows the blade itself. A shield bash swings no blade.
+      const path = who.action?.kind === 'bash' ? null : Sprites.cutPath(specOf(duel, who), e.angle, e.shape);
+      trails.push({ x: who.x, y: who.y, who: e.who, team: who.team, shape: e.shape, angle: e.angle, reach, spread: e.spread, radius: e.radius, heavy: e.heavy, path, age: 0, life: e.shape === 'spin' ? .4 : e.heavy ? .34 : .24 });
       if (e.shape === 'spin') rings.push({ x: who.x, y: who.y, z: .9, r: .5, to: e.reach + .3, age: 0, life: .32, color: looks[who.team].trim });
       if (e.shape === 'slam') {
         const x = who.x + Math.cos(e.angle) * e.reach, y = who.y + Math.sin(e.angle) * e.reach;
@@ -3864,6 +3866,35 @@
     ctx.restore();
   }
 
+  // The smear a cutting blade leaves along its own path: it reaches from the top of the windup to
+  // wherever the blade is now, widest at the blade, and its tail closes up after it.
+  function drawCutTrail(t, rgb, fade) {
+    const { points, hit } = t.path, last = points.length - 1;
+    const head = mix(hit, 1, ease(clamp(t.age / .16, 0, 1)));
+    const tail = mix(.1, head, ease(clamp((t.age - .04) / (t.life - .04), 0, 1)));
+    if (head - tail < .02) return;
+    // The point at u along the path, `across` of the way from the blade's point toward the hand.
+    const at = (u, across) => {
+      const i = Math.min(last - 1, Math.floor(u * last)), q = u * last - i;
+      const [x, y, z] = [0, 1, 2].map(n => mix(mix(points[i][1][n], points[i][0][n], across), mix(points[i + 1][1][n], points[i + 1][0][n], across), q));
+      return [sx(t.x + x), sy(t.y + y, z)];
+    };
+    const band = (depth, color, strength) => {
+      const paint = ctx.createLinearGradient(...at(tail, 0), ...at(head, 0));
+      paint.addColorStop(0, `rgba(${color},0)`);
+      paint.addColorStop(1, `rgba(${color},${strength})`);
+      ctx.fillStyle = paint;
+      ctx.beginPath();
+      for (let i = 0; i <= 14; i++) ctx[i ? 'lineTo' : 'moveTo'](...at(mix(tail, head, i / 14), 0));
+      for (let i = 14; i >= 0; i--) ctx.lineTo(...at(mix(tail, head, i / 14), depth * Math.sin(i / 14 * Math.PI * .5)));
+      ctx.closePath();
+      ctx.fill();
+    };
+    band(t.heavy ? 1 : .85, rgb, fade * .7);
+    band(.45, '255,240,205', fade * .6);
+    band(.14, '255,255,255', fade * .9);
+  }
+
   function drawTrails() {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -3907,6 +3938,10 @@
         const side = .22 * fade;
         shape([[t.x + c * .6 - s * side, t.y + s * .6 + c * side, 1.05], [t.x + c * (t.reach + .4), t.y + s * (t.reach + .4), 1.05],
           [t.x + c * .6 + s * side, t.y + s * .6 - c * side, 1.05]], `rgba(${rgb},${fade * .75})`, false);
+        continue;
+      }
+      if (t.path) {
+        drawCutTrail(t, rgb, fade);
         continue;
       }
       // A sweeping crescent, stamped flat on the plane of the swing. A backhand sweeps the other
