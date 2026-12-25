@@ -1,10 +1,10 @@
 ---
 title: Make every shot kick
-status: in-progress
+status: done
 depends_on: []
 priority: 102
 tokens: 5k
-tags: [open-issue, in-progress]
+tags: [done]
 source: docs/arena-look-plan.md
 ---
 **Goal:** you can see the moment a shot leaves, and that the weapon is empty afterwards.
@@ -29,3 +29,14 @@ The longbow and composite bow loose well, but the body stays still.
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no console errors.
 Compare the same seed and moment before and after. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and
 remove this idea's row from [fighting-ideas.md](../fighting-ideas.md).
+
+## Result
+
+Commit `0fcc15f`.
+
+**Try:** in the Fight Sim, choose Crossbow or Repeating bow, or open Armory exhibition, and watch the moment after each shot.
+
+Guard, aimed, just fired and reloading differ on the sprite sheet for the longbow, composite bow, the crossbows, repeating bow, staff,
+pilum and sling. For the staff, only the early recovery differs; later frames return to guard.
+
+**Not checked:** a real phone, a hunt with a shooting shade, and front and back views as black silhouettes (colour only).
