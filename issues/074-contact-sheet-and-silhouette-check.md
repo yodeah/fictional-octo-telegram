@@ -1,10 +1,10 @@
 ---
 title: Contact sheet and silhouette check
-status: open
+status: done
 depends_on: []
 priority: 99
 tokens: 8k
-tags: [open-issue, ready]
+tags: [done]
 source: fighting-ideas.md
 ---
 
@@ -47,3 +47,28 @@ turns every figure into a flat black silhouette.
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Open the page itself in the browser too. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [fighting-ideas.md](../fighting-ideas.md).
+
+## Result
+
+Commit `599d331`. Serve the repository folder (`python3 -m http.server 8123`) and open `http://localhost:8123/tools/contact-sheet.html`. Try **Silhouettes**, **Size** 2× and **Facing**.
+
+422 of 2701 pairs overlap more than 0.92. First ten lines:
+
+```
+1.000  armor scale on murmillo  ~  armor leather on murmillo
+1.000  armor scale on sagittarius  ~  armor leather on sagittarius
+1.000  armor scale on sagittarius  ~  armor linothorax on sagittarius
+1.000  armor scale on sagittarius  ~  enemy sagittarius
+1.000  armor leather on sagittarius  ~  armor linothorax on sagittarius
+1.000  armor leather on sagittarius  ~  enemy sagittarius
+1.000  armor linothorax on sagittarius  ~  enemy sagittarius
+1.000  enemy shade  ~  enemy reaver
+1.000  armor cuirass on murmillo  ~  armor linothorax on murmillo
+1.000  armor mantle on sagittarius  ~  armor gambeson on sagittarius
+```
+
+Nearly all of these are armor pairs: armor hardly changes a body's outline. Without them, the pairs are `shade ~ reaver` (1.000) and `revenant ~ wraith` (0.945).
+
+Worth knowing for the look tasks: in a watched bout, an enemy wears the murmillo or sagittarius body, not the kit its Hunt portrait shows. Each enemy card has both rows; only the portrait kit is compared, as the steps above ask. The Tollkeeper is on the sheet too.
+
+Left unchecked: not opened on a real phone or in Safari (375 px and 1280 px in the built-in browser only). The Fight Sim bouts were stepped to the end, not watched.

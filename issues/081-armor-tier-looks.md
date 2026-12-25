@@ -4,7 +4,7 @@ status: open
 depends_on: [74]
 priority: 53.8
 tokens: 8k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: fighting-ideas.md
 ---
 **Goal:** better metal looks better: Bronze and Lantern-gold plate are easy to tell apart in the arena.
