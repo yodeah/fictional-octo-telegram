@@ -140,7 +140,7 @@ test('rooms are armed by seed: none first or before the boss, at most two, only 
   }
 });
 
-test('over 500 rooms the champion gets out of most of the marks they stand in', () => {
+test('GIVEN 500 trapped rooms WHEN they are fought THEN the champion gets out of most marks', () => {
   const ids: ChampionId[] = ['varro', 'cassian', 'livia'];
   const champions = ids.map(id => practiceChampion(id, 30));
   let rooms = 0, stood = 0, hit = 0, creatureStood = 0, creatureHit = 0;
@@ -148,7 +148,7 @@ test('over 500 rooms the champion gets out of most of the marks they stand in', 
     const run = roomRun((1 + seed % 3) as DungeonId, seed, 2 + seed % 3);
     if (!run) continue;
     rooms++;
-    const { slots, waves, traps, seed: bout, map } = roomBattle(run, champions[seed % 3]);
+    const { slots, waves, traps, seed: bout, map } = roomBattle(run, champions[seed % 3]!);
     const duel = sim.createBattle(slots, bout, map, { waves, traps });
     const inside = new Map<number, Set<number>>();
     while (duel.winner === null && duel.time < 90) {

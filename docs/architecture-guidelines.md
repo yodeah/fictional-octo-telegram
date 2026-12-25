@@ -73,8 +73,9 @@ Within a layer, keep dependencies acyclic. Use relative imports. Rules and appli
 cannot import packages or browser assets. A feature subdirectory exposes `index.ts` or
 `index.tsx` to outside callers. Keep plain engine scripts under `public/` behind the browser loader.
 
-Run `npm run typecheck` for both compiler passes. The [migration guide](architecture-plan.md#typescript-rollout)
-defines the sequence for eliminating existing diagnostics. New files get zero allowance.
+Run `npm run typecheck`. [`tsconfig.json`](../idle/tsconfig.json) turns on strict mode, unchecked index access,
+exact optional properties, implicit returns, unused locals and parameters, and switch fallthrough. No file
+has an allowance. Narrow missing values, and assert with `!` only where an invariant guarantees the value.
 
 ## Save schema
 
@@ -157,8 +158,7 @@ It leaves local edits in place. A failure at any step blocks the commit.
    `.test.*` or `.spec.*` suffix. Count blank lines and the final unterminated line. Git-classified
    binaries have no line count. There are no text-file exceptions, so the existing generated
    `idle/package-lock.json` also exceeds the limit if changed. Split source by responsibility.
-   Run `npm run lint` in `idle/` after staging to check limits, BDD titles and any change
-   to compiler allowances.
+   Run `npm run lint` in `idle/` after staging to check limits and BDD titles.
 2. **Architecture and types.** Run `npm run architecture` and `npm run typecheck`.
 3. **Test and coverage.** Run `npm run test:coverage` and check the staged diff against LCOV.
    Missing dependencies or a missing suite also block

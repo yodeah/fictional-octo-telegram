@@ -111,7 +111,7 @@ function settle(shade: Shade, now: number) {
   if (!run || run.phase !== 'over' || run.paid) return;
   run.paid = true;
   const record = shade.catacombs ??= { cleared: [], best: [0, 0, 0], runs: 0 };
-  record.best[run.dungeon - 1] = Math.max(record.best[run.dungeon - 1], roomsPassed(run));
+  record.best[run.dungeon - 1] = Math.max(record.best[run.dungeon - 1]!, roomsPassed(run));
   if (run.end === 'cleared' && !record.cleared.includes(run.dungeon)) record.cleared.push(run.dungeon);
   shade.purse += run.gold;
   shade.earned += run.gold;

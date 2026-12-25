@@ -143,7 +143,7 @@ test('each phase changes its boss as named', () => {
   assert.ok(Math.hypot(hero.x - boss.x, hero.y - boss.y) > 2.4);
 });
 
-test('each dungeon ends with its own boss', () => {
+test('GIVEN the three dungeons WHEN their boss rooms are built THEN each ends with its own boss', () => {
   for (const d of [1, 2, 3] as const) {
     const run = startRun(d, 30, 500, 7);
     const { boss } = DUNGEONS[d];
@@ -151,6 +151,6 @@ test('each dungeon ends with its own boss', () => {
     run.phase = 'fight';
     run.door = { kind: 'boss', creatures: [boss], waves: [[boss], ...(BOSSES[boss].call.length ? [BOSSES[boss].call] : [])], layout: `${DUNGEONS[d].map}-gate` };
     const { slots } = roomBattle(run, practiceChampion('varro', 30));
-    assert.equal((slots[1].entry as unknown as { kit: string }).kit, boss);
+    assert.equal((slots[1]!.entry as unknown as { kit: string }).kit, boss);
   }
 });

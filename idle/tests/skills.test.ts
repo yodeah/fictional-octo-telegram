@@ -5,9 +5,9 @@ import { shadeFighter } from '../src/rules/build.ts';
 import { combatant } from '../src/rules/combat.ts';
 import { pointsAt } from '../src/rules/curve.ts';
 import { enchant, enchantPlan } from '../src/rules/enchant.ts';
-import { enemies, enemyById } from '../src/rules/enemies.ts';
+import { enemyById } from '../src/rules/enemies.ts';
 import { completeErrand, errandReady, errands } from '../src/rules/errands.ts';
-import { advance, catchUp, huntInfo, QUICK_KILLS, shadeHunt, startHunt, stopHunt, takeTask, travel } from '../src/rules/farm.ts';
+import { advance, catchUp, huntInfo, QUICK_KILLS, shadeHunt, startHunt, stopHunt, takeTask } from '../src/rules/farm.ts';
 import { item, itemName, slotOf, stacks, weapons, withEnchant, withPlus } from '../src/rules/gear.ts';
 import { combatOf, newShade, spendByPreset, type Shade } from '../src/rules/shade.ts';
 import { sutlers } from '../src/rules/shop.ts';
@@ -71,7 +71,7 @@ test('older shades keep their trade access without quest flags', () => {
   assert.equal(takeTask(s, T0), null);
 });
 
-test('fish arrive offline and cooking turns the catch into food', () => {
+test('GIVEN a fishing line WHEN time passes offline THEN fish arrive and cooking turns them into food', () => {
   const s = newShade('Test', 'blade', T0, 3);
   s.quests = ['learn-fishing', 'learn-cooking'];
   assert.ok(startFishing(s, 2, T0));
@@ -80,15 +80,15 @@ test('fish arrive offline and cooking turns the catch into food', () => {
   assert.equal(s.pack['fish.1'], 100);
   assert.equal(cook(s, 1, T0), null);
   assert.equal(s.pack['fish.1'], undefined);
-  assert.ok(s.pack['food.1'] > 0 && s.pack['food.1'] < 100, 'some burn at rank 1');
-  assert.equal(s.cookingXp, 6 * s.pack['food.1']);
+  assert.ok(s.pack['food.1']! > 0 && s.pack['food.1']! < 100, 'some burn at rank 1');
+  assert.equal(s.cookingXp, 6 * s.pack['food.1']!);
   assert.ok(stacks('food.1') && !slotOf('food.1'));
 });
 
-test('a hunt eats one meal when it starts, and that meal closes part of every kill\'s wounds', () => {
+test("GIVEN a chosen meal WHEN a hunt starts THEN one is eaten and closes part of every kill's wounds", () => {
   const s = shadeAt(20);
   const easy = enemyById('shade')!;
-  const plain = huntInfo(combatOf(s), easy), fed = huntInfo(combatOf(s), easy, undefined, { heal: FOOD_HEAL[8] * FED_SHARE });
+  const plain = huntInfo(combatOf(s), easy), fed = huntInfo(combatOf(s), easy, undefined, { heal: FOOD_HEAL[8]! * FED_SHARE });
   assert.ok(fed.rest < plain.rest && fed.killsPerHour > plain.killsPerHour);
   s.pack['food.8'] = 3;
   assert.equal(setRations(s, 8), null);
@@ -113,7 +113,7 @@ test('with no food left a hunt still starts, unfed', () => {
   assert.equal(s.fed ?? null, null);
 });
 
-test('the current meal stays apart from the next choice until its hunt ends', () => {
+test('GIVEN a current meal WHEN the next choice changes THEN the current one lasts until the hunt ends', () => {
   const s = shadeAt(20);
   const first = enemyById('shade')!;
   s.pack['food.1'] = 1;
@@ -132,7 +132,7 @@ test('the current meal stays apart from the next choice until its hunt ends', ()
   assert.match(nextMealNote(s), /waits until this hunt ends/);
   startHunt(s, first, T0);
   assert.equal(s.fed, 1, 'the first meal keeps healing');
-  assert.equal(rationHeal(s), FOOD_HEAL[1] * FED_SHARE);
+  assert.equal(rationHeal(s), FOOD_HEAL[1]! * FED_SHARE);
   assert.equal(s.pack['food.2'], 2);
   setRations(s, null);
   assert.equal(nextMealNote(s), 'No food will be eaten when a hunt starts. This hunt keeps its meal.');
@@ -156,7 +156,7 @@ test('an older save with a running hunt and no meal field is shown as unfed, the
   assert.equal(s.fed, 1);
 });
 
-test('slayer tasks count kills, pay points and essence, and gate enemies', () => {
+test('GIVEN a slayer task WHEN kills are made THEN they count, pay points and essence and gate enemies', () => {
   const s = shadeAt(15);
   assert.ok(startHunt(s, enemyById('lurker')!, T0), 'Slayer 3 enemy is locked');
   assert.equal(takeTask(s, T0), null);
@@ -169,7 +169,7 @@ test('slayer tasks count kills, pay points and essence, and gate enemies', () =>
   const report = advance(s, 3 * 3600, T0 + 3 * 3600_000);
   assert.equal(s.task, null);
   assert.equal(report.tasks, 1);
-  assert.ok(s.slayerPoints! > 0 && s.pack.essence >= 2);
+  assert.ok(s.slayerPoints! > 0 && s.pack.essence! >= 2);
   assert.ok(s.slayerXp! > 0 && report.kills > total, 'hunting goes on after the task');
   s.slayerPoints = 100;
   assert.ok(buyWare(s, 'lash@3'), 'needs Slayer 8');

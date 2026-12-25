@@ -24,7 +24,7 @@ function choose(run: Run): number {
   const doors = doorsFor(run);
   const font = doors.findIndex(d => d.kind === 'font');
   if (font >= 0 && run.hp < run.maxHp * .5) return font;
-  return doors.reduce((best, d, i) => worth[d.kind] > worth[doors[best].kind] ? i : best, 0);
+  return doors.reduce((best, d, i) => worth[d.kind] > worth[doors[best]!.kind] ? i : best, 0);
 }
 
 export interface Tally {
@@ -55,7 +55,7 @@ export function tally(path: Path, dungeon: DungeonId, level: number, runs: numbe
         rooms++;
       } else {
         const offers = boonOffers(run);
-        takeBoon(run, offers.reduce((best, o, k) => o.rank > offers[best].rank ? k : best, 0));
+        takeBoon(run, offers.reduce((best, o, k) => o.rank > offers[best]!.rank ? k : best, 0));
         boons++;
       }
     }

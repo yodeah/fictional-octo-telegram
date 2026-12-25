@@ -64,8 +64,8 @@ test('a socketed weapon cannot be sold or salvaged, and stays in a full pack', (
   assert.ok(report.soldFor > 0, 'an ordinary weapon is still sold when the Pack is full');
 });
 
-test('the socketed drops are rare, and three sockets are the rarest', () => {
-  assert.ok(SOCKET_ODDS[0] <= 1 / 1000 && SOCKET_ODDS[1] <= SOCKET_ODDS[0] / 5);
+test('GIVEN socketed drop odds WHEN compared THEN they are rare and three sockets are rarest', () => {
+  assert.ok(SOCKET_ODDS[0]! <= 1 / 1000 && SOCKET_ODDS[1]! <= SOCKET_ODDS[0]! / 5);
   let n = 0;
   for (const e of enemies) {
     const lines = dropTable(e).filter(l => l.key.includes('!'));

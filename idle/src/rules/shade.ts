@@ -216,7 +216,7 @@ export function addItem(pack: Record<string, number>, key: string, qty = 1) {
 
 export function removeItem(pack: Record<string, number>, key: string, qty = 1): boolean {
   if ((pack[key] ?? 0) < qty) return false;
-  pack[key] -= qty;
+  pack[key]! -= qty;
   if (pack[key] === 0) delete pack[key];
   return true;
 }
@@ -243,7 +243,7 @@ export const trimForged = (shade: Shade, key: string) => setForged(shade, key, s
 /** Call before up to `qty` copies leave the Pack: the forged ones go first. Returns how many of them were. */
 export function takeForged(shade: Shade, key: string, qty = 1): number {
   const n = Math.min(qty, forgedInPack(shade, key));
-  if (n > 0) setForged(shade, key, shade.forged![key] - n);
+  if (n > 0) setForged(shade, key, shade.forged![key]! - n);
   return n;
 }
 

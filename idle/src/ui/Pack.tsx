@@ -25,7 +25,7 @@ import { workshopHref } from './workshopRoutes.ts';
 
 const slots = { weapon: 'Weapon', reserve: 'Secondary', shield: 'Offhand', head: 'Head', armor: 'Armor', charm: 'Charm' } satisfies Record<EquipSlot, string>;
 // The paper doll: body slots on one side of the figure, what the hands hold on the other.
-const dollSides: EquipSlot[][] = [['head', 'armor', 'charm'], ['weapon', 'reserve', 'shield']];
+const dollSides: [EquipSlot[], EquipSlot[]] = [['head', 'armor', 'charm'], ['weapon', 'reserve', 'shield']];
 
 interface Trial { key: string; as?: 'reserve' }
 /** The shade as it would be wearing the trial item, or an error why it cannot. */
@@ -56,7 +56,7 @@ function Categories<T extends Category>({ options, selected, select }: {
   return <div className="seg pack-filters" role="group" aria-label="Item category">
     {(['all', ...options] as const).map(kind =>
       <button key={kind} aria-pressed={selected === kind} className={selected === kind ? 'on' : ''} onClick={() => select(kind)}>
-        {kind === 'shield' ? 'Offhand' : kind === 'scrap' ? 'Materials' : kind === 'supply' ? 'Supplies' : kind[0].toUpperCase() + kind.slice(1)}
+        {kind === 'shield' ? 'Offhand' : kind === 'scrap' ? 'Materials' : kind === 'supply' ? 'Supplies' : kind[0]!.toUpperCase() + kind.slice(1)}
       </button>)}
   </div>;
 }
@@ -84,8 +84,8 @@ export function Pack({ game, say }: Props) {
   const keys = Object.keys(shade.pack).sort((a, b) => sortKey(a) - sortKey(b) || itemName(a).localeCompare(itemName(b)));
   const visible = keys.filter(k => filter === 'all' || item(k)?.kind === filter);
   const scrap = keys.filter(k => item(k)?.kind === 'scrap' && !isLocked(shade, k));
-  const scrapLots = Object.fromEntries(scrap.map(k => [k, shade.pack[k]]));
-  const scrapValue = scrap.reduce((sum, k) => sum + salePrice(k, shade.pack[k]), 0);
+  const scrapLots = Object.fromEntries(scrap.map(k => [k, shade.pack[k]!]));
+  const scrapValue = scrap.reduce((sum, k) => sum + salePrice(k, shade.pack[k]!), 0);
   const used = slotsUsed(shade.pack);
   const spareLots = spares(shade);
   const spare = Object.values(spareLots).reduce((a, b) => a + b, 0);
@@ -178,7 +178,7 @@ export function Pack({ game, say }: Props) {
               return <li key={key}>
                 <ItemLink source="pack" itemKey={key}
                   onPointerDown={slot && qualified ? e => drag.start(e, { from: 'pack', key, slot }) : undefined}
-                  detail={<>{shade.pack[key] > 1 && `×${shade.pack[key]} · `}
+                  detail={<>{shade.pack[key]! > 1 && `×${shade.pack[key]} · `}
                     {need ? <span className={qualified ? '' : 'warn'}>Requires {need.label}</span> : item(key)?.kind === 'supply' ? 'Supplies' : 'Smithing material'}
                     {fresh.has(key) && <em className="badge" title="New">!</em>}
                     {locked && <LockMark />}</>} />

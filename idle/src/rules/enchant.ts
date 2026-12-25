@@ -28,7 +28,7 @@ export function enchant(shade: Shade, key: string, id: EnchantId, now: number): 
   const plan = enchantPlan(shade, key, id);
   if (typeof plan === 'string') return plan;
   const slot = shade.equip.weapon === key ? 'weapon' : shade.equip.reserve === key ? 'reserve' : null;
-  if (!slot && !(shade.pack[key] > 0)) return 'That weapon is not in your Pack.';
+  if (!slot && !((shade.pack[key] ?? 0) > 0)) return 'That weapon is not in your Pack.';
   if ((shade.pack.essence ?? 0) < plan.essence) return `Needs ${plan.essence} soul essence.`;
   if ((shade.pack[plan.material] ?? 0) < plan.scrap) return `Needs ${plan.scrap} × ${itemName(plan.material)}.`;
   if (shade.purse < plan.obols) return `Needs ${plan.obols} obols.`;

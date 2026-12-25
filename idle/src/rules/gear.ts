@@ -366,26 +366,26 @@ export function item(fullKey: string): Item | null {
     const [body, enchantText, more] = key.slice(at + 1).split('~');
     const enchant = (enchantText ?? null) as EnchantId | null;
     if (more !== undefined || (enchant !== null && !Object.hasOwn(enchants, enchant))) return null;
-    const type = key.slice(0, at), [tierText, plusText, extra] = body.split('+');
+    const type = key.slice(0, at), [tierText, plusText, extra] = body!.split('+');
     const tier = Number(tierText), plus = plusText === undefined ? 0 : Number(plusText);
     if (!(tier >= 1 && tier <= MAX_TIER && Number.isInteger(tier)) || extra !== undefined) return null;
     if (!(plus >= 0 && plus <= MAX_PLUS && Number.isInteger(plus)) || plusText === '0' || plusText === '') return null;
     if (Object.hasOwn(weapons, type)) {
       const filled = (socketText ?? '').split('').filter(c => c !== '.') as GemId[];
-      return { kind: 'weapon', key: fullKey, type, tier, plus, enchant, sockets: socketText?.length ?? 0, gems: filled, def: weapons[type] };
+      return { kind: 'weapon', key: fullKey, type, tier, plus, enchant, sockets: socketText?.length ?? 0, gems: filled, def: weapons[type]! };
     }
     if (plus || enchant || socketText !== null) return null;
-    if (Object.hasOwn(shields, type)) return { kind: 'shield', key, type, tier, def: shields[type] };
-    if (Object.hasOwn(armors, type)) return { kind: 'armor', key, type, tier, def: armors[type] };
-    if (Object.hasOwn(helms, type)) return { kind: 'head', key, type, tier, def: helms[type] };
+    if (Object.hasOwn(shields, type)) return { kind: 'shield', key, type, tier, def: shields[type]! };
+    if (Object.hasOwn(armors, type)) return { kind: 'armor', key, type, tier, def: armors[type]! };
+    if (Object.hasOwn(helms, type)) return { kind: 'head', key, type, tier, def: helms[type]! };
     return null;
   }
   if (key === FERRY_CHARM) return { kind: 'charm', key, stat: 'd', amount: 2 };
   if (key === HOOD) return { kind: 'charm', key, stat: 'a', amount: 0 };
   const relic = /^relic\.([a-z]+)$/.exec(key);
   if (relic) {
-    if (!Object.hasOwn(relics, relic[1])) return null;
-    const def = relics[relic[1]];
+    if (!Object.hasOwn(relics, relic[1]!)) return null;
+    const def = relics[relic[1]!]!;
     return { kind: 'charm', key, stat: def.need[0], amount: 0, relic: def };
   }
   if (key === ESSENCE) return { kind: 'supply', key, supply: 'essence', tier: 0 };
@@ -406,10 +406,10 @@ export function itemName(key: string): string {
   if (key === FERRY_CHARM) return 'Ferry Bell (+2 Defence)';
   if (key === HOOD) return 'Gaoler’s hood';
   if (it.kind === 'supply' && it.supply === 'gem') return `${gems[it.gem!].name} gem`;
-  if (it.kind === 'supply') return it.supply === 'essence' ? 'Soul essence' : it.supply === 'fish' ? `Raw ${fishNames[it.tier].toLowerCase()}` : `Cooked ${fishNames[it.tier].toLowerCase()}`;
+  if (it.kind === 'supply') return it.supply === 'essence' ? 'Soul essence' : it.supply === 'fish' ? `Raw ${fishNames[it.tier]!.toLowerCase()}` : `Cooked ${fishNames[it.tier]!.toLowerCase()}`;
   if (it.kind === 'charm' && it.relic) return it.relic.name;
   if (it.kind === 'charm') return `${charmNames[it.stat]} (+${it.amount} ${statNames[it.stat]})`;
-  if (it.kind === 'scrap') return scrapNames[it.tier];
+  if (it.kind === 'scrap') return scrapNames[it.tier]!;
   // Quest weapons and unique helms are proper names, so they keep their capitals.
   const name = (it.kind === 'weapon' && it.def.base) || (it.kind === 'head' && it.def.unique) ? it.def.name : it.def.name.toLowerCase();
   return `${tiers[it.tier]!.name} ${name}${it.kind === 'weapon' && it.plus ? ` +${it.plus}` : ''}${it.kind === 'weapon' && it.enchant ? ` (${enchants[it.enchant].name})` : ''}${it.kind === 'weapon' && it.sockets ? ` [${[...it.gems.map(g => gems[g].name), ...(it.sockets > it.gems.length ? [`${it.sockets - it.gems.length} open`] : [])].join(', ')}]` : ''}`;
@@ -424,13 +424,13 @@ export function itemCount(key: string, qty: number): string {
 /** The key of the same weapon at another reinforcement level. */
 export function withPlus(fullKey: string, plus: number) {
   const [key, sockets] = fullKey.split('!');
-  const [body, enchant] = key.split('~');
-  return body.split('+')[0] + (plus ? `+${plus}` : '') + (enchant ? `~${enchant}` : '') + (sockets !== undefined ? `!${sockets}` : '');
+  const [body, enchant] = key!.split('~');
+  return body!.split('+')[0] + (plus ? `+${plus}` : '') + (enchant ? `~${enchant}` : '') + (sockets !== undefined ? `!${sockets}` : '');
 }
 
 export function withEnchant(fullKey: string, id: EnchantId) {
   const [key, sockets] = fullKey.split('!');
-  return `${key.split('~')[0]}~${id}${sockets !== undefined ? `!${sockets}` : ''}`;
+  return `${key!.split('~')[0]}~${id}${sockets !== undefined ? `!${sockets}` : ''}`;
 }
 
 /** Whether a weapon has sockets. Such a weapon is kept for good: it can't be sold or salvaged. */

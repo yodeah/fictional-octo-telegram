@@ -59,7 +59,7 @@ function eventsFrom(a: ReturnType<typeof fighter>, b: ReturnType<typeof fighter>
   return events;
 }
 
-test('trained Shield Bash responds to a close block and observes its cooldown and shield gate', () => {
+test('GIVEN trained Shield Bash WHEN a close block lands THEN it obeys its cooldown and shield gate', () => {
   const rival = fighter({ ...stats, s: 20, d: 12 }, { ...gear, weapon: 'greatsword@1', shield: null });
   // Over a few seeds, so one bout's random sequence (parries, ripostes) cannot hide the bash.
   let total = 0;
@@ -69,7 +69,7 @@ test('trained Shield Bash responds to a close block and observes its cooldown an
     total += bashes.length;
     for (const [i, bash] of bashes.entries()) {
       assert.ok(events.some(e => e.type === 'block' && e.time <= bash.time && bash.time - e.time <= .9));
-      if (i > 0) assert.ok(bash.time - bashes[i - 1].time >= 6);
+      if (i > 0) assert.ok(bash.time - bashes[i - 1]!.time >= 6);
     }
   }
   assert.ok(total >= 4);
@@ -80,15 +80,15 @@ test('trained Shield Bash responds to a close block and observes its cooldown an
   assert.ok(!eventsFrom(codex, rival, 3).some(e => e.who === 0 && e.type === 'bash'));
 });
 
-test('arena specialists trigger the ranged and magic milestone effects', () => {
+test('GIVEN arena specialists WHEN they fight THEN ranged and magic milestone effects trigger', () => {
   const rival = fighter({ ...stats, s: 32, d: 12 }, { ...gear, weapon: 'greatsword@1', shield: null });
   const caster = fighter({ a: 15, s: 1, d: 13, r: 1, m: 70 }, { ...gear, weapon: 'staff@1', shield: null });
   const magic = eventsFrom(caster, rival, 5);
   const echo = magic.filter(e => e.who === 0 && e.name === 'Echo');
   assert.equal(echo.length, 1);
-  const hits = magic.filter(e => e.type === 'hit' && e.by === 0 && e.time === echo[0].time);
+  const hits = magic.filter(e => e.type === 'hit' && e.by === 0 && e.time === echo[0]!.time);
   assert.equal(hits.length, 2);
-  assert.equal(hits[1].damage, Math.round(hits[0].damage! * .3));
+  assert.equal(hits[1]!.damage, Math.round(hits[0]!.damage! * .3));
   for (const name of ['Ash Step', 'Ward']) assert.ok(magic.some(e => e.who === 0 && e.name === name));
   const archer = fighter({ a: 12, s: 1, d: 10, r: 70, m: 1 }, { ...gear, weapon: 'recurve@1', shield: null });
   const ranged = eventsFrom(archer, rival, 5);

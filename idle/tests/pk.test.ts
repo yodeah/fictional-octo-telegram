@@ -158,7 +158,7 @@ test('attacking with bonus Energy above the cap spends one point and keeps the r
   assert.equal(energyIn(s, now + HOUR), 0, 'no timer runs while at or above the cap');
 });
 
-test('the Gloam offers the nearest shades, with a few marked ones among them', () => {
+test('GIVEN the bot world WHEN the Gloam lists targets THEN the nearest shades show with some marked ones', () => {
   let seen = 0;
   for (const level of [12, 20, 30]) for (let seed = 1; seed <= 5; seed++) for (let q = 0; q < 4; q++) {
     const now = T0 + q * 6 * HOUR, bots = makeBots(seed, now - 100 * HOUR);
@@ -168,7 +168,7 @@ test('the Gloam offers the nearest shades, with a few marked ones among them', (
     assert.equal(list.length, Math.min(12, levels.length));
     assert.equal(new Set(list.map(t => t.v.bot.id)).size, list.length, 'no duplicates');
     assert.ok(list.filter(t => t.marked).length <= list.length / 3, `marked at level ${level}, seed ${seed}`);
-    assert.equal(list[0].v.cl, Math.min(...levels), 'the nearest shade is in it');
+    assert.equal(list[0]!.v.cl, Math.min(...levels), 'the nearest shade is in it');
     assert.deepEqual(list.map(t => t.v.cl), list.map(t => t.v.cl).sort((a, b) => a - b));
     seen += list.filter(t => t.marked).length;
   }
@@ -188,9 +188,9 @@ test('a Bloodmarked rival pays more, in the list and in the bout', () => {
   assert.ok(out.gold > goldTaken(t.purse, t.v.cl, false));
 });
 
-test('a 2v2 attack and its practice bouts use the same line-up', () => {
+test('GIVEN a 2v2 target WHEN attacked or practised THEN both use the same line-up', () => {
   const s = shadeAt(30), bots = makeBots(s.seed, s.created), myCL = combatLevel(s.stats);
-  const v = gloamTargets(bots, T0, myCL, {})[0].v;
+  const v = gloamTargets(bots, T0, myCL, {})[0]!.v;
   const ally = swornFighter(swornCandidates(bots, T0, myCL).find(b => b.id !== v.bot.id)!, T0)!;
   const slots = trialSlots(s, v, ally);
   assert.deepEqual(slots.map(x => x.team), [0, 0, 1, 1]);

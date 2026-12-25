@@ -36,7 +36,7 @@ test('raids by one rival fold into one line with the net obols', () => {
   assert.deepEqual(folded.map(r => [r.bot, r.raids.length, r.gold]), [['Senna', 3, 1880], ['Varro', 1, -50]]);
 });
 
-test('links show what is waiting, most useful first, and at most three', () => {
+test('GIVEN a shade with things waiting WHEN the away links are built THEN at most three show, most useful first', () => {
   const quiet = shade();
   quiet.hunt = 'shade';
   quiet.unspent = 0;
@@ -45,13 +45,13 @@ test('links show what is waiting, most useful first, and at most three', () => {
   const busy = shade();
   busy.unspent = 2;
   busy.level = DELVE_LEVEL;
-  assert.equal(awayLinks(busy, NOW)[0].label, 'Spend 2 stat points');
+  assert.equal(awayLinks(busy, NOW)[0]!.label, 'Spend 2 stat points');
   assert.ok(awayLinks(busy, NOW).some(l => l.tab === 'catacombs'));
   busy.kills = 3;
   const links = awayLinks(busy, NOW);
   assert.equal(links.length, 3);
-  assert.equal(links[0].tab, 'shade');
-  assert.match(links[1].label, /is ready$/);
+  assert.equal(links[0]!.tab, 'shade');
+  assert.match(links[1]!.label, /is ready$/);
 });
 
 const HOUR = 3600000;

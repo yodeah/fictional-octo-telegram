@@ -23,7 +23,7 @@ const champions: ChampionId[] = ['varro', 'cassian', 'livia'];
 
 /** Bout i of a room: the champions take turns, and every third bout brings the champion's gate room foe. */
 export function bout(map: string, i: number) {
-  const champion = practiceChampion(champions[i % 3], 30);
+  const champion = practiceChampion(champions[i % 3]!, 30);
   const dungeon = (map.startsWith('temple') ? 1 : map.startsWith('forge') ? 2 : 3) as DungeonId;
   const run = startRun(dungeon, 30, champion.entry.stats.hp, i + 1);
   const boss = map.includes('-gate');

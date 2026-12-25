@@ -51,8 +51,8 @@ export function socketGem(shade: Shade, weaponKey: string, gem: GemId, now: numb
   const result = withGem(weaponKey, gem);
   if (!result) return 'Every socket is already set.';
   const slot = shade.equip.weapon === weaponKey ? 'weapon' : shade.equip.reserve === weaponKey ? 'reserve' : null;
-  if (!slot && !(shade.pack[weaponKey] > 0)) return 'That weapon is not in your Pack.';
-  if (!(shade.pack[`gem.${gem}`] > 0)) return `You have no ${gems[gem].name} gem.`;
+  if (!slot && !((shade.pack[weaponKey] ?? 0) > 0)) return 'That weapon is not in your Pack.';
+  if (!((shade.pack[`gem.${gem}`] ?? 0) > 0)) return `You have no ${gems[gem].name} gem.`;
   const pack = { ...shade.pack };
   removeItem(pack, `gem.${gem}`);
   if (!slot) { removeItem(pack, weaponKey); addItem(pack, result); }

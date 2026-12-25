@@ -21,19 +21,19 @@ export function useOdds(shade: Shade, targets: BotView[], ally: SimFighter | nul
     (async () => {
       const sim = (await loadHades()).Sim;
       for (const [n, v] of targets.entries()) {
-        if (cache.has(keys[n])) continue;
+        if (cache.has(keys[n]!)) continue;
         let wins = 0;
         for (let i = 0; i < trialCount(ally); i++) {
           await new Promise(next => setTimeout(next, 0));
           if (!alive) return;
           if (trialBout(sim, shade, v, i, ally)) wins++;
         }
-        cache.set(keys[n], wins);
+        cache.set(keys[n]!, wins);
         redraw(x => x + 1);
       }
     })().catch(() => { /* No engine, no odds. */ });
     return () => { alive = false; };
   }, [wanted]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return Object.fromEntries(targets.flatMap((v, n) => cache.has(keys[n]) ? [[v.bot.id, cache.get(keys[n])!]] : []));
+  return Object.fromEntries(targets.flatMap((v, n) => cache.has(keys[n]!) ? [[v.bot.id, cache.get(keys[n]!)!]] : []));
 }

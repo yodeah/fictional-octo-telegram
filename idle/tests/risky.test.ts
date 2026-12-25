@@ -32,7 +32,7 @@ test('every enemy past the danger line is a risky hunt, never a locked one', () 
   assert.equal(fallChance(50), FALL_MAX);
 });
 
-test('a fall loses the run\'s obols and items, keeps XP and sends the shade to the shore', () => {
+test("GIVEN a risky hunt WHEN the shade falls THEN the run's obols and items are lost, XP stays and it wakes on the shore", () => {
   const s = level5();
   s.purse = 1000;
   s.pack['scrap.bronze'] = 3;
@@ -48,10 +48,10 @@ test('a fall loses the run\'s obols and items, keeps XP and sends the shade to t
   assert.equal(s.pack['scrap.bronze'], 3, 'items from before the run stay');
   assert.equal(Object.keys(s.pack).length, 1, 'items won on the run are gone');
   assert.equal(s.totalXp - xp, report.xp, 'XP is kept');
-  assert.equal(s.log[0].kind, 'fall');
+  assert.equal(s.log[0]!.kind, 'fall');
   assert.ok(s.shore! > T0 && s.shore! <= T0 + 6 * 3600e3 + SHORE_SECONDS * 1000);
   assert.match(startHunt(s, enemy, s.shore! - 1)!, /shore/);
-  assert.equal(startHunt(s, enemies[0], s.shore!), null);
+  assert.equal(startHunt(s, enemies[0]!, s.shore!), null);
 });
 
 test('stopping a risky hunt keeps what it won', () => {
@@ -103,13 +103,13 @@ function steadyBlade(level: number, share: number): Shade {
   return s;
 }
 
-test('Defence cuts the fall chance, so at equal level a sturdy build falls less often', () => {
+test('GIVEN equal levels WHEN Defence is higher THEN the fall chance is lower', () => {
   for (const [level, id] of [[40, 'thrall'], [40, 'duelist'], [62, 'warden']] as const) {
     const enemy = enemies.find(e => e.id === id)!;
     const [light, sturdy] = [.1, .4].map(share => shadeHunt(steadyBlade(level, share), enemy));
-    assert.ok(light.risky && sturdy.risky, id);
-    assert.ok(sturdy.fall < light.fall, `${id}: ${sturdy.fall} against ${light.fall}`);
-    assert.ok(sturdy.eased > light.eased && light.eased > 0, id);
+    assert.ok(light!.risky && sturdy!.risky, id);
+    assert.ok(sturdy!.fall < light!.fall, `${id}: ${sturdy!.fall} against ${light!.fall}`);
+    assert.ok(sturdy!.eased > light!.eased && light!.eased > 0, id);
   }
 });
 

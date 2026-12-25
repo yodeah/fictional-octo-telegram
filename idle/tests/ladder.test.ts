@@ -11,12 +11,12 @@ import {
 
 const HOUR = 3600000, T0 = Date.UTC(2026, 10, 28, 12);
 
-test('the ladder holds the top LADDER_SIZE bots by CL, deterministically', () => {
+test('GIVEN the bot world WHEN the ladder is ranked THEN it holds the top bots by CL deterministically', () => {
   const bots = makeBots(5, T0);
   const board = ladderBots(bots, T0);
   assert.equal(board.length, LADDER_SIZE);
   const cls = board.map(b => botAt(b, T0)!.cl);
-  assert.ok(cls.every((cl, i) => i === 0 || cl <= cls[i - 1]), 'sorted high to low');
+  assert.ok(cls.every((cl, i) => i === 0 || cl <= cls[i - 1]!), 'sorted high to low');
   assert.deepEqual(ladderBots(makeBots(5, T0), T0).map(b => b.id), board.map(b => b.id));
   for (const b of board) assert.equal(ladderRankOf(bots, T0, b.id), board.findIndex(x => x.id === b.id) + 1);
   assert.equal(ladderRankOf(bots, T0, -1), null);
@@ -58,11 +58,11 @@ test('recruiting picks a real bot as your Sworn, fighting with its own build', (
   assert.equal(swornFighter(pick, pick.joined - 1), null, 'null before the bot has joined');
 });
 
-test('candidates for a Sworn are joined bots, closest to CL − 5 first', () => {
+test('GIVEN joined bots WHEN Sworn candidates are listed THEN the closest to CL - 5 come first', () => {
   const bots = makeBots(7, T0);
   const list = swornCandidates(bots, T0, 60, 10);
   assert.equal(list.length, 10);
   const dists = list.map(b => Math.abs(botAt(b, T0)!.cl - 55));
-  assert.ok(dists.every((d, i) => i === 0 || d >= dists[i - 1]), 'closest to CL - 5 first');
+  assert.ok(dists.every((d, i) => i === 0 || d >= dists[i - 1]!), 'closest to CL - 5 first');
   for (const b of list) assert.ok(botAt(b, T0), 'every candidate has joined');
 });

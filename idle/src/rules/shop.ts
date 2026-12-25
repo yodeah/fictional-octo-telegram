@@ -10,10 +10,10 @@ export const STOCK = 5;
 const DAY = 86400000;
 const HOUR = 3600000;
 const gearTypes = [
-  ...Object.keys(weapons).filter(k => !weapons[k].champion && !weapons[k].base),
+  ...Object.keys(weapons).filter(k => !weapons[k]!.champion && !weapons[k]!.base),
   ...Object.keys(shields),
   ...Object.keys(armors),
-  ...Object.keys(helms).filter(k => !helms[k].unique)
+  ...Object.keys(helms).filter(k => !helms[k]!.unique)
 ];
 
 function localGear(tier: number, featured: string[]) {
@@ -61,12 +61,12 @@ export function buy(shade: Shade, key: string, now: number): string | null {
   if (!sutlers[id].items.includes(key)) return 'This sutler does not sell that.';
   restock(shade, now);
   const stock = stockFor(shade, id);
-  if (!(stock[key] > 0)) return 'Sold out until the reset.';
+  if (!(stock[key]! > 0)) return 'Sold out until the reset.';
   const price = value(key);
   if (shade.purse < price) return `You need ${price} obols.`;
   if (!fits(shade.pack, key)) return 'Your pack is full.';
   shade.purse -= price;
-  stock[key]--;
+  stock[key]!--;
   addItem(shade.pack, key);
   return null;
 }

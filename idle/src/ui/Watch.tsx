@@ -8,7 +8,7 @@ import { boonsOf } from '../rules/boons.ts';
 import { useBackCloses } from './useBackCloses.ts';
 import { Versus } from './Versus.tsx';
 
-const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
 const speeds = [1, 2, .5];
 
 interface Props {
@@ -72,11 +72,11 @@ export function Watch({ title, slots, map, verdict, note, onClose, again = true,
           {boons.map((b, team) => b && <span key={team} title={b.text}>{sideName(team)}: <b style={{ color: b.color }}>{b.name}</b> <span className="muted">({b.text})</span></span>)}
         </p>}
         {intro ? <Versus slots={slots} begin={() => setIntro(false)} />
-          : <FightView key={bout.n} slots={slots} seed={bout.seed} map={map} speed={speeds[speed]} onEnd={finished} skip={skip} />}
+          : <FightView key={bout.n} slots={slots} seed={bout.seed} map={map} speed={speeds[speed]!} onEnd={finished} skip={skip} />}
         <div className="watch-foot">
           {end ? (
             <>
-              <p className="verdict">{verdict ? verdict(end) : end.winner === null ? 'A draw.' : `${slots[end.winner].name} wins in ${Math.round(end.time)} s.`}</p>
+              <p className="verdict">{verdict ? verdict(end) : end.winner === null ? 'A draw.' : `${slots[end.winner]!.name} wins in ${Math.round(end.time)} s.`}</p>
               <p className="muted">Damage dealt {end.fighters.map(f => Math.round(f.dealt)).join(' – ')} · glances {glances.join(' – ')}</p>
               {again && <button className="primary" onClick={() => { setIntro(true); setEnd(null); setBout(b => ({ n: b.n + 1, seed: newSeed() })); }}>Watch another</button>}
               {after}

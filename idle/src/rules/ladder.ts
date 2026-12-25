@@ -75,7 +75,7 @@ export const swornFighter = (bot: Bot, now: number): SimFighter | null => {
 export function swornFor(ownerName: string, ownerLevel: number, seed: number): SimFighter {
   const level = Math.max(1, ownerLevel - 5);
   const rng = new Rng(hash(`${seed}:sworn:${ownerName}`));
-  let pick = rng.float(), arch = archetypes[0];
+  let pick = rng.float(), arch = archetypes[0]!;
   for (const a of archetypes) { if (pick < a.share) { arch = a; break; } pick -= a.share; }
   const kit = rng.pick(arch.kits);
   const tier = Math.max(1, tierForLevel(level) - 1);

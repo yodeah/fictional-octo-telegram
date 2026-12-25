@@ -40,13 +40,13 @@ export function cook(shade: Shade, tier: number, now: number): string | null {
   if (cooked) addItem(pack, done, cooked);
   shade.pack = pack;
   shade.cookingXp = (shade.cookingXp ?? 0) + 6 * tier * cooked;
-  note(shade, now, 'info', `Cooked ${cooked} ${fishNames[tier].toLowerCase()}${cooked < qty ? `, burned ${qty - cooked}` : ''}.`);
+  note(shade, now, 'info', `Cooked ${cooked} ${fishNames[tier]!.toLowerCase()}${cooked < qty ? `, burned ${qty - cooked}` : ''}.`);
   return null;
 }
 
 /** Chooses which food the shade eats when a hunt starts, or none. */
 export function setRations(shade: Shade, tier: number | null): string | null {
-  if (tier !== null && !(shade.pack[`food.${tier}`] > 0)) return 'You have none of that cooked.';
+  if (tier !== null && !((shade.pack[`food.${tier}`] ?? 0) > 0)) return 'You have none of that cooked.';
   shade.rations = tier;
   return null;
 }
@@ -55,13 +55,13 @@ export function setRations(shade: Shade, tier: number | null): string | null {
 export const FED_SHARE = .5;
 
 /** The chosen ration, when the pack still holds one. */
-export const pendingFood = (shade: Shade) => shade.rations && shade.pack[`food.${shade.rations}`] > 0 ? shade.rations : null;
+export const pendingFood = (shade: Shade) => shade.rations && (shade.pack[`food.${shade.rations}`] ?? 0) > 0 ? shade.rations : null;
 
 /** The food a hunt is fed on: the one eaten when it started, or the one the next hunt would eat. */
 export const fedTier = (shade: Shade) => shade.fed ?? (shade.hunt ? null : pendingFood(shade));
 
 /** Life restored after each kill by the hunt's single meal; 0 when it has none. */
-export const rationHeal = (shade: Shade) => { const t = fedTier(shade); return t ? FOOD_HEAL[t] * FED_SHARE : 0; };
+export const rationHeal = (shade: Shade) => { const t = fedTier(shade); return t ? FOOD_HEAL[t]! * FED_SHARE : 0; };
 
 /** Whether the shade has anything to say about meals: one eaten, one chosen or one cooked. */
 export const hasMeals = (shade: Shade) => !!(shade.fed || shade.rations || Object.keys(shade.pack).some(k => k.startsWith('food.')));
@@ -71,7 +71,7 @@ export const MEAL_RULE = 'One meal covers the whole hunt, even if you switch tar
 
 /** The meal at work right now, kept apart from the one chosen for next time. */
 export function currentMeal(shade: Shade): string {
-  if (shade.fed) return `${fishNames[shade.fed]}, +${Math.round(FOOD_HEAL[shade.fed] * FED_SHARE)} life a kill`;
+  if (shade.fed) return `${fishNames[shade.fed]}, +${Math.round(FOOD_HEAL[shade.fed]! * FED_SHARE)} life a kill`;
   return shade.hunt ? 'none, this hunt is unfed' : 'none, no hunt is running';
 }
 

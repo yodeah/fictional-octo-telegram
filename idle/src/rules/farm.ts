@@ -7,7 +7,7 @@ import { dropTable, enemies, enemyById, enemyCombatant, goldPerKill, xpPerKill, 
 import { gather } from './gathering.ts';
 import { forgeWork } from './trades.ts';
 import { HOOD_BONUS, itemName, sellPrice, slotOf, socketed, stacks } from './gear.ts';
-import { locationGate, locationInfo, locationOf, locationOpen } from './locations.ts';
+import { locationGate, locationInfo, locationOf } from './locations.ts';
 import { storyKill } from './story.ts';
 import { Rng } from './rng.ts';
 import { rarityOf, uniqueOf } from './uniques.ts';
@@ -205,13 +205,13 @@ export interface Report {
   tasks: number;
   stopped: string | null;
   /** Spare loot turned into scrap. */
-  salvaged?: number;
+  salvaged?: number | undefined;
   /** The last enemy a following shade moved on to. */
-  movedTo?: string;
+  movedTo?: string | undefined;
   /** Gear auto-equip put on. */
-  equipped?: string[];
+  equipped?: string[] | undefined;
   /** What a fall cost, when the shade fell on a risky hunt. */
-  fell?: { enemy: string; gold: number; items: number } | null;
+  fell?: { enemy: string; gold: number; items: number } | null | undefined;
 }
 
 export const emptyReport = (level: number): Report => ({

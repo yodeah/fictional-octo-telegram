@@ -7,7 +7,7 @@ import { newShade } from '../src/rules/shade.ts';
 
 const hunter = () => {
   const s = newShade('Ada', 'blade', 0, 1);
-  s.hunt = enemies[0].id;
+  s.hunt = enemies[0]!.id;
   s.kills = 50;
   s.equip.weapon = 'sword@1';
   return s;

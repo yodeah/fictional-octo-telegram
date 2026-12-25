@@ -3,7 +3,7 @@ import { bindEnchant, masterwork, mineOre, setGem, stopJob, temper as temperWeap
 import { gatheringBlocked } from '../rules/gathering.ts';
 import { ores } from '../rules/ores.ts';
 import { skillOpen } from '../rules/skillUnlocks.ts';
-import { armors, enchants, gems, gemIds, type GemId, fishNames, shields, weapons, item, itemName, PLUS_POWER, requirement, tiers, type EnchantId } from '../rules/gear.ts';
+import { enchants, gems, gemIds, type GemId, fishNames, item, itemName, PLUS_POWER, type EnchantId } from '../rules/gear.ts';
 import { breakChance, forgeBlocked, MINING_INTERVAL, reinforcePlan, skillLevel } from '../rules/trades.ts';
 import { masterworkBlocked, masterworks } from '../rules/masterworks.ts';
 import { rarityNames, rarityOf } from '../rules/uniques.ts';
@@ -49,14 +49,14 @@ function stationStatus(shade: Shade, station: WorkshopStation) {
   if (station === 'fishing' && shade.creel) return gatheringBlocked(shade, 'creel')
     ? 'Paused · Pack full' : `Fishing for ${fishNames[shade.creel.tier]}`;
   if (station === 'smithing' && shade.forge?.length) {
-    const o = shade.forge[0];
+    const o = shade.forge[0]!;
     return forgeBlocked(shade) ? 'Paused · Pack full'
       : `Forging ${o.made}/${o.qty} ${itemName(`${o.type}@${o.tier}`)}${shade.forge.length > 1 ? ' · 1 queued' : ''}`;
   }
   return `Rank ${skillLevel(shade[`${station}Xp`])}`;
 }
 
-export function Workshop({ game, say, station }: Props & { station?: WorkshopStation }) {
+export function Workshop({ game, say, station }: Props & { station?: WorkshopStation | undefined }) {
   const { shade } = game;
   const heading = useRef<HTMLHeadingElement>(null);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -135,7 +135,7 @@ function Mining({ game, say }: Props) {
 type WeaponSelection = { chosen: string | null; setChosen: (key: string) => void };
 
 function weaponsFor(shade: Shade, chosen: string | null) {
-  const owned = [...new Set([shade.equip.weapon, shade.equip.reserve, ...Object.keys(shade.pack).filter(k => shade.pack[k] > 0)])]
+  const owned = [...new Set([shade.equip.weapon, shade.equip.reserve, ...Object.keys(shade.pack).filter(k => shade.pack[k]! > 0)])]
     .filter((k): k is string => !!k && item(k)?.kind === 'weapon');
   const target = chosen && owned.includes(chosen) ? chosen : owned[0] ?? null;
   return { owned, target };
@@ -188,7 +188,7 @@ function Masterworks({ game, say }: Props) {
     <p className="muted">Named pieces made from hunt, mine and river goods in one go. Each needs the ranks below and is made at once.</p>
     <ul className="trade-list masterworks">{masterworks.map(work => {
       const blocked = masterworkBlocked(shade, work);
-      const needs = Object.entries(work.needs).map(([skill, rank]) => `${skill[0].toUpperCase() + skill.slice(1)} ${rank}`).join(', ');
+      const needs = Object.entries(work.needs).map(([skill, rank]) => `${skill[0]!.toUpperCase() + skill.slice(1)} ${rank}`).join(', ');
       const goods = Object.entries(work.materials).map(([key, qty]) => `${shade.pack[key] ?? 0}/${qty} ${itemName(key)}`).join(' · ');
       return <li key={work.key}>
         <ItemLink source="pack" itemKey={work.key} href={workshopItemHref('smithing', work.key)}
@@ -215,7 +215,7 @@ function Sockets({ game, say, chosen, setChosen }: Props & WeaponSelection) {
         <option key={k} value={k}>{itemName(k)}{k === shade.equip.weapon ? ' (in hand)' : k === shade.equip.reserve ? ' (secondary)' : ''}</option>)}</select></label>
       <ul className="trade-list">{gemIds.map((g: GemId) => <li key={g}>
         <div><strong>{gems[g].name} · {gems[g].summary}</strong><small>{shade.pack[`gem.${g}`] ?? 0} in Pack</small></div>
-        <button disabled={!open || !(shade.pack[`gem.${g}`] > 0)} onClick={() => {
+        <button disabled={!open || !((shade.pack[`gem.${g}`] ?? 0) > 0)} onClick={() => {
           const set = perform(game, say, setGem(target, g), next => `Set a ${gems[g].name} in ${itemName(next)}.`);
           if (set.ok) setChosen(set.value);
         }}>Set</button>

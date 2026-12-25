@@ -41,7 +41,7 @@ function crowd(door: Door) {
 }
 
 const named = (door: Door, c: ReturnType<typeof crowd>[number]) =>
-  `${c.elite ? `${door.elite!.trait[0].toUpperCase()}${door.elite!.trait.slice(1)} ` : ''}${CREATURES[c.id].name}${c.n > 1 ? ` ×${c.n}` : ''}`;
+  `${c.elite ? `${door.elite!.trait[0]!.toUpperCase()}${door.elite!.trait.slice(1)} ` : ''}${CREATURES[c.id].name}${c.n > 1 ? ` ×${c.n}` : ''}`;
 
 export function Path({ run }: { run: Run }) {
   return (
@@ -59,10 +59,10 @@ function doorsOnward(run: Run): Door[] {
   return run.phase === 'over' || run.room >= run.length ? [] : doorsFor({ ...run, phase: 'doors' });
 }
 
-interface Walk { path: Point[]; length: number; done: number; speed: number; then?: () => void }
+interface Walk { path: Point[]; length: number; done: number; speed: number; then?: (() => void) | undefined }
 
 function walkAlong(path: Point[], then?: () => void): Walk {
-  const length = path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - path[i].x, p.y - path[i].y), 0);
+  const length = path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - path[i]!.x, p.y - path[i]!.y), 0);
   return { path, length, done: 0, speed: Math.max(then ? WALK : WALK / 2, length / LONGEST), then };
 }
 
@@ -75,9 +75,9 @@ type Walker = Duel['fighters'][number] & Point & {
 function stepWalk(hero: Walker, walk: Walk, seconds: number): boolean {
   walk.done = Math.min(walk.length, walk.done + walk.speed * seconds);
   let left = walk.done, i = 1;
-  const span = () => Math.hypot(walk.path[i].x - walk.path[i - 1].x, walk.path[i].y - walk.path[i - 1].y);
+  const span = () => Math.hypot(walk.path[i]!.x - walk.path[i - 1]!.x, walk.path[i]!.y - walk.path[i - 1]!.y);
   while (i < walk.path.length - 1 && left > span()) left -= span(), i++;
-  const a = walk.path[i - 1], b = walk.path[i], share = span() ? Math.min(1, left / span()) : 1;
+  const a = walk.path[i - 1]!, b = walk.path[i]!, share = span() ? Math.min(1, left / span()) : 1;
   hero.x = a.x + (b.x - a.x) * share;
   hero.y = a.y + (b.y - a.y) * share;
   if (span()) hero.facing = Math.atan2(b.y - a.y, b.x - a.x);
@@ -91,7 +91,7 @@ function stepWalk(hero: Walker, walk: Walk, seconds: number): boolean {
 
 /** The champion stands easy: whatever the fight left them doing is over. */
 function stand(duel: Duel) {
-  Object.assign(duel.fighters[0], { vx: 0, vy: 0, gait: 0, action: null, dash: null, leap: null, fearUntil: 0, stunnedUntil: 0, frozenUntil: 0 });
+  Object.assign(duel.fighters[0]!, { vx: 0, vy: 0, gait: 0, action: null, dash: null, leap: null, fearUntil: 0, stunnedUntil: 0, frozenUntil: 0 });
   Object.assign(duel, { projectiles: [], warnings: [] });
 }
 
@@ -125,7 +125,7 @@ export function useDoors({ run, arrives, onEnter, onLeave }: Props) {
     let alive = true, frame = 0;
     loadHades().then(({ Sprites }) => {
       if (!alive || !behind) return;
-      const work = Sprites.warm(behind.split(',').map(key => ({ monster: key.split(':')[0], elite: key.endsWith(':elite') })));
+      const work = Sprites.warm(behind.split(',').map(key => ({ monster: key.split(':')[0]!, elite: key.endsWith(':elite') })));
       const tick = () => { if (work(6)) frame = requestAnimationFrame(tick); };
       frame = requestAnimationFrame(tick);
     }).catch(() => {});
@@ -205,7 +205,7 @@ export function useDoors({ run, arrives, onEnter, onLeave }: Props) {
     if (chosen !== i) return setChosen(i);
     if (!r.duel || !r.render || matchMedia('(prefers-reduced-motion: reduce)').matches) return take(i);
     const places = r.render.places(stair), hero = r.duel.fighters[0] as Walker;
-    const at = i < stair ? places.doors[i] : places.stair;
+    const at = i < stair ? places.doors[i]! : places.stair;
     r.leaving = true;
     r.walk = walkAlong([
       ...r.render.route({ x: hero.x, y: hero.y }, at),
@@ -216,7 +216,7 @@ export function useDoors({ run, arrives, onEnter, onLeave }: Props) {
 
   const label = (i: number) => {
     if (i === stair) return 'Stair up: walk out and keep everything';
-    const door = doors[i], who = crowd(door).map(c => named(door, c)).join(', ');
+    const door = doors[i]!, who = crowd(door).map(c => named(door, c)).join(', ');
     return `Door ${i + 1} of ${stair}: ${roomTitle(run, door.kind)}.${who ? ` ${who}.` : ''}${door.elite ? ` Elite: ${traits[door.elite.trait]}.` : ''} ${gives(run, door)}`;
   };
 

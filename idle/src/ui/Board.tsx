@@ -110,8 +110,8 @@ export function Board({ game }: { game: Game }) {
           </thead>
           <tbody>
             {rows.map((i, n) => (
-              <Row key={i} rank={i + 1} entry={ranked[i]} board={board} ranks={ranksFor(ranked[i])}
-                inspect={() => inspect(ranked[i])} gap={n > 0 && rows[n - 1] !== i - 1} />
+              <Row key={i} rank={i + 1} entry={ranked[i]!} board={board} ranks={ranksFor(ranked[i]!)}
+                inspect={() => inspect(ranked[i]!)} gap={n > 0 && rows[n - 1] !== i - 1} />
             ))}
           </tbody>
         </table>

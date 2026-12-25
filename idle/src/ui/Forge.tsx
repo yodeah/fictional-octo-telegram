@@ -5,7 +5,7 @@ import { cancelOrder, forgeOrder, swapOrders } from '../application/workshop.ts'
 import { errands, errandOffered, FORGE_QUEUE_QUEST } from '../rules/errands.ts';
 import { armors, itemName, requirement, shields, tiers, weapons } from '../rules/gear.ts';
 import { FORGE_BATCH, forgeBlocked, forgeDefault, forgeLeft, forgeSeconds, forgeSlots, recipes, skillLevel } from '../rules/trades.ts';
-import type { ForgeOrder, Shade } from '../rules/shade.ts';
+import type { ForgeOrder } from '../rules/shade.ts';
 import type { Game } from '../state/store.ts';
 import { duration } from './format.ts';
 import { ItemLink } from './ItemView.tsx';
@@ -15,7 +15,7 @@ import { workshopHref, workshopItemHref } from './workshopRoutes.ts';
 
 type Props = { game: Game; say: (m: string | null) => void };
 
-const label = (type: string) => (weapons[type] ?? shields[type] ?? armors[type]).name;
+const label = (type: string) => (weapons[type] ?? shields[type] ?? armors[type])!.name;
 
 /** The share of an order done, counting the piece in hand. */
 function share(o: ForgeOrder, active: boolean, now: number) {
@@ -82,7 +82,7 @@ export function Forge({ game, say }: Props) {
   const [count, setCount] = useState(1);
   const smithing = skillLevel(shade.smithingXp);
   const known = recipes(shade, metal);
-  const recipe = known.find(r => r.type === pattern) ?? known[0];
+  const recipe = known.find(r => r.type === pattern) ?? known[0]!;
   const gear = `${recipe.type}@${metal}`, material = `scrap.${metal}`;
   const have = shade.pack[material] ?? 0;
   const affordable = Math.floor(have / recipe.cost);
@@ -93,7 +93,7 @@ export function Forge({ game, say }: Props) {
   const full = orders >= slots;
   const seconds = qty * forgeSeconds(metal, recipe.cost);
   // A patch for the hull takes a bronze buckler, whatever the form opened on.
-  const patching = (shade.crossingChapter ?? 0) === 1 && !(shade.pack['buckler@1'] > 0)
+  const patching = (shade.crossingChapter ?? 0) === 1 && !((shade.pack['buckler@1'] ?? 0) > 0)
     && !shade.forge?.some(o => o.type === 'buckler' && o.tier === 1);
   const why = have < need ? <>Needs {need} × {itemName(material)}, you have {have}. <a href={workshopHref('mining')}>Mine more →</a></> : null;
 

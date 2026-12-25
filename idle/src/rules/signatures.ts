@@ -295,6 +295,6 @@ export const signatures: Record<string, Signature> = {
 /** The signature of a weapon key or type, if it is a named unique that has one. */
 export function signatureOf(key: string | null | undefined): Signature | null {
   if (!key) return null;
-  const type = key.split('@')[0];
-  return Object.hasOwn(signatures, type) ? signatures[type] : null;
+  const type = key.split('@')[0]!;
+  return Object.hasOwn(signatures, type) ? signatures[type]! : null;
 }

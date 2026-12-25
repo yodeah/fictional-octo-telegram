@@ -87,8 +87,8 @@ export function ItemArt({ itemKey, large = false }: { itemKey: string; large?: b
 }
 
 export function ItemLink({ source, itemKey, detail, href = itemHref(source, itemKey), onClick, onPointerDown }: {
-  source: ItemSource; itemKey: string; detail?: React.ReactNode; onClick?: MouseEventHandler<HTMLAnchorElement>;
-  onPointerDown?: PointerEventHandler<HTMLAnchorElement>; href?: string;
+  source: ItemSource; itemKey: string; detail?: React.ReactNode; onClick?: MouseEventHandler<HTMLAnchorElement> | undefined;
+  onPointerDown?: PointerEventHandler<HTMLAnchorElement> | undefined; href?: string | undefined;
 }) {
   return <a className={`item-link${onPointerDown ? ' item-draggable' : ''}`} href={href}
     draggable={false} onClick={onClick} onPointerDown={onPointerDown}>
@@ -101,7 +101,7 @@ export function ItemLink({ source, itemKey, detail, href = itemHref(source, item
 export const gainTone = ({ gain, madeSafe, madeRisky }: GearSwap) => madeSafe ? 'item-gain' : madeRisky || gain < 0 ? 'warn' : gain > 0 ? 'item-gain' : 'muted';
 
 export function ItemPage({ itemKey, source, game, say, backHref = `#grind/${source}`, backLabel = source === 'pack' ? 'Pack' : 'Sutler' }: {
-  itemKey: string; source: ItemSource; game: Game; say: Say; backHref?: string; backLabel?: string;
+  itemKey: string; source: ItemSource; game: Game; say: Say; backHref?: string | undefined; backLabel?: string | undefined;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {

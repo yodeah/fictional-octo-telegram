@@ -66,7 +66,7 @@ interface Props {
   map: string;
   /** Playback speed; changing it doesn't restart the bout. */
   speed?: number;
-  onEnd?: (end: BoutEnd) => void;
+  onEnd?: ((end: BoutEnd) => void) | undefined;
   /** Raise to jump to the result: the same steps run without being drawn. */
   skip?: number;
 }
@@ -75,7 +75,7 @@ interface Bout {
   /** Builds the duel once the engine has loaded. It runs again only when `deps` change. */
   create: (sim: ArenaEngine['Sim']) => Duel;
   /** Playback speed; changing it doesn't restart the bout. */
-  speed?: number;
+  speed?: number | undefined;
   /** Raise to jump to the result: the same steps run without being drawn. */
   skip?: number;
   /** A catacomb room: the champion walks in out of black, and the boss is introduced. */
@@ -87,7 +87,7 @@ interface Bout {
   scenery?: object;
   /** After the first frame is set up and after each one drawn, for the HUD. */
   onFrame?: (duel: Duel) => void;
-  onEnd?: (end: BoutEnd) => void;
+  onEnd?: ((end: BoutEnd) => void) | undefined;
 }
 
 /** The frame loop of a watched bout: it draws into `host` with hit stops and a slow last blow. */
@@ -127,7 +127,7 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
         const last = e.type === 'death' && duel!.winner !== null && settle < 0;
         pause = Math.max(pause, hitStop(e, pack, last));
         if (last) {
-          const boss = !!duel!.fighters[e.who!].kit?.casts;
+          const boss = !!duel!.fighters[e.who!]!.kit?.casts;
           slow = boss ? 2.2 : 1.1; settle = boss ? SETTLE * 1.8 : SETTLE;
         }
       }

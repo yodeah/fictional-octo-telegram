@@ -43,7 +43,7 @@ function inked(image: HTMLCanvasElement): [number, number, number, number] {
   const { data } = copy.getImageData(0, 0, width, height);
   let left = width, top = height, right = 0, bottom = 0;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    if (data[(y * width + x) * 4 + 3] < 128) continue;
+    if (data[(y * width + x) * 4 + 3]! < 128) continue;
     left = Math.min(left, x); right = Math.max(right, x + 1);
     top = Math.min(top, y); bottom = Math.max(bottom, y + 1);
   }

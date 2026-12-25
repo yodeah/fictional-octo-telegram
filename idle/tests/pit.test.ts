@@ -25,7 +25,7 @@ test('the same save draws the same pair, and the next card a new one', () => {
   }
 });
 
-test('odds pay less than fair by the house cut', () => {
+test('GIVEN Pit odds WHEN priced THEN they pay less than fair by the house cut', () => {
   const [left, right] = oddsFrom(12, 24);
   assert.equal(left, right);
   assert.ok(Math.abs(left - (1 - HOUSE_CUT) * 2) < .01, String(left));
@@ -35,7 +35,7 @@ test('odds pay less than fair by the house cut', () => {
   for (let w = 0; w <= 24; w++) {
     const odds = oddsFrom(w, 24), p = Math.min(.94, Math.max(.06, (w + 1) / 26));
     for (const [price, q] of [[odds[0], p], [odds[1], 1 - p]]) {
-      assert.ok(price === 0 || price >= 1.05 && price * q <= 1 - HOUSE_CUT + 1e-9, `wins ${w}: ${price}`);
+      assert.ok(price === 0 || price! >= 1.05 && price! * q! <= 1 - HOUSE_CUT + 1e-9, `wins ${w}: ${price}`);
     }
   }
   assert.deepEqual(oddsFrom(24, 24).map(x => x > 0), [false, true]);

@@ -24,7 +24,7 @@ export const levelOfMetal = [0, 8, 15, 25, 38, 50, 62, 78, 92];
 export function sampleFor(key: string, name = 'Shade'): Shade {
   const it = item(key);
   if (!it || it.kind !== 'weapon') throw new Error(`${key} is not a weapon`);
-  const style = it.def.style, level = levelOfMetal[it.tier];
+  const style = it.def.style, level = levelOfMetal[it.tier]!;
   const shade = sampleShade(name, level, pathOf[style]);
   const need = requirement(key)!;
   shade.stats[need.stat] = Math.max(shade.stats[need.stat], need.minimum);
@@ -37,10 +37,10 @@ export function sampleFor(key: string, name = 'Shade'): Shade {
 function foeFor(key: string): Enemy {
   const u = uniqueOf(key);
   if (u?.source.from === 'drop') {
-    const own = enemyById(u.source.enemy[0]);
+    const own = enemyById(u.source.enemy[0]!);
     if (own) return own;
   }
-  const level = levelOfMetal[item(key)?.kind === 'weapon' ? (item(key) as { tier: number }).tier : 1];
+  const level = levelOfMetal[(item(key) as { tier: number }).tier]!;
   return enemies.filter(e => e.id !== 'shade').reduce((a, b) => Math.abs(b.level - level) < Math.abs(a.level - level) ? b : a);
 }
 

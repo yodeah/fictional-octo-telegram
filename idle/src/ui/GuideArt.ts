@@ -17,7 +17,7 @@ export const guideArt = { lanternfall, pit, duel, ledger, sutler, workshop, magi
 export const spellbookArt = { ember, frost, storm };
 
 const illustrations = import.meta.glob<string>('./art/chronicle/*.jpg', { eager: true, import: 'default', query: '?url' });
-export const illustration = (id: string) => illustrations[`./art/chronicle/${id}.jpg`];
+export const illustration = (id: string) => illustrations[`./art/chronicle/${id}.jpg`]!;
 
 const activeQuestArt: Record<string, string> = { supper: 'supper-active', seam: 'seam-active', blade: 'blade-active' };
 export const openErrandArt = (id: string, fallback?: string) => activeQuestArt[id] ?? fallback ?? id;

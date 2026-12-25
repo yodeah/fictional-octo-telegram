@@ -29,17 +29,17 @@ const gap = (o: Obstacle, p: Spot) => {
   return Math.hypot(p.x - o.x - dx * t, p.y - o.y - dy * t) - o.r;
 };
 
-test('fighters, traps and doors have clear floor', () => {
+test('GIVEN every catacomb room WHEN its layout is read THEN fighters, traps and doors have clear floor', () => {
   for (const key of ROOM_KEYS) {
     const room = maps[key];
     // The champion starts at (-6, 0), a boss at (6, 0) and up to five creatures in a line beside it.
     const starts = [{ x: -6, y: 0 }, ...[0, 1.6, 3.2, 4.8].flatMap(y => [{ x: 6, y }, { x: 6, y: -y }])];
-    for (const spot of starts) for (const o of room.obstacles) assert.ok(gap(o, spot) > .7, `${key}: start ${spot.x},${spot.y}`);
-    for (const [name, spots] of [['trap', room.trapSpots], ['door', room.doorSpots]] as const) {
+    for (const spot of starts) for (const o of room!.obstacles) assert.ok(gap(o, spot) > .7, `${key}: start ${spot.x},${spot.y}`);
+    for (const [name, spots] of [['trap', room!.trapSpots], ['door', room!.doorSpots]] as const) {
       assert.ok(spots!.length >= 3, `${key}: ${name} spots`);
       for (const spot of spots!) {
-        assert.ok(Math.hypot(spot.x / room.a, spot.y / room.b) < .95, `${key}: ${name} spot on the floor`);
-        for (const o of room.obstacles) assert.ok(gap(o, spot) > .5, `${key}: ${name} spot ${spot.x},${spot.y}`);
+        assert.ok(Math.hypot(spot.x / room!.a, spot.y / room!.b) < .95, `${key}: ${name} spot on the floor`);
+        for (const o of room!.obstacles) assert.ok(gap(o, spot) > .5, `${key}: ${name} spot ${spot.x},${spot.y}`);
       }
     }
   }

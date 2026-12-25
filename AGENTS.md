@@ -38,7 +38,7 @@ before changing code. Define typed interfaces at module boundaries, check implem
 callers against them, and add or update automated tests for changed behavior in the same commit.
 Give every new or edited test a `GIVEN … WHEN … THEN …` title and cover 100% of changed
 JavaScript and TypeScript lines, including functions and branches starting on those lines.
-Keep the [TypeScript allowances](idle/tsconfig.debt.json) shrinking. Before changing the
+Keep the strict flags in [tsconfig.json](idle/tsconfig.json) passing. Before changing the
 save format follow the [schema migration protocol](docs/architecture-plan.md#save-schema-migrations).
 Use the [incremental rewrite plan](docs/architecture-plan.md#incremental-rewrite) for migrations.
 Read `docs/architecture.md` before changing the save, the rules, the engine or the deploy. Keep it true in the same change.

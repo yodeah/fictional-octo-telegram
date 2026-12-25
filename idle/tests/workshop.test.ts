@@ -55,12 +55,12 @@ test('smithing checks materials and skill before taking any scrap, and a full pa
   assert.match(equip(s, 'mace@2')!, /Strength 10/);
 });
 
-test('stat requirements survive legacy loads and a respec without losing owned gear', () => {
+test('GIVEN a legacy save WHEN loaded and respecced THEN owned gear is kept despite stat requirements', () => {
   const s = newShade('Shade', 'bow', 0, 1);
   s.level = 99;
   for (const [key, message] of [['bow@2','Ranged 10'],['staff@2','Magic 10'],['plate@2','Defence 10'],['round@2','Defence 10'],['charm.a3','Attack 12']]) {
-    s.pack[key] = 1;
-    assert.ok(equip(s, key)?.includes(message));
+    s.pack[key!] = 1;
+    assert.ok(equip(s, key!)?.includes(message!));
   }
   s.equip.weapon = 'bow@2';
   stowUnqualified(s);

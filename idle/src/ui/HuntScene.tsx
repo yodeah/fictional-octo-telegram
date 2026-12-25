@@ -57,15 +57,6 @@ export const EnemyPortrait = memo(function EnemyPortrait({ enemy, still = false,
   return <span className="enemy-portrait" aria-hidden="true" style={{ backgroundImage: `url("${stageArt[enemy.zone]}")` }}><canvas ref={ref} width={640} height={160} /></span>;
 });
 
-// Seconds: one attack, the fall, when the body starts to fade, how long that takes, and the next
-// enemy's walk in. A cycle leaves at least LOOT_SECONDS after the kill, which fits all of them.
-const SWING = 1.6, FALL = .7, FADE_AT = 1.7, FADE = .5, ENTER = .8;
-const clamp = (v: number) => Math.min(1, Math.max(0, v));
-
-// One attack: wind up, strike, recover. `beat` runs from 0 to 1.
-const attack = (beat: number): [SpritePose, number] => beat < .3 ? ['windup', beat / .3]
-  : beat < .55 ? ['active', (beat - .3) / .25] : ['recover', (beat - .55) / .45];
-
 export function HuntScene({ shade, enemy, ttk, cycle }: { shade: Shade; enemy: Enemy; ttk: number; cycle: number }) {
   const [expanded, setExpanded] = useState(false);
   const [manual, setManual] = useState(false);

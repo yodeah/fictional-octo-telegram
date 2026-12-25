@@ -39,17 +39,12 @@ test('GIVEN a partial commit WHEN Git checks the staged snapshot THEN all qualit
   } }));
   write('idle/check.js', "import {existsSync} from 'node:fs'; if (existsSync('bad')) throw Error('interface mismatch')");
   write('idle/.gitignore', 'node_modules');
-  write('idle/tsconfig.debt.json', '{"a.ts":{"TS2532":2}}');
   git('add', '.');
   git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'Fixture');
   git('config', 'core.hooksPath', '.githooks');
   symlinkSync(new URL('../node_modules', import.meta.url), join(cwd, 'idle/node_modules'), 'dir');
   const spec = 'idle/tests/sample.test.ts';
   const unit = 'idle/example file.ts';
-  write('idle/tsconfig.debt.json', '{"a.ts":{"TS2532":3},"b.ts":{"TS2532":1}}');
-  git('add', '.');
-  assert.throws(() => lintIndex(cwd, env), /Do not increase/);
-  write('idle/tsconfig.debt.json', '{"a.ts":{"TS2532":1}}');
   write(unit, 'x\r\n'.repeat(1001));
   write(spec, '// test\n'.repeat(2000) + 'throw Error("broken test")');
   git('add', '.');

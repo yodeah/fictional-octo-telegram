@@ -55,7 +55,7 @@ export function statsFor(level: number, split: Partial<Record<StatKey, number>>)
 // Hours of perfect farming to reach each level, for a balanced blade on on-level gear hunting the
 // best enemy at or below its level.
 const reachHours: number[] = [0, 0];
-const blade = archetypes[0];
+const blade = archetypes[0]!;
 for (let level = 1; level < MAX_LEVEL; level++) {
   const t = tierForLevel(level);
   const me = combatant(level, statsFor(level, blade.split), { weapon: `sword@${t}`, shield: `round@${t}`, armor: `leather@${t}`, charm: null });
@@ -65,9 +65,9 @@ for (let level = 1; level < MAX_LEVEL; level++) {
     const info = huntInfo(me, e);
     if (!info.dangerous) best = Math.max(best, info.xpPerHour);
   }
-  reachHours[level + 1] = reachHours[level] + xpToNext(level) / Math.max(best, 1);
+  reachHours[level + 1] = reachHours[level]! + xpToNext(level) / Math.max(best, 1);
 }
-export const hoursToReach = (level: number) => reachHours[Math.max(1, Math.min(MAX_LEVEL, level))];
+export const hoursToReach = (level: number) => reachHours[Math.max(1, Math.min(MAX_LEVEL, level))]!;
 
 export interface Bot {
   id: number; name: string; joined: number; diligence: number;
@@ -101,7 +101,7 @@ export function makeBots(seed: number, arrived: number): Bot[] {
       : arrived + rng.range(0, 30) * DAY;
     const kind = rng.float();
     const diligence = kind < .1 ? rng.range(.8, 1) : kind < .5 ? rng.range(.4, .8) : rng.range(.1, .4);
-    let pick = rng.float(), arch = archetypes[0];
+    let pick = rng.float(), arch = archetypes[0]!;
     for (const a of archetypes) { if (pick < a.share) { arch = a; break; } pick -= a.share; }
     bots.push({ id, name, joined, diligence, arch, kit: rng.pick(arch.kits), bestGear: rng.chance(.7) });
   }

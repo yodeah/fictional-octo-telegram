@@ -38,7 +38,7 @@ export function claimCrossing(shade: Shade, chapter: number, now: number) {
     takeForged(shade, 'buckler@1');
     removeItem(shade.pack, 'buckler@1');
   }
-  const quest = crossing[chapter];
+  const quest = crossing[chapter]!;
   shade.purse += quest.reward;
   shade.earned += quest.reward;
   shade.crossingChapter = chapter + 1;

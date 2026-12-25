@@ -47,21 +47,21 @@ test('130 named uniques, each with a source, a rarity and art', () => {
 test('GIVEN each unique weapon and helm WHEN the painter is read THEN it has its own arena drawing', () => {
   for (const u of uniques) {
     const type = uniqueType(u.key);
-    if (Object.hasOwn(weapons, type)) assert.ok(weapons[type].base, type);
-    if (Object.hasOwn(weapons, type) || Object.hasOwn(helms, type)) assert.match(sprites, new RegExp(`\\n    ${type}\\(`), `the painter draws ${type}`);
+    if (Object.hasOwn(weapons, type!)) assert.ok(weapons[type!]!.base, type);
+    if (Object.hasOwn(weapons, type!) || Object.hasOwn(helms, type!)) assert.match(sprites, new RegExp(`\\n    ${type}\\(`), `the painter draws ${type}`);
   }
 });
 
-test('unique weapons beat their base weapon and swing like it', () => {
+test('GIVEN unique weapons WHEN compared with their base THEN they are stronger and swing the same', () => {
   for (const u of uniques) {
     const it = item(u.key);
     if (it?.kind !== 'weapon') continue;
     const base = weapons[it.def.base!];
-    assert.deepEqual([it.def.windup, it.def.recover, !!it.def.twoHanded], [base.windup, base.recover, !!base.twoHanded], u.key);
+    assert.deepEqual([it.def.windup, it.def.recover, !!it.def.twoHanded], [base!.windup, base!.recover, !!base!.twoHanded], u.key);
     if (it.def.style !== 'magic') {
-      const gain = it.def.damage / base.damage;
+      const gain = it.def.damage / base!.damage;
       const [lo, hi] = { rare: [1.07, 1.2], epic: [1.12, 1.25], legendary: [1.2, 1.3] }[u.rarity];
-      assert.ok(gain >= lo && gain <= hi, `${u.key} is ${gain.toFixed(2)}× its base`);
+      assert.ok(gain >= lo! && gain <= hi!, `${u.key} is ${gain.toFixed(2)}× its base`);
     }
     // The arena carries the extra damage as power.
     const shade = newShade('Test', 'blade', T0, 1);
@@ -128,34 +128,34 @@ test('the Gaoler sells the hawk-eye visor and the chain link', () => {
   assert.equal(shade.pack['relic.chain'], 1);
 });
 
-test('unique relics and helms stay inside their rarity budgets', () => {
+test('GIVEN unique relics and helms WHEN their bonuses are summed THEN they stay in rarity budgets', () => {
   const points = { rare: [3, 7], epic: [6, 10], legendary: [10, 15] } as const;
   for (const u of uniques) {
     const type = uniqueType(u.key);
-    if (type.startsWith('relic.')) {
-      const def = relics[type.slice(6)];
-      const sum = Object.values(def.bonus).reduce((a, b) => a + b, 0);
+    if (type!.startsWith('relic.')) {
+      const def = relics[type!.slice(6)];
+      const sum = Object.values(def!.bonus).reduce((a, b) => a + b, 0);
       const [lo, hi] = points[u.rarity];
       assert.ok(sum >= lo && sum <= hi, `${u.key} adds ${sum} points`);
       // More points ask for more training before they can be worn.
-      if (sum >= 8 && u.source.from === 'drop') assert.ok(def.need[1] >= 50, `${u.key} needs ${def.need[1]}`);
+      if (sum >= 8 && u.source.from === 'drop') assert.ok(def!.need[1] >= 50, `${u.key} needs ${def!.need[1]}`);
     }
-    if (Object.hasOwn(helms, type)) {
-      const h = helms[type];
-      assert.ok(h.power >= 1.01 && h.power <= 1.1, `${type} power ${h.power}`);
-      assert.ok(h.defense <= 12 && h.evasion >= -.05 && h.evasion <= .06, type);
-      if (u.source.from === 'drop' && u.source.chance > 1 / 3000) assert.ok(h.power <= 1.07, `${type} is too strong for a common drop`);
+    if (Object.hasOwn(helms, type!)) {
+      const h = helms[type!];
+      assert.ok(h!.power >= 1.01 && h!.power <= 1.1, `${type} power ${h!.power}`);
+      assert.ok(h!.defense <= 12 && h!.evasion >= -.05 && h!.evasion <= .06, type);
+      if (u.source.from === 'drop' && u.source.chance > 1 / 3000) assert.ok(h!.power <= 1.07, `${type} is too strong for a common drop`);
     }
   }
 });
 
-test('a hunt row shows the rarest named unique still missing', () => {
+test('GIVEN a hunt row WHEN uniques are missing THEN it shows the rarest named one', () => {
   const held: string[] = [];
   let next = rarestMissing('reaper', held);
-  assert.equal(next.key, 'relic.sparrow'); // legendary, and the longest odds
+  assert.equal(next!.key, 'relic.sparrow'); // legendary, and the longest odds
   // Any reinforced, socketed or other-metal copy counts as having it.
   held.push('harvest@7+2', 'relic.sparrow');
-  assert.ok(!['harvest@7', 'relic.sparrow'].includes(rarestMissing('reaper', held).key));
+  assert.ok(!['harvest@7', 'relic.sparrow'].includes(rarestMissing('reaper', held)!.key));
   while ((next = rarestMissing('reaper', held))) held.push(next.key);
   assert.equal(new Set(held.map(k => k.split('+')[0])).size, uniqueDrops('reaper').length);
 });

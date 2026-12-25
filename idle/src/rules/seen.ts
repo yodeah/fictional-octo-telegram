@@ -95,7 +95,7 @@ export function look(shade: Shade, tab: string): Seen | null {
   const next: Seen = { ...shade.seen };
   // Away from the Pack, only forget what is gone, so getting it again counts as new.
   next.items = tab === 'pack' ? have : Object.fromEntries(Object.entries(shade.seen.items)
-    .filter(([key]) => have[key]).map(([key, n]) => [key, Math.min(n, have[key])]));
+    .filter(([key]) => have[key]).map(([key, n]) => [key, Math.min(n, have[key]!)]));
   const cart = blockedMine(shade);
   if (!cart) delete next.cart;
   else if (tab === 'workshop') next.cart = cart.started;

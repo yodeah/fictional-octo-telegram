@@ -21,17 +21,6 @@ export function lintIndex(cwd: string, env = process.env) {
       errors.push(`${path} has ${size} lines (limit ${limit}). Split it before committing.`);
       continue;
     }
-    if (path === 'idle/tsconfig.debt.json' && git('diff', '--cached', '--name-only', '--diff-filter=M', '--', path)) {
-      const prior = JSON.parse(git('show', 'HEAD:' + path));
-      const next: Record<string, Record<string, number>> = JSON.parse(text);
-      for (const [file, codes] of Object.entries(next)) {
-        for (const [code, count] of Object.entries(codes)) {
-          if (!Number.isInteger(count) || count < 1 || count > (prior[file]?.[code] ?? 0)) {
-            errors.push(`Do not increase the TypeScript allowance for ${file} ${code}.`);
-          }
-        }
-      }
-    }
     if (!/\.[cm]?[jt]sx?$/.test(path) || path.endsWith('.d.ts')) continue;
     const changed = changedLines(git(...diff, '-U0', '--', ':(literal)' + path));
     if (test) errors.push(...checkTests(path, text, changed));

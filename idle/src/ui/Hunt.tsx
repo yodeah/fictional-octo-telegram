@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { enemyFighter, lineup, shadeFighter } from '../rules/build.ts';
 import { rarestMissing } from '../rules/uniques.ts';
-import { dropTable, enemies, enemyTier, enemyById, enemyCombatant, type Enemy } from '../rules/enemies.ts';
+import { dropTable, enemies, enemyById, enemyCombatant, type Enemy } from '../rules/enemies.ts';
 import { beginHunt, endHunt, followChoice } from '../application/hunt.ts';
 import { DEADLY, phase, QUICK_KILLS, quickKill, RISK_BONUS, shadeHunt } from '../rules/farm.ts';
 import { itemName, weapons } from '../rules/gear.ts';
@@ -44,7 +44,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
   const highlight = drop ? journal.findIndex(entry => entry.itemKey === drop) : -1;
   const ashore = (shade.shore ?? 0) > game.now;
   // What the shade already has, so a row can show the best drop still missing.
-  const held = [...Object.keys(shade.pack).filter(key => shade.pack[key] > 0), ...Object.values(shade.equip).filter(key => !!key)] as string[];
+  const held = [...Object.keys(shade.pack).filter(key => shade.pack[key]! > 0), ...Object.values(shade.equip).filter(key => !!key)] as string[];
   // Bring the running hunt into view once it has started.
   const started = useRef(false);
   useEffect(() => {
@@ -255,7 +255,7 @@ function EnemyDetails({ shade, enemy, close }: { shade: Shade; enemy: Enemy; clo
         if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) close();
       }}>
       <header className="row">
-        <div><h2 id="hunt-enemy-name">{enemy.name}</h2><small>Level {enemy.level} · {weapons[enemy.weapon].name}{enemy.slayer ? ` · Slayer ${enemy.slayer}` : ''}</small></div>
+        <div><h2 id="hunt-enemy-name">{enemy.name}</h2><small>Level {enemy.level} · {weapons[enemy.weapon]!.name}{enemy.slayer ? ` · Slayer ${enemy.slayer}` : ''}</small></div>
         <button type="button" autoFocus onClick={close}>Close</button>
       </header>
       <div className="enemy-profile-content">

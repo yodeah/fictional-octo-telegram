@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkArchitecture, checkSource } from '../tools/checks/architecture.ts';
 import { changedLines, checkCoverage, checkTests } from '../tools/checks/changes.ts';
-import { checkMigration, strictPass } from '../tools/checks/migration.ts';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { skillLevel, nextSkillXp } from '../src/rules/skillRanks.ts';
 import { MAX_TIER } from '../src/rules/gear.ts';
 
@@ -83,13 +84,21 @@ test('GIVEN a staged patch WHEN coverage omits a line or an entire module THEN t
   assert.equal(checkCoverage(patch, report + 'SF:./src/logic.ts\nDA:3,1'), 2);
 });
 
-test('GIVEN legacy compiler errors WHEN their count changes THEN new debt fails and fixes lower the allowance', () => {
-  const budget = { 'a.ts': { TS2532: 1 } };
-  const known = 'a.ts(2,1): error TS2532: missing';
-  checkMigration(known, budget);
-  assert.throws(() => checkMigration(known + '\n' + known, budget), /TS2532/);
-  assert.throws(() => checkMigration('error TS9999: config', budget), /TS9999/);
-  assert.throws(() => checkMigration('', budget), /Reduce a.ts/);
-  assert.throws(() => strictPass('missing-compiler.js'), /missing-compiler/);
-  strictPass();
+test('GIVEN the base compiler settings WHEN a file breaks each strict rule THEN the typecheck rejects it', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'strict-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const base = fileURLToPath(new URL('../tsconfig.json', import.meta.url));
+  writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ extends: base, compilerOptions: { types: [] }, include: ['bad.ts'] }));
+  writeFileSync(join(dir, 'bad.ts'), [
+    'export const first = (list: number[]): number => list[0];',
+    'export const optional: { a?: number } = { a: undefined };',
+    'export function partial(flag: boolean) { if (flag) return 1; }',
+    'export function local() { const unused = 1; }',
+    'export const parameter = (unused: number) => 1;',
+    'export function fall(n: number) { switch (n) { case 0: n++; case 1: return n; default: return 0; } }'
+  ].join('\n'));
+  const compiler = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.meta.url));
+  const run = spawnSync(process.execPath, [compiler, '-p', dir, '--pretty', 'false'], { encoding: 'utf8' });
+  const codes = [...run.stdout.matchAll(/bad\.ts\((\d+),\d+\): error (TS\d+)/g)].map(m => `${m[1]} ${m[2]}`);
+  assert.deepEqual(codes.sort(), ['1 TS2322', '2 TS2375', '3 TS7030', '4 TS6133', '5 TS6133', '6 TS7029']);
 });

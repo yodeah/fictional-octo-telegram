@@ -246,25 +246,11 @@ For each path, the owner follows this sequence.
 
 ### TypeScript rollout
 
-Run `npm run typecheck` from `idle/`. The base project has zero allowed errors.
-`noFallthroughCasesInSwitch` is active there. The second pass uses
-[`tsconfig.migration.json`](../idle/tsconfig.migration.json), inheriting that setting and
-enabling the other five flags together. The initial [diagnostic counts](../idle/tsconfig.debt.json)
-record 478 existing errors across 92 files, grouped by file and compiler code. A new file has
-no allowance. Counts cannot grow. Remove unused counts when code is fixed. Counts do not
-identify individual lines, so review edits that exchange one diagnostic for another.
-
-| Order | Promote to the base configuration | How to migrate |
-| --- | --- | --- |
-| 1 | `noFallthroughCasesInSwitch` (active) | Give each branch an explicit outcome |
-| 2 | `noUnusedLocals`, `noUnusedParameters` | Remove obsolete imports, values and parameters. Keep required public signatures. |
-| 3 | `noImplicitReturns` | Make success, rejection and empty results explicit in callbacks |
-| 4 | `exactOptionalPropertyTypes` | Decide when an absent save field differs from a present value. Test old fixtures first. |
-| 5 | `noUncheckedIndexedAccess` | Narrow missing catalog keys, fighters, inventory stacks and array entries before use |
-
-After each group reaches zero, enable those flags in the base and remove the duplicate settings.
-Retire the migration pass and debt file when the base passes all six. Preserve strict mode
-throughout. Do not mask errors with casts or broad non-null assertions.
+The rollout is finished. `npm run typecheck` runs one pass of [`tsconfig.json`](../idle/tsconfig.json) with
+`strict` and all six flags: `noFallthroughCasesInSwitch`, `noUnusedLocals`, `noUnusedParameters`,
+`noImplicitReturns`, `exactOptionalPropertyTypes` and `noUncheckedIndexedAccess`. There are no
+allowances. The migration config and debt file are gone; they started at 478 errors across 92 files.
+Do not mask errors with casts or broad non-null assertions.
 
 ### Milestones
 
@@ -298,7 +284,7 @@ The C, D and E assignments below are planned until A and B pass.
 | E | Guide worker | B, D for Pit | Identical built CSS and guide text. Pit and Workshop edit separate files | `80a3d2c` Workshop, `cc288b8` Pit | [243](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51839711801), [244](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51845023469) verified | Total article count is pinned by one test |
 | F | Integrator | C, D | Stale eligibility, failed writes and repeat settlement for Gloam, Pit and delves | `ca6a06e`, `764aef9`, `1846e7d` | [245](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51847276920), [246](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51848275706), [247](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51849550055) verified | — |
 | G | Integrator | D, arena coordination | Matching seeded bouts and canvas traces. Fight Sim phone and desktop checks | `a4923ec`, `598e2c6`, `2c269ad` | [248](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51849017291), [249](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51852400184), [250](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51860097929) verified | Real phone and Safari not tried |
-| H | Integrator | E, F, G | Old saves offline, strict compiler and architecture | Pending | Pending | 251–253 feature actions, wrappers and allowances |
+| H | Integrator | E, F, G | Old v1 saves offline at both widths, strict compiler and architecture | `cb9bd1c`, `2124654`, 253 | [251](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51862496118), [252](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51864140295) verified | 253 release record, 144 tab ownership |
 
 ### Split oversized files
 

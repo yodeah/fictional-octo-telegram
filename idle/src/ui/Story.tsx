@@ -55,7 +55,7 @@ export function StoryChapter({ game, say, zone }: Props) {
   const ready = stepReady(shade, chapter);
   const [have, need] = stepCount(shade, chapter);
   const goal = step.goal;
-  const picture = chapterArt[chapter.id][n];
+  const picture = chapterArt[chapter.id][n]!;
   return <div className="card quest-card story-chapter" data-tutor="story-card" data-quest-step={step.title}>
     <div className="quest-art">
       <img src={picture.src} alt={picture.alt} width="768" height="480" />

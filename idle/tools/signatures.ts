@@ -25,7 +25,7 @@ const { createBattle, step } = load('../public/engine/sim.js');
 const DT = 1 / 60, LIMIT = 150;
 
 /** Every unique weapon that has a signature, with the key it drops as. */
-export const signatureWeapons = uniques.map(u => u.key).filter(k => Object.hasOwn(signatures, k.split('@')[0]));
+export const signatureWeapons = uniques.map(u => u.key).filter(k => Object.hasOwn(signatures, k.split('@')[0]!));
 
 const withoutSig = (c: Combatant): Combatant => { const { sig: _sig, ...rest } = c; return rest; };
 
@@ -99,7 +99,7 @@ if (import.meta.main) {
   console.log(`arena mirror (${bouts} bouts) against the same shade without it.`);
   console.log('unique            kind        hunt sig  vs common  obols   mirror win  fires/bout  dot share  bout');
   for (const key of list) {
-    const h = huntValue(key), a = arenaValue(key, bouts), s = signatures[key.split('@')[0]].sim;
+    const h = huntValue(key), a = arenaValue(key, bouts), s = signatures[key.split('@')[0]!]!.sim;
     console.log(`${key.padEnd(17)} ${s.kind.padEnd(11)} ${gain(h.sigGain).padStart(8)} ${gain(h.overCommon).padStart(10)} ${gain(h.obolGain).padStart(6)}   ${pct(a.winRate).padStart(10)} ${a.fires.toFixed(1).padStart(11)} ${pct(a.dotShare).padStart(10)} ${a.seconds.toFixed(0).padStart(4)} s`);
   }
   console.log(`${((Date.now() - started) / 1000).toFixed(1)} s`);

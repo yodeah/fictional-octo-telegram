@@ -4,6 +4,8 @@
 // weapon out of the band on purpose, rerun the tool and retune its damage in data.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { matrix, meleeWeapons, rangedWeapons, staves } from '../tools/arena-balance.ts';
 
 test('no weapon or spellbook wins much more or less than half its bouts against the rest', () => {
@@ -17,4 +19,20 @@ test('no weapon or spellbook wins much more or less than half its bouts against 
     assert.ok(r.draws < .1, `${r.weapon} draws ${(100 * r.draws).toFixed(0)}%`);
     assert.ok(r.seconds < 30, `${r.weapon} bouts last ${r.seconds.toFixed(0)} s`);
   }
+});
+
+test('GIVEN two named weapons WHEN the balance tool runs THEN it tables both and their spread', () => {
+  const tool = fileURLToPath(new URL('../tools/arena-balance.ts', import.meta.url));
+  const out = execFileSync(process.execPath, [tool, '1', '30', 'sica', 'spatha'], { encoding: 'utf8' });
+  assert.match(out, /^sica .*spatha/m);
+  assert.match(out, /^spatha .*sica/m);
+  assert.match(out, /spread: top \s*\d+%, bottom \s*\d+%/);
+});
+
+test('GIVEN a named set or no names WHEN the balance tool runs THEN it tables that set or the melee weapons', () => {
+  const tool = fileURLToPath(new URL('../tools/arena-balance.ts', import.meta.url));
+  const rows = (...args: string[]) => execFileSync(process.execPath, [tool, '1', '30', ...args], { encoding: 'utf8' })
+    .split('\n').slice(2).filter(line => / s +\d+%$/.test(line)).map(line => line.split(' ')[0]).sort();
+  assert.deepEqual(rows('ranged'), [...rangedWeapons, ...staves].sort());
+  assert.deepEqual(rows(), [...meleeWeapons].sort());
 });

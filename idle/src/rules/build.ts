@@ -40,15 +40,15 @@ export interface SimEntry {
   reserve: string;
   weaponTier?: number;
   reserveTier?: number;
-  weaponLook?: string;
-  reserveLook?: string;
-  enemyLook?: EnemyLook;
+  weaponLook?: string | undefined;
+  reserveLook?: string | undefined;
+  enemyLook?: EnemyLook | undefined;
   shield: string;
   armor: string;
   appearance?: { skin: string; hair: Appearance['hair']; color: string; gender: Appearance['gender']; bare: boolean; unarmed: boolean; helm?: string };
   spells?: string[];
   /** The side's blessing for this bout (rules/boons.ts), when it has one. */
-  boon?: string;
+  boon?: string | undefined;
   stats: SimStats;
   /** Dash, roll or blink charges; the Fight Sim's own kits leave it out and keep 2. */
   charges?: number;
@@ -75,7 +75,7 @@ const FIST_WEAPON = 'sica', FIST_POWER = .5;
  *  an archer or a caster has two from level 30, a melee enemy one. The Pit champions are fixed. */
 export function enemyCharges(e: Enemy): number {
   if (e.champion) return e.kit === 'sagittarius' ? 3 : 2;
-  return 1 + (weapons[e.weapon].style !== 'melee' && e.level >= 30 ? 1 : 0);
+  return 1 + (weapons[e.weapon]!.style !== 'melee' && e.level >= 30 ? 1 : 0);
 }
 
 /** A sim fighter for any level, stats and gear. hp defaults to a shade's life at that level. */
@@ -149,7 +149,7 @@ function powers(stats: Stats, weapon: WeaponItem | null, offhandMagic = 0): Reco
   }
   power.magic *= (1 + (weapon?.def.magicDamage ?? 0) / 100) * (1 + offhandMagic / 100);
   // A quest weapon swings as its base in the arena, so its extra damage is carried as power.
-  if (weapon?.def.base) power[style] *= weapon.def.damage / weapons[weapon.def.base].damage;
+  if (weapon?.def.base) power[style] *= weapon.def.damage / weapons[weapon.def.base]!.damage;
   if (weapon?.enchant) power[style] *= 1 + enchants[weapon.enchant].power;
   if (weapon) power[style] *= 1 + gemBonus(weapon).power;
   return power;

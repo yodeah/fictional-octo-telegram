@@ -19,27 +19,27 @@ test('a catch-up with nothing to tell has no moments', () => {
   assert.deepEqual(momentsOf(report(3, 3), shade()), []);
 });
 
-test('a level is one moment', () => {
+test('GIVEN one level gained WHEN moments are built THEN it is a single level moment', () => {
   const [m, ...rest] = momentsOf(report(1, 2), shade());
   assert.equal(rest.length, 0);
-  assert.ok(m.kind === 'level');
-  assert.deepEqual([m.from, m.to, m.points], [1, 2, 1]);
-  assert.equal(pointsLine(m), '+1 stat point');
+  assert.ok(m!.kind === 'level');
+  assert.deepEqual([m!.from, m!.to, m!.points], [1, 2, 1]);
+  assert.equal(pointsLine(m!), '+1 stat point');
 });
 
-test('two levels at once are one banner that names what the preset spent and opened', () => {
+test('GIVEN two levels at once WHEN moments are built THEN one banner names what was spent and opened', () => {
   const s = shade(), before = { ...s.stats, s: 9 };
   s.stats.s = 11;
   const [m, ...rest] = momentsOf(report(11, 13), s, before);
   assert.equal(rest.length, 0);
-  assert.ok(m.kind === 'level');
-  assert.deepEqual([m.to, m.points], [13, 2]);
-  assert.equal(pointsLine(m), '+2 Strength');
-  assert.deepEqual(m.opened, ['New technique: Heavy Hand', 'Iron weapons: 10 Strength']);
+  assert.ok(m!.kind === 'level');
+  assert.deepEqual([m!.to, m!.points], [13, 2]);
+  assert.equal(pointsLine(m!), '+2 Strength');
+  assert.deepEqual(m!.opened, ['New technique: Heavy Hand', 'Iron weapons: 10 Strength']);
   const dash = shade();
   dash.stats.a = 10;
   const [d] = momentsOf(report(2, 3), dash, { ...dash.stats, a: 9 });
-  assert.ok(d.kind === 'level' && d.opened.includes('Dash unlocked'));
+  assert.ok(d!.kind === 'level' && d!.opened.includes('Dash unlocked'));
 });
 
 test('a unique is a find', () => {
@@ -59,12 +59,12 @@ test('a common drop is no moment, except the first weapon', () => {
   assert.deepEqual(momentsOf(report(1, 1, { [FIRST_WEAPON]: 1 }), s), [{ kind: 'weapon', key: FIRST_WEAPON }]);
 });
 
-test('waiting levels merge and go ahead of finds', () => {
+test('GIVEN waiting levels and finds WHEN queued THEN levels merge and go first', () => {
   const s = shade();
   const queue = queueMoments(momentsOf(report(3, 4, { [RARE]: 1 }), s), momentsOf(report(4, 6), s));
   assert.equal(queue.length, 2);
-  assert.ok(queue[0].kind === 'level');
-  assert.deepEqual([queue[0].from, queue[0].to, queue[0].points], [3, 6, 3]);
+  assert.ok(queue[0]!.kind === 'level');
+  assert.deepEqual([queue[0]!.from, queue[0]!.to, queue[0]!.points], [3, 6, 3]);
   assert.deepEqual(queue[1], find(RARE));
 });
 

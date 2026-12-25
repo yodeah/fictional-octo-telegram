@@ -25,7 +25,7 @@ interface Props {
   run: Run;
   champion: SimFighter;
   /** Practice can always skip; a real run only once the dungeon is cleared. */
-  canSkip?: boolean;
+  canSkip?: boolean | undefined;
   /** What just happened, shown over the doors. */
   news: string;
   /** The watched bout has ended; the rules fight the same room with this sim. */
@@ -58,7 +58,7 @@ export function CatacombFight({ run, champion, canSkip = true, news, onDone, onE
   const fill = useRef<HTMLElement>(null), life = useRef<HTMLSpanElement>(null), kills = useRef<HTMLElement>(null);
 
   const hud = (duel: Duel) => {
-    const me = duel.fighters[0];
+    const me = duel.fighters[0]!;
     const width = `${Math.max(0, me.hp / me.maxHP * 100).toFixed(1)}%`;
     if (fill.current && fill.current.style.width !== width) fill.current.style.width = width;
     const text = `${Math.max(0, Math.ceil(me.hp))} / ${me.maxHP} life`;

@@ -136,6 +136,6 @@ export function completeErrand(shade: Shade, id: string, now: number): string | 
 export function learnedPatterns(shade: Shade): { type: string; minTier: number }[] {
   return errands.filter(e => e.weapon && errandDone(shade, e.id)).map(e => {
     const [type, tier] = e.weapon!.split('@');
-    return { type, minTier: Number(tier) };
+    return { type: type!, minTier: Number(tier) };
   });
 }

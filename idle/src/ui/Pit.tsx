@@ -114,12 +114,12 @@ export function Pit({ game, say, onFreeBoutEnd }: {
         <div className="row"><h2>Bout {rec.n + 1}</h2><span className="muted">{odds ? 'Odds set' : 'Reading the embers…'}</span></div>
         <div className="pit-pair">
           {card.fighters.map((f, i) => (
-            <Side key={f.name} f={f} i={i as 0 | 1} odds={odds?.[i]} on={side === i} pick={() => setSide(i as 0 | 1)} boon={boons[i]} />
+            <Side key={f.name} f={f} i={i as 0 | 1} odds={odds?.[i]} on={side === i} pick={() => setSide(i as 0 | 1)} boon={boons[i as 0 | 1]} />
           ))}
         </div>
         <details className="pit-boons">
           <summary>What the boons do</summary>
-          {boons.map((b, i) => b && <p key={i}><strong>{card.fighters[i].name}</strong> · <b style={{ color: b.color }}>{b.name}</b><small>{b.text}</small></p>)}
+          {boons.map((b, i) => b && <p key={i}><strong>{card.fighters[i]!.name}</strong> · <b style={{ color: b.color }}>{b.name}</b><small>{b.text}</small></p>)}
         </details>
         <div className="stake">
           <label>Stake <input type="number" inputMode="numeric" min={1} max={cap} value={stake} onChange={e => setStake(Number(e.target.value))} /></label>
@@ -159,7 +159,7 @@ export function Pit({ game, say, onFreeBoutEnd }: {
         <Watch title={`${show.card.fighters[0].name} vs ${show.card.fighters[1].name}`} slots={show.card.slots} map={PIT_MAP}
           seed={show.card.seed} again={false} onClose={close} onEnd={show.side === null ? onFreeBoutEnd : ended}
           verdict={end => show.side === null || !result
-            ? (end.winner === null ? 'A draw.' : `${show.card.fighters[end.winner].name} wins.`)
+            ? (end.winner === null ? 'A draw.' : `${show.card.fighters[end.winner]!.name} wins.`)
             : verdictOf(result)}
           note={show.side === null ? 'No stake on this one.' : `Your stake: ${fmt(show.stake)} on ${show.card.fighters[show.side].name}.`}
           after={<button className="primary" onClick={close}>Back to the Pit</button>} />
@@ -170,11 +170,11 @@ export function Pit({ game, say, onFreeBoutEnd }: {
 
 function verdictOf(done: Settlement): string {
   if (done.winner === null) return `A draw. Your ${fmt(done.wager.stake)} obols come back.`;
-  const winner = done.card.fighters[done.winner].name;
+  const winner = done.card.fighters[done.winner]!.name;
   return done.returned ? `${winner} wins! You collect ${fmt(done.returned)} obols.` : `${winner} wins. Your ${fmt(done.wager.stake)} obols burn.`;
 }
 
-function Side({ f, i, odds, on, pick, boon }: { f: PitFighter; i: 0 | 1; odds?: number; on: boolean; pick: () => void; boon: Boon | null }) {
+function Side({ f, i, odds, on, pick, boon }: { f: PitFighter; i: 0 | 1; odds?: number | undefined; on: boolean; pick: () => void; boon: Boon | null }) {
   return (
     <button className={`pit-side team${i}${on ? ' on' : ''}`} onClick={pick} aria-pressed={on}>
       <strong>{f.name}</strong>

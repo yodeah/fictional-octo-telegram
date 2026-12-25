@@ -12,29 +12,29 @@ import { itemCount } from '../src/rules/gear.ts';
 
 const now = Date.UTC(2026, 11, 5);
 
-test('every chapter mixes hunting, a delivery and a boss duel, with bosses from its own location', () => {
+test('GIVEN every chapter WHEN its steps are read THEN it mixes hunting, delivery and a local boss duel', () => {
   for (const c of chapters) {
     assert.deepEqual(c.steps.map(s => s.goal.kind), ['kills', 'deliver', 'duel']);
-    const duel = c.steps[2].goal;
+    const duel = c.steps[2]!.goal;
     assert.ok(duel.kind === 'duel' && enemyById(duel.boss)?.zone === c.zone);
   }
 });
 
-test('older saves keep their Forge kills, and an open Garden means The Last Ember is done', () => {
+test('GIVEN an older save WHEN loaded THEN Forge kills stay and an open Garden completes The Last Ember', () => {
   const mid = newShade('Old', 'blade', now, 1);
   mid.crossingChapter = 3;
   mid.forgeKills = 7;
   assert.equal(progress(mid, 'ember').count, 7);
-  assert.equal(currentStep(mid, chapters[0])!.title, chapters[0].steps[0].title);
+  assert.equal(currentStep(mid, chapters[0]!)!.title, chapters[0]!.steps[0]!.title);
   const deep = newShade('Deep', 'blade', now, 1);
   deep.crossingChapter = 3;
   deep.deepestLocation = 'garden';
   assert.ok(chapterDone(deep, 'ember'));
-  assert.ok(chapterOffered(deep, chapters[1]));
+  assert.ok(chapterOffered(deep, chapters[1]!));
   assert.equal(activeChapter(deep)!.id, 'gate');
 });
 
-test('a chapter runs from kills to delivery to duel, and the Garden gate ends the story', () => {
+test('GIVEN a chapter WHEN played from kills to delivery to duel THEN the Garden gate ends the story', () => {
   const shade = newShade('Test', 'blade', now, 1);
   assert.equal(activeChapter(shade), null);
   shade.crossingChapter = 3;
@@ -42,7 +42,7 @@ test('a chapter runs from kills to delivery to duel, and the Garden gate ends th
   for (let i = 0; i < 12; i++) storyKill(shade, 'forge');
   storyKill(shade, 'temple');
   assert.equal(progress(shade, 'ember').count, 10);
-  assert.ok(stepReady(shade, ember));
+  assert.ok(stepReady(shade, ember!));
   assert.equal(readyStoryKey(shade), 'ember:0');
   shade.seen = { items: {} };
   assert.ok(news(shade).hunt);
@@ -50,8 +50,8 @@ test('a chapter runs from kills to delivery to duel, and the Garden gate ends th
   assert.match(claimStep(shade, 'ember', 'temple', now)!, /not ready/);
   const purse = shade.purse;
   assert.equal(claimStep(shade, 'ember', 'forge', now), null);
-  assert.equal(shade.purse, purse + ember.steps[0].reward);
-  assert.match(stepGoal(shade, ember), /Deliver 10 Grave-steel scrap: 0 \/ 10/);
+  assert.equal(shade.purse, purse + ember!.steps[0]!.reward);
+  assert.match(stepGoal(shade, ember!), /Deliver 10 Grave-steel scrap: 0 \/ 10/);
   // Kills no longer count once the step asks for something else.
   storyKill(shade, 'forge');
   assert.equal(progress(shade, 'ember').count, 0);
@@ -60,7 +60,7 @@ test('a chapter runs from kills to delivery to duel, and the Garden gate ends th
   assert.equal(shade.pack['scrap.3'], undefined);
   assert.match(winDuel(shade, 'gate')!, /no duel/);
   // Each challenge is a fresh bout.
-  const duel = ember.steps[2].goal;
+  const duel = ember!.steps[2]!.goal;
   assert.ok(duel.kind === 'duel');
   assert.equal(challenge(shade, 'ember'), duel.seed);
   assert.equal(challenge(shade, 'ember'), duel.seed + 1);
@@ -80,7 +80,7 @@ test('a chapter runs from kills to delivery to duel, and the Garden gate ends th
   assert.equal(claimStep(shade, 'gate', 'garden', now), null);
   assert.ok(chapterDone(shade, 'gate'));
   assert.equal(activeChapter(shade), null);
-  assert.equal(currentStep(shade, gate), null);
+  assert.equal(currentStep(shade, gate!), null);
 });
 
 test('story goals count countable scrap in the plural and leave mass nouns alone', () => {

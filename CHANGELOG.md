@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 00:49 +0100 · The code passes the strictest type checks
+
+An under-the-hood cleanup: the game's code now passes the strictest type checks. Nothing should look or play differently.
+
+**Check:** load your gladiator, hunt, open each tab and watch a Pit bout.
+
 ### 2026-12-26 00:24 +0100 · Save failures are never silent
 
 Training, the Pit, your Sworn and boss duels now tell you when a change could not be saved, and do not claim success.

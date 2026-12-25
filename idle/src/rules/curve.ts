@@ -13,11 +13,11 @@ export function xpToNext(level: number): number {
 }
 
 const totals: number[] = [0, 0];
-for (let level = 1; level < MAX_LEVEL; level++) totals[level + 1] = totals[level] + xpToNext(level);
+for (let level = 1; level < MAX_LEVEL; level++) totals[level + 1] = totals[level]! + xpToNext(level);
 
 /** Total XP a shade has earned on reaching the start of a level. */
 export function totalXpAt(level: number): number {
-  return totals[Math.max(1, Math.min(MAX_LEVEL, level))];
+  return totals[Math.max(1, Math.min(MAX_LEVEL, level))]!;
 }
 
 /** Stat points a shade has at a level: 8, then one more every level. */

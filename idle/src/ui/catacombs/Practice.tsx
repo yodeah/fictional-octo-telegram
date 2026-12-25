@@ -47,7 +47,7 @@ export function Practice() {
 
   function descend() {
     const champion = pick.champion === 'shade' ? fighters! : practiceChampion(pick.champion, pick.level);
-    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
     setGoing({ run: startRun(pick.dungeon, level, champion.entry.stats.hp, seed, true), champion, n: (going?.n ?? 0) + 1 });
   }
 

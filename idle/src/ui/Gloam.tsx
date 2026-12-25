@@ -32,10 +32,10 @@ import { RankEmblem } from './RankEmblem.tsx';
 
 // What you can read of a rival before you fight: the primary weapon, shield, helm and armor with their
 // stats. A secondary weapon or a charm would show on their model but never its stats or bonuses.
-function Gear({ loadout }: { loadout: { weapon: string | null; shield: string | null; armor: string | null; head?: string | null } }) {
+function Gear({ loadout }: { loadout: { weapon: string | null; shield: string | null; armor: string | null; head?: string | null | undefined } }) {
   const rows = [loadout.weapon, loadout.shield, loadout.head, loadout.armor].filter((k): k is string => !!k).map(key => {
     const parts = describe(key).split(' · ');
-    const stats = key.startsWith('buckler') || parts[0].endsWith('armor') ? parts[0] : [parts[1], parts[3]].filter(Boolean).join(' · ');
+    const stats = key.startsWith('buckler') || parts[0]!.endsWith('armor') ? parts[0] : [parts[1], parts[3]].filter(Boolean).join(' · ');
     return { key, stats };
   });
   return <span className="gear-line" aria-label="Their gear">
@@ -85,7 +85,7 @@ export function Gloam({ game, say, go }: { game: Game; say: (m: string | null) =
   });
   const listKey = `${mode}:${rows.map(r => r.id).sort((a, b) => a - b).join()}`;
   const open = rows.filter(r => !r.own);
-  const scored = open.every(r => odds[r.id] !== undefined) ? open.map(r => ({ ...r, wins: odds[r.id] })) : null;
+  const scored = open.every(r => odds[r.id] !== undefined) ? open.map(r => ({ ...r, wins: odds[r.id]! })) : null;
   if (scored && order.key !== listKey) {
     setOrder({ key: listKey, ids: rankRivals(scored, trialCount(ally), failedAttack(shade.purse, myCL)), hopeless: allLikelyToBeatYou(scored, trialCount(ally)) });
   }
@@ -204,7 +204,7 @@ export function Gloam({ game, say, go }: { game: Game; say: (m: string | null) =
         <summary><h2>The Ladder</h2><span className="muted">1v1 and 2v2</span></summary>
         <p className="muted">Beat whoever holds a rank to take it. 2v2 fights you and your Sworn against the target and their own companion.</p>
         {(() => {
-          const last = botAt(ladder[LADDER_SIZE - 1], bucket);
+          const last = botAt(ladder[LADDER_SIZE - 1]!, bucket);
           const gap = last ? last.cl - myCL : 0;
           const ahead = bots.filter(b => { const x = botAt(b, bucket); return x && x.cl > myCL; }).length;
           return <p className="fine">You are CL {myCL}, #{ahead + 1} in the world by combat level.{last && gap > 0

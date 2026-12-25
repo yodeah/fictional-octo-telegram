@@ -57,8 +57,8 @@ export function summary(days: RaidRecord[][]) {
   const counts = days.map(d => d.length).sort((a, b) => a - b);
   const all = days.flat();
   return {
-    first: days[0].length,
-    median: (counts[(counts.length - 1) >> 1] + counts[counts.length >> 1]) / 2,
+    first: days[0]!.length,
+    median: (counts[(counts.length - 1) >> 1]! + counts[counts.length >> 1]!) / 2,
     most: counts[counts.length - 1],
     mean: all.length / days.length,
     off: all.length ? all.filter(r => r.won).length / all.length : 0

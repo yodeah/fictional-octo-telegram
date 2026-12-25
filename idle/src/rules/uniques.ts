@@ -291,7 +291,7 @@ export const uniqueType = (key: string) => key.startsWith('relic.') ? key : key.
 const byType = new Map(uniques.map(u => [uniqueType(u.key), u]));
 
 /** The unique entry for any metal, reinforcement or enchantment of a unique item. */
-export const uniqueOf = (key: string) => byType.get(uniqueType(key.split('!')[0].split('~')[0].split('+')[0]));
+export const uniqueOf = (key: string) => byType.get(uniqueType(key.split('!')[0]!.split('~')[0]!.split('+')[0]!));
 
 /** How rare an item is, or null for common gear. Old quest weapons are rare; Pit Champion gear is legendary. */
 export function rarityOf(key: string): Rarity | null {

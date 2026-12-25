@@ -43,7 +43,7 @@ function damned(rng: Rng, level: number, rival?: PitFighter): PitFighter {
   let first = '', title = '';
   do { first = rng.pick(firsts); title = rng.pick(titles); } while (rival && (rival.name.startsWith(first + ' ') || rival.name.endsWith(' ' + title)));
   const name = `${first} ${title}`;
-  let pick = rng.float(), arch = archetypes[0];
+  let pick = rng.float(), arch = archetypes[0]!;
   for (const a of archetypes) { if (pick < a.share) { arch = a; break; } pick -= a.share; }
   const kit = rng.pick(arch.kits);
   const tier = Math.max(1, tierForLevel(level) - (rng.chance(.15) ? 1 : 0));

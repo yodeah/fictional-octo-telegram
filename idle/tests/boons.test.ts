@@ -26,13 +26,13 @@ function run(slots: ReturnType<typeof pair>, seed: number) {
 }
 const blessed = (key: string) => pair().map(s => s.team === 0 ? { ...s, entry: { ...s.entry, boon: key } } : s);
 
-test('boons match the engine and are drawn per side from the seed', () => {
+test('GIVEN the engine boon list WHEN a bout draws its boons THEN they match and each side draws from the seed', () => {
   assert.deepEqual(Object.keys(boons).sort(), [...BOON_KEYS].sort());
-  for (const key of BOON_KEYS) assert.equal(BOONS[key].name, boons[key].name);
+  for (const key of BOON_KEYS) assert.equal(BOONS[key]!.name, boons[key].name);
   const slots = withBoons(pair(), 42);
   assert.deepEqual(withBoons(pair(), 42), slots);
-  assert.equal(slots[0].entry.boon, boonFor(42, 0));
-  assert.equal(boonsOf(slots)[1]!.name, BOONS[boonFor(42, 1)].name);
+  assert.equal(slots[0]!.entry.boon, boonFor(42, 0));
+  assert.equal(boonsOf(slots)[1]!.name, BOONS[boonFor(42, 1)]!.name);
   // Every boon comes up over enough bouts.
   assert.equal(new Set(Array.from({ length: 200 }, (_, i) => boonFor(i, 0))).size, BOON_KEYS.length);
 });

@@ -21,7 +21,7 @@ const fake = (fall = false): CatacombSim => ({
   createBattle: (slots, _seed, _map, { waves }) => ({
     winner: null, time: 0, events: [],
     fighters: [...slots, ...waves.flatMap(w => w.slots)].map((s, i) => ({
-      team: s.team, hp: i ? 25 : fall ? 0 : slots[0].entry.stats.hp, maxHP: 100, dead: i > 0 ? !fall : fall
+      team: s.team, hp: i ? 25 : fall ? 0 : slots[0]!.entry.stats.hp, maxHP: 100, dead: i > 0 ? !fall : fall
     }))
   }),
   step(duel) { const d = duel as ReturnType<CatacombSim['createBattle']>; d.time = 1; d.winner = fall ? 1 : 0; }
@@ -142,7 +142,7 @@ test('finishRoom gives the same result twice, on the real sim', () => {
   }
 });
 
-test('boons change the bout: rules boons move the numbers and the rest become blessings', () => {
+test('GIVEN a run with boons WHEN the room bout is built THEN rule boons move numbers and the rest become blessings', () => {
   const run = roomOf('boss');
   const plain = roomBattle(run, blade);
   run.boons = [
@@ -151,16 +151,16 @@ test('boons change the bout: rules boons move the numbers and the rest become bl
   ];
   const boosted = roomBattle(run, blade);
   const [hero, boss] = boosted.slots, [plainHero, plainBoss] = plain.slots;
-  assert.equal(hero.entry.stats.power.melee, plainHero.entry.stats.power.melee * 1.26);
-  assert.equal(boss.entry.stats.power.melee, plainBoss.entry.stats.power.melee * .85);
-  assert.ok(Math.abs(boss.entry.stats.hp - plainBoss.entry.stats.hp * .75) <= 1);
-  assert.deepEqual((hero.entry as any).blessings, { ember: { burnShare: .4 }, ward: { share: .17 }, swift: { charges: 1, recharge: .85 } });
-  assert.equal((hero.entry as any).startHp, run.hp);
+  assert.equal(hero!.entry.stats.power.melee, plainHero!.entry.stats.power.melee * 1.26);
+  assert.equal(boss!.entry.stats.power.melee, plainBoss!.entry.stats.power.melee * .85);
+  assert.ok(Math.abs(boss!.entry.stats.hp - plainBoss!.entry.stats.hp * .75) <= 1);
+  assert.deepEqual((hero!.entry as any).blessings, { ember: { burnShare: .4 }, ward: { share: .17 }, swift: { charges: 1, recharge: .85 } });
+  assert.equal((hero!.entry as any).startHp, run.hp);
   const duel = sim.createBattle(boosted.slots, boosted.seed, boosted.map, { waves: boosted.waves }) as any;
   assert.equal(duel.fighters[0].maxCharges, duel.fighters[0].kit.charges + 1);
   assert.ok(duel.fighters[0].ward > 0);
   // The staff takes the full blow; blades and bows are spared some.
-  assert.ok(roomBattle(run, staff).slots[1].entry.stats.power.melee > boss.entry.stats.power.melee);
+  assert.ok(roomBattle(run, staff).slots[1]!.entry.stats.power.melee > boss!.entry.stats.power.melee);
 });
 
 test('elites carry their trait into the bout', () => {
@@ -189,7 +189,7 @@ test('elites carry their trait into the bout', () => {
   assert.equal(traits.size, 3);
 });
 
-test('life carries over, heals between rooms, and Long Breath raises it', () => {
+test('GIVEN a run between rooms WHEN life carries over THEN rooms heal and Long Breath raises the maximum', () => {
   const run = start(1, 4);
   run.hp = Math.round(run.maxHp * .4);
   enterDoor(run, 0);
@@ -204,7 +204,7 @@ test('life carries over, heals between rooms, and Long Breath raises it', () => 
   run.phase = 'boon';
   const max = run.maxHp;
   // Find a seed whose first offer is Long Breath.
-  for (run.seed = 1; boonOffers(run)[0].id !== 'breath'; run.seed++);
+  for (run.seed = 1; boonOffers(run)[0]!.id !== 'breath'; run.seed++);
   const hp = run.hp;
   takeBoon(run, 0);
   const gained = run.maxHp - max;

@@ -22,7 +22,7 @@ function question(shade: Shade, key: string, qty: number): string {
 
 function summary({ items, gold }: Sale): string {
   const sold = Object.entries(items);
-  const [key, qty] = sold[0];
+  const [key, qty] = sold[0]!;
   const what = sold.length > 1 ? `${fmt(sold.reduce((sum, [, n]) => sum + n, 0))} items`
     : `${qty > 1 ? `${fmt(qty)} × ` : ''}${itemName(key)}`;
   return `Sold ${what} for ${fmt(gold)} obols`;

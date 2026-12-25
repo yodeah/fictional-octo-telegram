@@ -22,7 +22,7 @@ interface Props {
   run: Run | Delve;
   champion: SimFighter;
   exit: string;
-  again?: { label: string; why?: string | null };
+  again?: { label: string; why?: string | null } | undefined;
   onAgain: () => void;
   onExit: () => void;
 }

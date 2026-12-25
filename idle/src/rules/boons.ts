@@ -18,7 +18,7 @@ export const BOONS: Record<string, Boon> = {
 export const BOON_KEYS = Object.keys(BOONS);
 
 /** The boon a side draws for the bout with this seed. */
-export const boonFor = (seed: number, team: number) => BOON_KEYS[(hash(`${seed}:boon:${team}`) >>> 0) % BOON_KEYS.length];
+export const boonFor = (seed: number, team: number) => BOON_KEYS[(hash(`${seed}:boon:${team}`) >>> 0) % BOON_KEYS.length]!;
 
 /** The same lineup with each side's boon for this bout; teammates share their side's. */
 export const withBoons = (slots: LineupSlot[], seed: number): LineupSlot[] =>

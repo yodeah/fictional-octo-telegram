@@ -3,6 +3,8 @@
 // purpose, rerun `node tools/signatures.ts 96` and retune its numbers in rules/signatures.ts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { arenaValue, huntValue, sampleFor, signatureWeapons } from '../tools/signatures.ts';
 import { shadeFighter } from '../src/rules/build.ts';
@@ -24,14 +26,14 @@ test('every unique weapon has a signature, and only uniques do', () => {
   }
 });
 
-test('both combat models carry the held weapon’s signature', () => {
+test('GIVEN a signature weapon WHEN either combat model reads it THEN the signature applies', () => {
   const shade = sampleFor('bonesaw@1');
-  assert.equal(combatant(shade.level, shade.stats, shade.equip).sig, signatures.bonesaw.hunt);
-  assert.equal(shadeFighter(shade).entry.stats.sig, signatures.bonesaw.sim);
+  assert.equal(combatant(shade.level, shade.stats, shade.equip).sig, signatures.bonesaw!.hunt);
+  assert.equal(shadeFighter(shade).entry.stats.sig, signatures.bonesaw!.sim);
   const spare = { ...shade, equip: { ...shade.equip, weapon: 'axe@1', reserve: 'bonesaw@1' } };
   assert.equal(shadeFighter(spare).entry.stats.sig, undefined);
-  assert.equal(shadeFighter(spare).entry.stats.reserve?.sig, signatures.bonesaw.sim);
-  assert.equal(combatant(spare.level, spare.stats, spare.equip).alt?.sig, signatures.bonesaw.hunt);
+  assert.equal(shadeFighter(spare).entry.stats.reserve?.sig, signatures.bonesaw!.sim);
+  assert.equal(combatant(spare.level, spare.stats, spare.equip).alt?.sig, signatures.bonesaw!.hunt);
 });
 
 test('each signature helps on hunts without running away', () => {
@@ -91,4 +93,10 @@ test('wounds stop at the bell', () => {
       }
     }
   }
+});
+
+test('GIVEN one named unique WHEN the signature tool runs THEN it reports that signature’s figures', () => {
+  const tool = fileURLToPath(new URL('../tools/signatures.ts', import.meta.url));
+  const out = execFileSync(process.execPath, [tool, '1', 'bonesaw'], { encoding: 'utf8' });
+  assert.match(out, /^bonesaw@1 +bleed /m);
 });

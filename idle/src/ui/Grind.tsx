@@ -41,7 +41,7 @@ import { Watch } from './Watch.tsx';
 import { Workshop } from './Workshop.tsx';
 import { stationLabel, workshopHref, type WorkshopStation } from './workshopRoutes.ts';
 
-export function Grind({ start, itemKey, station, branch }: { start?: Tab | 'tutorial'; itemKey?: string; station?: WorkshopStation; branch?: Branch }) {
+export function Grind({ start, itemKey, station, branch }: { start?: Tab | 'tutorial' | undefined; itemKey?: string | undefined; station?: WorkshopStation | undefined; branch?: Branch | undefined }) {
   const [shade, setShade] = useState<Shade | null>(() => load());
   // A newly woken shade starts on the guided tour; it can be left at any step.
   const [fresh, setFresh] = useState(false);
@@ -61,7 +61,7 @@ function NewShade({ onCreate }: { onCreate: (shade: Shade) => void }) {
   const preview = newShade(name || 'Nameless', 'blade', 0, 0, appearance);
   const begin = (event: FormEvent) => {
     event.preventDefault();
-    const seed = crypto.getRandomValues(new Uint32Array(1))[0] | 0;
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0]! | 0;
     onCreate(newShade(name.trim().slice(0, 24) || 'Nameless', 'blade', Date.now(), seed, appearance));
   };
   return (
@@ -112,7 +112,7 @@ const tabs: NavTab[] = [
   { id: 'board', label: 'Highscores', icon: 'board', hint: 'Rivals and ranks' }
 ];
 
-function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: Shade; start?: Tab | 'tutorial'; itemKey?: string; station?: WorkshopStation; branch?: Branch; onDelete: () => void }) {
+function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: Shade; start?: Tab | 'tutorial' | undefined; itemKey?: string | undefined; station?: WorkshopStation | undefined; branch?: Branch | undefined; onDelete: () => void }) {
   const game = useGame(shade);
   // Ask the browser not to clear the save when space runs short. A refusal changes nothing.
   useEffect(() => { navigator.storage?.persist?.().catch(() => {}); }, []);
@@ -136,7 +136,7 @@ function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: 
   const [watchedFreePit, setWatchedFreePit] = useState(false);
   function visitLesson(index: number | null) {
     setLesson(index);
-    if (index !== null) selectTab(lessons[index].tab, lessons[index].station);
+    if (index !== null) selectTab(lessons[index]!.tab, lessons[index]!.station);
     window.scrollTo(0, 0);
   }
   // The tour link also works while the game is already open.
@@ -148,7 +148,7 @@ function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: 
       if (location.hash === '#grind') history.replaceState(history.state, '', '#grind/hunt');
     }
   }, [start]);
-  const [toast, setToast] = useState<{ message: string; action?: ToastAction } | null>(null);
+  const [toast, setToast] = useState<{ message: string; action?: ToastAction | undefined } | null>(null);
   useEffect(() => {
     if (!toast) return;
     // Longer when there is something to tap.
@@ -172,7 +172,7 @@ function Playing({ shade, start, itemKey, station, branch, onDelete }: { shade: 
   return (
     <main className={`grind${lesson !== null ? ' touring' : ''}`} data-location={locationOf(shade)}>
       <NavDrawer tabs={shownTabs} tab={tab} marks={marks} purse={shade.purse} name={shade.name} onTab={selectTab}
-        onTour={lesson === null ? () => visitLesson(0) : undefined} flash={lesson !== null ? lessons[lesson].tab : undefined} />
+        onTour={lesson === null ? () => visitLesson(0) : undefined} flash={lesson !== null ? lessons[lesson]!.tab : undefined} />
       <header className="top">
         <div className="who">
           <h1>{shade.name} <a className="help" href={`#encyclopedia/${encodeURIComponent(branch ? 'Techniques' : helpTopic[tab as Tab] ?? '')}`} title="Open the Encyclopedia entry for this screen" aria-label="Help for this screen">?</a></h1>
@@ -258,7 +258,7 @@ function Away({ report, game, go }: { report: AwayReport; game: Game; go: (tab: 
           {report.toLevel > report.fromLevel && <p className="away-level">Level <b>{report.fromLevel} → {report.toLevel}</b>, +{report.points} point{report.points > 1 ? 's' : ''}{game.shade.auto ? ' (auto-spent)' : ''}</p>}
           {finds.length > 0 && <ul className="summary away-finds" aria-label="Rare finds">
             {finds.map(key => <li key={key} className={`loot-highlight rarity-${rarityOf(key)}`}>
-              <ItemLink source="pack" itemKey={key} detail={`${rarityNames[rarityOf(key)!]}${uniqueOf(key) ? ' unique' : ''} · ${fmt(report.drops[key])} kept`} onClick={event => {
+              <ItemLink source="pack" itemKey={key} detail={`${rarityNames[rarityOf(key)!]}${uniqueOf(key) ? ' unique' : ''} · ${fmt(report.drops[key]!)} kept`} onClick={event => {
                 if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) game.dismissAway();
               }} />
             </li>)}

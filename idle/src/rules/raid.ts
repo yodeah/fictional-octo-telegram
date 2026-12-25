@@ -32,7 +32,7 @@ export const RAID_HISTORY = 10;
 export interface RaidRecord extends BoutRequest<LineupSlot> {
   at: number; bot: string; cl: number; won: boolean; draw: boolean; gold: number; infamy: number;
   /** The winner's share of life left (0 for a draw); missing on raids saved before it was kept. */
-  margin?: number;
+  margin?: number | undefined;
 }
 
 interface Candidate { bot: Bot; at: number; day: number; i: number }
@@ -96,7 +96,7 @@ function reach(raiders: Raider[], myCL: number) {
   if (pool.length === 0) {
     const below = raiders.filter(r => inRange(r.cl, myCL));
     if (below.length) {
-      floor = below[Math.min(BOT_BRACKET, below.length) - 1].cl;
+      floor = below[Math.min(BOT_BRACKET, below.length) - 1]!.cl;
       pool = below.filter(r => r.cl >= floor);
     }
   }

@@ -29,7 +29,7 @@ export function forgeDefault(shade: Shade): { tier: number; type: string } {
   const worn = shade.equip.weapon ? item(shade.equip.weapon) : null, held = worn?.kind === 'weapon' ? worn.type : null;
   const recipeAt = (tier: number) => {
     const known = recipes(shade, tier);
-    return known.find(r => r.type === held) ?? known[0];
+    return known.find(r => r.type === held) ?? known[0]!;
   };
   let tier = rank;
   while (tier > 0 && (shade.pack[`scrap.${tier}`] ?? 0) < recipeAt(tier).cost) tier--;
@@ -109,7 +109,7 @@ export function cancelForge(shade: Shade, index: number, now: number) {
   if (!fits(shade.pack, material, refund)) return 'Make room in your Pack to take the scrap back.';
   addItem(shade.pack, material, refund);
   shade.forge = shade.forge!.filter((_, i) => i !== index);
-  if (index === 0 && shade.forge.length) shade.forge[0].nextAt = now + shade.forge[0].ms;
+  if (index === 0 && shade.forge.length) shade.forge[0]!.nextAt = now + shade.forge[0]!.ms;
   if (!shade.forge.length) delete shade.forge;
   return null;
 }
@@ -117,7 +117,7 @@ export function cancelForge(shade: Shade, index: number, now: number) {
 /** Trades the places of the two orders. The piece in hand starts over; finished pieces stay. */
 export function swapForge(shade: Shade, now: number) {
   if (shade.forge?.length !== 2) return 'Swapping takes two orders.';
-  const [first, second] = shade.forge;
+  const first = shade.forge[0]!, second = shade.forge[1]!;
   delete first.nextAt;
   second.nextAt = now + second.ms;
   shade.forge = [second, first];
@@ -131,7 +131,7 @@ export function swapForge(shade: Shade, now: number) {
 export function forgeWork(shade: Shade, from: number, to: number, made: Record<string, number>) {
   const queue = shade.forge;
   while (queue?.length) {
-    const o = queue[0], key = `${o.type}@${o.tier}`;
+    const o = queue[0]!, key = `${o.type}@${o.tier}`;
     o.nextAt ??= Math.max(from, o.started) + o.ms;
     if (o.nextAt > to) break;
     if (!fits(shade.pack, key)) { o.nextAt = to; break; }
@@ -144,7 +144,7 @@ export function forgeWork(shade: Shade, from: number, to: number, made: Record<s
     if (o.made >= o.qty) {
       queue.shift();
       note(shade, at, 'info', `Finished ${o.qty} × ${itemName(key)} at the anvil.`, key);
-      if (queue.length) queue[0].nextAt = at + queue[0].ms;
+      if (queue.length) queue[0]!.nextAt = at + queue[0]!.ms;
     } else o.nextAt = at + o.ms;
   }
   if (queue && !queue.length) delete shade.forge;
@@ -169,7 +169,7 @@ export function reinforce(shade: Shade, key: string, now: number) {
   const plan = reinforcePlan(shade, key);
   if (typeof plan === 'string') return plan;
   const equipped = shade.equip.weapon === key ? 'weapon' : shade.equip.reserve === key ? 'reserve' : null;
-  if (!equipped && !(shade.pack[key] > 0)) return 'That weapon is not in your Pack.';
+  if (!equipped && !((shade.pack[key] ?? 0) > 0)) return 'That weapon is not in your Pack.';
   if ((shade.pack[plan.material] ?? 0) < plan.cost) return `Needs ${plan.cost} × ${itemName(plan.material)}.`;
   const rng = new Rng(shade.rng);
   const broke = plan.risky && rng.chance(breakChance(plan.target));

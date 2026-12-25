@@ -45,11 +45,11 @@ test('one dash unlocks at 10 Attack, Ranged or Magic', () => {
   assert.equal(dashCharges({ a: 99, r: 99, m: 99 }), 1);
 });
 
-test('enemies: melee have one charge, shooters and casters two from level 30, the Pit champions are fixed', () => {
+test('GIVEN every enemy WHEN its charges are counted THEN melee has one, shooters and casters two from level 30', () => {
   for (const e of enemies) {
     const n = enemyCharges(e);
     if (e.champion) assert.equal(n, e.kit === 'sagittarius' ? 3 : 2, e.id);
-    else assert.equal(n, ruleWeapons[e.weapon].style !== 'melee' && e.level >= 30 ? 2 : 1, e.id);
+    else assert.equal(n, ruleWeapons[e.weapon]!.style !== 'melee' && e.level >= 30 ? 2 : 1, e.id);
   }
   const marksman = enemies.find(e => e.id === 'marksman')!;
   assert.equal(enemyCharges(marksman), 2);

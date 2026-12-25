@@ -17,21 +17,21 @@ const smithAt = (now = 0): Shade => {
 };
 const SWORD_MS = forgeSeconds(1) * 1000;
 
-test('an order pays its scrap up front and delivers one piece at a time', () => {
+test('GIVEN a forge order WHEN it is placed THEN scrap is paid up front and pieces arrive one at a time', () => {
   const s = smithAt();
   assert.equal(queueForge(s, 1, 'sword', 3, 0), null);
   assert.equal(s.pack['scrap.1'], 60 - 12);
-  assert.equal(s.forge![0].nextAt, SWORD_MS);
+  assert.equal(s.forge![0]!.nextAt, SWORD_MS);
   const report = catchUp({ ...s, lastSeen: 0 }, SWORD_MS - 1);
   assert.equal(report.forged?.['sword@1'] ?? 0, 0, 'not before its time');
   advance(s, SWORD_MS / 1000, SWORD_MS);
   assert.equal(s.pack['sword@1'], 1);
   assert.equal(s.smithingXp, 20);
-  assert.equal(s.forge![0].made, 1);
+  assert.equal(s.forge![0]!.made, 1);
   advance(s, 2 * SWORD_MS / 1000, 3 * SWORD_MS);
   assert.equal(s.pack['sword@1'], 3);
   assert.equal(s.forge, undefined, 'a finished order leaves the queue');
-  assert.match(s.log[0].text, /Finished 3 × /);
+  assert.match(s.log[0]!.text, /Finished 3 × /);
 });
 
 test('the forge works while hunting and while away', () => {
@@ -44,7 +44,7 @@ test('the forge works while hunting and while away', () => {
   assert.equal(s.forge, undefined);
 });
 
-test('the queue holds one order, two after The Second Anvil, and runs them in order', () => {
+test('GIVEN the Second Anvil WHEN orders are queued THEN one or two are held and run in order', () => {
   const s = smithAt();
   s.pack['scrap.1'] = 200;
   assert.equal(forgeSlots(s), 1);
@@ -54,12 +54,12 @@ test('the queue holds one order, two after The Second Anvil, and runs them in or
   s.quests!.push(FORGE_QUEUE_QUEST);
   assert.equal(forgeSlots(s), 2);
   assert.equal(queueForge(s, 1, 'buckler', 2, 5000), null);
-  assert.equal(s.forge![1].nextAt, undefined, 'waits for the first');
+  assert.equal(s.forge![1]!.nextAt, undefined, 'waits for the first');
   assert.match(queueForge(s, 1, 'mace', 1, 0)!, /busy/);
   advance(s, 2 * SWORD_MS / 1000, 2 * SWORD_MS);
   assert.equal(s.pack['sword@1'], 2);
-  assert.equal(s.forge![0].type, 'buckler');
-  assert.equal(s.forge![0].nextAt, 2 * SWORD_MS + SWORD_MS, 'the next order starts the moment the last piece lands');
+  assert.equal(s.forge![0]!.type, 'buckler');
+  assert.equal(s.forge![0]!.nextAt, 2 * SWORD_MS + SWORD_MS, 'the next order starts the moment the last piece lands');
   advance(s, 2 * SWORD_MS / 1000, 4 * SWORD_MS);
   assert.equal(s.pack['buckler@1'], 2);
 });
@@ -78,7 +78,7 @@ test('orders are validated before anything is taken', () => {
   assert.match(queueForge(s, 1, 'sword', 1, 0)!, /Anvil/);
 });
 
-test('cancelling returns the scrap for unmade pieces and starts the next order', () => {
+test('GIVEN two orders WHEN one is cancelled THEN unmade scrap returns and the next starts', () => {
   const s = smithAt();
   s.quests!.push(FORGE_QUEUE_QUEST);
   queueForge(s, 1, 'sword', 5, 0);
@@ -88,15 +88,15 @@ test('cancelling returns the scrap for unmade pieces and starts the next order',
   assert.equal(cancelForge(s, 0, 2 * SWORD_MS + 1000), null);
   assert.equal(s.pack['scrap.1'], 60 - 24 + 12, 'three pieces unmade');
   assert.equal(s.pack['sword@1'], 2, 'what was made is kept');
-  assert.equal(s.forge![0].type, 'buckler');
-  assert.equal(s.forge![0].nextAt, 2 * SWORD_MS + 1000 + SWORD_MS);
+  assert.equal(s.forge![0]!.type, 'buckler');
+  assert.equal(s.forge![0]!.nextAt, 2 * SWORD_MS + 1000 + SWORD_MS);
   assert.ok(cancelForge(s, 4, 0));
   assert.equal(cancelForge(s, 0, 0), null);
   assert.equal(s.forge, undefined);
   assert.equal(s.pack['scrap.1'], 60 - 24 + 12 + 4);
 });
 
-test('swapping two orders starts the new piece in hand over and keeps what was made', () => {
+test('GIVEN two orders WHEN they are swapped THEN the piece in hand starts over and made pieces stay', () => {
   const s = smithAt();
   s.quests!.push(FORGE_QUEUE_QUEST);
   queueForge(s, 1, 'sword', 5, 0);
@@ -105,19 +105,19 @@ test('swapping two orders starts the new piece in hand over and keeps what was m
   const scrap = s.pack['scrap.1'], at = 2 * SWORD_MS + 1000;
   assert.equal(swapForge(s, at), null);
   assert.deepEqual(s.forge!.map(o => [o.type, o.qty, o.made]), [['buckler', 2, 0], ['sword', 5, 2]]);
-  assert.equal(s.forge![0].nextAt, at + s.forge![0].ms);
-  assert.equal(s.forge![1].nextAt, undefined);
+  assert.equal(s.forge![0]!.nextAt, at + s.forge![0]!.ms);
+  assert.equal(s.forge![1]!.nextAt, undefined);
   assert.equal(s.pack['scrap.1'], scrap);
   assert.equal(s.pack['sword@1'], 2);
   assert.equal(swapForge(s, at), null, 'and back again');
-  assert.equal(s.forge![0].nextAt, at + SWORD_MS, 'the sword in hand starts from the beginning');
+  assert.equal(s.forge![0]!.nextAt, at + SWORD_MS, 'the sword in hand starts from the beginning');
   assert.equal(swapForge(s, at), null);
   advance(s, 60, at + 60_000);
   assert.equal(s.pack['buckler@1'], 2);
   assert.equal(s.pack['sword@1'], 3, 'the order moved back carries on after the first is done');
 });
 
-test('cancelling after a swap refunds the order that was picked', () => {
+test('GIVEN swapped orders WHEN one is cancelled THEN the picked order is refunded', () => {
   const s = smithAt();
   s.quests!.push(FORGE_QUEUE_QUEST);
   queueForge(s, 1, 'sword', 5, 0);
@@ -126,7 +126,7 @@ test('cancelling after a swap refunds the order that was picked', () => {
   swapForge(s, SWORD_MS);
   assert.equal(cancelForge(s, 1, SWORD_MS), null);
   assert.equal(s.pack['scrap.1'], 60 - 28 + 16, 'four unmade swords');
-  assert.equal(s.forge![0].type, 'buckler');
+  assert.equal(s.forge![0]!.type, 'buckler');
 });
 
 test('one order or none cannot be swapped', () => {
@@ -138,7 +138,7 @@ test('one order or none cannot be swapped', () => {
   assert.equal(JSON.stringify(s), before);
 });
 
-test('a full Pack pauses the anvil without banking the wait, and marks the Workshop', () => {
+test('GIVEN a full Pack WHEN the anvil waits THEN no time is banked and the Workshop is marked', () => {
   const s = smithAt();
   s.pack = { 'scrap.1': 9, ...fill(32 - 1) };
   queueForge(s, 1, 'sword', 2, 0);
@@ -153,18 +153,18 @@ test('a full Pack pauses the anvil without banking the wait, and marks the Works
   delete s.pack['spear@1'];
   advance(s, 1, 601_000);
   assert.equal(s.pack['sword@1'], 1);
-  assert.ok(s.forge![0].nextAt! > 601_000, 'the second piece starts after the first lands, not from the wait');
+  assert.ok(s.forge![0]!.nextAt! > 601_000, 'the second piece starts after the first lands, not from the wait');
   assert.equal(forgeBlocked(s), false);
 });
 
-test('the queue survives a save and load and offline catch-up', () => {
+test('GIVEN a forge queue WHEN saved, loaded and caught up offline THEN it carries on', () => {
   const s = smithAt();
   queueForge(s, 1, 'sword', 4, 0);
   const loaded = JSON.parse(JSON.stringify(s)) as Shade;
   catchUp(loaded, 2.5 * SWORD_MS);
   assert.equal(loaded.pack['sword@1'], 2);
-  assert.equal(loaded.forge![0].made, 2);
-  assert.equal(loaded.forge![0].nextAt, 3 * SWORD_MS);
+  assert.equal(loaded.forge![0]!.made, 2);
+  assert.equal(loaded.forge![0]!.nextAt, 3 * SWORD_MS);
 });
 
 test('The Second Anvil comes up after two days and needs iron and ranks', () => {

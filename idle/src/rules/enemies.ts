@@ -23,7 +23,7 @@ export const zones = [
 
 export type LocationId = typeof zones[number]['id'];
 
-export const enemies: Enemy[] = [
+export const enemies: [Enemy, ...Enemy[]] = [
   { id: 'shade', name: 'Restless Shade', level: 1, zone: 'temple', kit: 'raider', weapon: 'axe', shield: 'buckler', armor: 'leather', charm: 'a' },
   { id: 'reaver', name: 'Shade Reaver', level: 5, zone: 'temple', kit: 'raider', weapon: 'axe', shield: 'buckler', armor: 'pelt', charm: 's' },
   { id: 'archer', name: 'Bone Archer', level: 10, zone: 'temple', kit: 'huntress', weapon: 'bow', shield: 'buckler', armor: 'leather', charm: 'r' },
@@ -91,7 +91,7 @@ export function dropTable(e: Enemy): DropLine[] {
   // A rare copy of the enemy's own weapon with empty gem sockets, in its metal.
   const w = weapons[e.weapon];
   if (w && !w.champion && !w.base) {
-    lines.push({ key: `${e.weapon}@${t}!.`, chance: SOCKET_ODDS[0] }, { key: `${e.weapon}@${t}!...`, chance: SOCKET_ODDS[1] });
+    lines.push({ key: `${e.weapon}@${t}!.`, chance: SOCKET_ODDS[0]! }, { key: `${e.weapon}@${t}!...`, chance: SOCKET_ODDS[1]! });
   }
   for (const type of e.champion ?? []) lines.push({ key: `${type}@8`, chance: 1 / 400 });
   // Named uniques (rules/uniques.ts): each comes from one or two enemies only.

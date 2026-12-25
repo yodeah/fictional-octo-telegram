@@ -27,7 +27,7 @@ interface Step {
 }
 type Guide = (s: Shade, start: Shade, now: number, watchedFreePit: boolean) => Step;
 
-const owns = (s: Shade, kind: string) => Object.keys(s.pack).some(k => s.pack[k] > 0 && item(k)?.kind === kind);
+const owns = (s: Shade, kind: string) => Object.keys(s.pack).some(k => s.pack[k]! > 0 && item(k)?.kind === kind);
 
 /** A new shade has no sword until its first kill, which always drops one. */
 function firstKill(s: Shade, now: number): Step {
@@ -87,7 +87,7 @@ const guides: Guide[] = [
     if (!skillOpen(s, 'cooking') && (s.fishingXp ?? 0) >= 5) return { hint: 'Claim The Ashen Hearth to learn Cooking.', target: 'learn-cooking', tab: 'quests' };
     if (s.rations || s.fed) return { hint: nextMealNote(s), done: true };
     if (Object.keys(s.pack).some(k => k.startsWith('food.'))) return { hint: 'Choose your cooked fish under Next meal.', target: 'rations', station: 'cooking' };
-    if (s.pack['fish.1'] > 0) return { hint: 'Tap Cook all.', target: 'cook', station: 'cooking' };
+    if ((s.pack['fish.1'] ?? 0) > 0) return { hint: 'Tap Cook all.', target: 'cook', station: 'cooking' };
     if (s.creel) return { hint: 'Fishing is running. Your catch goes into your Pack automatically.' };
     return (s.cookingXp ?? 0) > (start.cookingXp ?? 0) ? { hint: 'It all burned. Fish again, or tap Skip.', target: 'fish' } : { hint: 'Tap Fish Ash minnow.', target: 'fish' };
   },
@@ -128,14 +128,14 @@ function useFlash(target: string | undefined) {
 }
 
 export function TutorialBar({ index, shade, now, tab, station, watchedFreePit, onTab, go }: {
-  index: number; shade: Shade; now: number; tab: Tab; station?: WorkshopStation; watchedFreePit: boolean;
+  index: number; shade: Shade; now: number; tab: Tab; station?: WorkshopStation | undefined; watchedFreePit: boolean;
   onTab: (t: Tab, station?: WorkshopStation) => void; go: (i: number | null) => void;
 }) {
-  const lesson = lessons[index];
+  const lesson = lessons[index]!;
   const [start, setStart] = useState(() => structuredClone(shade));
   const [open, setOpen] = useState(false);
   useEffect(() => { setStart(structuredClone(shade)); setOpen(false); }, [index]);
-  const step = guides[index](shade, start, now, watchedFreePit);
+  const step = guides[index]!(shade, start, now, watchedFreePit);
   const destination = step.tab ?? lesson.tab;
   const nextStation = destination === 'workshop' ? step.station ?? lesson.station : undefined;
   const away = !step.stay && (tab !== destination || !!nextStation && station !== nextStation);

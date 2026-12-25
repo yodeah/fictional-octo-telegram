@@ -212,7 +212,7 @@ export const boonValue = (run: Run, id: BoonId): number => {
 
 const roll = (run: Run, room: number, what: string) => new Rng(hash(`${run.seed}:${room}:${what}`));
 
-function weighted<T>(rng: Rng, list: T[], weight: (item: T) => number): T {
+function weighted<T>(rng: Rng, list: T[], weight: (item: T) => number): T | undefined {
   let pick = rng.float() * list.reduce((sum, item) => sum + weight(item), 0);
   for (const item of list) {
     pick -= weight(item);
@@ -264,8 +264,8 @@ export function startRun(dungeon: DungeonId, level: number, maxHp: number, seed:
 function shuffled(run: Run, cycle: number): string[] {
   const pool = roomPool(run.dungeon), rng = roll(run, cycle, 'rooms');
   const order: string[] = [];
-  while (pool.length) order.push(pool.splice(rng.int(pool.length), 1)[0]);
-  if (cycle && order[0] === shuffled(run, cycle - 1).at(-1)) [order[0], order[1]] = [order[1], order[0]];
+  while (pool.length) order.push(pool.splice(rng.int(pool.length), 1)[0]!);
+  if (cycle && order[0] === shuffled(run, cycle - 1).at(-1)) [order[0], order[1]] = [order[1]!, order[0]!];
   return order;
 }
 
@@ -320,10 +320,10 @@ export function doorsFor(run: Run): Door[] {
     return true;
   });
   const u = rng.float();
-  const count = u < DOOR_COUNTS[0] ? 1 : u < DOOR_COUNTS[0] + DOOR_COUNTS[1] ? 2 : 3;
+  const count = u < DOOR_COUNTS[0]! ? 1 : u < DOOR_COUNTS[0]! + DOOR_COUNTS[1]! ? 2 : 3;
   const doors: Door[] = [];
   for (let tries = 0; doors.length < count && tries < 40; tries++) {
-    const next = makeDoor(run, rng, weighted(rng, allowed, kind => ROOM_WEIGHTS[kind]), n);
+    const next = makeDoor(run, rng, weighted(rng, allowed, kind => ROOM_WEIGHTS[kind])!, n);
     if (!doors.some(d => sameRoom(d, next))) doors.push(next);
   }
   return doors;
@@ -380,7 +380,7 @@ const TRAITS: Record<Trait, (entry: CreatureEntry) => void> = {
 export interface CreatureEntry {
   kit: CreatureId;
   stats: SimStats;
-  boon?: string;
+  boon?: string | undefined;
   size?: number;
   elite?: boolean;
   blessings?: Record<string, Record<string, unknown>>;
@@ -408,7 +408,7 @@ function creatureSlot(run: Run, id: CreatureId, elite: Trait | null, style: Styl
     ...(elite ? { size: ELITE_SIZE, elite: true } : null)
   };
   if (elite) TRAITS[elite](entry);
-  const name = elite ? `${elite[0].toUpperCase()}${elite.slice(1)} ${CREATURES[id].name}` : CREATURES[id].name;
+  const name = elite ? `${elite[0]!.toUpperCase()}${elite.slice(1)} ${CREATURES[id].name}` : CREATURES[id].name;
   return { entry, team: 1, name };
 }
 
@@ -447,8 +447,8 @@ function armed(run: Run, door: Door): Trap[] {
   const kinds = DUNGEONS[run.dungeon].traps.filter(kind => kind !== 'pit' || PIT_ROOMS.includes(door.layout.replace('~', '')));
   const spots = [0, 1, 2, 3];
   return Array.from({ length: rng.float() < TWO_TRAPS ? 2 : 1 }, () => {
-    const kind = kinds.splice(rng.int(kinds.length), 1)[0];
-    return { kind, ...TRAPS[kind], spot: spots.splice(rng.int(spots.length), 1)[0] };
+    const kind = kinds.splice(rng.int(kinds.length), 1)[0]!;
+    return { kind, ...TRAPS[kind], spot: spots.splice(rng.int(spots.length), 1)[0]! };
   });
 }
 
@@ -463,7 +463,7 @@ export function roomBattle(run: Run, champion: SimFighter): RoomBattle {
     return creatureSlot(run, id, trait, style);
   }));
   return {
-    slots: [championSlot(run, champion), ...first],
+    slots: [championSlot(run, champion), ...first!],
     waves: rest.map(slots => ({ when: door.kind === 'boss' ? 'phase' as const : 'thin' as const, slots })),
     traps: armed(run, door),
     seed: hash(`${run.seed}:${run.room}:bout`) >>> 0,
@@ -502,14 +502,14 @@ export function finishRoom(run: Run, champion: SimFighter, sim: CatacombSim): Ro
   run.kills += result.kills;
   run.time += result.time;
   if (!result.won) {
-    if (door.kind === 'boss') result.bossLeft = run.bossLeft = Math.max(0, duel.fighters[1].hp) / duel.fighters[1].maxHP;
+    if (door.kind === 'boss') result.bossLeft = run.bossLeft = Math.max(0, duel.fighters[1]!.hp) / duel.fighters[1]!.maxHP;
     run.hp = 0;
     run.gold = Math.floor(run.gold / 2);
     run.phase = 'over';
     run.end = 'fell';
     return result;
   }
-  run.hp = Math.max(1, Math.round(hero.hp));
+  run.hp = Math.max(1, Math.round(hero!.hp));
   pay(run, door);
   if (door.kind === 'boss') {
     run.phase = 'over';
@@ -540,8 +540,8 @@ export function boonOffers(run: Run): BoonOffer[] {
   const pool = BOON_IDS.filter(id => !(run.practice && id === 'favor') && run.boons.find(b => b.id === id)?.rank !== 2);
   const offers: BoonOffer[] = [];
   while (offers.length < 3 && pool.length) {
-    const id = pool.splice(rng.int(pool.length), 1)[0];
-    const rank = weighted<Rank>(rng, [0, 1, 2], r => odds[r]);
+    const id = pool.splice(rng.int(pool.length), 1)[0]!;
+    const rank = weighted<Rank>(rng, [0, 1, 2], r => odds[r]!)!;
     const held = run.boons.find(b => b.id === id);
     offers.push(held ? { id, rank: (held.rank + 1) as Rank, from: held.rank } : { id, rank });
   }

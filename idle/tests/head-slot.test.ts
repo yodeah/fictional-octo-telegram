@@ -9,13 +9,13 @@ import { sutlers } from '../src/rules/shop.ts';
 const T0 = Date.UTC(2026, 11, 3, 12);
 const stats = { a: 30, s: 30, d: 30, r: 30, m: 30 };
 
-test('hats and helms have their own head slot, apart from the armor', () => {
+test('GIVEN hats and helms WHEN equipped THEN they use the head slot apart from armor', () => {
   for (const type of Object.keys(helms)) {
     const key = `${type}@2`;
     assert.equal(item(key)?.kind, 'head', key);
     assert.equal(slotOf(key), 'head');
     assert.equal(requirement(key)?.stat, 'd');
-    assert.equal(sutlers.temple.items.includes(`${type}@1`), !helms[type].unique, type);
+    assert.equal(sutlers.temple.items.includes(`${type}@1`), !helms[type]!.unique, type);
   }
   const shade = newShade('Test', 'blade', T0, 1);
   shade.stats = { ...stats };

@@ -72,7 +72,7 @@ export interface Unlock {
   /** Points of this stat still missing. */
   points: number;
   /** Listed on the Techniques page. */
-  technique?: true;
+  technique?: true | undefined;
 }
 
 /** The nearest thing more of this stat opens: a metal, Dash, a spellbook, enchanting or a technique. */

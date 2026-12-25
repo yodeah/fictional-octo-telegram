@@ -15,12 +15,12 @@ import { raidDays, ROWS, summary } from '../tools/raids.ts';
 const HOUR = 3600000, DAY = 24 * HOUR, T0 = Date.UTC(2026, 10, 28, 12);
 const sim = createRequire(import.meta.url)('../public/engine/sim.js') as SimApi;
 
-test('raid candidates are pure, deterministic and only start once a bot can raid', () => {
+test('GIVEN bots WHEN raid candidates are listed THEN they are pure, deterministic and start only when a bot can raid', () => {
   const bots = makeBots(9, T0);
   const a = raidCandidates(bots, T0, T0 + 2 * DAY);
   const b = raidCandidates(bots, T0, T0 + 2 * DAY);
   assert.deepEqual(a.map(c => ({ id: c.bot.id, at: c.at })), b.map(c => ({ id: c.bot.id, at: c.at })));
-  assert.ok(a.every((c, i) => i === 0 || c.at >= a[i - 1].at), 'sorted by time');
+  assert.ok(a.every((c, i) => i === 0 || c.at >= a[i - 1]!.at), 'sorted by time');
   assert.ok(a.every(c => c.at >= T0 && c.at < T0 + 2 * DAY), 'within the window');
   assert.ok(a.every(c => raidsFrom(c.bot) <= c.at), 'no candidate before the bot can raid');
   assert.deepEqual(raidCandidates(bots, T0, T0), []);
@@ -61,7 +61,7 @@ test('raids and farming share one purse in time order: gold nets out exactly', (
   assert.equal(s.purse, before + report.gold + report.soldFor + raidGold);
 });
 
-test('catch-up still caps at OFFLINE_CAP and keeps only RAID_HISTORY raids, newest first', () => {
+test('GIVEN a long absence WHEN catch-up runs THEN it caps at OFFLINE_CAP and keeps the newest raids', () => {
   const s = sampleShade('Idle', 55, 'blade', 3);
   s.created = T0 - 400 * HOUR;
   s.purse = 1000000;
@@ -72,7 +72,7 @@ test('catch-up still caps at OFFLINE_CAP and keeps only RAID_HISTORY raids, newe
   assert.ok(report.seconds > OFFLINE_CAP, 'the raw away time is reported even though farming caps');
   assert.ok((s.raids ?? []).length <= RAID_HISTORY);
   const raids = s.raids ?? [];
-  assert.ok(raids.every((r, i) => i === 0 || r.at <= raids[i - 1].at), 'newest first');
+  assert.ok(raids.every((r, i) => i === 0 || r.at <= raids[i - 1]!.at), 'newest first');
 });
 
 test('recordRaids keeps the newest RAID_HISTORY, newest first', () => {
@@ -155,12 +155,12 @@ test('with nobody within two brackets, the nearest ones below raid instead', () 
   }
 });
 
-test('the middle day has one raid unmarked and two or three while Bloodmarked, at any purse', () => {
+test('GIVEN a middle day away WHEN raids are counted THEN one comes unmarked and two or three while Bloodmarked', () => {
   for (const row of [...ROWS, { level: 40, name: 'blade', path: 'blade' as const, purse: 4000 }]) {
     const unmarked = summary(raidDays(row, false, 60)), bloody = summary(raidDays(row, true, 60));
     assert.equal(unmarked.median, 1, `L${row.level} ${row.name}: ${unmarked.median} unmarked`);
-    assert.ok(unmarked.most <= RAID_CAP);
+    assert.ok(unmarked.most! <= RAID_CAP);
     assert.ok(bloody.median >= 2 && bloody.median <= 3, `L${row.level} ${row.name}: ${bloody.median} marked`);
-    assert.ok(bloody.most <= MARKED_RAID_CAP);
+    assert.ok(bloody.most! <= MARKED_RAID_CAP);
   }
 });

@@ -20,7 +20,7 @@ export class Rng {
   }
   range(low: number, high: number): number { return low + (high - low) * this.float(); }
   int(n: number): number { return Math.floor(this.float() * n); }
-  pick<T>(list: readonly T[]): T { return list[this.int(list.length)]; }
+  pick<T>(list: readonly T[]): T { return list[this.int(list.length)]!; }
   chance(p: number): boolean { return this.float() < p; }
 }
 

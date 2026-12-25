@@ -17,14 +17,14 @@ export const rankProgress = (xp = 0) => {
 
 export function RationPicker({ game, say }: { game: Game; say: (m: string | null) => void }) {
   const { shade } = game;
-  const held = FOOD_HEAL.map((_, tier) => tier).filter(tier => tier && (shade.pack[`food.${tier}`] > 0 || shade.rations === tier));
+  const held = FOOD_HEAL.map((_, tier) => tier).filter(tier => tier && ((shade.pack[`food.${tier}`] ?? 0) > 0 || shade.rations === tier));
   return <div className="rations">
     <p>Current meal: <b>{currentMeal(shade)}</b></p>
     <label className="auto">
       Next meal
       <select data-tutor="rations" value={shade.rations ?? ''} onChange={e => perform(game, say, rationChoice(Number(e.target.value) || null))}>
         <option value="">eat nothing</option>
-        {held.map(tier => <option key={tier} value={tier}>{fishNames[tier]} · +{Math.round(FOOD_HEAL[tier] * FED_SHARE)} life a kill · {shade.pack[`food.${tier}`] || 'none'} left</option>)}
+        {held.map(tier => <option key={tier} value={tier}>{fishNames[tier]} · +{Math.round(FOOD_HEAL[tier]! * FED_SHARE)} life a kill · {shade.pack[`food.${tier}`] || 'none'} left</option>)}
       </select>
     </label>
     <p className="muted">{nextMealNote(shade)}</p>
@@ -63,7 +63,7 @@ export function Fishing({ game, say }: Props) {
 export function Cooking({ game, say }: Props) {
   const { shade } = game;
   const cooking = skillLevel(shade.cookingXp);
-  const raw = FOOD_HEAL.map((_, tier) => tier).filter(tier => tier && shade.pack[`fish.${tier}`] > 0);
+  const raw = FOOD_HEAL.map((_, tier) => tier).filter(tier => tier && (shade.pack[`fish.${tier}`] ?? 0) > 0);
 
   function cookAll(tier: number) {
     perform(game, say, cookCatch(tier), ({ made, burned }) =>

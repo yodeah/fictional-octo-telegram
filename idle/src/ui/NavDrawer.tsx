@@ -11,14 +11,14 @@ export interface NavTab { id: Tab; label: string; icon: IconName; hint: string }
 
 export function NavDrawer({ tabs, tab, marks, purse, name, onTab, onTour, flash }: {
   tabs: NavTab[]; tab: Tab; marks: Partial<Record<Tab, string>>; purse: number; name: string;
-  onTab: (t: Tab) => void; onTour?: () => void;
+  onTab: (t: Tab) => void; onTour?: (() => void) | undefined;
   /** The tour's flashing tab: while the drawer is shut the hamburger flashes in its place. */
-  flash?: Tab;
+  flash?: Tab | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const drawer = useRef<HTMLElement>(null);
-  const current = tabs.find(t => t.id === tab) ?? tabs[0];
+  const current = tabs.find(t => t.id === tab) ?? tabs[0]!;
   const marked = tabs.filter(t => t.id !== tab && marks[t.id]).length;
 
   useEffect(() => {

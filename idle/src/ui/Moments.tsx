@@ -30,8 +30,8 @@ export function Moments({ waiting, take, shade, onShade, onItem, onEquip }: Prop
   useEffect(() => {
     if (current || blocked || !waiting.length) return;
     // Issue 8: the sound for a level or a find starts here, once per moment.
-    setCurrent(waiting[0]);
-    take(waiting[0]);
+    setCurrent(waiting[0]!);
+    take(waiting[0]!);
   }, [current, blocked, waiting, take]);
   useEffect(() => {
     if (!current || current.kind === 'find' || blocked) return;

@@ -151,11 +151,11 @@ test('a full pack sells new loot to the Sutler', () => {
   assert.ok(r.soldFor > 0);
 });
 
-test('an enemy far too strong for the build is a deadly hunt: it starts, and a fall ends it', () => {
+test('GIVEN an enemy far too strong WHEN hunted THEN the hunt starts as deadly and a fall ends it', () => {
   const s = fresh();
   const e = enemies.filter(x => x.zone === 'temple' && !x.slayer).sort((a, b) => b.level - a.level)[0];
-  assert.ok(shadeHunt(s, e).risky && shadeHunt(s, e).fall >= .5, 'indicated as risky, not locked');
-  assert.equal(startHunt(s, e, T0), null);
+  assert.ok(shadeHunt(s, e!).risky && shadeHunt(s, e!).fall >= .5, 'indicated as risky, not locked');
+  assert.equal(startHunt(s, e!, T0), null);
   const r = advance(s, 600, T0 + 600e3);
   assert.equal(s.hunt, null);
   assert.ok(r.fell, 'it falls');

@@ -19,7 +19,7 @@ export const masterworks: Masterwork[] = [
 export function masterworkBlocked(shade: Shade, work: Masterwork): string | null {
   if (!skillOpen(shade, 'smithing')) return 'Complete The Anvil’s Due to unlock Smithing.';
   for (const [skill, rank] of Object.entries(work.needs) as [SkillId, number][]) {
-    if (!skillOpen(shade, skill) || skillOf(shade, skill) < rank) return `Needs ${skill[0].toUpperCase() + skill.slice(1)} ${rank}.`;
+    if (!skillOpen(shade, skill) || skillOf(shade, skill) < rank) return `Needs ${skill[0]!.toUpperCase() + skill.slice(1)} ${rank}.`;
   }
   for (const [key, qty] of Object.entries(work.materials)) if ((shade.pack[key] ?? 0) < qty) return `Needs ${qty} × ${itemName(key)}.`;
   if (shade.purse < work.obols) return `Needs ${work.obols} obols.`;

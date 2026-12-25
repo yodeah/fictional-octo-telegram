@@ -85,7 +85,7 @@ export function queueMoments(waiting: Moment[], added: Moment[]): Moment[] {
   const total = finds.reduce((sum, m) => sum + 1 + m.more, 0);
   if (total > FINDS_SHOWN) {
     const best = finds.map(m => m.key).sort(byBestFind)[0];
-    out.push({ kind: 'find', key: best, more: total - 1 });
+    out.push({ kind: 'find', key: best!, more: total - 1 });
   } else out.push(...finds);
   return out;
 }
