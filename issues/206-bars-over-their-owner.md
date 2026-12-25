@@ -1,10 +1,10 @@
 ---
 title: Keep each health bar over its own fighter
-status: open
+status: done
 depends_on: [205]
 priority: 114
 tokens: 5k
-tags: [open-issue, ready]
+tags: [done]
 source: docs/arena-look-plan.md
 ---
 **Goal:** at a glance, players can tell whose health bar is whose.
@@ -35,3 +35,21 @@ however far apart they are in depth. `labelLayout` then stacks the bars upward.
 
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no console errors: several 2v2 bouts to the end,
 a hunt and a Catacombs room. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md).
+
+## Result
+
+Commits e9e2275 and 4afb939, deployed to the live `/idle/` page.
+
+**Try:** `npm run build && npm run preview` in `idle/`, open the Fight Sim and watch a 2v2 (`fight.html?seed=3`, `seed=11`,
+and `seed=5` for a four-way scrum).
+
+**Checked:** frames from 2v2 and 1v1 bouts at 1280x800, 1024x768 and 375x812, a hunt, a watched duel, a pack and a
+Catacombs room; `npm test` (318 pass), typecheck and build. Whole bouts stepped at 60 fps: the median gap from bar to
+head is about 0.62 world units, the 99th percentile move in one frame about 0.12.
+
+**Left weak or unchecked:**
+- In a four-way scrum about 1 bar in 5 on seed 5 is nearer another fighter's head than its owner's (under 1 in 100 on
+  seed 11). Team color, the pointer and the thread are what tell them apart, and two teammates there can take a second look.
+- Bars cross each other for a few frames when they change order. The worst single-frame move measured was 0.6 units.
+- A fighter deep behind a name panel has no bar until it comes out; while fading, a bar can sit under a panel for a few frames.
+- Not tried on a real phone. The app's Pit and Coliseum views were not watched; the watched duel uses the same view.
