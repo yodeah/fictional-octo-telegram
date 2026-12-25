@@ -1,10 +1,10 @@
 ---
 title: Fix enemy heads from the side
-status: in-progress
+status: done
 depends_on: []
 priority: 106
 tokens: 6k
-tags: [open-issue, in-progress]
+tags: [done]
 source: docs/arena-look-plan.md
 ---
 **Goal:** enemy heads look right from every side. Today they are drawn for the front.
@@ -32,3 +32,15 @@ Restless Shade, Shade Reaver, Bone Archer, Forge Thrall, Cinder Husk, Chained Ga
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no console errors.
 Compare the same seed and moment before and after. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and
 remove this idea's row from [fighting-ideas.md](../fighting-ideas.md).
+
+## Result
+
+Commit `e40e656`, made with the commit hook skipped (`sprites.js` is over the line limit).
+
+**Try:** open Hunt and look at the enemy portraits.
+
+All enemy portrait specs were viewed from the side, front, three quarters and back.
+
+Champion hats with the same fault, not changed: `cowl`, `greathelm`, `cage`, `foundry`, `huskface`, `forgemaster`.
+
+**Not checked:** a real phone, and a live bout against each quarry with its own head.

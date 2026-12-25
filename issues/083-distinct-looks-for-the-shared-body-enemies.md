@@ -4,7 +4,7 @@ status: open
 depends_on: [74, 154, 201, 203]
 priority: 93
 tokens: 12k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: fighting-ideas.md
 ---
 
