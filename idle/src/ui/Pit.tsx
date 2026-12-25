@@ -1,7 +1,7 @@
 // The Cinder Pit tab: pick a side, stake obols and watch the bout on the Molten Forge.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { loadHades } from '../fight/FightView.tsx';
+import { loadHades } from '../fight/arena.ts';
 import {
   candidatesFor, gearLine, HOUSE_CUT, maxStake, nextCard, oddsFrom, payoutOf, PIT_MAP, pitCard, pitRecord, placeWager, runBout, settle,
   trialSeed, TRIALS, type PitCard, type PitFighter, type Settlement, type SimApi

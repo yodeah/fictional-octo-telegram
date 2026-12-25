@@ -9,7 +9,8 @@ import type { Enemy } from '../rules/enemies.ts';
 import { planBout, type HuntBout } from '../rules/huntBout.ts';
 import { hash } from '../rules/rng.ts';
 import type { Shade } from '../rules/shade.ts';
-import { claimArena, loadHades, showArena, type Duel } from './FightView.tsx';
+import { loadHades, type Duel } from '../adapters/arena.ts';
+import { claimArena, showArena } from './FightView.tsx';
 import { huntClock, playHunt } from './hitStop.ts';
 
 const FADE = .35; // seconds the picture takes to fade between one bout and the next

@@ -6,7 +6,8 @@ import { createRequire, registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseSync, transformSync, Visitor } from 'rolldown/utils';
-import type { BoutEnd, Duel, loadHades, Renderer, SimEvent, SimFighterState } from '../src/fight/FightView.tsx';
+import type { Duel, loadHades, Renderer, SimEvent, SimFighterState } from '../src/adapters/arena.ts';
+import type { BoutEnd } from '../src/fight/FightView.tsx';
 import { sampleShade } from '../src/rules/build.ts';
 import { enemyById } from '../src/rules/enemies.ts';
 import { shadeHunt } from '../src/rules/farm.ts';
@@ -90,7 +91,7 @@ const sim = {
 
 Object.assign(globalThis, {
   effects,
-  window: { HadesSim: sim, HadesRender: render, HadesSprites: {} },
+  window: { HadesSim: sim, HadesRender: render, HadesSprites: { get() {}, warm() {} } },
   document: {
     hidden: false, createElement: element, addEventListener() {}, removeEventListener() {},
     head: { append: (script: ReturnType<typeof element>) => queueMicrotask(() => script.onload?.()) }
@@ -100,7 +101,10 @@ Object.assign(globalThis, {
   cancelAnimationFrame() {}
 });
 
-const views = async () => ({ ...await import('../src/fight/FightView.tsx'), ...await import('../src/fight/HuntFight.tsx') });
+const views = async () => ({
+  ...await import('../src/fight/arena.ts'), ...await import('../src/fight/FightView.tsx'),
+  ...await import('../src/fight/HuntFight.tsx')
+});
 const nextFrame = () => {
   now += 1000 * FRAME;
   const run = queued;
@@ -152,19 +156,24 @@ async function hunt(t: TestContext, { calm = false, kills = 1, away = [0, 0] } =
 
 const falls = (frames: Awaited<ReturnType<typeof hunt>>['frames']) => frames.filter(f => f.events.some(e => e.type === 'death'));
 
-test('GIVEN a missing arena script WHEN the loader retries THEN it loads the scripts in order and shares the engine', async t => {
-  const { loadHades } = await views();
-  const loaded: string[] = [];
-  t.mock.method(document.head, 'append', (script: ReturnType<typeof element>) => {
-    loaded.push(script.src);
-    if (loaded.length === 1) queueMicrotask(() => script.onerror?.());
-    else queueMicrotask(() => script.onload?.());
-  });
-  await assert.rejects(loadHades(), /Could not load engine\/data.js/);
-  const retry = loadHades();
-  assert.equal(loadHades(), retry);
-  assert.equal((await retry).Sim, sim);
-  assert.deepEqual(loaded, ['data', 'data', 'sim', 'sprites', 'monsters', 'render'].map(name => `./engine/${name}.js`));
+test('GIVEN the hunt has the arena WHEN a watched bout opens over it and closes THEN the canvas goes there and back', async t => {
+  const { claimArena, showArena } = await views();
+  const [below, above] = [element(), element()];
+  const clean = t.mock.method(render, 'reset');
+  const canvas = t.mock.method(document, 'createElement');
+  const show = (host: ReturnType<typeof element>) => showArena(host as unknown as HTMLElement, render);
+  const hunting = claimArena();
+  show(below);
+  const watching = claimArena();
+  assert.deepEqual([hunting.owns(), watching.owns()], [false, true]);
+  show(above);
+  show(above);
+  watching.release(above as unknown as HTMLElement);
+  assert.equal(hunting.owns(), true);
+  show(below);
+  hunting.release(below as unknown as HTMLElement);
+  assert.equal(clean.mock.callCount(), 3);
+  assert.ok(canvas.mock.callCount() <= 1, 'the page keeps one canvas');
 });
 
 test('GIVEN a live hunt WHEN heavy or critical blows land over two kills THEN the picture holds and each fall is still on time', async t => {

@@ -31,7 +31,7 @@ index.html → src/main.tsx → ui/App.tsx          hash routes: menu, #grind[/t
                    │               rules/*          pure TypeScript, no DOM, no React
                    │                    │ fighter lineups, and `sim` passed in
                    ▼                    ▼
-            fight/FightView.tsx ──loadHades()──▶ public/engine/  data → sim → sprites → monsters → render
+            adapters/arena.ts ────loadHades()──▶ public/engine/  data → sim → sprites → monsters → render
                                                       ▲
 public/fight.html ── <script> tags ───────────────────┘ + main.js (Fight Sim page only)
 ```
@@ -57,8 +57,10 @@ public/fight.html ── <script> tags ─────────────�
 - `rules/arena/index.ts` defines the seeded bout request for raids and rooms. Pit and room rules
   use the same headless step of 1/60 s. The Pit treats a timeout as a draw and a room treats it as a fall.
   `tests/arena-contract.test.ts` checks the plain engine and a substitute against both policies.
-- **`fight/FightView.tsx`** is the only way the app loads the engine. `loadHades()` injects the
-  scripts once. One arena canvas is shared; the view mounted last has it (`claimArena`).
+- **`adapters/arena.ts`** is the only way the app loads the engine. `loadHades()` injects the
+  scripts once and in order, checks the functions the app calls on their globals, and forgets a failed
+  load so the next call starts again. Screens import it through `fight/arena.ts`, without React. One arena
+  canvas is shared; the view mounted last has it (`claimArena` in `fight/FightView.tsx`).
 - **`public/sprite-preview.html`** uses the same engine scripts to inspect champion poses over
   the Drowned Temple at phone size. It sets a pose for the renderer without stepping combat.
 - **Back button:** each screen is its own history entry (`selectTab` in `ui/Grind.tsx`). Anything that opens on

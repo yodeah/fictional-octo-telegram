@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useOdds } from './useOdds.ts';
-import { loadHades } from '../fight/FightView.tsx';
+import { loadHades } from '../fight/arena.ts';
 import { botAt, makeBots, type Bot } from '../rules/bots.ts';
 import { shadeFighter, type LineupSlot } from '../rules/build.ts';
 import { combatLevel } from '../rules/combat.ts';

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import type { loadHades } from '../src/fight/FightView.tsx';
+import type { loadHades } from '../src/adapters/arena.ts';
 import { enemyFighter, lineup, sampleShade, shadeFighter, spellbooks, type LineupSlot } from '../src/rules/build.ts';
 import { combatant, hitChance } from '../src/rules/combat.ts';
 import { enemies, enemyCombatant } from '../src/rules/enemies.ts';

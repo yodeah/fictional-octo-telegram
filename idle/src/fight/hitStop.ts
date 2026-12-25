@@ -3,7 +3,7 @@
 // until it has caught up, and it is home again before the kill.
 
 import { boutTime } from '../rules/huntBout.ts';
-import type { Duel, SimEvent } from './FightView.tsx';
+import type { Duel, SimEvent } from '../adapters/arena.ts';
 
 const STEP = 1 / 60;
 /** How much faster the hunt's picture runs while it catches up. */

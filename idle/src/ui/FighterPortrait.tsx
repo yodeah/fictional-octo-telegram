@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { loadHades, type SpriteSpec } from '../fight/FightView.tsx';
+import { loadHades, type SpriteSpec } from '../fight/arena.ts';
 import type { SimFighter } from '../rules/build.ts';
 
 // A small 2.5D render of a fighter as the arena draws them, with the secondary weapon on the model.

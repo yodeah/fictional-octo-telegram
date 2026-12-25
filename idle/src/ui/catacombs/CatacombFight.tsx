@@ -2,7 +2,8 @@
 // life, boons and the room count are over it. Run.tsx mounts a new one for every room.
 
 import { useRef, useState } from 'react';
-import { loadHades, useBout, type Duel } from '../../fight/FightView.tsx';
+import { loadHades, type Duel } from '../../fight/arena.ts';
+import { useBout } from '../../fight/FightView.tsx';
 import type { SimFighter } from '../../rules/build.ts';
 import { DUNGEONS, roomBattle, type CatacombSim, type Run } from '../../rules/catacombs.ts';
 import { hash } from '../../rules/rng.ts';

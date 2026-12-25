@@ -1,7 +1,7 @@
 // Small pieces the catacomb screens share.
 
 import { useEffect, useRef } from 'react';
-import { loadHades, type SpriteSpec } from '../../fight/FightView.tsx';
+import { loadHades, type SpriteSpec } from '../../fight/arena.ts';
 import { BOONS, RANKS, type BoonId, type CreatureId, type Run } from '../../rules/catacombs.ts';
 import { Icon, type IconName } from '../icons.tsx';
 

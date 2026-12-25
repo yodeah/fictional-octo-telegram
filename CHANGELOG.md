@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 21:15 +0100 · Sturdier arena loading
+
+If the arena files arrive incomplete, the game now tries again on the next load instead of keeping a broken arena. Fights look and play as before.
+
+**Check:** start a hunt and watch a Cinder Pit bout.
+
 ### 2026-12-25 21:09 +0100 · Catch-up and saving reorganised
 
 The code that catches your shade up after time away and saves your actions now runs apart from the screens. Play is unchanged.

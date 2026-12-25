@@ -1,10 +1,10 @@
 ---
 title: Commit a Sutler purchase through the session
-status: open
+status: in-progress
 depends_on: [237]
 priority: 6.7
 tokens: 6k
-tags: [open-issue, blocked]
+tags: [open-issue, in-progress]
 source: docs/architecture-plan.md
 ---
 Follow [milestone C](../docs/architecture-plan.md#milestones).

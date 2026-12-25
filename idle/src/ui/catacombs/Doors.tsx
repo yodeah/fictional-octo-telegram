@@ -2,7 +2,7 @@
 // a real button over each door and the stair, and the strip that says what is behind the chosen one.
 
 import { useEffect, useRef, useState } from 'react';
-import { loadHades, type Duel, type Point, type Renderer } from '../../fight/FightView.tsx';
+import { loadHades, type Duel, type Point, type Renderer } from '../../fight/arena.ts';
 import {
   BOON_CHANCE, BOONS, CREATURES, DRY_STEP, DUNGEONS, FONT_HEAL, HEAL, boonValue, doorsFor,
   type CreatureId, type Door, type RoomKind, type Run, type Trait

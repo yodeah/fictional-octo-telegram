@@ -1,5 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { loadHades, type SpriteSpec, type SpritePose } from '../fight/FightView.tsx';
+import { loadHades, type SpriteSpec, type SpritePose } from '../fight/arena.ts';
 import { HuntFight } from '../fight/HuntFight.tsx';
 import { enemyTier, zones, type Enemy } from '../rules/enemies.ts';
 import { quarryLooks } from '../rules/build.ts';

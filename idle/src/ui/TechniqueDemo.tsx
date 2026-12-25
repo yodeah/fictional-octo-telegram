@@ -3,7 +3,8 @@
 // rules/signatureDemo.ts) and replayed from just before it. It is for show and never changes the save.
 
 import { useEffect, useRef } from 'react';
-import { claimArena, loadHades, showArena, type Duel } from '../fight/FightView.tsx';
+import { loadHades, type Duel } from '../fight/arena.ts';
+import { claimArena, showArena } from '../fight/FightView.tsx';
 import type { Appearance } from '../rules/appearance.ts';
 import type { LineupSlot } from '../rules/build.ts';
 import type { MilestoneId } from '../rules/milestones.ts';

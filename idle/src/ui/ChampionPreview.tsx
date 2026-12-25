@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { loadHades } from '../fight/FightView.tsx';
+import { loadHades } from '../fight/arena.ts';
 import type { Loadout } from '../rules/combat.ts';
 import type { SimEntry } from '../rules/build.ts';
 import { describe, itemName, type Slot } from '../rules/gear.ts';

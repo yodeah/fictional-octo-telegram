@@ -88,6 +88,12 @@ test('GIVEN a browser branch WHEN its original line is omitted from a run THEN t
   verifyCoverage(source, './browser-coverage.test.ts', 'history.back();', '^GIVEN an open overlay', '^GIVEN an abandoned overlay');
 });
 
-test('GIVEN the arena view WHEN script loading fails THEN the error callback is covered on its original TSX line', () => {
-  verifyCoverage('src/fight/FightView.tsx', './hit-stop-views.test.ts', 'script.onerror =', '^GIVEN a live hunt WHEN', '^GIVEN a missing arena script');
+test('GIVEN the arena loader WHEN script loading fails THEN the error callback is covered on its original line', () => {
+  verifyCoverage('src/adapters/arena.ts', './arena-loader.test.ts', 'script.onerror =',
+    '^GIVEN the real arena scripts', '^GIVEN a missing arena script');
+});
+
+test('GIVEN the arena view WHEN a boss falls THEN its branch is covered on its original TSX line', () => {
+  verifyCoverage('src/fight/FightView.tsx', './hit-stop-views.test.ts', 'const boss =',
+    '^GIVEN a live hunt WHEN', '^GIVEN a watched bout WHEN the last foe');
 });

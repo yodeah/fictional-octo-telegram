@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import type { loadHades } from '../src/fight/FightView.tsx';
+import type { loadHades } from '../src/adapters/arena.ts';
 import type { BoutRequest } from '../src/rules/arena/index.ts';
 import { roomBattle, finishRoom, type CatacombSim } from '../src/rules/catacombs.ts';
 import { boutResult, pitCard, PIT_MAP, type SimApi } from '../src/rules/pit.ts';

@@ -1,49 +1,15 @@
 // Shows one bout in the arena renderer. The sim and renderer are the plain engine scripts
-// in public/engine/, loaded once on first use. There is one canvas for the whole page: HadesRender.init adds
+// in public/engine/, loaded by adapters/arena.ts. There is one canvas for the whole page: HadesRender.init adds
 // a resize listener, so it runs once, and the canvas moves into whichever FightView is showing.
 // React renders only the empty host and the HUD frame; the loop updates both by hand.
 
 import { memo, useEffect, useRef, type DependencyList, type RefObject } from 'react';
-import type { EnemyLook, LineupSlot } from '../rules/build.ts';
+import { loadHades, type ArenaEngine, type Duel, type Renderer, type SimFighterState } from '../adapters/arena.ts';
+import type { LineupSlot } from '../rules/build.ts';
 import { hitStop, isPack } from './hitStop.ts';
 
-export interface SimEvent { type: string; who?: number; by?: number; damage?: number; glance?: boolean; critical?: boolean; heavy?: boolean; perfect?: boolean }
-export interface SimFighterState {
-  name: string; team: number; hp: number; maxHP: number; mana: number; maxMana: number; dead: boolean; dealt: number; glances: number;
-  /** `monster` marks a catacomb creature. */
-  kit?: { monster?: string; casts?: unknown[] };
-}
-export interface Duel { time: number; winner: number | null; map: string; events: SimEvent[]; fighters: SimFighterState[] }
-export type SpritePose = 'idle' | 'run' | 'windup' | 'active' | 'recover' | 'dead';
-export interface SpriteSpec {
-  team: number; kit: string; rig?: 'original' | 'new'; armor: string; weapon: string; spare: string;
-  weaponTier?: number; spareTier?: number;
-  weaponLook?: string; spareLook?: string; enemyLook?: EnemyLook;
-  shield: string | null; cracks: number; frozen: boolean; appearance?: object;
-}
-interface Hades {
-  Sprites: {
-    get(spec: SpriteSpec, facing: number, anim: SpritePose, shape: string | null, progress: number):
-      { image: CanvasImageSource; x: number; y: number; w: number; h: number };
-    /** Bakes creatures ahead of a fight: call the result each frame until it answers false. */
-    warm(creatures: { monster: string; elite: boolean }[]): (ms: number) => boolean;
-  };
-  Sim: { createBattle(lineup: LineupSlot[], seed: number, map: string, options?: { waves?: object[]; traps?: object[] }): Duel; step(duel: Duel, dt: number): void };
-  Render: {
-    init(canvas: HTMLCanvasElement): void;
-    draw(duel: Duel, dt: number, options?: object): void;
-    onEvent(e: SimEvent, duel: Duel): void;
-    reset(): void;
-    /** Where the doors and the stair of the room on screen are (catacombs). */
-    places(doors: number): { doors: Point[]; stair: Point };
-    /** A point of the floor as last drawn, in CSS pixels of the canvas. */
-    screen(x: number, y: number, high?: number): Point;
-    /** The corners of a walk round the room's stone and pits. */
-    route(from: Point, to: Point): Point[];
-  };
-}
-export interface Point { x: number; y: number }
-export type Renderer = Hades['Render'];
+// state/store.ts still takes the loader from here.
+export { loadHades };
 
 const STEP = 1 / 60;
 // A bout that runs this long without a winner is called a draw.
@@ -57,24 +23,6 @@ const ENTER = .45, INTRO = 2, STRIDE = 3.5;
 const APPROACH = 1.8;
 // The arena's running stride (sprites.js strideLength).
 const STEP_LENGTH = 2.1;
-
-let hades: Promise<Hades> | null = null;
-
-/** Loads engine/*.js in the order the Fight Sim page uses. */
-export function loadHades(): Promise<Hades> {
-  hades ??= ['data', 'sim', 'sprites', 'monsters', 'render'].reduce((ready, name) => ready.then(() => new Promise<void>((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = `./engine/${name}.js`;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error(`Could not load engine/${name}.js`));
-    document.head.append(script);
-  })), Promise.resolve()).then(() => {
-    const w = window as unknown as { HadesSim: Hades['Sim']; HadesRender: Hades['Render']; HadesSprites: Hades['Sprites'] };
-    return { Sim: w.HadesSim, Render: w.HadesRender, Sprites: w.HadesSprites };
-  });
-  hades.catch(() => { hades = null; });
-  return hades;
-}
 
 let canvas: HTMLCanvasElement | null = null;
 
@@ -94,7 +42,7 @@ export function claimArena() {
 }
 
 /** Moves the arena into `host`, with a clean renderer, if it isn't there already. */
-export function showArena(host: HTMLElement, render: Hades['Render']) {
+export function showArena(host: HTMLElement, render: ArenaEngine['Render']) {
   if (canvas?.parentElement === host) return;
   if (canvas) {
     host.append(canvas);
@@ -124,7 +72,7 @@ interface Props {
 
 interface Bout {
   /** Builds the duel once the engine has loaded. It runs again only when `deps` change. */
-  create: (sim: Hades['Sim']) => Duel;
+  create: (sim: ArenaEngine['Sim']) => Duel;
   /** Playback speed; changing it doesn't restart the bout. */
   speed?: number;
   /** Raise to jump to the result: the same steps run without being drawn. */
@@ -161,7 +109,7 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
   useEffect(() => {
     let alive = true, frame = 0, last = 0;
     const arena = claimArena(), node = host.current;
-    let duel: Duel | null = null, hades: Hades | null = null;
+    let duel: Duel | null = null, hades: ArenaEngine | null = null;
     let accumulator = 0, pause = 0, slow = 0, settle = -1, idle = -1, stopped = false, seen = skipped.current;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // How far through each part of the staging; a part that doesn't apply starts finished.

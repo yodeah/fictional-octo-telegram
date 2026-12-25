@@ -1,7 +1,7 @@
 // Runs the Gloam's practice bouts one at a time, so the screen stays responsive meanwhile.
 
 import { useEffect, useRef, useState } from 'react';
-import { loadHades } from '../fight/FightView.tsx';
+import { loadHades } from '../fight/arena.ts';
 import type { BotView } from '../rules/bots.ts';
 import type { SimFighter } from '../rules/build.ts';
 import { trialBout, trialCount, trialSlots } from '../rules/odds.ts';

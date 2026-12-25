@@ -2,7 +2,7 @@
 // is written to the save (rules/delve.ts); the screens of a run are the practice mode's.
 
 import { useEffect, useRef, useState } from 'react';
-import { loadHades } from '../../fight/FightView.tsx';
+import { loadHades } from '../../fight/arena.ts';
 import { DELVE_COST, DUNGEONS, type DungeonId, type Run } from '../../rules/catacombs.ts';
 import { xpToNext } from '../../rules/curve.ts';
 import {

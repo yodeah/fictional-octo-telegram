@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import type { loadHades } from '../src/fight/FightView.tsx';
+import type { loadHades } from '../src/adapters/arena.ts';
 import { hitStop, huntClock, MOST_BEHIND, playHunt } from '../src/fight/hitStop.ts';
 import { enemyFighter, lineup, sampleShade, shadeFighter } from '../src/rules/build.ts';
 import { enemyById } from '../src/rules/enemies.ts';
