@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 21:51 +0100 · Gloam attacks settle in one step
+
+The Gloam result you watch now comes from exactly what was saved. If the save fails, nothing is spent and no bout is shown.
+
+**Check:** open the Gloam, attack a rival, watch the bout and confirm that one energy is gone.
+
 ### 2026-12-25 21:43 +0100 · Watched bouts report the deciding blow
 
 A watched fight's time and damage totals now stop at the deciding blow, the same as when you skip it.

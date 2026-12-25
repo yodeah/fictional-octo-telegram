@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useOdds } from './useOdds.ts';
+import { gloamAttack } from '../application/gloam.ts';
 import { loadHades } from '../fight/arena.ts';
 import { botAt, makeBots, type Bot } from '../rules/bots.ts';
 import { shadeFighter, type LineupSlot } from '../rules/build.ts';
@@ -12,17 +13,15 @@ import { ItemArt } from './ItemView.tsx';
 import { FighterPortrait } from './FighterPortrait.tsx';
 import { zones } from '../rules/enemies.ts';
 import {
-  claimLadderRank, ladderBots, ladderRank, ladderRankOf, recruitSworn, swornCandidates, swornFighter, swornFor,
+  ladderBots, ladderRank, recruitSworn, swornCandidates, swornFighter, swornFor,
   swornOf, LADDER_SIZE, type LadderKind
 } from '../rules/ladder.ts';
-import { runBout } from '../rules/arena/index.ts';
-import { withBoons } from '../rules/boons.ts';
 import {
-  attackSeed, botGoldTaken, botLoadout, bracket, cantAttack, deposit, gloamTargets,
-  failedAttack, marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, swornCut, SWORN_SHARE, withdraw, energyIn, ENERGY_COST, ENERGY_HOURS, ENERGY_MAX, claimDailyEnergy, type AttackResult
+  botGoldTaken, botLoadout, bracket, cantAttack, deposit, gloamTargets,
+  failedAttack, marked, pkInfamy, pkState, pkXp, shadeProtected, swornCut, SWORN_SHARE, withdraw, energyIn, ENERGY_COST, ENERGY_HOURS, ENERGY_MAX, claimDailyEnergy, type AttackResult
 } from '../rules/pk.ts';
 import type { RaidRecord } from '../rules/raid.ts';
-import { allLikelyToBeatYou, inOrder, rankRivals, trialCount, trialSlots } from '../rules/odds.ts';
+import { allLikelyToBeatYou, inOrder, rankRivals, trialCount } from '../rules/odds.ts';
 import type { Game } from '../state/store.ts';
 import type { Tab } from './Grind.tsx';
 import { duration, fmt } from './format.ts';
@@ -96,28 +95,13 @@ export function Gloam({ game, say, go }: { game: Game; say: (m: string | null) =
   const ordered = inOrder(rows, order.ids, r => r.id);
 
   const attack = async (bot: Bot, mode: LadderKind = '1v1') => {
-    const v = botAt(bot, Date.now());
-    if (!v) return;
-    const why = cantAttack(shade, v, Date.now());
-    if (why) return say(why);
-    const companion = mode === '2v2' ? (sworn && swornFighter(sworn, Date.now())) : null;
-    if (mode === '2v2' && !companion) return say('Recruit a Sworn first.');
-    if (mode === '2v2' && sworn?.id === bot.id) return say(`${bot.name} is your Sworn.`);
+    const n = pk.n;
     setBusy(true);
     try {
       const sim = (await loadHades()).Sim;
-      const seed = attackSeed(shade), map = v.hunting.zone;
-      const slots = withBoons(trialSlots(shade, v, companion), seed);
-      const winner = runBout(sim, slots, seed, map);
-      const rank = ladderRankOf(bots, Date.now(), bot.id);
-      let out: AttackResult | string = '';
-      const error = game.act((s, t) => {
-        out = resolveAttack(s, bot, winner, t, mode === '2v2');
-        if (typeof out !== 'string' && out.won && rank) claimLadderRank(s, mode, rank);
-        return typeof out === 'string' ? out : null;
-      });
-      if (error) return say(error);
-      setShow({ title: `${shade.name} vs ${bot.name}`, slots, map, seed, result: out as unknown as AttackResult, foe: bot.name });
+      const settled = game.execute(gloamAttack(sim, { bots, bot, mode, n }));
+      if (!settled.ok) return say(settled.error);
+      setShow({ title: `${shade.name} vs ${bot.name}`, ...settled.value });
     } finally { setBusy(false); }
   };
 

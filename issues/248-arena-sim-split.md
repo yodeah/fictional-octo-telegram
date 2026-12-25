@@ -1,10 +1,10 @@
 ---
 title: Split the plain simulation scripts
-status: open
+status: in-progress
 depends_on: [242]
 priority: 2.5
 tokens: 16k
-tags: [open-issue, blocked]
+tags: [open-issue, in-progress]
 source: docs/architecture-plan.md
 ---
 Follow [milestone G](../docs/architecture-plan.md#milestones).
