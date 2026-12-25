@@ -47,6 +47,43 @@ backups before allowing replacement. Distinguish invalid data from unavailable s
 for idempotence, especially the one-time training refund. Coordinate later write ownership with
 [issue 144](../issues/144-two-tabs-one-save.md).
 
+### Save schema migrations
+
+**Design for milestone A.** The deployed game still writes `Shade.v = 1` under
+`ash-and-obol.shade.v1`. Its backup key is `ash-and-obol.shade.backup.v1` and its text code
+starts with `AO1.`. Keep that format for this phase. The following protocol applies when the
+reader is rewritten. Introducing a new payload version requires a separate compatibility change.
+
+1. Capture anonymized synthetic fixtures for the original v1 shape, a fully populated current
+   shade and each later version. Keep the input bytes and expected restored state under
+   `idle/tests/fixtures/saves/`. Test the reader before changing the writer.
+2. Read the primary slot, backup wrapper or decoded code as `unknown`. Distinguish missing,
+   inaccessible, malformed and newer-than-supported data. Validate the version before dispatch.
+   Never interpret an unknown version as a new character.
+3. Use one decoder for all three entry points. Validate required fields for the source version
+   before migration. Check finite values, item quantities, equipment, stats, clocks and active
+   hunt, wager and delve references. Default only fields that were optional in that version.
+   Keep the original text available for recovery.
+4. Apply explicit, ordered `vN → vN+1` functions to a fresh candidate. Validate each result
+   before moving on. Require deterministic output with no storage, timers or RNG draws.
+   Normalize older v1 markers once, preserving existing location restoration, training refund,
+   equipment stowing and seen-item initialization. Catch up only after restoration succeeds.
+5. Before replacing a working save, validate the final candidate and round-trip its serialized
+   form through the reader. Confirm import, retain a readable recovery copy and check ownership.
+   If a write fails, preserve the last good save and report the failure. Never start autosave
+   over an unrecognized or damaged slot. Offer a verified backup, a raw export and explicit reset.
+6. Roll out readers before writers. When rollback to an older reader is possible, keep a compatible
+   recovery copy and test it before enabling new writes. A downgrade must refuse unfamiliar data
+   without overwriting it. Record the last supported input and output versions with each release.
+
+| GIVEN | WHEN | THEN |
+| --- | --- | --- |
+| A legacy shade with a Pit stake and no training marker | Load, serialize and restore twice | One refund, one rebuild entitlement and stable subsequent state |
+| The same valid payload as a primary save, backup and code | Decode each copy | Equivalent state before catch-up, including seed, inventory and active room |
+| A malformed code missing equipment, or a future version | Attempt replacement through either screen | No write, no backup loss, clear recovery instructions |
+| Unavailable storage, quota failure or interrupted migration | Retry and reload | No silent reset, duplicate payments or partial state |
+| An older build and a save written after upgrade | Roll back offline | The older build can restore a compatible copy or preserve the newer payload untouched |
+
 ### Other risks, in order
 
 | Where | Evidence | Consequence |
@@ -107,10 +144,11 @@ public/engine/                     plain scripts, loaded by adapters or standalo
   time, the save writer and bout resolver in at composition. Keep React, browser globals, storage
   and engine scripts out of the rules and application modules. No container or class hierarchy is needed.
 
-Enforce directions with a Node test over parsed imports and re-exports. Distinguish type-only
-edges from runtime cycles. Check forbidden imports, browser globals in rules, cross-feature
-internal imports and new cycles. Start with named exceptions for existing edges and delete them
-as each slice moves. Test the checker with one valid and one deliberately invalid fixture.
+The [architecture check](../idle/tools/checks/architecture.ts) runs before builds and commits.
+It checks imports, re-exports, literal dynamic imports, runtime cycles and cross-feature access.
+The trades/errands cycle was removed by extracting `skillRanks.ts`. Track allowed dependencies
+in the [guidelines](architecture-guidelines.md#automated-boundaries). Retire the two Catacombs
+entry exceptions after migrating callers. Direct uses of browser globals still need review.
 Keep new test entry points at `tests/*.test.ts` so today's npm command discovers them.
 
 ## Two contracts to agree on first
@@ -206,6 +244,28 @@ For each path, the owner follows this sequence.
 4. Move the remaining callers, confirm with a repository search that the old entry is unused,
    then remove the duplicate and any temporary import exception. Keep the regression tests.
 
+### TypeScript rollout
+
+Run `npm run typecheck` from `idle/`. The base project has zero allowed errors.
+`noFallthroughCasesInSwitch` is active there. The second pass uses
+[`tsconfig.migration.json`](../idle/tsconfig.migration.json), inheriting that setting and
+enabling the other five flags together. The initial [diagnostic counts](../idle/tsconfig.debt.json)
+record 478 existing errors across 92 files, grouped by file and compiler code. A new file has
+no allowance. Counts cannot grow. Remove unused counts when code is fixed. Counts do not
+identify individual lines, so review edits that exchange one diagnostic for another.
+
+| Order | Promote to the base configuration | How to migrate |
+| --- | --- | --- |
+| 1 | `noFallthroughCasesInSwitch` (active) | Give each branch an explicit outcome |
+| 2 | `noUnusedLocals`, `noUnusedParameters` | Remove obsolete imports, values and parameters. Keep required public signatures. |
+| 3 | `noImplicitReturns` | Make success, rejection and empty results explicit in callbacks |
+| 4 | `exactOptionalPropertyTypes` | Decide when an absent save field differs from a present value. Test old fixtures first. |
+| 5 | `noUncheckedIndexedAccess` | Narrow missing catalog keys, fighters, inventory stacks and array entries before use |
+
+After each group reaches zero, enable those flags in the base and remove the duplicate settings.
+Retire the migration pass and debt file when the base passes all six. Preserve strict mode
+throughout. Do not mask errors with casts or broad non-null assertions.
+
 ### Milestones
 
 Each row is a milestone. Deliver its steps as small, independently playable commits. Dependencies
@@ -214,7 +274,7 @@ refer to this table. Only the import defect has been added to the issue queue.
 | ID | Depends on | Work in delivery order | Exit test |
 | --- | --- | --- | --- |
 | A | — | Reproduce the import failure, fix it with [215](../issues/215-save-import-preflight.md), then add legacy save fixtures. | The same valid code loads from both screens. A rejected code leaves both storage keys untouched. |
-| B | — | Add the dependency test, break the trades cycle, then pin the public session and arena shapes with examples. | The checker catches a forbidden import and a runtime cycle. Existing forge and quest scenarios still pass. |
+| B | — | Dependency checks and the trade rank split are in place. Pin the public session and arena shapes with examples and reduce compiler debt throughout A–H. | The checker catches a forbidden import and a runtime cycle. Existing forge and quest scenarios still pass. |
 | C | A, B | Extract storage and clock adapters, then the session, then migrate one Sutler purchase. | The first milestone runs in Node, including failure, replacement and hide. Existing screens still work through `act`. |
 | D | B | Capture rated fixtures before extraction. Move the loader out of React, move bout helpers out of Pit, adapt rooms, then demos and playback. | Node and browser agree at the terminal step. No simulation double casts remain in screens or the store. |
 | E | B | Pilot feature-owned articles and styles in Workshop. Then extract the Pit screen's articles and styles using the same pattern. | Each feature can change its guide text and styling independently. Search, lesson links, Back, deep links and layout pass at both widths. |
@@ -236,8 +296,9 @@ separate playable change. Coordinate with open arena work before editing the sam
 | `render.js` (5,401) | G | Group projection and camera, floor, stands, obstacles, ambient effects, impacts and HUD. Pass the required drawing state into each group. Keep resize, reset and draw order together. | Matched frames, camera checks, canvas handoff and Fight Sim frame timings |
 | `sprites.js` (5,141) | G | Separate brushes, rig, poses, body, armor, weapons and effects. Leave baking, cache and public exports together. | Contact sheets, frame edges, pose and weapon alignment, cold and warm cache runs |
 
-The rewrite is complete when A–H pass, all four splits meet the limits, the import checks have
-no migration exceptions, and the saved-game and fight comparisons pass with the old paths removed.
+The rewrite is complete when A–H pass, all four splits meet the limits, all six TypeScript flags
+pass without allowances, the import checks have no migration exceptions, and the saved-game
+and fight comparisons pass with the old paths removed.
 
 **Stop after the pilots and measure.** Try a new recipe for existing gear and an unrelated guide
 edit. They should need disjoint feature files and focused tests, with no change to the session,
@@ -270,6 +331,13 @@ work queue stays serial. Parallel work can also be rehearsed as sequential patch
    the next ten changes to decide where another split pays off.
 
 ## Verification and release
+
+Every step uses [BDD tests and changed-code coverage](architecture-guidelines.md#test-suite-required).
+Write `GIVEN … WHEN … THEN …` titles for new and edited tests, including edits inside a test body.
+Stage the change and run `npm run lint` in `idle/`. The hook runs the full suite with fresh LCOV
+and requires 100% of changed JS/TS lines, functions and branches starting there. Missing coverage
+fails. Exercise failure paths as well as success. New and moved modules need real tests on the
+new path. No migration milestone waives this rule.
 
 - **During development**, run a focused selection in `idle/`, for example
   `node --test tests/save-code.test.ts tests/save-safe.test.ts`. Use fixed clocks, synthetic

@@ -35,11 +35,15 @@ Ash & Obol is the only game here, in `idle/`. The arena engine (`idle/public/eng
 Read and follow the [architecture and testing guidelines](docs/architecture-guidelines.md)
 before changing code. Define typed interfaces at module boundaries, check implementations and
 callers against them, and add or update automated tests for changed behavior in the same commit.
+Give every new or edited test a `GIVEN … WHEN … THEN …` title and cover 100% of changed
+JavaScript and TypeScript lines, including functions and branches starting on those lines.
+Keep the [TypeScript allowances](idle/tsconfig.debt.json) shrinking. Before changing the
+save format follow the [schema migration protocol](docs/architecture-plan.md#save-schema-migrations).
 Use the [incremental rewrite plan](docs/architecture-plan.md#incremental-rewrite) for migrations.
 Read `docs/architecture.md` before changing the save, the rules, the engine or the deploy. Keep it true in the same change.
 
 The [pre-commit hook](.githooks/pre-commit) checks staged files for the 1,000-line limit
-(2,000 for tests), then runs the TypeScript checks and full test suite. Install dependencies
+(2,000 for tests), BDD titles, architecture, TypeScript and full-suite coverage. Install dependencies
 in `idle/` with `npm ci` on a fresh checkout. Run `npm run prepare` there to activate the hook
 in an existing checkout. Fix failures before committing.
 

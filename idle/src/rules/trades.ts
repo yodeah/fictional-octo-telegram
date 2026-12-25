@@ -1,5 +1,7 @@
+import { skillLevel } from './skillRanks.ts';
+export { skillLevel, nextSkillXp } from './skillRanks.ts';
 import { skillOpen } from './skillUnlocks.ts';
-import { item, itemName, MAX_PLUS, MAX_TIER, reinforceCost, reinforceScrap, socketed, withPlus, workedScrapPrice } from './gear.ts';
+import { item, itemName, MAX_PLUS, reinforceCost, reinforceScrap, socketed, withPlus, workedScrapPrice } from './gear.ts';
 import { errandDone, FORGE_QUEUE_QUEST, learnedPatterns } from './errands.ts';
 import { Rng } from './rng.ts';
 import { addForged, addItem, carryLock, fits, note, removeItem, reworkForged, type Shade } from './shade.ts';
@@ -15,9 +17,6 @@ export function recipes(shade: Shade, tier: number): { type: string; cost: numbe
     ...learnedPatterns(shade).filter(p => tier >= p.minTier).map(p => ({ type: p.type, cost: 2 * METAL_COST }))
   ];
 }
-
-export const skillLevel = (xp = 0) => Math.min(MAX_TIER, 1 + Math.floor(Math.sqrt(xp / 40)));
-export const nextSkillXp = (level: number) => 40 * level ** 2;
 
 /**
  * What the anvil's form opens on: the last order's metal and pattern. With none remembered, the pattern

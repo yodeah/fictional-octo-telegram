@@ -52,6 +52,38 @@ const failingWriter = { write: () => false } satisfies SaveWriter
 - For authorized parallel work, agree on the interfaces and example fixtures first, then assign
   disjoint files. Follow [repository rules](../AGENTS.md) for scheduling and integration.
 
+## Automated boundaries
+
+Run `npm run architecture` from `idle/`. The same check runs before `npm run build` and
+in the commit hook. [The checker](../idle/tools/checks/architecture.ts) uses the Rolldown
+parser installed with Vite. It follows relative imports, literal dynamic imports and re-exports
+in application source. Type-only imports still obey layer boundaries and do not form runtime
+cycles. Keep dynamic import paths literal and use ESM inside `src/`.
+
+| Importing layer | Other local layers it may import |
+| --- | --- |
+| `rules` | None |
+| `application` | `rules` |
+| `adapters` | `rules`, `application` |
+| `fight` | `rules`, `adapters` |
+| `state` | `rules`, `application`, `adapters`, `fight` |
+| `ui` | `rules`, `application`, `state`, `fight` |
+
+Within a layer, keep dependencies acyclic. Use relative imports. Rules and application code
+cannot import packages or browser assets. A feature subdirectory exposes `index.ts` or
+`index.tsx` to outside callers. The two existing Catacombs screen entry points are allowed
+until their callers move. Keep plain engine scripts under `public/` behind the browser loader.
+
+Run `npm run typecheck` for both compiler passes. The [migration guide](architecture-plan.md#typescript-rollout)
+defines the sequence for eliminating existing diagnostics. New files get zero allowance.
+
+## Save schema
+
+Use the [versioning and recovery protocol](architecture-plan.md#save-schema-migrations) before
+changing a persisted field. Keep a synthetic fixture for each supported version. Test loading,
+backup recovery and code import with the same inputs. Prove a second load cannot repeat rewards
+or refunds. A rejected candidate must leave the saved bytes and backup intact.
+
 ## Test suite required
 
 Every behavior change needs an automated test in the same commit. For a bug, reproduce it first.
@@ -59,6 +91,21 @@ For a rewrite, pin the existing result before moving code. Add a new test or ext
 suite in `idle/tests/*.test.ts`. Files in subdirectories alone are outside the current test glob.
 Use `node:test` and strict assertions. Verify observable results and failure paths. Keep tests
 independent with fresh state, explicit clocks and seeds.
+
+Write each new or edited scenario as **GIVEN** the initial state, **WHEN** one action takes
+place, **THEN** the observable result. Use those three uppercase words in that order with
+nonempty clauses in the test title. The staged linter parses test calls, including a change
+inside an existing body. Untouched scenarios retain their old names. Use `node:test` directly
+and a string or template literal for the title. Reviewers check that the body actually exercises
+the behavior described.
+
+```ts
+test('GIVEN a level one smith WHEN XP reaches 40 THEN Smithing reaches rank two', () => {
+  const xp = 40
+  const rank = skillLevel(xp)
+  assert.equal(rank, 2)
+})
+```
 
 | Area | Minimum evidence |
 | --- | --- |
@@ -72,6 +119,20 @@ independent with fresh state, explicit clocks and seeds.
 Run a focused test while editing, for example `node --test tests/fight.test.ts` from `idle/`.
 Before release run the full checks in [AGENTS.md](../AGENTS.md), including build and preview.
 Never weaken an assertion or regenerate a baseline just to pass a structural change.
+
+## Coverage of changed code
+
+Require **100%** of added or modified JS and TS lines in each commit, including JSX, TSX,
+engine scripts and tooling. Every changed line needs a positive LCOV hit, and functions or
+branches reported as starting on those lines must execute. A missing file fails the check.
+Test files, declaration files, blank lines, standalone `//` comments and deleted lines are
+outside the count. The check is conservative about other source lines. Include real coverage
+for UI and engine work. Screenshots alone cannot satisfy it.
+
+`npm run test:coverage` runs the full Node suite and writes `idle/coverage.lcov`. The hook
+generates a fresh report in the staged checkout and checks it against the diff. The suite's
+overall percentage includes unchanged historical code. Use `git hook run pre-commit` to see
+the actual changed-line result, including missing file names and line numbers.
 
 ## Pre-commit
 
@@ -89,7 +150,9 @@ It leaves local edits in place. A failure at any step blocks the commit.
    `.test.*` or `.spec.*` suffix. Count blank lines and the final unterminated line. Git-classified
    binaries have no line count. There are no text-file exceptions, so the existing generated
    `idle/package-lock.json` also exceeds the limit if changed. Split source by responsibility.
-   Run `npm run lint` in `idle/` after staging to check this alone.
-2. **Typecheck.** Run `npm run typecheck` on the staged app and tests with strict TypeScript.
-3. **Test.** Run the full `npm test` suite. Missing dependencies or a missing suite also block
+   Run `npm run lint` in `idle/` after staging to check limits, BDD titles and any change
+   to compiler allowances.
+2. **Architecture and types.** Run `npm run architecture` and `npm run typecheck`.
+3. **Test and coverage.** Run `npm run test:coverage` and check the staged diff against LCOV.
+   Missing dependencies or a missing suite also block
    the commit. The temporary checkout uses the installed `idle/node_modules`.

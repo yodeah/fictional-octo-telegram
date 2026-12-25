@@ -7,18 +7,34 @@ trap 'rm -rf "$snapshot"' EXIT
 trap 'exit 1' HUP INT TERM
 git checkout-index --all --prefix="$snapshot/"
 
-# Keep Git's working directory for the staged diff.
-node "$snapshot/idle/tools/lint-lines.ts"
 if [ ! -d idle/node_modules ]; then
   echo 'Missing dependencies. Run npm ci in idle/ before committing.' >&2
   exit 1
 fi
+if [ -e "$snapshot/idle/node_modules" ] || [ -L "$snapshot/idle/node_modules" ]; then
+  echo 'Dependencies must stay outside the Git index.' >&2
+  exit 1
+fi
 ln -s "$PWD/idle/node_modules" "$snapshot/idle/node_modules"
+
+# Read the diff in the real checkout using the staged linter and installed parser.
+node --input-type=module -e '
+  const { lintIndex } = await import(process.argv[1]);
+  console.log(JSON.stringify(lintIndex(process.cwd())));
+' "$snapshot/idle/tools/lint-lines.ts" > "$snapshot/changes.json"
+
 cd "$snapshot/idle"
 set -- tests/*.test.ts
 if [ ! -f "$1" ]; then
   echo 'No test suite found in idle/tests/.' >&2
   exit 1
 fi
+npm run architecture
 npm run typecheck
-npm test
+npm run test:coverage
+node --input-type=module -e '
+  import { readFileSync } from "node:fs";
+  import { checkCoverage } from "./tools/checks/changes.ts";
+  const lines = checkCoverage(JSON.parse(readFileSync("../changes.json", "utf8")), readFileSync("coverage.lcov", "utf8"));
+  console.log("Covered all " + lines + " changed lines.");
+'

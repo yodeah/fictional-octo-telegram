@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 16:04 +0100 · Consistent trade ranks
+
+Quests and the Workshop now use one place to look up the XP needed for each trade rank. The thresholds are unchanged, and your current save still works as before.
+
+**Check:** open a Workshop station and compare the rank shown there with the same skill in a quest requirement.
+
 ### 2026-12-25 15:34 +0100 · Checks for arena fights
 
 New automated checks follow a seeded fight from the first step to the final fall. They check the fighter details used by the game and run before each commit. Your gladiator’s abilities and fight results stay the same.

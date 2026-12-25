@@ -16,6 +16,12 @@ numbers (HP is now `150 + 3 × level`).
 
 Everything runs in the browser. There is no server. Paths are under `idle/`.
 
+`npm run architecture` parses the imports and re-exports under `src/`. The build and
+pre-commit hook reject runtime cycles, forbidden imports and access to private feature files.
+The [dependency rules](architecture-guidelines.md#automated-boundaries) list the allowed edges.
+The trade rank formulas live in `rules/skillRanks.ts`. Errands and trades both import them,
+so trades can use errand unlocks without a circular dependency.
+
 ```
 index.html → src/main.tsx → ui/App.tsx          hash routes: menu, #grind[/tab], item details, #encyclopedia, #catacombs
                               │
@@ -286,6 +292,12 @@ The same build is resolved two different ways.
 
 ## Save and time
 
+**Schema status.** The current save is still version 1. The schema version belongs to the
+payload. The local storage key identifies the slot, and `AO1.` identifies the save-code
+encoding. The backup wraps the payload in `{ at, save }`. These are separate compatibility
+decisions. The [migration protocol](architecture-plan.md#save-schema-migrations) defines
+future upgrades, validation and recovery. No new reader or schema version has shipped.
+
 - One JSON save at `localStorage['ash-and-obol.shade.v1']`, typed as `Shade` in `rules/shade.ts`.
   `load()` accepts `v: 1` and runs `restoreTraining()` before catch-up. The optional
   `pointBudget` marker distinguishes old training from the one-point curve. Older saves
@@ -297,7 +309,7 @@ The same build is resolved two different ways.
   damaged save, so nothing writes over it without asking. `wipe()` removes both entries.
 - `ash-and-obol.code-reminder.v1` holds when the save code note on Hunt was last dismissed or a code copied.
 - `useGame()` ticks every 250 ms and saves every 5 s and on hide. Live and offline progress run the
-  same `advance()`. Offline time is capped at 24 h.
+  same `advance()`. Offline time is capped at 24 h, or 48 h with the Ferryman's Lantern.
 - Catching up moves `lastSeen`, and raids need the sim, so `useGame()` waits for the engine before its
   first catch-up (`Game.ready`; `Playing` shows no screen until then). If the engine fails to load,
   farming continues without raids.
@@ -451,7 +463,10 @@ unrated sim on purpose, run `node tools/hades-balance.js` and update the hash.
 - Tests are `node --test` on the TypeScript directly, so imports keep their `.ts` extension and
   TypeScript syntax must be erasable (no enums or parameter properties).
   Local installs enable the [pre-commit hook](../.githooks/pre-commit). It checks staged line
-  counts, runs `tsc --noEmit` and runs the suite on a temporary checkout of the index. The app
+  counts and `GIVEN … WHEN … THEN …` titles, runs the dependency and compiler checks, then
+  runs the suite on the staged checkout. [Changed code needs 100% coverage](architecture-guidelines.md#coverage-of-changed-code).
+  The [strict TypeScript rollout](architecture-plan.md#typescript-rollout) tracks legacy errors by file and code.
+  The app
   passes the loader's simulation directly to `SimApi`, `CatacombSim` and `DemoSim` consumers.
   TypeScript checks compatibility and `tests/fight.test.ts` exercises the plain JS implementation.
 - Pages is built by `.github/workflows/pages.yml` on the **`swords-and-sandals`** branch, which

@@ -5,7 +5,7 @@ import { ENCHANT_MAGIC, ENCHANT_QUEST } from './enchant.ts';
 import { itemName } from './gear.ts';
 import { addItem, fits, note, removeItem, takeForged, type Shade } from './shade.ts';
 import { slayerLevel } from './slayer.ts';
-import { skillLevel } from './trades.ts';
+import { skillLevel } from './skillRanks.ts';
 
 import { skillOpen, type SkillId } from './skillUnlocks.ts';
 
