@@ -4,7 +4,7 @@ status: open
 depends_on: [200]
 priority: 101
 tokens: 6k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: docs/arena-look-plan.md
 ---
 **Goal:** you can tell what a fighter is doing from the outline alone.
