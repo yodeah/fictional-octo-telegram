@@ -1,10 +1,10 @@
 ---
 title: Pin current and legacy v1 saves
-status: open
+status: in-progress
 depends_on: [215]
 priority: 6.7
 tokens: 6k
-tags: [open-issue, blocked]
+tags: [open-issue, in-progress]
 source: docs/architecture-plan.md
 ---
 Follow [milestone A](../docs/architecture-plan.md#milestones).
