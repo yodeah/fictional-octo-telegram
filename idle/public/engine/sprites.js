@@ -351,9 +351,9 @@
 
   // Settles into guard at rest and on the move, lets it go into the blow and gathers it back after.
   function takeGuard(p, weapon, anim, t) {
-    p.crouch += .09 + Math.max(0, p.lunge) * .14;
+    p.crouch += .07 + Math.max(0, p.lunge) * .14;
     p.high += .17 * (1 - p.droop);
-    p.lean += .07;
+    p.lean += .01;
     const hold = anim === 'windup' ? 1 - ease(t) : anim === 'recover' ? (p.cut ? gather(t) : ease(t)) : anim === 'dead' ? 1 - ease(t)
       : anim === 'dash' ? 1 - Math.sin(Math.PI * t) : anim === 'active' || anim === 'stun' || anim === 'sweep' ? 0 : 1;
     const [turn, lift, back, ahead, up] = guards[weapon] || [0, 0, 0, 0, 0];
@@ -370,12 +370,11 @@
   function splitStance(j, p, P, vector, lean, shift, chestZ, spread) {
     j.footL = add(j.footL, vector(.24 * spread, -.14 * spread, 0));
     j.footR = add(j.footR, vector(-.23 * spread, .14 * spread, 0));
-    const turn = .50 - p.lunge * 1.15 + p.swing * .18;
-    const depth = Math.sin(turn) * .42, width = Math.cos(turn) * .42;
+    const turn = .28 - p.lunge * .9 + p.swing * .18;
+    const depth = Math.sin(turn) * .36, width = Math.cos(turn) * .36;
     const chest = shift + lean * .76;
-    j.shoulderL = P(chest + depth, -width, chestZ + .10);
-    j.shoulderR = P(chest - depth, width, chestZ + .15);
-    j.head = add(j.head, vector(.09, -.04, -.025));
+    j.shoulderL = P(chest + depth, -width, chestZ + .08);
+    j.shoulderR = P(chest - depth, width, chestZ + .08);
   }
 
   const newVarro = spec => spec.kit === 'murmillo' && spec.rig === 'new';
@@ -420,10 +419,11 @@
       kneeR: P(.04 - st * .22 + p.crouch * .4 - p.kneel * .1, .24, hipZ * .52 + Math.max(0, -st) * .1 - p.kneel * .36),
       waist: P(shift + lean * .3, 0, hipZ + .1),
       chest: P(shift + lean * .72, 0, chestZ),
-      neck: P(shift + lean * .9, 0, chestZ + .2),
-      head: P(shift + lean * 1.02 + .06 + p.kneel * .05, p.loll * .09, chestZ + .42 - p.kneel * .05 - Math.abs(p.loll) * .03),
+      neck: P(shift + lean * .84, 0, chestZ + .29),
+      // The head stands clear above the shoulders: seen from above, a level back needs the extra height.
+      head: P(shift + lean * .9 + .03 + p.kneel * .05, p.loll * .09, chestZ + .53 - p.kneel * .08 - Math.abs(p.loll) * .03),
       // Shoulders counter-rotate against the stride.
-      shoulderL: P(shift + lean * .76 - p.swing * .06, fine ? -.34 : -.36, chestZ + .1 + p.breath * .012), shoulderR: P(shift + lean * .76 + p.swing * .06, fine ? .34 : .36, chestZ + .1 + p.breath * .012)
+      shoulderL: P(shift + lean * .76 - p.swing * .06, fine ? -.33 : -.35, chestZ + .08 + p.breath * .012), shoulderR: P(shift + lean * .76 + p.swing * .06, fine ? .33 : .35, chestZ + .08 + p.breath * .012)
     };
     if (anim === 'run') {
       // Move the supporting foot backwards by the distance the root travels.
@@ -1623,22 +1623,24 @@
     const sway = p.sway;
     const drop = .32 + sway * .62;
     const c = (forward, right, up) => P(forward, right, Math.max(.04, up));
+    // The cape hangs from the shoulders, so it leans and lunges with the back.
+    const hang = (forward, right, up) => c(forward * .66 + lean * (.2 + .5 * clamp01((up - hipZ) / (chestZ - hipZ))), right * .9, up);
     const capeShape = [
-      c(lean * .8 - .12, -.34, chestZ + .16), c(lean * .8 - .12, .34, chestZ + .16),
-      c(-.3 - sway * .45, .48, .75 + sway * .25), c(-.46 - sway * .9, .46, drop - .1), c(-.38 - sway * .62, .22, drop + .22),
-      c(-.55 - sway * 1.15, .04, drop - .14), c(-.38 - sway * .6, -.18, drop + .2), c(-.46 - sway * .92, -.46, drop - .06),
-      c(-.3 - sway * .45, -.48, .75 + sway * .25)
+      c(lean * .76 - .1, -.33, chestZ + .12), c(lean * .76 - .1, .33, chestZ + .12),
+      hang(-.3 - sway * .45, .48, .75 + sway * .25), hang(-.46 - sway * .9, .46, drop - .1), hang(-.38 - sway * .62, .22, drop + .22),
+      hang(-.55 - sway * 1.15, .04, drop - .14), hang(-.38 - sway * .6, -.18, drop + .2), hang(-.46 - sway * .92, -.46, drop - .06),
+      hang(-.3 - sway * .45, -.48, .75 + sway * .25)
     ];
-    part(P(-.34, 0, .95), () => {
+    part(P(-.24, 0, .95), () => {
       poly(capeShape, robes ? look.deep : look.main);
-      poly([capeShape[0], c(-.3 - sway * .5, -.12, .8 + sway * .2), capeShape[5], capeShape[6], capeShape[7], capeShape[8]], look.deep, false);
+      poly([capeShape[0], hang(-.3 - sway * .5, -.12, .8 + sway * .2), capeShape[5], capeShape[6], capeShape[7], capeShape[8]], look.deep, false);
       stroke([capeShape[3], capeShape[4], capeShape[5], capeShape[6], capeShape[7]], .035, look.trim);
     });
 
     // The spare weapon rides across the back.
-    part(P(-.4, 0, 1.1), () => {
+    part(P(-.34, 0, 1.1), () => {
       if (spec.enemyLook && sameWeaponArt(spec)) return;
-      const grip = P(lean * .6 - .32, .24, chestZ + .04);
+      const grip = P(lean * .7 - .25, .24, chestZ);
       let down = vector(-.12, -.68, -.7).map(v => v * .72);
       if (p.droop && handBow(spec.spare)) return slungBow(spec, vector, grip, look);
       if (p.droop) down = onSand(grip, down, slungReach(spec.spare));
@@ -1663,7 +1665,7 @@
       const yokeL = r.wide ? add(lerp(j.shoulderL, j.shoulderR, .18), [0, 0, -.07]) : P(lean * .76, -.24, chestZ + .07);
       const yokeR = r.wide ? add(lerp(j.shoulderL, j.shoulderR, .82), [0, 0, -.07]) : P(lean * .76, .24, chestZ + .07);
       fused([[P(lean * .3, 0, hipZ), j.waist, .36, .3, robes ? look.main : '#2c1c28'], [j.waist, j.chest, .3, .58, body],
-        [yokeL, yokeR, .34, .34, body], [j.chest, j.neck, .22, .15, plate ? metal.dark : robes ? look.deep : look.skin]]);
+        [yokeL, yokeR, .34, .34, body], [j.chest, lerp(j.neck, j.head, .55), .22, .16, plate ? metal.dark : robes ? look.deep : look.skin]]);
       const front = Math.sin(facing) > -.35;
       // Points on the front of the chest.
       const on = (right, up, out = .24) => P(lean * (.3 + .46 * Math.min(1, (up - hipZ) / (chestZ - hipZ))) + out, right, up);
@@ -3316,7 +3318,8 @@
       // Pinned at the real shoulders (so it turns with the archer's stance), falling to the backs of
       // the knees with a ragged hem, narrow enough that the legs and quiver still read from behind.
       const drop = .46 + sway * .45 + (hipZ - .78) * .5;
-      const cl = (forward, right, up) => P(forward, right, Math.max(.04, up));
+      // It hangs from the shoulders, so it leans and lunges with the back.
+      const cl = (forward, right, up) => P(forward * .62 + lean * (.2 + .5 * clamp01((up - hipZ) / (chestZ - hipZ))), right * .9, Math.max(.04, up));
       const pin = (shoulder, s) => add(shoulder, add(vector(-.12, s * -.04, 0), [0, 0, .06]));
       const cloak = [
         pin(j.shoulderL, -1), pin(j.shoulderR, 1),
@@ -3324,7 +3327,7 @@
         cl(-.5 - sway * 1.05, .1, drop - .08), cl(-.42 - sway * .75, -.03, drop + .12), cl(-.54 - sway * 1.1, -.15, drop - .1),
         cl(-.38 - sway * .65, -.26, drop + .14), cl(-.46 - sway * .88, -.4, drop - .03), cl(-.3 - sway * .45, -.44, .9 + sway * .25)
       ];
-      part(P(-.36, 0, .95), () => {
+      part(P(-.24, 0, .95), () => {
         poly(cloak, look.main);
         poly([cloak[0], cl(-.3 - sway * .5, -.1, .82 + sway * .2), cloak[5], cloak[6], cloak[7], cloak[8], cloak[9], cloak[10]], look.deep, false);
         for (const k of [2, 4, 6, 8]) fine([lerp(cloak[0], cloak[1], k / 10), cloak[k + 1]], look.deep, .016);
@@ -3334,13 +3337,13 @@
     }
 
     // The spare weapon and Cassian's quiver ride on the back or hip.
-    part(P(-.42, 0, 1.1), () => {
+    part(P(-.34, 0, 1.1), () => {
       if (a?.unarmed) return;
       const single = sameWeaponArt(spec);
       if (!single && handBow(spec.spare)) {
         // Strapped flat across the back, strung but empty, upper limb over the left shoulder, so
         // from behind it shows its full profile; the quiver crosses over it.
-        const at = P(lean * .5 - .36, -.02, chestZ - .1);
+        const at = P(lean * .6 - .25, -.02, chestZ - .12);
         if (p.droop) slungBow(spec, vector, at, look);
         else {
           const aim = vector(0, .9, .42);
@@ -3349,7 +3352,7 @@
         }
       }
       if (!varro && [spec.weapon, spec.spare].some(key => handBow(key) || key === 'bow')) {
-        const top = P(lean * .6 - .34, .2, chestZ + .16), bottom = P(-.32, -.14, hipZ);
+        const top = P(lean * .7 - .24, .18, chestZ + .06), bottom = P(lean * .3 - .22, -.14, hipZ);
         // Arrows fan out of the mouth, each with a two-colored fletching.
         for (let i = 0; i < 6; i++) {
           const base = add(top, vector(0, (i - 2.5) * .025, 0));
@@ -3372,7 +3375,7 @@
         }
       } else if (!stowedAtHip.includes(spec.spare) && !handBow(spec.spare) && spec.spare !== 'sling') {
         // Anything else is slung across the back, grip over the right shoulder.
-        const grip = P(lean * .6 - .36, .26, chestZ + .1);
+        const grip = P(lean * .7 - .26, .24, chestZ + .02);
         let down = vector(-.12, -.66, -.72).map(v => v * .72);
         if (p.droop) down = onSand(grip, down, slungReach(spec.spare));
         weapon(spec.spare, grip, down, vector(0, .7, -.7), look, 0, spec.spareTier, spec.spareLook);
@@ -3453,19 +3456,34 @@
       // into the lats, a shoulder girdle reaching out to the deltoids, trapezius and a thick neck.
       // Armored and bare bodies share it.
       const torso = [
-        [spine(0, -.1, hipZ + .03), spine(0, .1, hipZ + .03), .3, .3, under],
+        // One unbroken back and belly underneath, so the masses on top never read as separate lumps.
+        [spine(-.02, 0, hipZ + .06), spine(-.02, 0, chestZ), .3 * build, .4 * build, body],
+        [spine(0, -.09, hipZ + .03), spine(0, .09, hipZ + .03), .27, .27, under],
         [spine(0, -.07, hipZ + .16), spine(0, .07, hipZ + .16), .32, .32, body],
         [spine(.01, 0, hipZ + .14), spine(.02, 0, chestZ - .14), .34 * build, .46 * build, body],
         [add(lerp(j.shoulderL, j.shoulderR, .3), [0, 0, -.2]), add(lerp(j.shoulderL, j.shoulderR, .7), [0, 0, -.2]), .42 * build, .42 * build, body],
         [add(lerp(j.shoulderL, j.shoulderR, .12), [0, 0, -.06]), add(lerp(j.shoulderL, j.shoulderR, .88), [0, 0, -.06]), .24, .24, body],
         [spine(-.02, -.17, chestZ + .14), spine(-.03, 0, chestZ + .22), .17, .2, trap],
         [spine(-.02, .17, chestZ + .14), spine(-.03, 0, chestZ + .22), .17, .2, trap],
-        [spine(0, 0, chestZ + .12), j.neck, .2, .17, c.skin],
+        [spine(0, 0, chestZ + .12), lerp(j.neck, j.head, .55), .2, .17, c.skin],
+        [spine(.02, 0, chestZ + .08), spine(.11, 0, chestZ - .03), .24 * build, .24 * build, body],
+        [spine(-.1, 0, chestZ + .06), j.neck, .26 * build, .16, trap],
         // Depth front to back, so the side view has a chest and a seat, not a pole.
         [spine(-.07, 0, chestZ - .08), spine(.07, 0, chestZ - .05), .34 * build, .36 * build, body],
-        [spine(-.07, 0, hipZ + .06), spine(.02, 0, hipZ + .08), .26, .24, under]
+        [spine(-.04, 0, hipZ + .06), spine(.02, 0, hipZ + .08), .25, .24, under]
       ];
       fused(torso);
+      // Side-on, no front or back detail shows: the chest, the ribs and a belt give the profile its form.
+      const profile = () => {
+        if (Math.abs(Math.cos(facing)) < .75) return;
+        const near = Math.cos(facing) < 0 ? -.17 : .17;
+        clipToTorso();
+        fine([spine(.2, near, chestZ + .08), spine(.13, near, chestZ - .11), spine(-.03, near, chestZ - .09)], 'rgba(20,6,20,.55)', .034);
+        fine([spine(-.09, near, chestZ + .06), spine(-.05, near, chestZ - .2), spine(-.08, near, hipZ + .2)], 'rgba(20,6,20,.3)', .026);
+        fine([spine(.2, near, chestZ + .12), spine(.22, near, chestZ + .02)], 'rgba(255,236,214,.5)', .04);
+        if (!bare) taper(spine(-.24, near, hipZ + .15), spine(.26, near, hipZ + .15), .1, .1, varro ? c.bronze : c.leatherLight, false);
+        g.restore();
+      };
       // Surface details sit a little proud of the masses; clipped to them, the ones near the edge
       // of a turned torso stop spilling over the arm behind it.
       const clipToTorso = () => {
@@ -3547,6 +3565,7 @@
           P(lean * .15 + side * .2, .09, hipZ - .23), P(lean * .15 + side * .2, -.09, hipZ - .23)], linen,
           // Seen edge-on, the flap's outline alone would draw a stray black line.
           Math.abs(Math.sin(facing)) > .3 ? .012 : false);
+        profile();
         return;
       }
       // The front or back surface of the torso, curving away toward the sides.
@@ -3584,6 +3603,7 @@
         fine([P(lean * .76 - .24, 0, chestZ + .12), P(lean * .45 - .2, 0, hipZ + .2)], c.leatherDeep, .025);
         inked([P(lean * .7 - .24, .26, chestZ + .15), P(lean * .5 - .22, -.2, hipZ + .18)], .06, c.leatherDeep);
       }
+      profile();
     }, .06);
 
     // Arms and shoulders.
@@ -4457,17 +4477,13 @@
     const { j, vector, p } = r;
     const at = (forward, right, up) => add(j.head, vector(forward, right, up));
     const front = Math.sin(facing) > -.3 && p.fall < .5;
-    // The hood, its point trailing behind.
-    poly([at(-.14, -.08, .22), at(-.4 - p.sway * .25, 0, .08), at(-.14, .08, .22)], look.deep);
-    // A rounded cowl, lightly peaked on top, falling to the shoulders.
-    poly(Array.from({ length: 16 }, (_, i) => {
-      const a = i / 16 * Math.PI * 2, up = Math.sin(a);
-      return at(-.06 - Math.max(0, -Math.cos(a)) * .06, Math.cos(a) * .28, .04 + up * (up > 0 ? .29 : .26) + Math.max(0, up) ** 6 * .05);
-    }), look.main);
-    fine([at(-.08, -.16, .2), at(-.1, 0, .27), at(-.08, .16, .2)], look.light, .02);
+    // The hood, its point trailing behind: round from every side, with the face looking out of it.
+    taper(at(-.08, 0, .1), at(-.34 - p.sway * .2, 0, .02), .24, .03, look.deep);
+    fused([[at(-.09, 0, .05), at(-.07, 0, .07), .43, .43, look.main], [at(-.11, 0, -.02), at(-.13, 0, -.15), .32, .25, look.main]]);
+    if (front) fine([at(-.2, -.1, .19), at(-.11, 0, .26), at(.01, .08, .23)], look.light, .024);
     if (front) {
       // A bearded face in the shadow of the hood.
-      disc(at(.1, 0, -.01), .17, c.skin);
+      disc(at(.11, 0, -.01), .17, c.skin);
       poly([at(.14, -.17, .07), at(.13, 0, .17), at(.14, .17, .07), at(.21, 0, .08)], 'rgba(18,8,26,.55)', false);
       poly([at(.15, -.14, -.03), at(.22, 0, -.06), at(.15, .14, -.03), at(.14, .11, -.15), at(.21, 0, -.23), at(.14, -.11, -.15)], c.beard, .01);
       fine([at(.22, -.06, -.06), at(.235, 0, -.075), at(.22, .06, -.06)], c.beard, .03);
@@ -4478,10 +4494,14 @@
         shine(at(.205, side * .075, .02), .08, `rgba(${look.glow},.8)`);
         taper(at(.21, side * .1, .025), at(.215, side * .05, .02), .036, .028, look.eye, false);
       }
-      fine([at(.15, -.2, -.13), at(.14, -.18, .12), at(.12, 0, .2), at(.14, .18, .12), at(.15, .2, -.13)], metal.gold, .028);
+      // The gilded hem round the face; side-on only the near half shows.
+      const side = Math.cos(facing), near = side < 0 ? -1 : 1;
+      const deep = Math.abs(side) > .6 ? -.04 : .09;
+      const hem = s => [at(deep + .03, 0, .19), at(deep, s * .16, .11), at(deep, s * .18, -.04), at(deep + .01, s * .13, -.15)];
+      for (const s of Math.abs(side) > .6 ? [near] : [-1, 1]) fine(hem(s), metal.gold, .028);
       disc(at(.12, 0, -.24), .04, c.bronze, .01);
     } else {
-      fine([at(-.12, 0, .42), at(-.27, 0, .08), at(-.24, 0, -.2)], look.deep, .03);
+      fine([at(-.14, 0, .27), at(-.27, 0, .08), at(-.24, 0, -.14)], look.deep, .03);
       fine([at(-.18, -.26, -.15), at(-.24, 0, -.24), at(-.18, .26, -.15)], metal.gold, .028);
     }
   }

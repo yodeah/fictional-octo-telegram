@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 13:18 +0100 · Heads up, backs straight
+
+Fighters in guard now stand like strong people: the head sits above the shoulders on a proper neck, the back is nearly upright, and capes and spare weapons hang close behind. Archers' hoods are rounded and frame the face from every side instead of turning into a blade when seen from the side. Feet stay wide, weapons stay up, and fights play out exactly as they did.
+
+**Check:** open the Fight Sim and look at the fighters before pressing Begin duel, then watch them walk and strike.
+
 ### 2026-12-25 13:04 +0100 · Weapons up
 
 Fighters waiting with a melee weapon now look ready to use it: blades are held up in front with the flat toward you, axes, maces and hammers ride ready to fall, and the free hand reaches out open instead of hiding by the head. Each kind of weapon also has its own small waiting habit, such as a circling point or a shoulder roll. Fights play out exactly as they did.
