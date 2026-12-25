@@ -1,10 +1,10 @@
 ---
 title: Stand fighters up again in guard
-status: open
+status: done
 depends_on: []
 priority: 115
 tokens: 10k
-tags: [open-issue, ready]
+tags: [done]
 source: docs/arena-look-plan.md
 ---
 **Goal:** a fighter in guard looks like a strong, balanced person: head on top of the shoulders, one connected torso, back upright or slightly forward.
@@ -41,3 +41,25 @@ Likely places in `idle/public/engine/sprites.js`: `splitStance` (shoulder turn o
 
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no console errors.
 Drawing only: `sim.js` and bout results stay as they are. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md).
+
+## Result
+
+Commit `73d79a7`, pushed and deployed; the live `idle/` page serves the new build.
+
+**Cause:** the camera looks down, so a shoulder on the far side draws higher on screen. With the shoulders turned .50 and
+spread wide, plus extra lean and a head pushed forward and down, the far shoulder reached the height of the head
+(it covered or passed it in a third of the 1584 guard and walk cases measured). The archer's hood was a flat shape that
+turned into a blade when seen from the side.
+
+**Try:** open the Fight Sim with `?seed=3`, look before pressing Begin duel, then watch a bout. In `idle/`:
+`npm run build && npm run preview`.
+
+**Checked:** head above both shoulders on screen in all 1584 cases (Varro, Sagittarius, shade; 11 weapons; 16 facings;
+guard and two walk frames); blade above the shoulder at the end of the windup and below the chest at the end of the hit
+in all 432 cuts; pose sheets and arena frames of seed 3 before and during the duel; `npm test`, typecheck, build;
+preview at 375x812 and 1280x800 (hunt, Pack, new-gladiator screen, a Fight Sim bout to the end).
+
+**Still weak or unchecked:** side-on torsos are still fairly flat, with a large round shoulder plate. Shade and enemy
+faces from the side are blank ([203](203-enemy-heads-in-profile.md)). The archer's hood from behind is a plain dome.
+Weapon visibility in 16 facings was judged by eye on sheets, not measured. Not tried on a real phone, and the
+catacomb Pack bout was not watched.

@@ -4,7 +4,7 @@ status: open
 depends_on: [205]
 priority: 114
 tokens: 5k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: docs/arena-look-plan.md
 ---
 **Goal:** at a glance, players can tell whose health bar is whose.
