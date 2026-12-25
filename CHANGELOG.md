@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 14:36 +0100 · Shadows on the floor
+
+Fighters and creatures now throw their own shadow across the floor, with a small soft shadow left under their feet. Each arena's light lays it at its own angle and length: longest and faintest in the garden, darkest in the forge. Falling and leaping bodies take their shadow with them, and creatures climbing out of the floor have none until they stand.
+
+**Check:** run a Fight Sim bout in each of the three arenas and watch the floor down and to the right of the fighters during a run, a lunge and a fall.
+
 ### 2026-12-25 14:23 +0100 · A crowd in the stands
 
 The temple, forge and garden arenas now have curved stone stands full of the dead behind the ring, in place of the ghosts floating on the water. They sway, lean in when a fighter is near death and jump up with raised arms at a kill. The far-side waterfalls and lava falls are gone, and the stands hide much of the old backdrop.

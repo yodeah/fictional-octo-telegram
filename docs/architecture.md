@@ -109,6 +109,9 @@ public/fight.html ── <script> tags ─────────────�
    path, and `drawCutTrail` in `render.js` smears the trail over it, so change the pose and the trail follows. Edit the Temple theme in
    [`render.js`](../idle/public/engine/render.js) for the floor and lighting. Put static detail in the cached floor and layer bright accents around the rim so
    the fighting area stays readable. Rebuild and reload to compare.
+   Shadows are drawn from the sprites themselves: `castShadows` in `render.js` lays a quarter-size dark copy of
+   each fighter's current frame across the floor before any floor warning or body, along the theme's row of the
+   `sunlight` table. The copies sit in a `WeakMap` keyed by the sprite, so they go when the sprite cache drops it.
 4. For a live rig comparison, open the
    [2v2 preset](http://localhost:8164/fight.html?preset=varro-team&seed=7) or the
    [1v1 mirror](http://localhost:8164/fight.html?preset=varro-mirror&seed=7).

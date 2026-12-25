@@ -2617,7 +2617,8 @@
     ctx.drawImage(sprite.image, sx(x) + sprite.x * unit, sy(y) + sprite.y * unit, sprite.w * unit, sprite.h * unit);
   }
 
-  function drawFighter(duel, f, pose, rig, fighterSprite) {
+  // The picture of a fighter this moment calls for, drawn as its body and as its shadow.
+  function portrayal(duel, f, pose, rig, fighterSprite) {
     const [anim, shapeName, progress] = pose
       ? [pose.anim, pose.shapes?.[f.index] ?? pose.shape ?? (['windup', 'active', 'recover'].includes(pose.anim) ? weapons[f.weapon].shape : null), pose.progress]
       : animation(duel, f);
@@ -2625,8 +2626,12 @@
     // A falling body keeps facing the blow that felled it, so it topples along it.
     // A whirlwind turns the whole body once round during the blow. A creature's howl stands still.
     const facing = fall ? Math.atan2(-fall.y, -fall.x) : f.facing + (shapeName === 'spin' && anim === 'active' && !f.kit.monster ? progress * Math.PI * 2 : 0);
-    const sprite = fighterSprite?.(f, facing, anim, shapeName)
+    return fighterSprite?.(f, facing, anim, shapeName)
       ?? Sprites.get(specOf(duel, f, rig), facing, anim, shapeName, progress);
+  }
+
+  function drawFighter(duel, f, pose, rig, fighterSprite) {
+    const sprite = portrayal(duel, f, pose, rig, fighterSprite);
     shown[f.index] = sprite;
     const up = emerged(duel, f);
     if (up < 1) {
@@ -2641,8 +2646,8 @@
       ctx.restore();
       return;
     }
-    // A leaping body is lifted off the floor in an arc; its shadow and landing mark stay below.
-    const air = f.leap ? Math.sin(Math.PI * clamp((f.action.t - f.action.windup + f.action.cast.air) / f.action.cast.air, 0, 1)) : 0;
+    // A leaping body is lifted off the floor in an arc; its landing mark stays below.
+    const air = leapAir(f);
     blit(sprite, f.x, f.y - air * 2.6 / K);
     if (f.fearUntil > duel.time && !f.dead) {
       // Scared: washed pale.
@@ -3149,24 +3154,117 @@
     ctx.restore();
   }
 
+  // ---- Shadows ----
+  // Where each theme's light throws a shadow: the way it falls on the floor (radians, 0 is to the
+  // right, a quarter turn is toward the camera), its length against the body's height, and its darkness.
+  // The key light of the sprites comes from the upper left, so every shadow falls to the right.
+  const sunlight = {
+    temple: { angle: .7, length: .82, strength: .54 }, // cold shafts through the broken roof
+    forge: { angle: .9, length: .9, strength: .58 }, // the glow along the far side, low and hard
+    garden: { angle: .55, length: 1.05, strength: .36 } // a late sun: long and soft
+  };
+
+  // How high a leaping body is, from 0 on the floor to 1 at the top of its arc.
+  const leapAir = f => f.leap ? Math.sin(Math.PI * clamp((f.action.t - f.action.windup + f.action.cast.air) / f.action.cast.air, 0, 1)) : 0;
+
+  // A quarter-size, softened dark copy of each sprite. It goes when its sprite leaves the cache.
+  const castArt = new WeakMap();
+  let halved;
+  function castCopy(sprite) {
+    let copy = castArt.get(sprite);
+    if (copy) return copy;
+    const { width: wide, height: tall } = sprite.image;
+    // Halved first, so shrinking to a quarter doesn't skip pixels.
+    halved ||= makeCanvas(1, 1);
+    halved.width = Math.ceil(wide / 2);
+    halved.height = Math.ceil(tall / 2);
+    halved.getContext('2d').drawImage(sprite.image, 0, 0, halved.width, halved.height);
+    // Four copies a pixel apart, a quarter strength each, soften the edge. One pixel of margin all round.
+    const w = Math.ceil(wide / 4), h = Math.ceil(tall / 4);
+    copy = makeCanvas(w + 2, h + 2);
+    const g = copy.getContext('2d');
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = .25;
+    for (const [x, y] of [[0, 0], [2, 0], [0, 2], [2, 2]]) g.drawImage(halved, x, y, w, h);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = '#02060c';
+    g.fillRect(0, 0, copy.width, copy.height);
+    castArt.set(sprite, copy);
+    return copy;
+  }
+
+  // The fighter's own silhouette laid over the floor, away from the light.
+  function castShadow(f, sprite) {
+    const light = sunlight[look()] || sunlight.temple;
+    const dx = Math.cos(light.angle) * light.length, dy = Math.sin(light.angle) * light.length;
+    const copy = castCopy(sprite);
+    const px = sprite.w / (copy.width - 2), py = sprite.h / (copy.height - 2);
+    // c and d say where a point one unit up the picture lands: a standing body shears down and away, a
+    // lying one is only nudged off itself. x and y move the whole shadow, in arena units.
+    const lay = (alpha, c, d, x, y) => {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(sx(f.x + x), sy(f.y + y));
+      ctx.transform(1, 0, c, d, 0, 0);
+      ctx.drawImage(copy, (sprite.x - px) * unit, (sprite.y - py) * unit, (sprite.w + 2 * px) * unit, (sprite.h + 2 * py) * unit);
+      ctx.restore();
+    };
+    const fall = fallen.get(f.index);
+    const down = fall ? ease(Math.min(1, fall.age / fallTime(f))) : 0;
+    // A leaper's shadow slides away from the light as it rises, and pales. It slides less than the
+    // height would give, to stay near enough to read as the leaper's own.
+    const air = leapAir(f), lift = air * 2.6 / Z * .6;
+    if (down < 1) lay(light.strength * (1 - .35 * air) * (1 - down), -dx / Z, -dy * K / Z, dx * lift, dy * lift);
+    if (down > 0) lay(light.strength * down, 0, 1, dx * .3, dy * .3);
+  }
+
+  // Every shadow goes down before any body, and before the floor's warnings, so it lies on neither.
+  // A creature climbing out of the floor has none until it stands.
+  function castShadows(duel, poseOf, rigs, fighterSprite) {
+    ctx.save();
+    ellipsePath(ctx, 0, 0, sx(arena.a + .63), sy(arena.b + .63));
+    ctx.clip();
+    for (const f of duel.fighters) {
+      if (emerged(duel, f) >= 1) castShadow(f, portrayal(duel, f, poseOf(f), rigs?.[f.index], fighterSprite));
+    }
+    ctx.restore();
+  }
+
+  // The dark right under the feet: a soft oval, painted once.
+  let contactArt;
+  function contactStamp() {
+    if (contactArt) return contactArt;
+    contactArt = makeCanvas(64, 64);
+    const g = contactArt.getContext('2d');
+    const soft = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    soft.addColorStop(0, 'rgba(0,9,15,.6)');
+    soft.addColorStop(.55, 'rgba(0,9,15,.42)');
+    soft.addColorStop(1, 'rgba(0,9,15,0)');
+    g.fillStyle = soft;
+    g.fillRect(0, 0, 64, 64);
+    return contactArt;
+  }
+
   function footing(f, duel) {
     const rgb = looks[f.team].glow;
     const size = f.size ?? 1;
-    ctx.fillStyle = 'rgba(0,12,18,.46)';
     // A falling body takes its shadow with it: the oval slides from the feet to the middle of the
     // body and stretches along the fall. A creature folds where it stood, so its shadow barely moves.
     const fall = fallen.get(f.index);
     const down = fall ? ease(Math.min(1, fall.age / fallTime(f))) : 0;
     const [out, long, wide] = f.kit.monster ? [.3, 1.2, .8] : [1.1, 1.6, .6];
+    // Smaller and fainter under a leaper.
+    const air = leapAir(f), near = 1 - .35 * air;
     ctx.save();
     ctx.translate(sx(f.x + (fall?.x ?? 0) * out * down * size), sy(f.y + (fall?.y ?? 0) * out * down * size));
     // Turned on the floor first, then foreshortened with it.
     ctx.scale(1, K);
     if (fall) ctx.rotate(Math.atan2(fall.y, fall.x));
-    ctx.beginPath();
-    ctx.ellipse(0, 0, unit * mix(.62, long, down) * size, unit * mix(.62, wide, down) * size, 0, 0, Math.PI * 2);
+    const rx = unit * mix(.6, long, down) * size * near, ry = unit * mix(.6, wide, down) * size * near;
+    ctx.globalAlpha = 1 - .4 * air;
+    if (emerged(duel, f) >= 1) ctx.drawImage(contactStamp(), -rx, -ry, rx * 2, ry * 2);
     ctx.restore();
-    ctx.fill();
     if (f.dead) return;
     // Creatures wear no team ring: only the champion does, so they stand out in a crowd.
     if (f.kit.monster) {
@@ -5004,6 +5102,12 @@
     ctx.drawImage(vignette, 0, 0, width, height);
     ctx.restore();
     if (way) drawStair(way.stair, resting && doors.chosen === way.doors.length);
+    // The boss raises its heads and howls while it is introduced.
+    const howling = meeting && intro > .3 && intro < .9
+      ? intro < .55 ? { anim: 'windup', shape: boss.kit.roar, progress: (intro - .3) / .25 } : { anim: 'active', shape: boss.kit.roar, progress: (intro - .55) / .35 }
+      : null;
+    const poseOf = f => f === boss && howling ? howling : pose;
+    castShadows(duel, poseOf, rigs, fighterSprite);
     for (const trap of duel.traps ?? []) trapFloor(duel, trap);
     for (const w of duel.warnings ?? []) warningMark(w, duel.time);
     duel.fighters.forEach(telegraph);
@@ -5014,17 +5118,13 @@
 
     const hero = pack ? duel.fighters[0] : null;
     let covered = false;
-    // The boss raises its heads and howls while it is introduced.
-    const howling = meeting && intro > .3 && intro < .9
-      ? intro < .55 ? { anim: 'windup', shape: boss.kit.roar, progress: (intro - .3) / .25 } : { anim: 'active', shape: boss.kit.roar, progress: (intro - .55) / .35 }
-      : null;
     if (howling && intro >= .55 && !risen.has('howl')) { risen.add('howl'); howl(boss, 4, bossColors[boss.kit.monster]); }
     const items = duel.fighters.map(f => ({ y: f.y, draw: () => {
       // A creature in front of the champion turns see-through, as tall stone does.
       const hiding = hero && covers(f, hero);
       covered ||= hiding;
       if (hiding) ctx.globalAlpha = .55;
-      drawFighter(duel, f, f === boss && howling ? howling : pose, rigs?.[f.index], fighterSprite);
+      drawFighter(duel, f, poseOf(f), rigs?.[f.index], fighterSprite);
       ctx.globalAlpha = 1;
     } }));
     if (boss?.kit.monster === 'gate-hound' && !boss.dead && !boss.haste && emerged(duel, boss) >= 1) items.push({ y: boss.y - .02, draw: () => drawChains(boss, dt) });
