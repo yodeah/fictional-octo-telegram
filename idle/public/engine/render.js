@@ -2843,6 +2843,75 @@
     }
   }
 
+  // Judgement's light, painted once as brightness on black so that two lights can be compared: where
+  // they overlap, the stronger one counts, not the sum, and the picture never burns out to white.
+  const BEAM_HIGH = 3.5, BEAM_WIDE = .75, LIGHT_RES = 24;
+  let beamStamp, poolStamp, lightLayer;
+  function lightStamp(w, h, strength) {
+    const stamp = makeCanvas(w, h), g = stamp.getContext('2d'), image = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = strength((x + .5) / w, (y + .5) / h), at = (y * w + x) * 4;
+        // Gold at the edges, nearly white only in the heart of it.
+        image.data.set([255 * i, (195 + 45 * i) * i, (80 + 120 * i) * i, 255], at);
+      }
+    }
+    g.putImageData(image, 0, 0);
+    return stamp;
+  }
+
+  // Screens one stamp over every spot, `half` to each side of it, `top` above and `bottom` below.
+  function shine(spots, stamp, half, top, bottom, alpha) {
+    if (alpha <= 0) return;
+    const at = spots.map(s => [s.x - half, s.y * K - top]);
+    const x0 = Math.min(...at.map(a => a[0])), y0 = Math.min(...at.map(a => a[1]));
+    const w = Math.max(...at.map(a => a[0])) - x0 + half * 2, h = Math.max(...at.map(a => a[1])) - y0 + top + bottom;
+    lightLayer ??= makeCanvas(1, 1);
+    // Setting the size clears it.
+    lightLayer.width = Math.ceil(w * LIGHT_RES);
+    lightLayer.height = Math.ceil(h * LIGHT_RES);
+    const g = lightLayer.getContext('2d');
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, lightLayer.width, lightLayer.height);
+    g.globalCompositeOperation = 'lighten';
+    for (const [x, y] of at) g.drawImage(stamp, (x - x0) * LIGHT_RES, (y - y0) * LIGHT_RES, half * 2 * LIGHT_RES, (top + bottom) * LIGHT_RES);
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(lightLayer, x0 * unit, y0 * unit, lightLayer.width / LIGHT_RES * unit, lightLayer.height / LIGHT_RES * unit);
+    ctx.restore();
+  }
+
+  // Judgement going off: light falls on each marked spot, behind whoever stands in it, so the fighters
+  // stay in sight. A short glow stays on the flagstones.
+  function judgement(duel, c, items) {
+    const flash = clamp(1 - (c.age - .12) / .3, 0, 1), glowing = clamp(1 - (c.age - .12) / (c.life - .12), 0, 1);
+    const half = c.r * BEAM_WIDE, foot = half * K, high = BEAM_HIGH * Z;
+    // The light's round foot lies on the floor; above it, it thins out to nothing at the top.
+    beamStamp ??= lightStamp(48, 128, (u, v) => {
+      const height = high - v * (high + foot), across = u * 2 - 1, under = Math.min(0, height) / foot;
+      // A column with soft edges and a bright heart.
+      const edge = clamp((1 - Math.hypot(across, under)) / .4, 0, 1), heart = Math.max(0, 1 - (across / .35) ** 2 - under * under);
+      return (.58 * edge * edge * (3 - 2 * edge) + .32 * heart) * (1 - Math.max(0, height) / high) ** .8;
+    });
+    poolStamp ??= lightStamp(64, 64, (u, v) => .4 * Math.max(0, 1 - (u * 2 - 1) ** 2 - (v * 2 - 1) ** 2));
+    shine(c.spots, poolStamp, c.r, c.r * K, c.r * K, glowing);
+    // One depth for all of them: behind each spot's middle and behind anyone standing in one.
+    const caught = duel.fighters.filter(f => !f.dead && c.spots.some(s => Math.hypot(f.x - s.x, f.y - s.y) < c.r + .5));
+    items.push({ y: Math.min(...c.spots.map(s => s.y - .3), ...caught.map(f => f.y - .03)), draw: () => {
+      shine(c.spots, beamStamp, half, high, foot, flash);
+      ctx.save();
+      ctx.strokeStyle = '#fff3c4';
+      ctx.lineWidth = Math.max(1.5, unit * .06);
+      ctx.globalAlpha = glowing;
+      for (const spot of c.spots) {
+        groundPath(circle(spot.x, spot.y, c.r));
+        ctx.stroke();
+      }
+      ctx.restore();
+    } });
+  }
+
   // What a spell leaves to see once it has gone off.
   function drawCasts(duel, dt, items) {
     casts = casts.filter(c => (c.age += dt) < c.life);
@@ -2857,20 +2926,7 @@
           } });
         }
       } else if (c.kind === 'judge') {
-        for (const spot of c.spots) items.push({ y: spot.y + .3, draw: () => {
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          for (const [wide, color] of [[.8, 'rgba(255,214,120,.16)'], [.46, 'rgba(255,230,160,.26)'], [.14, 'rgba(255,255,240,.6)']]) {
-            const half = c.r * wide * (.55 + .45 * fade) * unit;
-            ctx.globalAlpha = Math.min(1, fade * 1.6);
-            ctx.fillStyle = color;
-            ctx.fillRect(sx(spot.x) - half, sy(spot.y, 9), half * 2, sy(spot.y) - sy(spot.y, 9));
-            ctx.beginPath();
-            ctx.ellipse(sx(spot.x), sy(spot.y), half, half * K, 0, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.restore();
-        } });
+        judgement(duel, c, items);
       } else if (c.kind === 'gaze') {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -3297,8 +3353,8 @@
       } else if (e.cast === 'chain') {
         casts.push({ kind: 'chain', who: e.who, angle: e.angles[0], reach: e.reach, age: 0, life: .3 });
       } else if (e.cast === 'judge') {
-        casts.push({ kind: 'judge', spots: e.spots, r: e.r, age: 0, life: .55 });
-        for (const spot of e.spots) spray(spot.x, spot.y, .2, 18, ['#ffe8a0', '#ffffff'], { speed: 3, up: 4, gravity: 2, glowing: true, size: .08, life: .5 });
+        casts.push({ kind: 'judge', spots: e.spots, r: e.r, age: 0, life: .9 });
+        for (const spot of e.spots) spray(spot.x, spot.y, .2, 8, ['#ffe8a0', '#ffd66b'], { speed: 3, up: 4, gravity: 2, glowing: true, size: .05, life: .5 });
         jolt(.35);
       } else if (e.cast === 'gaze') {
         casts.push({ kind: 'gaze', x: e.x, y: e.y, angle: e.cone, spread: e.spread, reach: e.reach, age: 0, life: .5 });

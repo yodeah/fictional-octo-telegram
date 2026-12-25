@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 11:17 +0100 · You can see who Judgement hits
+
+The **Pale Warden’s** pillars of light no longer turn the picture white. Soft light now falls from above behind whoever stands in it, a ring marks each struck circle, and a short glow stays on the flagstones, so you can see your champion, the Warden and who was hit.
+
+**Check:** open **Catacombs**, descend the Pale Descent to the Pale Warden and watch Judgement go off after the circles fill.
+
 ### 2026-12-25 08:30 +0100 · A steady camera in the Catacombs
 
 On a phone, a new wave or the end of a boss introduction no longer makes the picture jump: the camera pulls back quickly but smoothly, comes closer again slowly, and keeps your champion in view. It is calmer on a wide screen too.
