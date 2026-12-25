@@ -93,12 +93,65 @@
     // The falx's forward hook reads best when it lands nearer the middle line.
     falx: { ...greatCut, hit: [0, .04, 1.2, .56] } };
   // The backhand partner of a cut: from the off shoulder down across to the weapon side.
-  const backCut = { coil: [-1.45, 1.25, 1.46, .2], hit: [.1, .24, 1.18, .54], end: [1.8, -.55, .9, .52],
-    lunge: [-.1, .3], lean: [-.1, .34], crouch: [.06, .22] };
+  const backCut = { coil: [-1.45, 1.25, 1.46, .2], hit: [.1, .08, 1.18, .54], end: [1.8, -.55, .9, .52],
+    lunge: [-.1, .3], lean: [-.1, .34], crouch: [.06, .22], turn: [-.4, .08, .45] };
   // Where the hit falls on the way from the top of the windup to the end of the cut.
   const CUT_HIT = .54;
-  // How far back to guard a cut has come: it holds where it ended before it gathers itself.
-  const gather = t => ease(Math.max(0, (t - .25) / .75));
+
+  // The other blows, as the same three key poses: [turn, lift of the point, hand height (null: the
+  // weapon's own), reach] wound up, at contact and followed through, then [wound up, contact, followed
+  // through] for the body. `turn` twists shoulders and hips, positive with the weapon side drawn back.
+  const slamBlow = { coil: [.12, 2.35, 1.66, .06], hit: [.1, -.1, 1.22, .56], end: [.24, -.85, .78, .58],
+    lunge: [-.2, .24, .44], lean: [-.32, .26, .62], crouch: [0, .14, .36], turn: [.3, -.05, -.2] };
+  const sweepBlow = { coil: [2.2, .5, null, .3], hit: [.05, .12, null, .52], end: [-.85, -.4, .9, .56],
+    lunge: [-.16, .2, .32], lean: [-.12, .24, .4], crouch: [.08, .14, .24], turn: [.45, -.1, -.4] };
+  const backSweep = { coil: [-1.45, .4, null, .22], hit: [.1, .04, null, .52], end: [1.65, -.36, .92, .52],
+    lunge: [-.1, .18, .3], lean: [-.1, .22, .34], crouch: [.06, .12, .22], turn: [-.4, .1, .45] };
+  // A whirlwind holds the blade flat out while the body goes round and drops it as the turn ends.
+  const spinBlow = { coil: [2.3, .42, null, .3], hit: [.8, .06, 1.12, .62], end: [-.6, -.46, .84, .56],
+    lunge: [-.12, .12, .2], lean: [-.1, .18, .3], crouch: [.06, .18, .34], turn: [.45, 0, -.35] };
+  // A thrust draws the hand back past the chest, holds the point there and drives it straight out.
+  // reach is how much of the arm and body go through (render.js thrustReach). A jab is choked: the
+  // hand stays near the chest and the head is turned off the line, past the body.
+  function thrustBlow(reach, jab) {
+    const body = Math.max(.3, reach);
+    return { coil: [.2, .12, 1.2, -.34], hit: [jab ? .6 : .03, jab ? .25 : .08, 1.18, .62 * reach],
+      end: [jab ? .66 : -.08, jab ? -.04 : -.18, 1.04, .98 * reach],
+      lunge: [-.3, .32 * reach, .62 * reach], lean: [-.18, .22 * body, .52 * body], crouch: [.1, .14, .32],
+      sway: [.1, .1 + .3 * body, .1 + .52 * body], turn: [.45, -.12, -.42] };
+  }
+  // The rapier's straight extension, its low point dipped under the guard and its sweeping riposte.
+  function rapierBlow(shape, reach, jab) {
+    if (shape === 'hook') return { coil: [-1.32, .95, 1.46, .12], hit: [0, .24, 1.26, .5], end: [.95, -.42, 1.0, .52],
+      lunge: [-.12, .12, .22], lean: [-.09, .18, .32], crouch: [.04, .1, .18], turn: [-.4, .1, .45] };
+    if (shape === 'disengage') return { coil: [.78, -.64, .84, .08], hit: [.14, -.16, 1.0, .58], end: [-.02, .3, 1.16, .82],
+      lunge: [-.14, .2, .4], lean: [-.1, .2, .34], crouch: [.24, .22, .18], turn: [.4, -.12, -.4] };
+    const body = Math.max(.3, reach);
+    return { coil: [.24, .14, 1.14, -.24], hit: jab ? [.66, .42, 1.26, .08] : [.06, .1, 1.14, .54 * reach],
+      // Too close for the point: a short punch with the guard high, the blade turned past the body.
+      end: jab ? [.76, .56, 1.34, .14] : [0, -.04, 1.18, .86 * reach],
+      lunge: [-.16, .28 * reach, .54 * reach], lean: [-.1, .16 * body, .36 * body], crouch: [.06, .1, .22], turn: [.45, -.12, -.42] };
+  }
+  // How much of a thrust's reach each of its looks uses.
+  const reaches = { 'thrust-mid': .55, 'thrust-jab': .16 };
+  function blowOf(weapon, shape) {
+    const reach = reaches[shape] ?? 1, jab = shape === 'thrust-jab';
+    if (reach < 1) shape = 'thrust';
+    if (weapon === 'rapier' && ['thrust', 'disengage', 'hook'].includes(shape)) return rapierBlow(shape, reach, jab);
+    if (cuts[weapon] && (shape === 'arc' || shape === 'hook')) return shape === 'arc' ? cuts[weapon] : backCut;
+    if (shape === 'thrust') return thrustBlow(reach, jab);
+    return { arc: sweepBlow, hook: backSweep, slam: slamBlow, spin: spinBlow }[shape] || null;
+  }
+
+  // Weapons with weight behind them snap up sooner and hang longer at both ends of a blow.
+  const heavyArms = new Set(['maul', 'greatsword', 'axe', 'hammer', 'mace', 'glaive', 'falx']);
+  // A windup is all but there in its first quarter and only creeps from then on.
+  const raise = (weapon, t) => .9 * ease(Math.min(1, t / (heavyArms.has(weapon) ? .2 : .25))) + .1 * t;
+  // How far back to guard a blow has come: it holds where it ended for half of the recovery or more.
+  const gather = (weapon, t) => {
+    const held = heavyArms.has(weapon) ? .62 : .5;
+    return ease(Math.max(0, (t - held) / (1 - held)));
+  };
 
   // Weapon and body parameters for one frame. yaw turns around the body (positive to the right),
   // pitch lifts the weapon, out is the hand's distance in front.
@@ -173,65 +226,46 @@
       const settle = fine ? u => 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2 : ease;
       // Contact is possible on the very first active tick. Bring the strike forward
       // during the last windup pose, then carry it through the impact.
-      const contact = { arc: .54, hook: .43, slam: .74, kick: 1, bash: .94, thrust: .94,
-        'thrust-mid': .94, 'thrust-jab': .94, disengage: .94 }[shape];
+      const contact = { arc: .54, hook: .43, slam: .74, spin: .54, kick: 1, bash: .94, thrust: .8,
+        'thrust-mid': .8, 'thrust-jab': .8, disengage: .8 }[shape];
       // 'sweep' is any point along a blow, for the trail that follows the blade (cutPath).
       const drive = anim === 'sweep' ? Math.max(t, 1e-6)
         : contact && anim === 'windup' && t === 1 ? contact * .35
-        : contact && anim === 'active' ? mix(contact, 1, ease(t)) : 0;
+        : contact && anim === 'active' ? mix(contact, 1, shape === 'spin' ? t * t * t : ease(t)) : 0;
       const key = (rest, coil, follow) => drive ? mix(coil, follow, drive)
         : anim === 'windup' ? mix(rest, coil, ease(contact ? Math.min(1, t * 1.35) : t))
         : anim === 'active' ? mix(coil, follow, ease(Math.min(1, t * (fine ? 1.6 : 1.3)))) : mix(follow, rest, settle(t));
       p.crouch = key(.04, fine ? .17 : .12, .16);
-      // A thrust's reach look (render.js thrustReach): how far the arm and body go through.
-      const reachOf = { 'thrust-mid': .55, 'thrust-jab': .16 }[shape] ?? 1;
-      const jab = shape === 'thrust-jab';
-      if (reachOf < 1) shape = 'thrust';
-      if (cut) {
-        const along = (rest, coil, hit, end) => drive ? drive < CUT_HIT ? mix(coil, hit, drive / CUT_HIT) : mix(hit, end, (drive - CUT_HIT) / (1 - CUT_HIT))
-          : anim === 'windup' ? mix(rest, coil, ease(Math.min(1, t * 1.35))) : mix(end, rest, gather(t));
-        ['yaw', 'pitch', 'high', 'out'].forEach((name, i) => { p[name] = along(p[name], cut.coil[i], cut.hit[i], cut.end[i]); });
-        // The weight gathers back with the blade, then drops through the hit and is all there at the end.
+      const blow = blowOf(weapon, shape);
+      if (blow) {
+        // Three key poses: wound up, contact and followed through.
+        const hitAt = shape === 'hook' ? CUT_HIT : contact;
+        const along = (rest, coil, hit, end) => drive ? drive < hitAt ? mix(coil, hit, drive / hitAt) : mix(hit, end, (drive - hitAt) / (1 - hitAt))
+          : anim === 'windup' ? mix(rest, coil, raise(weapon, t)) : mix(end, rest, gather(weapon, t));
+        ['yaw', 'pitch', 'high', 'out'].forEach((name, i) => {
+          const own = p[name];
+          p[name] = along(own, blow.coil[i] ?? own, blow.hit[i] ?? own, blow.end[i] ?? own);
+        });
+        // The weight gathers back with the weapon, then drops through the hit and is all there at the end.
         for (const [name, rest] of [['lunge', 0], ['lean', .06], ['crouch', .04]]) {
-          p[name] = along(rest, cut[name][0], mix(cut[name][0], cut[name][1], .7), cut[name][1]);
+          const [coil, second, third] = blow[name];
+          p[name] = along(rest, coil, third === undefined ? mix(coil, second, .7) : second, third ?? second);
         }
-        p.sway = along(.06, .1, .4, .58);
-        p.slant = along(0, cut.tip === undefined ? 0 : cut.tip - cut.coil[0], 0, 0);
-        p.cut = cut;
-      } else if (weapon === 'rapier' && ['thrust', 'disengage', 'hook'].includes(shape)) {
-        // A straight extension, a low point dipped under the guard, or a sweeping riposte.
-        const low = shape === 'disengage', cut = shape === 'hook';
-        p.yaw = key(.25, cut ? -1.32 : low ? .78 : .12, cut ? .84 : .04);
-        p.pitch = key(.18, cut ? .95 : low ? -.64 : .1, cut ? -.24 : low ? .26 : .04);
-        p.high = key(1.14, cut ? 1.48 : low ? .85 : 1.16, low ? 1.0 : 1.25);
-        p.out = key(.28, .12, cut ? .48 : .76);
-        p.lunge = key(0, -.12, cut ? .2 : low ? .35 : .48 * reachOf);
-        p.lean = key(.06, -.09, .30 * Math.max(.3, reachOf)); p.crouch = key(.04, low ? .24 : .13, low ? .22 : .1);
-        if (!cut && !low && reachOf < 1) {
-          p.out = key(.28, .12, .76 * reachOf);
-          // Too close for the point: a short punch with the guard high, the blade turned past the body.
-          if (jab) { p.yaw = key(.25, .12, .72); p.high = key(1.14, 1.16, 1.32); p.pitch = key(.18, .1, .5); }
-        }
-      } else if (shape === 'arc') {
-        p.yaw = key(p.yaw, 2.3, -1.95); p.pitch = key(p.pitch, .45, -.18); p.out = key(p.out, .3, .5);
-        p.lunge = key(0, -.14, .3); p.lean = key(.06, -.12, .36); p.sway = key(.06, .1, .55);
-      } else if (shape === 'hook') {
-        // A backhand: the weapon crosses to the off side, then whips back across to the weapon side.
-        p.yaw = key(p.yaw, -1.45, 1.95); p.pitch = key(p.pitch, .3, -.12); p.out = key(p.out, .22, .52);
-        p.lunge = key(0, -.1, .3); p.lean = key(.06, -.08, .32);
-      } else if (shape === 'spin') {
-        // A full turn (the picture turns the body round): the blade held flat out at the side.
-        p.yaw = key(p.yaw, 2.1, 1.45); p.pitch = key(p.pitch, .4, .02); p.out = key(p.out, .3, .62);
-        p.lunge = key(0, -.12, .14); p.lean = key(.06, -.1, .2); p.crouch = key(.04, .16, .2);
-      } else if (shape === 'thrust') {
-        // A choked jab: the hand stays near the chest and the head is turned off the line, past the body.
-        p.yaw = key(p.yaw, .16, jab ? .6 : 0); p.pitch = key(p.pitch, .05, jab ? .25 : 0); p.out = key(p.out, -.26, .92 * reachOf);
-        p.lunge = key(0, -.22, .48 * reachOf); p.lean = key(.06, -.16, .44 * Math.max(.3, reachOf)); p.sway = key(.06, .1, .6 * Math.max(.4, reachOf));
+        const sway = blow.sway || [.1, .4, .58];
+        p.sway = along(.06, ...sway);
+        p.slant = along(0, blow.tip === undefined ? 0 : blow.tip - blow.coil[0], 0, 0);
+        // Hips and shoulders turn back to load; the front foot is drawn up and lands at contact,
+        // and the rear heel comes off the sand as the weight goes through.
+        p.twist = along(0, ...blow.turn || [blow === greatCut || blow === cuts.falx ? .55 : .36, -.1, -.38]);
+        if (shape !== 'spin') p.step = along(0, 1, 0, 0);
+        p.heel = along(0, 0, .6, 1);
         // A spear or trident up close slides back through the hands, the butt out behind.
-        if (['spear', 'trident', 'tidelance'].includes(weapon)) p.choke = key(0, 0, (1 - reachOf) * 1.1);
-      } else if (shape === 'slam') {
-        p.yaw = key(p.yaw, .12, 0); p.pitch = key(p.pitch, 2.3, -.8); p.high = key(p.high, 1.65, .8); p.out = key(p.out, .05, .6);
-        p.lunge = key(0, -.18, .42); p.lean = key(.06, -.3, .55); p.crouch = key(.04, 0, .3);
+        if (shape.startsWith('thrust') && ['spear', 'trident', 'tidelance'].includes(weapon)) {
+          const choke = (1 - (reaches[shape] ?? 1)) * 1.1;
+          p.choke = along(0, 0, choke, choke);
+        }
+        p.blow = blow;
+        if (cuts[weapon] && (shape === 'arc' || shape === 'hook')) p.cut = blow;
       } else if (shape === 'nova' || shape === 'self') {
         p.pitch = key(p.pitch, 1.57, 1.45); p.high = key(p.high, 1.75, 1.2); p.lean = key(.06, -.16, .12);
         p.charge = anim === 'windup' ? t : anim === 'active' ? 1 : 1 - t;
@@ -258,7 +292,7 @@
     }
     // A flail's chain hangs at rest, starts to swing in the windup and flies straight out in the blow.
     if (weapon === 'flail') {
-      p.fling = anim === 'windup' ? .25 + .45 * ease(t) : anim === 'active' ? 1 : anim === 'recover' ? 1 - .85 * ease(t)
+      p.fling = anim === 'windup' ? .25 + .45 * ease(t) : anim === 'active' ? 1 : anim === 'recover' ? 1 - .85 * gather(weapon, t)
         : anim === 'run' ? .15 + Math.abs(wave) * .1 : anim === 'dead' ? ease(t) : 0;
     }
     return p;
@@ -354,7 +388,7 @@
     p.crouch += .07 + Math.max(0, p.lunge) * .14;
     p.high += .17 * (1 - p.droop);
     p.lean += .01;
-    const hold = anim === 'windup' ? 1 - ease(t) : anim === 'recover' ? (p.cut ? gather(t) : ease(t)) : anim === 'dead' ? 1 - ease(t)
+    const hold = anim === 'windup' ? 1 - (p.blow ? raise(weapon, t) : ease(t)) : anim === 'recover' ? (p.blow ? gather(weapon, t) : ease(t)) : anim === 'dead' ? 1 - ease(t)
       : anim === 'dash' ? 1 - Math.sin(Math.PI * t) : anim === 'active' || anim === 'stun' || anim === 'sweep' ? 0 : 1;
     const [turn, lift, back, ahead, up] = guards[weapon] || [0, 0, 0, 0, 0];
     p.yaw += turn * hold;
@@ -368,9 +402,14 @@
 
   // Split the stance and turn the shoulders around the spine as weight moves forward.
   function splitStance(j, p, P, vector, lean, shift, chestZ, spread) {
-    j.footL = add(j.footL, vector(.24 * spread, -.14 * spread, 0));
-    j.footR = add(j.footR, vector(-.23 * spread, .14 * spread, 0));
-    const turn = .28 - p.lunge * .9 + p.swing * .18;
+    const step = (p.step || 0) * spread, heel = (p.heel || 0) * spread, twist = p.twist || 0;
+    j.footL = add(j.footL, vector(.24 * spread - .16 * step, -.14 * spread, .13 * step));
+    j.footR = add(j.footR, vector(-.23 * spread + .09 * heel, .14 * spread, .14 * heel));
+    // The hips follow the shoulders part of the way.
+    const hips = twist * .65, lead = Math.sin(hips) * .15, narrow = (Math.cos(hips) - 1) * .15;
+    j.hipL = add(j.hipL, vector(lead, -narrow, 0));
+    j.hipR = add(j.hipR, vector(-lead, narrow, 0));
+    const turn = .28 - p.lunge * .9 + p.swing * .18 + twist;
     const depth = Math.sin(turn) * .36, width = Math.cos(turn) * .36;
     const chest = shift + lean * .76;
     j.shoulderL = P(chest + depth, -width, chestZ + .08);
@@ -453,9 +492,9 @@
     const point = p.yaw + (p.slant || 0);
     j.aim = vector(Math.cos(point) * Math.cos(p.pitch), Math.sin(point) * Math.cos(p.pitch), Math.sin(p.pitch));
     j.side = vector(-Math.sin(point), Math.cos(point), 0);
-    // On guard and through a cut the flat of the blade turns to the viewer, so it never goes by
-    // edge-on. It eases back over the windup of a thrust, before contact.
-    const flat = p.cut ? 1 : wide ? p.hold : 0;
+    // On guard and through a blow the flat of the blade turns to the viewer, so it never goes by
+    // edge-on.
+    const flat = p.cut ? 1 : wide ? p.blow ? 1 : p.hold : 0;
     if (flat) {
       const A = unit(j.aim), S = unit(j.side);
       // Which way round the flat lies: for a cutting weapon it is settled by the contact pose, on

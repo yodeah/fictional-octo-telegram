@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 14:17 +0100 · Blows you can read
+
+Every melee blow now has three clear pictures: the weapon drawn back as the shoulders turn and the front foot lifts, the hit, and a follow-through held before the guard returns. Thrusts no longer look the same from start to finish, and on the champions heavy weapons hang longer at both ends. Fights play out exactly as before.
+
+**Check:** open the Fight Sim, choose **Sun & Tide** and watch the tide lance pull back past the chest, drive out and end in a deep lunge.
+
 ### 2026-12-25 14:11 +0100 · A helmet that looks where its wearer looks
 
 The crested helmet of Varro, the Pit Champion and eight hunt enemies now reads from every side. From the side you see the barred face plate in profile, from behind a flared neck guard, and a fallen fighter lies with the face plate up.

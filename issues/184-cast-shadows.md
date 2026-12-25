@@ -1,10 +1,10 @@
 ---
 title: Throw real shadows across the floor
-status: open
+status: in-progress
 depends_on: []
 priority: 90
 tokens: 4k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/arena-look-plan.md
 ---
 
