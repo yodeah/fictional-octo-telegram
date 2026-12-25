@@ -1,10 +1,10 @@
 ---
 title: Remove the hard line behind the garden and forge
-status: in-progress
+status: done
 depends_on: []
 priority: 98
 tokens: 1k
-tags: [open-issue, in-progress]
+tags: [done]
 source: docs/arena-look-plan.md
 ---
 
@@ -28,3 +28,11 @@ Give the front ridge of `gardenBackdrop` and `forgeBackdrop` a gradient that rea
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no console errors.
 Compare the same seed and moment before and after. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and
 remove this idea's row from [fighting-ideas.md](../fighting-ideas.md).
+
+## Result
+
+Commit `1addfba`.
+
+**Try:** open the Fight Sim, pick each arena and look left and right of the ring above the water, on a phone and on a desktop.
+
+**Unchecked:** a real phone and Safari, frame times, and hunt and Catacomb rooms (they use the same painters). The temple's distant colonnade foundations still have short flat bottoms; they are part of the ruin shapes, not a cut across the water.
