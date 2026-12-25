@@ -5,7 +5,6 @@ import { loadHades } from '../fight/FightView.tsx';
 import type { BotView } from '../rules/bots.ts';
 import type { SimFighter } from '../rules/build.ts';
 import { trialBout, trialCount, trialSlots } from '../rules/odds.ts';
-import type { SimApi } from '../rules/pit.ts';
 import type { Shade } from '../rules/shade.ts';
 
 /** Practice wins by bot id, filled in as they are fought. */
@@ -20,7 +19,7 @@ export function useOdds(shade: Shade, targets: BotView[], ally: SimFighter | nul
   useEffect(() => {
     let alive = true;
     (async () => {
-      const sim = (await loadHades()).Sim as unknown as SimApi;
+      const sim = (await loadHades()).Sim;
       for (const [n, v] of targets.entries()) {
         if (cache.has(keys[n])) continue;
         let wins = 0;

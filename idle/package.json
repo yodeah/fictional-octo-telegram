@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "prepare": "sh ../.githooks/install",
+    "lint": "node tools/lint-lines.ts",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",

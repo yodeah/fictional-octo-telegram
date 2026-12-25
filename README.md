@@ -16,6 +16,9 @@ npm run build && npm run preview
 
 Then visit <http://localhost:8164/>. The Fight Sim is on the menu (`/fight.html`). Checks: `npm test` and `npm run typecheck`.
 
+Local dependency installation also sets up the [pre-commit checks](docs/architecture-guidelines.md#pre-commit).
+For an existing checkout with dependencies installed, run `npm run prepare` in `idle/`.
+
 ## Layout
 
 | Path (in `idle/`) | Contents |

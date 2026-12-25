@@ -1,6 +1,6 @@
 # Ash & Obol architecture review and migration plan
 
-Proposal against `267d6e7`, 25 December 2026. [Current architecture](architecture.md) · [Repository rules](../AGENTS.md)
+Review against `267d6e7`, 25 December 2026. [Current architecture](architecture.md) · [Architecture and testing guidelines](architecture-guidelines.md) · [Repository rules](../AGENTS.md)
 
 **Keep one offline game.** Scale development by giving each feature a small public API, its own tests
 and a clear owner. Start with save safety, then make the session and arena usable from tests without
@@ -188,7 +188,25 @@ independently. Check kit lookup, alternate moves, both damage models and the ren
 before enabling the weapon in shops. A catalog validator should reject a hidden creature weapon
 that would overwrite a visible weapon ID.
 
-## Rollout and ownership
+## Incremental rewrite
+
+Replace one working path at a time in the current game. Start with A and B below. Keep the
+existing save format, hash routes, browser script globals, Node exports and offline build working
+throughout. The pre-commit checks, direct interface checks at simulation call sites and a test of
+the JavaScript duel state are in place. The session, feature and engine extractions are planned.
+
+For each path, the owner follows this sequence.
+
+1. List callers and record current results with deterministic tests. Put intentional bug fixes
+   in separate changes from code movement.
+2. Define the consumer interface. Run the same examples against the old implementation and its
+   replacement, including failure cases. Keep compatibility exports while callers migrate.
+3. Switch one caller, run focused and full checks, play the preview and deploy. Compare results
+   with the recorded baseline. Revert the switch if they differ unexpectedly.
+4. Move the remaining callers, confirm with a repository search that the old entry is unused,
+   then remove the duplicate and any temporary import exception. Keep the regression tests.
+
+### Milestones
 
 Each row is a milestone. Deliver its steps as small, independently playable commits. Dependencies
 refer to this table. Only the import defect has been added to the issue queue.
@@ -202,6 +220,24 @@ refer to this table. Only the import defect has been added to the issue queue.
 | E | B | Pilot feature-owned articles and styles in Workshop. Then extract the Pit screen's articles and styles using the same pattern. | Each feature can change its guide text and styling independently. Search, lesson links, Back, deep links and layout pass at both widths. |
 | F | C, D | Migrate Gloam attack, then Pit settlement and delve resume, one use case at a time. | Each success returns the saved result and replay request. Repeating settlement cannot pay twice. Failures show no successful outcome. |
 | G | D | Once current arena edits have landed, split impact classification, then independent drawing functions. Reassess after each extraction. | Script consumers load, seeded frames match at fixed poses, performance stays within baseline variation and both modes retain their traces. |
+| H | E, F, G | Move remaining actions by feature, starting with Hunt and Pack, then quests, trades and progression. Remove each obsolete wrapper after its last caller moves. | React delegates writes to the session. No feature imports another feature's internals. Every migrated boundary has tests and the application can load old saves offline. |
+
+### Split oversized files
+
+The first change to each of these files must leave it and all extracted files within the
+[line limits](architecture-guidelines.md#pre-commit). Land the relevant characterization tests
+before the split. Assign one owner to a file and its consumers for the cutover. Each row is a
+separate playable change. Coordinate with open arena work before editing the same files.
+
+| Existing file | Milestone | Extraction order within the change | Evidence to keep |
+| --- | --- | --- | --- |
+| `style.css` (1,282 lines) | E | Move complete feature sections into ordered stylesheet imports. Keep shared tokens and controls in the base. | Phone and desktop screenshots, deep links, cascade order and overlay behavior |
+| `sim.js` (2,037) | D | Separate fighter creation, decisions, action resolution, and room hazards behind plain script functions. Keep one step coordinator and explicit per-battle state. | Both Node and browser loading, identical seeded event order, RNG consumption, rated outcomes and unrated hash |
+| `render.js` (5,401) | G | Group projection and camera, floor, stands, obstacles, ambient effects, impacts and HUD. Pass the required drawing state into each group. Keep resize, reset and draw order together. | Matched frames, camera checks, canvas handoff and Fight Sim frame timings |
+| `sprites.js` (5,141) | G | Separate brushes, rig, poses, body, armor, weapons and effects. Leave baking, cache and public exports together. | Contact sheets, frame edges, pose and weapon alignment, cold and warm cache runs |
+
+The rewrite is complete when A–H pass, all four splits meet the limits, the import checks have
+no migration exceptions, and the saved-game and fight comparisons pass with the old paths removed.
 
 **Stop after the pilots and measure.** Try a new recipe for existing gear and an unrelated guide
 edit. They should need disjoint feature files and focused tests, with no change to the session,

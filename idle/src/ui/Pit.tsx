@@ -12,7 +12,7 @@ import { Icon } from './icons.tsx';
 import { Watch } from './Watch.tsx';
 import { boonsOf, type Boon } from '../rules/boons.ts';
 
-const simApi = async (): Promise<SimApi> => (await loadHades()).Sim as unknown as SimApi;
+const simApi = async (): Promise<SimApi> => (await loadHades()).Sim;
 
 // Odds for a card take a couple dozen headless bouts; run them a few at a time so the page stays
 // smooth, and keep the answer for the session.

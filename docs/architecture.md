@@ -4,8 +4,9 @@ How Ash & Obol fits together, and the rules that are easy to break without notic
 2026-11-29 against `c7afcdd`. The code wins over this file; fix it when they disagree.
 `docs/mechanics.md` lists the game's mechanics and numbers.
 
-The [architecture review and migration plan](architecture-plan.md) proposes how to test changes
-and divide work across features. This page describes the running game.
+Follow the [architecture and testing guidelines](architecture-guidelines.md) for new changes.
+The [incremental rewrite plan](architecture-plan.md#incremental-rewrite) gives the order of work
+and ownership. This page describes the running game.
 
 `docs/idle-rpg-plan.md` is the original design, not a description of the build. It still lists
 things that don't exist (accounts, the Ledger market, the Pale Coliseum, the Java backend) and old
@@ -449,6 +450,10 @@ unrated sim on purpose, run `node tools/hades-balance.js` and update the hash.
   timestamped `###` heading are shown.
 - Tests are `node --test` on the TypeScript directly, so imports keep their `.ts` extension and
   TypeScript syntax must be erasable (no enums or parameter properties).
+  Local installs enable the [pre-commit hook](../.githooks/pre-commit). It checks staged line
+  counts, runs `tsc --noEmit` and runs the suite on a temporary checkout of the index. The app
+  passes the loader's simulation directly to `SimApi`, `CatacombSim` and `DemoSim` consumers.
+  TypeScript checks compatibility and `tests/fight.test.ts` exercises the plain JS implementation.
 - Pages is built by `.github/workflows/pages.yml` on the **`swords-and-sandals`** branch, which
   checks out `claude/idle-rpg-6210f4` for `/idle/`. **Pushing this branch deploys nothing.** Run:
 

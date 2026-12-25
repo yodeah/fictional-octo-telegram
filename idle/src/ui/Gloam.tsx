@@ -15,7 +15,7 @@ import {
   claimLadderRank, ladderBots, ladderRank, ladderRankOf, recruitSworn, swornCandidates, swornFighter, swornFor,
   swornOf, LADDER_SIZE, type LadderKind
 } from '../rules/ladder.ts';
-import { runBout, type SimApi } from '../rules/pit.ts';
+import { runBout } from '../rules/pit.ts';
 import { withBoons } from '../rules/boons.ts';
 import {
   attackSeed, botGoldTaken, botLoadout, bracket, cantAttack, deposit, gloamTargets,
@@ -105,7 +105,7 @@ export function Gloam({ game, say, go }: { game: Game; say: (m: string | null) =
     if (mode === '2v2' && sworn?.id === bot.id) return say(`${bot.name} is your Sworn.`);
     setBusy(true);
     try {
-      const sim = (await loadHades()).Sim as unknown as SimApi;
+      const sim = (await loadHades()).Sim;
       const seed = attackSeed(shade), map = v.hunting.zone;
       const slots = withBoons(trialSlots(shade, v, companion), seed);
       const winner = runBout(sim, slots, seed, map);

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 15:34 +0100 · Checks for arena fights
+
+New automated checks follow a seeded fight from the first step to the final fall. They check the fighter details used by the game and run before each commit. Your gladiator’s abilities and fight results stay the same.
+
+**Check:** open Fight Sim, begin a duel and watch the health bars through the final blow.
+
 ### 2026-12-25 15:22 +0100 · A plan for safer saves and consistent fights
 
 The new development plan starts with checking that a pasted save code will load before it replaces your gladiator. It also covers how to check that watching or skipping a fight gives the same result. This update leaves your save and the rules of combat unchanged.

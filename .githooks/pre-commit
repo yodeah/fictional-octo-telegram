@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+
+# Test the index, including partial commits, without stashing anyone's work.
+snapshot=$(mktemp -d "${TMPDIR:-/tmp}/ash-obol-commit.XXXXXXXX")
+trap 'rm -rf "$snapshot"' EXIT
+trap 'exit 1' HUP INT TERM
+git checkout-index --all --prefix="$snapshot/"
+
+# Keep Git's working directory for the staged diff.
+node "$snapshot/idle/tools/lint-lines.ts"
+if [ ! -d idle/node_modules ]; then
+  echo 'Missing dependencies. Run npm ci in idle/ before committing.' >&2
+  exit 1
+fi
+ln -s "$PWD/idle/node_modules" "$snapshot/idle/node_modules"
+cd "$snapshot/idle"
+set -- tests/*.test.ts
+if [ ! -f "$1" ]; then
+  echo 'No test suite found in idle/tests/.' >&2
+  exit 1
+fi
+npm run typecheck
+npm test

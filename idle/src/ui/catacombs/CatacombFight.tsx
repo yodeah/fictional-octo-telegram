@@ -85,7 +85,7 @@ export function CatacombFight({ run, champion, canSkip = true, news, onDone, onE
     onFrame: hud,
     speed, skip, staged: !!room.battle, still,
     scenery: { doors: { kinds: onward, boss: DUNGEONS[run.dungeon].boss, open: 0 } },
-    onEnd: () => { loadHades().then(({ Sim }) => onDone(Sim as unknown as CatacombSim)); }
+    onEnd: () => { loadHades().then(({ Sim }) => onDone(Sim)); }
   }, [room]);
 
   return (

@@ -32,7 +32,16 @@ Ash & Obol is the only game here, in `idle/`. The arena engine (`idle/public/eng
 
 ## Architecture
 
+Read and follow the [architecture and testing guidelines](docs/architecture-guidelines.md)
+before changing code. Define typed interfaces at module boundaries, check implementations and
+callers against them, and add or update automated tests for changed behavior in the same commit.
+Use the [incremental rewrite plan](docs/architecture-plan.md#incremental-rewrite) for migrations.
 Read `docs/architecture.md` before changing the save, the rules, the engine or the deploy. Keep it true in the same change.
+
+The [pre-commit hook](.githooks/pre-commit) checks staged files for the 1,000-line limit
+(2,000 for tests), then runs the TypeScript checks and full test suite. Install dependencies
+in `idle/` with `npm ci` on a fresh checkout. Run `npm run prepare` there to activate the hook
+in an existing checkout. Fix failures before committing.
 
 ## Playable build
 

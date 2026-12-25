@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+# npm runs prepare inside idle/. Leave CI, source archives and custom Git hooks alone.
+cd ..
+if [ ! -e .git ] || [ -n "${CI:-}" ]; then exit 0; fi
+if configured=$(git config --get core.hooksPath); then
+  if [ "$configured" != .githooks ]; then
+    echo "Keeping core.hooksPath=$configured. Chain .githooks/pre-commit from your existing hook." >&2
+  fi
+  exit 0
+fi
+for hook in "$(git rev-parse --git-path hooks)"/*; do
+  case "$hook" in *.sample) continue ;; esac
+  if [ -f "$hook" ] && [ -x "$hook" ]; then
+    echo "Keeping $hook. Chain .githooks/pre-commit from your existing Git hooks." >&2
+    exit 0
+  fi
+done
+git config --local core.hooksPath .githooks

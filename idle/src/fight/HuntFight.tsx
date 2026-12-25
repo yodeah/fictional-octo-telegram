@@ -6,7 +6,6 @@ import { useEffect, useRef } from 'react';
 import { enemyFighter, lineup, shadeFighter } from '../rules/build.ts';
 import type { Enemy } from '../rules/enemies.ts';
 import { boutTime, planBout, type HuntBout } from '../rules/huntBout.ts';
-import type { SimApi } from '../rules/pit.ts';
 import { hash } from '../rules/rng.ts';
 import type { Shade } from '../rules/shade.ts';
 import { claimArena, loadHades, showArena, type Duel } from './FightView.tsx';
@@ -38,7 +37,7 @@ export function HuntFight({ shade, enemy, ttk, cycle }: { shade: Shade; enemy: E
         if (!duel || !bout || shade.kills !== kills) {
           kills = shade.kills;
           const seed = hash(`${shade.seed}:hunt:${enemy.id}:${kills}`) >>> 0;
-          bout = planBout(Sim as unknown as SimApi, lineup(shadeFighter(shade), enemyFighter(enemy)), seed, enemy.zone);
+          bout = planBout(Sim, lineup(shadeFighter(shade), enemyFighter(enemy)), seed, enemy.zone);
           duel = Sim.createBattle(bout.slots, bout.seed, enemy.zone);
           Render.reset();
         }

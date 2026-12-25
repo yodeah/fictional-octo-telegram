@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import type { loadHades } from '../src/fight/FightView.tsx';
 import { enemyFighter, lineup, sampleShade, shadeFighter, spellbooks, type LineupSlot } from '../src/rules/build.ts';
 import { combatant, hitChance } from '../src/rules/combat.ts';
 import { enemies, enemyCombatant } from '../src/rules/enemies.ts';
@@ -11,6 +12,29 @@ const load = createRequire(import.meta.url);
 const sim = load('../public/engine/sim.js');
 const data = load('../public/engine/data.js');
 const STEP = 1 / 60, LIMIT = 150;
+
+// TypeScript checks callers against the loader's interface. Exercise the plain JS
+// implementation too, since its exports aren't checked by tsc.
+test('the arena script supplies the duel state watched by the app', () => {
+  const engine: Awaited<ReturnType<typeof loadHades>>['Sim'] = sim;
+  const hero = shadeFighter(sampleShade('Test', 30, 'blade'));
+  const duel = engine.createBattle(lineup(hero, enemyFighter(enemies[0])), 7, 'temple');
+  assert.equal(duel.map, 'temple');
+  assert.equal(duel.winner, null);
+  assert.equal(duel.fighters.length, 2);
+  for (const f of duel.fighters) {
+    assert.equal(typeof f.name, 'string');
+    assert.equal(typeof f.dead, 'boolean');
+    for (const key of ['team', 'hp', 'maxHP', 'mana', 'maxMana', 'dealt', 'glances'] as const) {
+      assert.ok(Number.isFinite(f[key]), key);
+    }
+  }
+  engine.step(duel, STEP);
+  assert.equal(duel.time, STEP);
+  while (duel.winner === null && duel.time < LIMIT) engine.step(duel, STEP);
+  assert.ok(duel.winner === 0 || duel.winner === 1);
+  assert.ok(duel.events.some(e => e.type === 'death' && typeof e.who === 'number'));
+});
 
 function bout(slots: LineupSlot[], seed: number) {
   const duel = sim.createBattle(slots, seed, 'temple');

@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { loadHades } from '../../fight/FightView.tsx';
-import { DELVE_COST, DUNGEONS, type CatacombSim, type DungeonId, type Run } from '../../rules/catacombs.ts';
+import { DELVE_COST, DUNGEONS, type DungeonId, type Run } from '../../rules/catacombs.ts';
 import { xpToNext } from '../../rules/curve.ts';
 import {
   beginDelve, cantDelve, clearRewards, collectScrap, dungeonLock, openDelve, recordOf, resumeDelve, stepDelve
@@ -29,7 +29,7 @@ export function Catacombs({ game, say }: { game: Game; say: (message: string | n
     const { Sim } = await loadHades();
     let told = '';
     game.act((s, at) => {
-      const result = resumeDelve(s, Sim as unknown as CatacombSim, at);
+      const result = resumeDelve(s, Sim, at);
       if (result) told = `You left in the middle of room ${s.delve!.room}. It was fought without you: ${result.won ? 'cleared' : 'you fell'}.`;
     });
     if (!told) return;

@@ -108,7 +108,7 @@ export function useGame(shade: Shade): Game {
   useEffect(() => {
     let alive = true;
     // If it fails, farming still goes on, without raids.
-    loadHades().then(h => { if (alive) setSim(h.Sim as unknown as SimApi); }).catch(() => { if (alive) setSim(null); });
+    loadHades().then(h => { if (alive) setSim(h.Sim); }).catch(() => { if (alive) setSim(null); });
     return () => { alive = false; };
   }, []);
 

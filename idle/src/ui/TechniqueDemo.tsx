@@ -34,9 +34,8 @@ export function ArenaClip({ clipKey, find, slots: stage, appearanceKey, label }:
     const arena = claimArena();
     loadHades().then(({ Sim, Render }) => {
       if (!alive) return;
-      const sim = Sim as unknown as DemoSim;
       let demo = found.get(clipKey);
-      if (!demo) { demo = find(sim); found.set(clipKey, demo); }
+      if (!demo) { demo = find(Sim); found.set(clipKey, demo); }
       const clip = demo;
       const slots = stage();
       let duel!: Duel, last = 0, hold = 0;
