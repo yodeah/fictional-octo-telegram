@@ -3,7 +3,7 @@
 // or a fight. The sim is passed in (engine/sim.js), so these rules stay free of the DOM.
 // Creature bodies, speeds and natural weapons are in engine/data.js; every other number is here.
 
-import { BOUT_STEP, type BoutRequest } from './arena/index.ts';
+import { runToEnd, type BoutRequest } from './arena/index.ts';
 import { enemyFighter, sampleShade, shadeFighter, type LineupSlot, type SimEntry, type SimFighter, type SimStats } from './build.ts';
 import { xpToNext } from './curve.ts';
 import { goldPerKill } from './enemies.ts';
@@ -495,11 +495,7 @@ export function finishRoom(run: Run, champion: SimFighter, sim: CatacombSim): Ro
   if (run.phase !== 'fight' || !run.door) return null;
   const door = run.door;
   const { slots, waves, traps, seed, map } = roomBattle(run, champion);
-  const duel = sim.createBattle(slots, seed, map, { waves, traps });
-  while (duel.winner === null && duel.time < ROOM_LIMIT) {
-    sim.step(duel, BOUT_STEP);
-    duel.events.length = 0;
-  }
+  const duel = runToEnd(sim, sim.createBattle(slots, seed, map, { waves, traps }), ROOM_LIMIT);
   const hero = duel.fighters[0];
   const result: RoomResult = {
     won: duel.winner === 0, time: duel.time,

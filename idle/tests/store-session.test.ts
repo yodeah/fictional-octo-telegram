@@ -5,7 +5,7 @@ import { makeBots } from '../src/rules/bots.ts';
 import { sampleShade } from '../src/rules/build.ts';
 import { xpToNext } from '../src/rules/curve.ts';
 import { enemies } from '../src/rules/enemies.ts';
-import type { SimApi } from '../src/rules/pit.ts';
+import type { SimApi } from '../src/rules/arena/index.ts';
 import { catchUpWithRaids, raidCandidates } from '../src/rules/raid.ts';
 import { newShade, type Shade } from '../src/rules/shade.ts';
 

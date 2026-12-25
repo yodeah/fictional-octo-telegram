@@ -6,8 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { engine, record, type Duel } from './bouts.ts';
-import { BOUT_STEP, type BoutRequest } from '../src/rules/arena/index.ts';
-import { boutResult, BOUT_LIMIT } from '../src/rules/pit.ts';
+import { boutResult, BOUT_LIMIT, BOUT_STEP, type BoutRequest } from '../src/rules/arena/index.ts';
 import { finishRoom, practiceChampion, roomBattle, ROOM_LIMIT, type ChampionId, type Run } from '../src/rules/catacombs.ts';
 import { planBout } from '../src/rules/huntBout.ts';
 import { findDemo, type DemoSim } from '../src/rules/techniqueDemo.ts';
@@ -101,7 +100,7 @@ test('GIVEN a bout nobody wins WHEN the Pit and a room run it THEN both stop at 
   assert.deepEqual([BOUT_LIMIT, ROOM_LIMIT, stepsTo(150)], [150, 150, 9000]);
   const pit = stalemate();
   const { request } = read('weapon-swap');
-  assert.deepEqual(boutResult(pit, request.slots, request.seed), { winner: null, margin: 0 });
+  assert.deepEqual(boutResult(pit, request.slots, request.seed, request.map), { winner: null, margin: 0 });
   assert.deepEqual(pit.bouts.map(b => b.steps), [9000]);
   const room = stalemate();
   const fixture = read<RoomFixture>('trapped-room');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createSession, type Action, type SessionPorts } from '../src/application/session.ts';
 import { xpToNext } from '../src/rules/curve.ts';
 import { enemies } from '../src/rules/enemies.ts';
-import type { SimApi } from '../src/rules/pit.ts';
+import type { SimApi } from '../src/rules/arena/index.ts';
 import { newShade } from '../src/rules/shade.ts';
 
 const NOW = Date.UTC(2026, 10, 28, 12);

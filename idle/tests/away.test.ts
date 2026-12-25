@@ -8,7 +8,7 @@ import { DELVE_LEVEL } from '../src/rules/catacombs.ts';
 import { value } from '../src/rules/gear.ts';
 import { catchUp, emptyReport, huntInfo, startHunt } from '../src/rules/farm.ts';
 import { enemies } from '../src/rules/enemies.ts';
-import type { SimApi } from '../src/rules/pit.ts';
+import type { SimApi } from '../src/rules/arena/index.ts';
 import { catchUpWithRaids, type RaidRecord } from '../src/rules/raid.ts';
 import { combatOf, newShade, PACK_SLOTS, type Shade } from '../src/rules/shade.ts';
 import { fill } from './fill.ts';

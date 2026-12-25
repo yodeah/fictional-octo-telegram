@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { loadHades } from '../fight/arena.ts';
 import {
-  candidatesFor, gearLine, HOUSE_CUT, maxStake, nextCard, oddsFrom, payoutOf, PIT_MAP, pitCard, pitRecord, placeWager, runBout, settle,
-  trialSeed, TRIALS, type PitCard, type PitFighter, type Settlement, type SimApi
+  candidatesFor, gearLine, HOUSE_CUT, maxStake, nextCard, oddsFrom, payoutOf, PIT_MAP, pitCard, pitRecord, placeWager, settle,
+  trialSeed, TRIALS, type PitCard, type PitFighter, type Settlement
 } from '../rules/pit.ts';
+import { runBout, type SimApi } from '../rules/arena/index.ts';
 import type { Game } from '../state/store.ts';
 import { fmt } from './format.ts';
 import { Icon } from './icons.tsx';
@@ -17,13 +18,13 @@ const simApi = async (): Promise<SimApi> => (await loadHades()).Sim;
 // Odds for a card take a couple dozen headless bouts; run them a few at a time so the page stays
 // smooth, and keep the answer for the session.
 const oddsCache = new Map<number, [number, number]>();
-async function oddsFor(card: PitCard): Promise<[number, number]> {
+export async function oddsFor(card: PitCard): Promise<[number, number]> {
   const known = oddsCache.get(card.seed);
   if (known) return known;
   const sim = await simApi();
   let left = 0;
   for (let i = 0; i < TRIALS; i++) {
-    const w = runBout(sim, card.slots, trialSeed(card, i));
+    const w = runBout(sim, card.slots, trialSeed(card, i), PIT_MAP);
     left += w === 0 ? 1 : w === null ? .5 : 0;
     if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
   }

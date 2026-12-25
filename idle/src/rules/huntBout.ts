@@ -3,9 +3,8 @@
 // lands. Nothing here changes the save.
 
 import type { LineupSlot } from './build.ts';
-import { BOUT_LIMIT, type SimApi } from './pit.ts';
+import { runToEnd, type SimApi } from './arena/index.ts';
 
-const STEP = 1 / 60;
 const TRIES = 8;
 // How far the bout may be slowed or hurried to fit the hunt's time to kill.
 const SLOWEST = .6, FASTEST = 2.5;
@@ -23,8 +22,7 @@ export function planBout(sim: SimApi, slots: LineupSlot[], seed: number, map: st
   for (let round = 0; ; round++) {
     for (let i = 0; i < TRIES; i++) {
       const s = (seed + round * TRIES + i) >>> 0;
-      const duel = sim.createBattle(tried, s, map);
-      while (duel.winner === null && duel.time < BOUT_LIMIT) { sim.step(duel, STEP); duel.events.length = 0; }
+      const duel = runToEnd(sim, sim.createBattle(tried, s, map));
       if (duel.winner === 0 || round === 4) return { slots: tried, seed: s, kill: duel.time };
     }
     tried = tried.map(slot => {

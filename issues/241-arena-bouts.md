@@ -1,10 +1,10 @@
 ---
 title: Extract shared bout operations from the Pit
-status: open
+status: in-progress
 depends_on: [240]
 priority: 4
 tokens: 10k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/architecture-plan.md
 ---
 Follow [milestone D](../docs/architecture-plan.md#milestones).

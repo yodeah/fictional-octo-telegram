@@ -4,12 +4,11 @@
 // share one path and every raid sees your purse and level exactly as they stood at that moment.
 
 import { advance, emptyReport, offlineCap, type Report } from './farm.ts';
-import type { BoutRequest } from './arena/index.ts';
+import { boutResult, type BoutRequest, type SimApi } from './arena/index.ts';
 import { aggressionOf, botAt, raidsFrom, type Bot, type BotView } from './bots.ts';
 import { lineup, shadeFighter, type LineupSlot } from './build.ts';
 import { combatLevel } from './combat.ts';
 import { enemyById } from './enemies.ts';
-import { boutResult, type SimApi } from './pit.ts';
 import { withBoons } from './boons.ts';
 import { botFighter, botProtected, botPurse, bracket, DEFENCE_INFAMY, failedAttack, goldTaken, inRange, marked, pkState, shadeProtected } from './pk.ts';
 import { hash, next } from './rng.ts';

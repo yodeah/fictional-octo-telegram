@@ -8,7 +8,7 @@ import { createSession, type Action, type Result, type Session } from '../applic
 import { loadHades } from '../fight/FightView.tsx';
 import type { AwayReport } from '../rules/away.ts';
 import type { Moment } from '../rules/moments.ts';
-import type { SimApi } from '../rules/pit.ts';
+import type { SimApi } from '../rules/arena/index.ts';
 import type { Shade } from '../rules/shade.ts';
 
 export const { load, storedSave, save, replaceSave, wipe, codeReminderDue, quietCodeReminder } =

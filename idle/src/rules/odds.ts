@@ -4,7 +4,7 @@ import { lineup, lineup2v2, shadeFighter, type LineupSlot, type SimFighter } fro
 import { swornFor } from './ladder.ts';
 import { botFighter } from './pk.ts';
 import type { BotView } from './bots.ts';
-import { runBout, type SimApi } from './pit.ts';
+import { runBout, type SimApi } from './arena/index.ts';
 import { hash } from './rng.ts';
 import { withBoons } from './boons.ts';
 import type { Shade } from './shade.ts';

@@ -54,8 +54,10 @@ public/fight.html ── <script> tags ─────────────�
   rolls, dashes and wall slams when to smear. Every 6 s of bout time the layer takes a thin dark coat.
   `reset()` clears all of it.
 - **`src/rules/`** never imports the engine. Code that needs a bout takes a `SimApi` argument.
-- `rules/arena/index.ts` defines the seeded bout request for raids and rooms. Pit and room rules
-  use the same headless step of 1/60 s. The Pit treats a timeout as a draw and a room treats it as a fall.
+- `rules/arena/index.ts` is the public arena module: the seeded bout request for raids and rooms, `SimApi`,
+  and the headless operations. `runToEnd` steps at 1/60 s to the first terminal step or a time limit, for Pit,
+  Gloam, raid, room and hunt-picture bouts; `runBout` and `boutResult` report the winner and margin. The Pit
+  treats a timeout as a draw and a room treats it as a fall. Demo searches and playback step on their own.
   `tests/arena-contract.test.ts` checks the plain engine and a substitute against both policies.
 - **`adapters/arena.ts`** is the only way the app loads the engine. `loadHades()` injects the
   scripts once and in order, checks the functions the app calls on their globals, and forgets a failed

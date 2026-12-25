@@ -8,7 +8,7 @@ import { makeBots } from '../src/rules/bots.ts';
 import { sampleShade } from '../src/rules/build.ts';
 import { combatLevel } from '../src/rules/combat.ts';
 import { pointsAt } from '../src/rules/curve.ts';
-import type { SimApi } from '../src/rules/pit.ts';
+import type { SimApi } from '../src/rules/arena/index.ts';
 import { pkState } from '../src/rules/pk.ts';
 import { catchUpWithRaids, type RaidRecord } from '../src/rules/raid.ts';
 import { spendByPreset, type Path, type Preset, type Shade } from '../src/rules/shade.ts';

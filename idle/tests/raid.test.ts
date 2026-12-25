@@ -6,7 +6,7 @@ import { botAt, makeBots, raidsFrom } from '../src/rules/bots.ts';
 import { sampleShade } from '../src/rules/build.ts';
 import { combatLevel } from '../src/rules/combat.ts';
 import { OFFLINE_CAP } from '../src/rules/farm.ts';
-import type { SimApi } from '../src/rules/pit.ts';
+import type { SimApi } from '../src/rules/arena/index.ts';
 import { bracket, pkState } from '../src/rules/pk.ts';
 import { BOT_BRACKET, catchUpWithRaids, MARKED_RAID_CAP, raidCandidates, RAID_CAP, recordRaids, RAID_HISTORY, type RaidRecord } from '../src/rules/raid.ts';
 import type { Shade } from '../src/rules/shade.ts';

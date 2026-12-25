@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import type { loadHades } from '../src/adapters/arena.ts';
-import type { BoutRequest } from '../src/rules/arena/index.ts';
+import { boutResult, runToEnd, BOUT_STEP, type BoutRequest, type SimApi } from '../src/rules/arena/index.ts';
 import { roomBattle, finishRoom, type CatacombSim } from '../src/rules/catacombs.ts';
-import { boutResult, pitCard, PIT_MAP, type SimApi } from '../src/rules/pit.ts';
+import { pitCard, PIT_MAP } from '../src/rules/pit.ts';
 import { findDemo, type DemoSim } from '../src/rules/techniqueDemo.ts';
 import { readShade } from '../src/rules/saveSafe.ts';
 
@@ -63,7 +63,32 @@ test('GIVEN a substitute that never declares a winner WHEN both consumers reach 
     }
   } satisfies SimApi & CatacombSim;
   const card = pitCard(shade);
-  assert.deepEqual(boutResult(sim, card.slots, card.seed), { winner: null, margin: 0 });
+  assert.deepEqual(boutResult(sim, card.slots, card.seed, PIT_MAP), { winner: null, margin: 0 });
   assert.equal(finishRoom(run, run.champion, sim)?.won, false);
   assert.equal(run.end, 'fell');
+});
+
+test('GIVEN a bout that ends on its third step WHEN the arena runs it THEN it stops there with each event batch dropped', () => {
+  const duel = { winner: null as number | null, time: 0, events: ['created'] as string[] };
+  const seen: number[] = [];
+  const sim = {
+    step: (bout: typeof duel, dt: number) => {
+      seen.push(bout.events.length);
+      bout.time += dt;
+      bout.events.push('hit');
+      if (seen.length === 3) bout.winner = 1;
+    }
+  };
+  assert.equal(runToEnd(sim, duel), duel);
+  assert.deepEqual(seen, [1, 0, 0]);
+  assert.deepEqual([duel.winner, duel.time, duel.events], [1, 3 * BOUT_STEP, []]);
+  runToEnd(sim, duel);
+  assert.equal(seen.length, 3);
+});
+
+test('GIVEN a shorter time limit WHEN nobody wins THEN the arena stops at that limit', () => {
+  const duel = { winner: null, time: 0, events: [] };
+  runToEnd({ step: (bout: typeof duel, dt: number) => { bout.time += dt; } }, duel, 1);
+  assert.equal(Math.round(duel.time / BOUT_STEP), 60);
+  assert.equal(duel.winner, null);
 });

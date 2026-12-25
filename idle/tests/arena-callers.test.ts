@@ -2,10 +2,12 @@
 // is rewritten, line for line, so coverage still counts the source's own lines.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseSync, transformSync, Visitor } from 'rolldown/utils';
+import { pitCard, trialOdds } from '../src/rules/pit.ts';
+import { newShade } from '../src/rules/shade.ts';
 
 function withoutJsx(file: string) {
   let code = readFileSync(file, 'utf8');
@@ -47,4 +49,24 @@ test('GIVEN the screens that use the arena WHEN Node imports them THEN each load
   Object.assign(globalThis, { addEventListener() {}, history: { state: null } });
   assert.equal('document' in globalThis, false);
   for (const screen of SCREENS) assert.ok(Object.keys(await import(`../src/ui/${screen}`)).length, screen);
+});
+
+test('GIVEN a Pit card WHEN the screen prices it through the loaded arena THEN the odds match the headless trial bouts', async t => {
+  const sim = createRequire(import.meta.url)('../public/engine/sim.js');
+  const nothing = () => {};
+  // Every script "loads" at once and finds the real sim, with a renderer that is never asked to draw.
+  Object.assign(globalThis, {
+    window: {
+      HadesSim: sim,
+      HadesRender: Object.fromEntries(['init', 'draw', 'onEvent', 'reset', 'places', 'screen', 'route'].map(k => [k, nothing])),
+      HadesSprites: { get: nothing, warm: nothing }
+    },
+    document: { createElement: () => ({}), head: { append: (script: { onload(): void }) => queueMicrotask(() => script.onload()) } }
+  });
+  t.after(() => { Reflect.deleteProperty(globalThis, 'window'); Reflect.deleteProperty(globalThis, 'document'); });
+  const { oddsFor } = await import('../src/ui/Pit.tsx');
+  const card = pitCard(newShade('Ada', 'blade', 100, 1));
+  const odds = await oddsFor(card);
+  assert.deepEqual(odds, trialOdds(sim, card));
+  assert.equal(await oddsFor(card), odds);
 });

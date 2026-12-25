@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 21:30 +0100 · One bout engine behind the Pit, Gloam and Catacombs
+
+The Pit, the Gloam and the Catacombs now run their bouts through the same shared code. Fights and odds play out as before.
+
+**Check:** place a Cinder Pit wager and watch it, attack in the Gloam, and clear a Catacombs room.
+
 ### 2026-12-25 21:19 +0100 · Sturdier Sutler purchases
 
 Buying from a Sutler's stock list works as before, and a purchase that cannot be saved takes no obols or stock.

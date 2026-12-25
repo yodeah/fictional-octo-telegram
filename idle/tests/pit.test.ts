@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { sampleShade } from '../src/rules/build.ts';
-import { candidatesFor, CANDIDATES, HOUSE_CUT, maxStake, nextCard, oddsFrom, payoutOf, pitCard, pitRecord, placeWager, runBout, settle, trialOdds, type SimApi } from '../src/rules/pit.ts';
+import { candidatesFor, CANDIDATES, HOUSE_CUT, maxStake, nextCard, oddsFrom, payoutOf, pitCard, pitRecord, placeWager, PIT_MAP, settle, trialOdds } from '../src/rules/pit.ts';
+import { runBout, type SimApi } from '../src/rules/arena/index.ts';
 
 const sim = createRequire(import.meta.url)('../public/engine/sim.js') as SimApi;
 const shadeAt = (level: number) => { const s = sampleShade('Bettor', level, 'blade', 7); s.purse = 5000; return s; };
@@ -57,10 +58,10 @@ test('stakes come out of the purse and are capped by level', () => {
   assert.equal(pitRecord(shade).n, 0, 'no skipping while a wager is open');
 });
 
-test('settling pays from the bout on the card seed and moves to the next pair', () => {
+test('GIVEN a wager on a drawn card WHEN it is settled THEN the bout on the card seed pays and the next pair is up', () => {
   const shade = shadeAt(25);
   const card = pitCard(shade);
-  const winner = runBout(sim, card.slots, card.seed);
+  const winner = runBout(sim, card.slots, card.seed, PIT_MAP);
   assert.notEqual(winner, null);
   // A lopsided pair can leave the favourite unpriced; this test is about settling, not the price.
   const odds = trialOdds(sim, card, 8).map(x => x || 1.1) as [number, number];

@@ -10,12 +10,11 @@ import { itemName, tierForLevel } from './gear.ts';
 import { hash, Rng } from './rng.ts';
 import { note, type Shade } from './shade.ts';
 import { withBoons } from './boons.ts';
-import { BOUT_STEP } from './arena/index.ts';
+import { runBout, type SimApi } from './arena/index.ts';
 
 export const PIT_MAP = 'forge';
 export const HOUSE_CUT = .1;
 export const TRIALS = 24;
-export const BOUT_LIMIT = 150;
 
 export interface PitFighter {
   name: string; level: number; cl: number; build: string;
@@ -31,11 +30,6 @@ export interface Wager {
   cands?: number;
 }
 export interface PitRecord { n: number; bouts: number; won: number; staked: number; returned: number; best: number }
-
-export interface SimApi {
-  createBattle(slots: LineupSlot[], seed: number, map: string): { winner: number | null; time: number; events: unknown[]; fighters?: { team: number; hp: number; maxHP: number }[] };
-  step(duel: unknown, dt: number): void;
-}
 
 const firsts = ['Brakka', 'Ixa', 'Morrow', 'Tarsk', 'Vell', 'Grue', 'Seline', 'Harrow', 'Kael', 'Dregg', 'Yssa', 'Corr',
   'Ruthven', 'Nim', 'Askel', 'Thrane', 'Ulla', 'Fenwick', 'Mord', 'Zara', 'Holt', 'Esk', 'Vosk', 'Lyra', 'Gath', 'Orla'];
@@ -94,25 +88,6 @@ export function pitCard(shade: Shade, n = pitRecord(shade).n, around = shade.lev
 
 export const gearLine = (f: PitFighter) => [f.weapon, f.shield, f.armor].filter((k): k is string => !!k).map(itemName).join(' · ');
 
-/** Runs a bout to its end without drawing it. Returns the winning side, or null for a draw. */
-export function runBout(sim: SimApi, slots: LineupSlot[], seed: number, map = PIT_MAP): number | null {
-  return boutResult(sim, slots, seed, map).winner;
-}
-
-/** Runs a bout to the end. `margin` is the share of life the winning side has left (0 for a draw):
- * the smaller it is, the closer the fight. */
-export function boutResult(sim: SimApi, slots: LineupSlot[], seed: number, map = PIT_MAP): { winner: number | null; margin: number } {
-  const duel = sim.createBattle(slots, seed, map);
-  while (duel.winner === null && duel.time < BOUT_LIMIT) {
-    sim.step(duel, BOUT_STEP);
-    duel.events.length = 0;
-  }
-  const side = (duel.fighters ?? []).filter(f => f.team === duel.winner);
-  const max = side.reduce((sum, f) => sum + f.maxHP, 0);
-  const margin = duel.winner === null || !max ? 0 : side.reduce((sum, f) => sum + Math.max(0, f.hp), 0) / max;
-  return { winner: duel.winner, margin };
-}
-
 /** Seeds for the trial bouts behind the odds, never the bout's own. */
 export const trialSeed = (card: PitCard, i: number) => (hash(`${card.seed}:trial:${i}`) >>> 0);
 
@@ -127,7 +102,7 @@ export function oddsFrom(leftWins: number, trials: number): [number, number] {
 export function trialOdds(sim: SimApi, card: PitCard, trials = TRIALS): [number, number] {
   let left = 0;
   for (let i = 0; i < trials; i++) {
-    const w = runBout(sim, card.slots, trialSeed(card, i));
+    const w = runBout(sim, card.slots, trialSeed(card, i), PIT_MAP);
     left += w === 0 ? 1 : w === null ? .5 : 0;
   }
   return oddsFrom(left, trials);
@@ -165,7 +140,7 @@ export function settle(shade: Shade, sim: SimApi, now: number): Settlement | nul
   const wager = shade.wager;
   if (!wager) return null;
   const card = pitCard(shade, wager.n, wager.around, candidatesFor(wager));
-  const winner = runBout(sim, card.slots, card.seed);
+  const winner = runBout(sim, card.slots, card.seed, PIT_MAP);
   const returned = winner === null ? wager.stake : winner === wager.side ? wager.payout : 0;
   const rec = pitRecord(shade);
   shade.purse += returned;

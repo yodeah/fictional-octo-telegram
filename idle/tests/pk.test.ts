@@ -7,7 +7,7 @@ import { lineup, sampleShade, shadeFighter } from '../src/rules/build.ts';
 import { combatLevel } from '../src/rules/combat.ts';
 import { xpToNext } from '../src/rules/curve.ts';
 import type { PkState } from '../src/rules/shade.ts';
-import { runBout, type SimApi } from '../src/rules/pit.ts';
+import { runBout, type SimApi } from '../src/rules/arena/index.ts';
 import {
   attackSeed, botFighter, botGoldTaken, gloamTargets, botMarked, botMarkedUntil, botProtected, botPurse, bracket, deposit, factor, failedAttack,
   goldTaken, inRange, marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, swornCut, withdraw, MARK_HOURS, ENERGY_MAX, energyIn, claimDailyEnergy, DAILY_ENERGY

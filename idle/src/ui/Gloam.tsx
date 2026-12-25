@@ -15,7 +15,7 @@ import {
   claimLadderRank, ladderBots, ladderRank, ladderRankOf, recruitSworn, swornCandidates, swornFighter, swornFor,
   swornOf, LADDER_SIZE, type LadderKind
 } from '../rules/ladder.ts';
-import { runBout } from '../rules/pit.ts';
+import { runBout } from '../rules/arena/index.ts';
 import { withBoons } from '../rules/boons.ts';
 import {
   attackSeed, botGoldTaken, botLoadout, bracket, cantAttack, deposit, gloamTargets,

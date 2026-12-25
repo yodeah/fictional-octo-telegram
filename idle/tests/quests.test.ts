@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { enemyFighter, lineup, shadeFighter } from '../src/rules/build.ts';
 import { pointsAt } from '../src/rules/curve.ts';
 import { enemyById } from '../src/rules/enemies.ts';
-import { runBout, type SimApi } from '../src/rules/pit.ts';
+import { runBout, type SimApi } from '../src/rules/arena/index.ts';
 import { challengeTollkeeper, claimCrossing } from '../src/rules/quests.ts';
 import { FERRY_CHARM } from '../src/rules/gear.ts';
 import { readShade } from '../src/rules/saveSafe.ts';

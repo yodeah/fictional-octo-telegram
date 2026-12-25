@@ -5,7 +5,7 @@ import { mergeAway, type AwayReport } from '../rules/away.ts';
 import { makeBots } from '../rules/bots.ts';
 import { catchUp, emptyReport, type Report } from '../rules/farm.ts';
 import { momentsOf, queueMoments, type Moment } from '../rules/moments.ts';
-import type { SimApi } from '../rules/pit.ts';
+import type { SimApi } from '../rules/arena/index.ts';
 import { catchUpWithRaids, type RaidRecord } from '../rules/raid.ts';
 import { restock } from '../rules/shop.ts';
 import { copyShade, note, type Shade } from '../rules/shade.ts';
