@@ -1,10 +1,10 @@
 ---
 title: Map browser coverage to original source
-status: open
+status: in-progress
 depends_on: [234]
 priority: 4.4
 tokens: 9k
-tags: [open-issue, blocked]
+tags: [open-issue, in-progress]
 source: docs/architecture-plan.md
 ---
 Follow [milestone B](../docs/architecture-plan.md#milestones).

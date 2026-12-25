@@ -27,7 +27,11 @@ function withoutJsx(file: string) {
     const call = built.replace(/^import .*$/gm, '').trim().replace(/;$/, '').replace(/\s*\n\s*/g, ' ');
     code = code.slice(0, start) + call + '\n'.repeat(part.split('\n').length - 1) + code.slice(end);
   }
-  return `import { jsx as _jsx, jsxs as _jsxs } from 'react/jsx-runtime'; ${code}`;
+  // Keep the prefix the same width so V8's offsets still refer to the original script.
+  const runtime = "import { jsx as _jsx, jsxs as _jsxs } from 'react/jsx-runtime';";
+  const firstLine = code.indexOf('\n');
+  assert.ok(code.startsWith('//') && firstLine >= runtime.length);
+  return runtime.padEnd(firstLine) + code.slice(firstLine);
 }
 
 registerHooks({
@@ -61,7 +65,7 @@ const scripts = new WeakMap<Duel, () => void>();
 
 const element = () => ({
   parentElement: null as object | null, style: { opacity: '' }, className: '', src: '',
-  onload: null as (() => void) | null, onerror: null,
+  onload: null as (() => void) | null, onerror: null as (() => void) | null,
   setAttribute() {},
   append(child: { parentElement: object | null }) { child.parentElement = this; },
   remove() { this.parentElement = null; }
@@ -147,6 +151,21 @@ async function hunt(t: TestContext, { calm = false, kills = 1, away = [0, 0] } =
 }
 
 const falls = (frames: Awaited<ReturnType<typeof hunt>>['frames']) => frames.filter(f => f.events.some(e => e.type === 'death'));
+
+test('GIVEN a missing arena script WHEN the loader retries THEN it loads the scripts in order and shares the engine', async t => {
+  const { loadHades } = await views();
+  const loaded: string[] = [];
+  t.mock.method(document.head, 'append', (script: ReturnType<typeof element>) => {
+    loaded.push(script.src);
+    if (loaded.length === 1) queueMicrotask(() => script.onerror?.());
+    else queueMicrotask(() => script.onload?.());
+  });
+  await assert.rejects(loadHades(), /Could not load engine\/data.js/);
+  const retry = loadHades();
+  assert.equal(loadHades(), retry);
+  assert.equal((await retry).Sim, sim);
+  assert.deepEqual(loaded, ['data', 'data', 'sim', 'sprites', 'monsters', 'render'].map(name => `./engine/${name}.js`));
+});
 
 test('GIVEN a live hunt WHEN heavy or critical blows land over two kills THEN the picture holds and each fall is still on time', async t => {
   const calm = await hunt(t, { calm: true, kills: 2 });

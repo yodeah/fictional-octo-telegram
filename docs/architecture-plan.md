@@ -292,7 +292,7 @@ The C, D and E assignments below are planned until A and B pass.
 | Milestone | Owner | Dependencies | Tests | Commit | Pages | Remaining |
 | --- | --- | --- | --- | --- | --- | --- |
 | A | Integrator | — | 357 tests, 194 changed lines covered for 233. Three v1 fixtures pass all readers and two reloads. Both screens preserve both slots on rejection and quota failure. | `2068552` preflight, `b2a4c1f` fixtures, `a0f2e22` validation | [215](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51832275932), [232](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51833401616), [233](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51835127608) verified | Storage access and ownership in C |
-| B | Integrator | A | `quality.test.ts` checks forbidden edges, cycles and private imports. Session and arena examples pin retry, outcome, margin, waves, demo timing and timeouts. | 234 contracts | Pending | 235 browser coverage |
+| B | Integrator | A | 362 tests and 43 changed lines covered for 234. Browser checks reject missing Back and loader branches on their original source lines. | `2edaade` contracts, 235 coverage | [234 verified](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51836255964) | 235 release, then C, D and E |
 | C | Session worker | A, B | Fixed clock, failing writer and reload | Pending | Pending | 236–238 storage, session, purchase with 144 ownership |
 | D | Arena worker | B | Rated traces and first terminal step | Pending | Pending | 239–242 fixtures, loader, bouts and playback |
 | E | Guide worker | B, D for Pit | Navigation, styles and both widths | Pending | Pending | 243–244 Workshop, Pit and independence check |

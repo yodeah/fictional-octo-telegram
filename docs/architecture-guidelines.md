@@ -129,6 +129,12 @@ Test files, declaration files, blank lines, standalone `//` comments and deleted
 outside the count. The check is conservative about other source lines. Include real coverage
 for UI and engine work. Screenshots alone cannot satisfy it.
 
+The [browser coverage tests](../idle/tests/browser-coverage.test.ts) collect real LCOV from
+isolated Node runs of the Back hook and arena loader. Each test checks the original file and
+line, first with a missing path and then with the callback exercised. The JSX harness preserves
+offsets before the JSX and line counts across it. Check the original location of each new path
+when extending that harness, especially inside JSX. Use a preview to verify the real controls.
+
 `npm run test:coverage` runs the full Node suite and writes `idle/coverage.lcov`. The hook
 generates a fresh report in the staged checkout and checks it against the diff. The suite's
 overall percentage includes unchanged historical code. Use `git hook run pre-commit` to see

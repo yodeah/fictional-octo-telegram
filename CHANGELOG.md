@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 20:29 +0100 · Back and arena loading checks
+
+The tests now check that Back closes an open overlay and skips a stale entry. They also check that the arena can retry after a script fails to load.
+
+**Check:** run `node --test tests/browser-coverage.test.ts tests/hit-stop-views.test.ts` in `idle/` and look for eleven passing cases.
+
 ### 2026-12-25 20:21 +0100 · Purchase and fight checks
 
 The tests now follow a Sutler purchase through a failed save and a successful retry. They also check a seeded Pit bout, a Catacombs room and the moment Shield Bash appears in its demonstration.
