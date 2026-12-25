@@ -14,7 +14,6 @@ watched and simulated bouts; [tasks.md](tasks.md) has their prompts.
 
 | Idea | Impact | Est. tokens | Score | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
-| Give the player a face. **(arena review 2026-12-24)** Without a helmet, the shade has no eyes, and from the side the brows and fringe stick out in front of the head as loose shards. This is the character the player made, on screen in every hunt. | 5 | 6k | 8.3 | `gpt-6.2-astra` high | [150](issues/150-player-face.md) ready |
 | Dress the back of the fighters. **(arena review 2026-12-24)** From behind, melee fighters are a bare, featureless torso with bare buttocks, because the loincloth is drawn only at the front. The nearer fighter is often seen from behind. | 4 | 5k | 8.0 | `gpt-6.2-astra` medium | [153](issues/153-dressed-backs.md) ready |
 | Make blows land in the live hunt. **(arena review 2026-12-24)** Watched bouts freeze for a split second on heavy and critical blows, which gives them weight. The live hunt, the fight players see most, skips that, so the same blows feel light. | 4 | 5k | 8.0 | `claude-opus-5-6` medium | [159](issues/159-live-hunt-impacts.md) ready |
 | Show the fighter hidden behind the other. **(arena review 2026-12-24)** In 29% of melee hits, the fighters are lined up top to bottom and the nearer one covers the other. You see an effect but not who did what. | 3 | 4k | 7.5 | `gpt-6.2-astra` medium | [160](issues/160-outline-hidden-fighter.md) ready |

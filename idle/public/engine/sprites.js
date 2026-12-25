@@ -3438,20 +3438,9 @@
     if (!a?.bare && worn?.mantle) part(P(lean * .74, 0, chestZ + .1), () => worn.mantle({ P, vector, lean, chestZ, front, look, c }), .1);
     part(j.head, () => {
       if (!a) return varro ? murmilloHead(r, look, c, facing, newVarro(spec)) : archerHead(r, look, c, facing);
-      const at = (f,s,z) => add(j.head, vector(f,s,z));
       // A hood goes on before the face, which then looks out of it; a helmet or cap sits over the hair.
       if (a.helm === 'cowl') hat(r, look, a.helm, facing, 'back');
-      else if (a.hair === 'Braided' && (!a.helm || hairShows.has(a.helm))) for (let i=0;i<4;i++) disc(at(-.17,0,.11-i*.082),.105-i*.013,a.color);
-      disc(j.head,.205,c.skin);
-      if (front) {
-        for (const side of [-1,1]) fine([at(.16,side*.14,.045),at(.20,side*.055,.035)],ink,.025);
-        fine([at(.18,-.05,-.10),at(.18,.05,-.10)],ink,.016);
-        taper(at(.18,0,.01),at(.23,0,-.05),.04,.023,c.skin);
-      }
-      if (a.hair !== 'Shaved' && (!a.helm || hairShows.has(a.helm))) {
-        disc(at(-.045,0,.13),.165,a.color);
-        poly([at(.11,-.14,.16),at(.20,-.06,.05),at(.18,.02,.15),at(.15,.12,.08),at(.08,.16,.19)],a.color);
-      }
+      shadeHead(r, look, c, a, facing);
       if (a.helm) hat(r, look, a.helm, facing, 'front', c.skin);
     }, .16);
     if (!p.thrown && !a?.unarmed) part(lerp(j.handR, add(j.handR, j.aim), .45), () => atRest(p, () => {
@@ -3866,12 +3855,12 @@
       if (!front) return;
       // A smooth white mask over one half of the face only.
       poly([at(.2, 0, .2), at(.22, .2, .14), at(.2, .22, -.06), at(.2, .1, -.2), at(.22, 0, -.18)], '#ece8e0');
-      disc(at(.24, .08, .04), .03, ink);
+      disc(at(.2, .07, .09), .03, ink);
       fine([at(.22, 0, .2), at(.22, 0, -.18)], '#8a8278', .012);
     },
     goggles({ at, front, ring, p, vector, look, bb }) {
       fine(ring(16, a => at(-.04 + Math.cos(a) * .22, Math.sin(a) * .24, .08)).concat([at(.18, 0, .08)]), '#4a3020', .04);
-      if (front) for (const side of [-.08, .08]) { disc(at(.24, side, .06), .065, '#b87a3a'); disc(at(.25, side, .06), .045, '#3a2a40', false); disc(at(.255, side - .015, .075), .015, '#d8c8ff', false); }
+      if (front) for (const side of [-.075, .075]) { disc(at(.19, side, .085), .065, '#b87a3a'); disc(at(.2, side, .085), .045, '#3a2a40', false); disc(at(.205, side - .015, .1), .015, '#d8c8ff', false); }
     },
     smokehood({ at, front, ring, p, vector, look, bb }) {
       disc(at(-.06, 0, .1), .25, '#3a3638');
@@ -4062,6 +4051,121 @@
     for (const side of [-.05, .05]) poly(crest.map(q => add(q, vector(0, side, 0))), look.deep);
     poly(crest, look.main);
     fine([at(.08, 0, .31), at(-.08, 0, .36), at(-.22, 0, .31)], look.light, .03);
+  }
+
+  // The shade's face and hair, under whatever it wears. Every feature sits on the surface of the skull,
+  // named by the angle round the head (0 the nose, positive the right side) and the height, both in
+  // degrees, and is left out while that patch of skull is turned away from the camera.
+  function shadeHead(r, look, c, a, facing) {
+    const { j, p } = r;
+    const cos = Math.cos(facing), sin = Math.sin(facing), tip = p.fall * 1.46, rad = Math.PI / 180;
+    const skull = .205;   // the head disc's radius
+    // (forward, right, up) from the head's centre in world units, turned with the body and its fall.
+    const turn = (forward, right, up) => {
+      const x = forward * cos - right * sin, y = forward * sin + right * cos;
+      const along = -(x * cos + y * sin), shift = along * Math.cos(tip) + up * Math.sin(tip) - along;
+      return [x - cos * shift, y - sin * shift, up * Math.cos(tip) - along * Math.sin(tip)];
+    };
+    const normal = (round, height) => turn(Math.cos(height * rad) * Math.cos(round * rad),
+      Math.cos(height * rad) * Math.sin(round * rad), Math.sin(height * rad));
+    const on = (round, height, out = skull) => add(j.head, normal(round, height).map(v => v * out));
+    const seen = (round, height) => normal(round, height).reduce((sum, v, i) => sum + v * CAM[i], 0);
+    // A line over the skull through [round, height] points, broken where it passes out of sight.
+    const trace = (points, width, color, out = skull, least = .08) => {
+      let run = [];
+      const flush = () => { if (run.length > 1) stroke(run, width, color); run = []; };
+      points.slice(1).forEach(([round, height], i) => {
+        const [fromRound, fromHeight] = points[i];
+        for (let k = i ? 1 : 0; k <= 4; k++) {
+          const at = [mix(fromRound, round, k / 4), mix(fromHeight, height, k / 4)];
+          if (seen(...at) > least) run.push(on(...at, out)); else flush();
+        }
+      });
+      flush();
+    };
+    // Hair from its hairline to the crown, filled in one go from small patches of the skull.
+    const cap = (hairline, out, color) => {
+      const reach = typeof out === 'function' ? out : () => out;
+      g.beginPath();
+      for (let i = 0; i < 32; i++) {
+        const left = i * 11.25 - 180, right = left + 11.25, low = hairline(left), high = hairline(right);
+        for (let k = 0; k < 6; k++) {
+          const up = (from, n) => from + (90 - from) * n / 6;
+          if (seen(left + 5.625, up((low + high) / 2, k + .5)) < -.08) continue;
+          const patch = [[left, up(low, k)], [right, up(high, k)], [right, up(high, k + 1)], [left, up(low, k + 1)]]
+            .map(([round, height]) => on(round, height, reach(round, height))).map(v => [px(v), py(v)]);
+          // Wound one way, so patches that overlap at the edge of the head never cancel.
+          if (patch.reduce((sum, [x, y], n) => sum + x * patch[(n + 1) % 4][1] - patch[(n + 1) % 4][0] * y, 0) < 0) patch.reverse();
+          patch.forEach(([x, y], n) => g[n ? 'lineTo' : 'moveTo'](x, y));
+          g.closePath();
+        }
+      }
+      g.fillStyle = color;
+      g.fill();
+    };
+    const line = (front, side, back) => round => {
+      const u = Math.cos(round * rad);
+      return u > 0 ? mix(side, front, u ** 1.5) : mix(side, back, -u);
+    };
+    const covered = a.helm && !hairShows.has(a.helm);
+    const braided = a.hair === 'Braided' && !covered;
+    const braid = () => {
+      // Plaits crossing left and right down the back, tied off in the team color.
+      const knot = i => add(j.head, turn(-.17 - .085 * Math.min(1, i / 2) - p.sway * .02 * i, .02 + .023 * i + (i % 2 ? .035 : -.035), -.085 * i));
+      for (let i = 0; i < 7; i++) taper(knot(i), knot(i + 1), .15 - i * .012, .06, a.color);
+      disc(knot(7), .036, look.main);
+    };
+    // The braid hangs behind the head, so it is painted over it only when the back is toward us.
+    const backShows = seen(180, 0) > .05;
+    if (braided && !backShows) braid();
+    disc(j.head, skull, c.skin);
+    const man = a.gender === 'Man', woman = a.gender === 'Woman';
+    const shadow = 'rgba(60,18,24,.6)';
+    // The jaw: a little squarer for a man, a little narrower for a woman.
+    const jaw = man ? [[80, -26], [55, -42], [24, -43], [0, -45]] : woman ? [[80, -20], [50, -35], [22, -46], [0, -51]] : [[80, -23], [52, -39], [23, -45], [0, -48]];
+    for (const s of [-1, 1]) trace(jaw.map(([round, height]) => [round * s, height]), .02, 'rgba(60,18,24,.3)');
+    if (!covered && !braided) for (const round of [-94, 94]) if (seen(round, -6) > -.05) {
+      taper(on(round, 1, .17), on(round, -16, .17), .064, .042, c.skin);
+      stroke([on(round, 0, .18), on(round + 5, -6, .18), on(round, -11, .18)], .012, shadow);
+    }
+    trace([[-17, -19], [0, -22], [17, -19]], .024, '#3d1218');
+    for (const s of [-1, 1]) {
+      if (seen(s * 27, 15) > .24) {
+        if (p.fall > .5) trace([[s * 16, 16], [s * 27, 12], [s * 39, 16]], .022, ink);
+        else {
+          // Kept out of the side shadow, so the eye still shows in profile.
+          kept(() => {
+            taper(on(s * 18, 15), on(s * 37, 15), .054, .048, '#f8efe0', false);
+            disc(on(s * 25, 15), .022, ink, false);
+          });
+          trace([[s * 15, 19], [s * 27, 23], [s * 40, 18]], .015, ink);
+        }
+      }
+      trace([[s * 11, 30], [s * 27, woman ? 36 : man ? 32 : 34], [s * 44, 29]], man ? .033 : woman ? .022 : .027, ink);
+    }
+    if (seen(0, 4) > -.2) {
+      taper(on(0, 15, .187), on(0, -2, .187), .028, .05, c.skin, false);
+      trace([[8, 13], [11, -1]], .015, shadow);
+      trace([[-10, -5], [0, -8], [10, -5]], .019, shadow);
+    }
+    if (a.hair === 'Shaved') {
+      if (!covered) {
+        g.globalAlpha = .28;
+        cap(line(52, 14, -28), skull, a.color);
+        g.globalAlpha = 1;
+      }
+    } else if (!covered) {
+      // A short crop stands up thick over the brow, with a ragged fringe; braided hair lies flat,
+      // parted, and comes down over the ears.
+      const smooth = braided ? line(50, -10, -44) : line(48, 13, -30);
+      const hairline = braided ? smooth : round => smooth(round) - (Math.abs(round) < 60 && Math.round(round / 11.25) % 2 ? 9 : 0);
+      const out = braided ? .212 : (round, height) => .217 + .035 * Math.max(0, Math.cos(round * rad / 2)) * Math.sin(Math.max(0, height) * rad);
+      cap(hairline, out, a.color);
+      trace(Array.from({ length: 33 }, (_, i) => [i * 11.25 - 180, hairline(i * 11.25 - 180)]), .017, 'rgba(10,7,16,.75)', braided ? out : .219);
+      if (braided) trace([[0, 50], [0, 90], [180, 90], [180, -20]], .016, 'rgba(10,7,16,.55)', out);
+      else trace([[-75, 56], [-35, 64], [10, 60]], .03, 'rgba(255,255,255,.16)', .232);
+    }
+    if (braided && backShows) braid();
   }
 
   function murmilloHead(r, look, c, facing, swept) {

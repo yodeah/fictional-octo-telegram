@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 07:53 +0100 · Your shade has a face
+
+Your gladiator now has eyes, brows, a nose, a mouth and ears that turn with the head, and the loose slivers that stuck out in profile are gone. **Cropped** hair stands thick with a ragged fringe, **Braided** hair lies flat with a long plait down the back, and a **Shaved** head keeps a faint shadow.
+
+**Check:** start a hunt with no helmet on and tap **Watch a kill**; the eyes close when your shade falls. On the new-gladiator screen, change **Hair style** and compare the three.
+
 ### 2026-12-24 20:53 +0100 · The sacred flame stays out of your face
 
 In the **Elysian Garden**, the flame on the center column now turns faint together with the column when a fighter stands behind it, so you can see who is there. Tall stone and the flame fade out and back smoothly instead of switching at once.
