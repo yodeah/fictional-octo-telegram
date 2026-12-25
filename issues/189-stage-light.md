@@ -1,10 +1,10 @@
 ---
 title: Light the ring as a stage
-status: in-progress
+status: done
 depends_on: [190]
 priority: 94
 tokens: 6k
-tags: [open-issue, in-progress]
+tags: [done]
 source: docs/arena-look-plan.md
 ---
 
@@ -38,3 +38,15 @@ source: docs/arena-look-plan.md
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no console errors.
 Compare the same seed and moment before and after. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and
 remove this idea's row from [fighting-ideas.md](../fighting-ideas.md).
+
+## Result
+
+Commit `c66cfa8`.
+
+**Try:** open the Fight Sim in all three arenas and squint; the fighters should stand out first.
+
+The stage-light test was judged by eye, with a gray blurred view; there is no numeric measure. Floor warnings were checked on the
+Gate Hound's Three-Head Fire in the temple, garden and forge gate rooms.
+
+**Not checked:** a real phone or Safari, frame and paint time (the new light is painted once into the floor and crowd layers), a full
+Catacombs run, and warnings other than Three-Head Fire.
