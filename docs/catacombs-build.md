@@ -164,7 +164,7 @@ For Claude Sonnet (`claude-sonnet-5-6`), one stage per session. The design is in
 Give this to the user, ready to paste, whenever you stop. Rewrite the bracketed parts.
 
 > Continue building the Catacombs in `/Users/anemeth/Documents/ChatGPT/gladiator 3d manager` on branch
-> `claude/idle-rpg-6210f4`. Read `AGENTS.md`, `docs/architecture.md`, `docs/catacombs.md` and
+> `main`. Read `AGENTS.md`, `docs/architecture.md`, `docs/catacombs.md` and
 > `docs/catacombs-build.md` in full, then do **stage C4** from the build guide and nothing beyond it.
 > **State: C3 is done in `23e9bb7`. The run rules are in `rules/catacombs.ts`, balanced and tested; no screen
 > uses them yet. C4 is the first playable version, so deploy it. Read the C1, C2 and C3 notes under Status.**
@@ -196,7 +196,7 @@ If your context was summarized partway through, reread this file before doing an
   `.claude/`, `work/` and `Sun-and-Tide.mp4` alone.
 - **Docs in the same commit:** `CHANGELOG.md` (what a player sees), `docs/mechanics.md` (numbers) and
   `docs/architecture.md` (structure).
-- **Deploy** from C4 on: push, run `gh workflow run pages.yml --ref swords-and-sandals`, wait for it,
+- **Deploy** from C4 on: push, run `gh workflow run pages.yml --ref main`, wait for it,
   and check that `/idle/` serves the new build. C1–C3 only need a push.
 - **Don't change the Fight Sim.** `tests/sim-identity.test.ts` must pass with its hash untouched. If it
   fails, your change leaked: gate it. Never re-pin the hash for this feature.

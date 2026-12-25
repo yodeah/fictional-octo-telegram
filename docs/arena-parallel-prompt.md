@@ -5,7 +5,7 @@ worktree. You merge, check, commit, push and deploy their work one issue at a ti
 
 I am the user and I ask for this explicitly: for this run, parallel subagents that edit code are allowed. That replaces "Don't run parallel
 agents that edit code", "One at a time" and "Work in the primary agent by default" in `AGENTS.md` and `.claude/commands/work-queue.md`. Everything
-else in `AGENTS.md` stands. This also authorizes the commits, pushes to `claude/idle-rpg-6210f4` and Pages deploys that `AGENTS.md` describes.
+else in `AGENTS.md` stands. This also authorizes the commits, pushes to `main` and Pages deploys that `AGENTS.md` describes.
 
 Read first: `AGENTS.md`, `docs/architecture.md`, `docs/arena-look-plan.md`, `docs/arena-parallel-plan.md`.
 
@@ -112,7 +112,7 @@ Issues in the same round may run together when they share no area. "After" lists
 
 ## 3. Setup
 
-1. In the main checkout, on `claude/idle-rpg-6210f4`: run `git status`, `git log -5` and `node issues/update.mjs`. Issues that are `done` drop out of the map.
+1. In the main checkout, on `main`: run `git status`, `git log -5` and `node issues/update.mjs`. Issues that are `done` drop out of the map.
 2. If a tracked file has changes you didn't make, or an issue is `in-progress` without a `fight/NNN` branch, another session is working here. Tell me and
    wait. Never stage, edit or discard its files.
 3. Run `df -h .`. Below 500 MB free, stop and tell me, at the start and before each new worker.
@@ -136,14 +136,14 @@ Do one round at a time. Repeat until every issue of the round is done, failed or
 
 1. **Pick.** Go through the round's open issues by `priority`, highest first. Start each one whose areas are all free and whose "After" issues are done,
    while a slot is free. An area stays taken until its issue is merged and pushed, not just finished by the worker.
-2. **Start.** Run `git -C <slot> switch -c fight/NNN claude/idle-rpg-6210f4`. Set the issue to `in-progress` and run `node issues/update.mjs`; this goes into your next
+2. **Start.** Run `git -C <slot> switch -c fight/NNN main`. Set the issue to `in-progress` and run `node issues/update.mjs`; this goes into your next
    commit. Start one background subagent: `subagent_type: "general-purpose"`, `model: "sonnet"`, `effort: "high"`, with the worker prompt from section 5
    filled in. Start all that can start in one message.
 3. **Wait** for a worker to report. Don't poll and don't guess at results.
 4. **Integrate** finished work, one issue at a time:
-   1. Read the diff, `git diff claude/idle-rpg-6210f4...fight/NNN`. Send it back with `SendMessage` if it leaves its areas without a reason, is half finished, or
+   1. Read the diff, `git diff main...fight/NNN`. Send it back with `SendMessage` if it leaves its areas without a reason, is half finished, or
       misses a "Done when" point.
-   2. In the slot, run `git rebase claude/idle-rpg-6210f4`. Fix a conflict yourself only if both sides plainly belong, such as two new parts of a cache key. Otherwise have
+   2. In the slot, run `git rebase main`. Fix a conflict yourself only if both sides plainly belong, such as two new parts of a cache key. Otherwise have
       the worker resolve it.
    3. If the rebase brought in anything new, run the checks again in the slot (section 6).
    4. **Look at it yourself** in the slot's preview: `fight.html?seed=3` before the bell and during the bout, and the views the issue names, at 375x812 and 1280x800.
@@ -152,7 +152,7 @@ Do one round at a time. Repeat until every issue of the round is done, failed or
    5. In the main checkout, run `git merge --squash fight/NNN`. Add the `CHANGELOG.md` entry, delete the backlog row, and commit it all as one commit. Stage only
       these files. For issues with several commits (083, 023), integrate each part this way.
    6. Set the issue to `done`, write its `## Result` (commit hash, what to try, what is unchecked), run `node issues/update.mjs` and commit that. Push.
-   7. Deploy as in `AGENTS.md` (`gh workflow run pages.yml --ref swords-and-sandals`) and confirm the live `/idle/` page serves the new build before the next integration.
+   7. Deploy as in `AGENTS.md` (`gh workflow run pages.yml --ref main`) and confirm the live `/idle/` page serves the new build before the next integration.
       Workers keep going meanwhile.
    8. Delete the branch (`git switch --detach` in the slot, then `git branch -D fight/NNN`), then go back to step 1.
 5. **Failures.** After two returns that don't fix it, set the issue to `failed` with the reason, keep its branch, and go on with what doesn't depend on it.
@@ -219,7 +219,7 @@ Finish with this report and nothing else:
 - Tests and builds run only through the lock in step 6 of the worker prompt, yours too. If the lock is there but no test or build is running, remove it with `rmdir`.
 - Frame times measured while others work are worthless. Only 009 measures them seriously; for other issues with a draw time limit, measure during
   integration while no test or build is running, and say so in the result.
-- The main checkout stays on `claude/idle-rpg-6210f4`. Only you write there.
+- The main checkout stays on `main`. Only you write there.
 - Add ideas the workers report to `fighting-ideas.md` or `ideas.md` with an issue, as `AGENTS.md` describes. Don't start them in this run.
 - At the very end, show me the four slots and ask before you remove them.
 

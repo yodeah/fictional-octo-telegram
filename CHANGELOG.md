@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 20:57 +0100 · Ash & Obol is built from the main branch
+
+The game is now developed and published from the repository's main branch. Its address and your save stay as they were.
+
+**Check:** open the game at the same address and see that your gladiator is there.
+
 ### 2026-12-25 20:52 +0100 · Workshop guide moves in with the Workshop
 
 The Workshop's Encyclopedia articles and styling now live with the Workshop screen's code. Nothing looks or reads differently.

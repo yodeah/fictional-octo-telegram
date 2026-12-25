@@ -24,7 +24,8 @@ After each coherent change passes verification, create a Git commit for it.
   for players. The dated bullet lists below them are older and stay as they are.
 - Push and deploy after each step: once a commit is verified, push it, deploy to GitHub Pages and confirm the live
   `/idle/` page serves the new build, before starting the next step or reporting completion.
-- The Pages workflow runs on `swords-and-sandals` and builds Ash & Obol from `claude/idle-rpg-6210f4`. After pushing the game branch, run `gh workflow run pages.yml --ref swords-and-sandals` and follow the run through deployment.
+- The game branch is `main`. Pushing it runs the Pages workflow, which builds Ash & Obol from `main`; follow the run
+  (`gh run list --workflow pages.yml`) through deployment.
 
 ## One game
 

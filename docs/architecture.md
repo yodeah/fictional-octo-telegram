@@ -491,9 +491,10 @@ unrated sim on purpose, run `node tools/hades-balance.js` and update the hash.
   The app
   passes the loader's simulation directly to `SimApi`, `CatacombSim` and `DemoSim` consumers.
   TypeScript checks compatibility and `tests/fight.test.ts` exercises the plain JS implementation.
-- Pages is built by `.github/workflows/pages.yml` on the **`swords-and-sandals`** branch, which
-  checks out `claude/idle-rpg-6210f4` for `/idle/`. **Pushing this branch deploys nothing.** Run:
+- Pages is built by `.github/workflows/pages.yml`, which checks out **`main`** for `/idle/`. A push to `main`
+  deploys. The same file on `swords-and-sandals` and the 2D art branch publishes the other parts of the site,
+  so keep the three copies identical. To redeploy without a push:
 
 ```bash
-gh workflow run pages.yml --ref swords-and-sandals
+gh workflow run pages.yml --ref main
 ```
