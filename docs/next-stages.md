@@ -3,6 +3,12 @@
 **Next big feature:** the Catacombs run mode. Its prompt and status are in
 [catacombs-build.md](catacombs-build.md).
 
+## Arena fight: finish round 1 — next
+
+This prompt stands alone; it does not use the block further down.
+
+> Finish round 1 of the arena fight work in `/Users/anemeth/Documents/ChatGPT/gladiator 3d manager`, on `claude/idle-rpg-6210f4`. Read `AGENTS.md` first. Do these four issues one at a time, without subagents, and commit, push and deploy each before the next: 153 (dress the fighters' backs), 181 (close the armor at the waist), 076 (stop a dead caster's bolt killing the winner), then 161 (cut the dead time after a dash). For 161 a version is already on the local branch `fight/161`; the Result section of `issues/161-dead-time-after-dash.md` says what still fails. Rebase it and make the failing tests pass without loosening them. The commit hook rejects `sim.js` and `sprites.js` because they are over 1,000 lines: for these four issues only, you may commit with `--no-verify` after `npm run architecture`, `npm run typecheck`, `npm run build` and `npm test` all pass. Every other commit goes through the hook. Check each change in the preview at 375x812 and 1280x800, including `fight.html?seed=3`. Do not start other issues. At the end, report, and give me a prompt for splitting the oversized engine files (milestone G in `docs/architecture-plan.md`), which has to happen before round 2 of `docs/arena-parallel-prompt.md`.
+
 Stages 1 and 2 are live at https://yodeah.github.io/fictional-octo-telegram/idle/: the offline grind,
 watched hunts in the arena (the sim's `stats` block, `rules/build.ts`, `FightView`), the Cinder Pit
 (stakes on random bouts), the Infamy board (bots only so far), the painted menu and a PWA that

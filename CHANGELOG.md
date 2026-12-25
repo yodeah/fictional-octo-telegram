@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 19:36 +0100 · A quicker answer to a dodge, held back
+
+A change that lets a dodge lead straight into the next exchange is written, but it unbalances some weapons, so it is not in the game yet. Fights play as before.
+
+**Check:** nothing to see in the game yet; `issues/161-dead-time-after-dash.md` has the numbers.
+
 ### 2026-12-25 19:04 +0100 · Small arena faults written down
 
 Sixteen small faults seen while the arena was being improved are now queued, from hats that lose their face to name panels that cover the stands. Nothing in the game changes yet.
