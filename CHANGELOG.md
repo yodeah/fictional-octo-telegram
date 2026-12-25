@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 11:41 +0100 · Every fighter on one review page
+
+Nothing looks or plays differently yet. Work on better-looking fights now has a behind-the-scenes page that shows every weapon pose, armor and enemy side by side, as they are and as black shapes, and points out the ones that look too alike.
+
+**Check:** open **Changelog** on the start screen and read this entry; fights look as they did.
+
 ### 2026-12-25 11:32 +0100 · Better-looking fights come next
 
 The look of the fight is now first in line, and nothing has changed in the game yet. Planned first are rounder, better shaded fighters who stand low and ready, a crowd of the dead in curved stone stands, and floors that set the **Drowned temple**, **Molten forge** and **Elysian garden** apart. Rare weapon finishers and a properly staged killing blow follow.

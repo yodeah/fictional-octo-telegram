@@ -62,7 +62,11 @@ public/fight.html ── <script> tags ─────────────�
 1. From `idle/`, run `npm run build && npm run preview`. Open
    [Sprite Preview](http://localhost:8164/sprite-preview.html). On desktop the page is capped at
    390 CSS pixels, matching the width used for portrait review. The canvas uses the live arena
-   projection and sprite scale with a fixed camera.
+   projection and sprite scale with a fixed camera. To review everything at once, serve the repository
+   folder (`python3 -m http.server`) and open `tools/contact-sheet.html`: every weapon, armor and enemy
+   in guard, windup, contact and follow-through, at phone arena size or 2×, as painted or as flat
+   silhouettes, with the armor and enemy pairs whose standing outlines nearly coincide listed on top.
+   It reads weapons, armor and creatures from the engine, and enemies from `tools/contact-sheet-data.js`.
 2. Pick a facing and switch through Idle, Windup, Contact and Recovery. Original Varro is on the left and
    Blender Varro on the right by default. Use **Right side** to compare with New Varro instead.
    Both sides use the same team palette, facing, floor and arena scale. Blender Varro supports
@@ -396,6 +400,7 @@ The same build is resolved two different ways.
 | Enemy spellbooks | `rules/build.ts` and `engine/data.js` | `fight.test.ts` |
 | A new weapon | also `techniques` in `data.js`, `altRules` in `sim.js`, drawing in `sprites.js` | none |
 | Mechanics, progression, quests, stages, enemies | `ui/Encyclopedia.tsx`, including the tutorial `lessons` | none |
+| An enemy, or how `build.ts` dresses one | `tools/contact-sheet-data.js`: `node tools/contact-sheet-data.ts` in `idle/` | `contact-sheet.test.ts` |
 | A unique weapon | an entry in `rules/signatures.ts` | `signatures.test.ts`: every unique weapon has one, inside its band |
 
 **The sim has two modes.** Bouts where fighters have no `stats` block (the Fight Sim) must stay

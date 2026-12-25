@@ -78,6 +78,8 @@ Do them in order; F0 and F1 unblock everything and are cheap.
 
 ### F1 · Contact sheet and silhouette check
 
+**Status 2026-12-25: done, as [tools/contact-sheet.html](../tools/contact-sheet.html)** (serve the repository folder, then open the page). It shows every weapon, armor and enemy in guard, windup, contact and follow-through, with long thrusts at all three reach looks, a 2× size, any facing and a flat silhouette switch, and lists armor and enemy pairs whose standing outline overlaps above 0.92. Not built from the list below: hurt and dead clips, armor tiers ([081](../issues/081-armor-tier-looks.md) adds that row), a capture script and a failing silhouette test ([083](../issues/083-distinct-looks-for-the-shared-body-enemies.md) has the looks it would test).
+
 - A page (extend `public/sprite-preview.html`) that shows, at arena scale: every weapon clip
   (idle, windup, thrust, slash, recover, hurt, dead) at 0.4, 0.7 and 1.0 of reach; every armor type
   and tier on shade, Varro and Cassian bodies; every enemy facing both ways.

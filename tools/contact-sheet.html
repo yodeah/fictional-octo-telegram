@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ash &amp; Obol — contact sheet</title>
+  <style>
+    body { background: #16303a; color: #dfe; font: 13px system-ui; margin: 12px; }
+    header { position: sticky; top: 0; z-index: 1; background: #16303a; padding: 6px 0; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+    h1 { font-size: 15px; margin: 0; }
+    h2 { font-size: 15px; margin: 24px 0 8px; }
+    code { color: #ffd98a; }
+    #pairs { max-height: 15em; overflow: auto; background: #0d2028; padding: 8px; margin: 6px 0; font: 12px ui-monospace, monospace; }
+    section > div { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+    .card { max-width: 100%; overflow-x: auto; background: #1d3b46; border-radius: 4px; padding: 6px; }
+    .card b { display: block; margin-bottom: 4px; }
+    .row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+    figure { margin: 0; }
+    figcaption { font-size: 11px; opacity: .75; }
+    canvas { display: block; background: #2c4a50; }
+    .silhouette canvas { background: #cfd8d6; }
+  </style>
+  <script src="../idle/public/engine/data.js"></script>
+  <script src="../idle/public/engine/sprites.js"></script>
+  <script src="../idle/public/engine/monsters.js"></script>
+  <script src="contact-sheet-data.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Contact sheet</h1>
+    <label>Size <select id="size"><option value="1">Arena, on a phone</option><option value="2">2×</option></select></label>
+    <label>Facing <select id="facing"></select></label>
+    <label><input type="checkbox" id="silhouette"> Silhouettes</label>
+    <span id="progress" role="status"></span>
+  </header>
+  <p>Weapons, armor and creatures are read from <code>engine/data.js</code> and the engine as the page opens.
+    Enemies come from <code>tools/contact-sheet-data.js</code>: after changing one, run
+    <code>node tools/contact-sheet-data.ts</code> in <code>idle/</code>.
+    <code>?size=2&amp;facing=10&amp;silhouette</code> sets the controls.</p>
+  <h2 id="pairs-title">Look-alikes</h2>
+  <p>Armor and enemies standing in facing 2 at arena size, compared as filled shapes (shared pixels ÷ combined pixels).
+    Enemies are compared in their own kit.</p>
+  <div id="pairs">Comparing…</div>
+  <main id="sheet"></main>
+  <script>
+    // Dev view: every weapon pose, armor and enemy on one page, to review art changes at a glance.
+    const D = HadesData, S = HadesSprites, data = ContactSheetData;
+    const UNIT = 40, LIMIT = .92;   // CSS pixels per arena unit on a phone; overlap that counts as alike
+    const turn = direction => direction / S.DIRECTIONS * Math.PI * 2;
+
+    // One picture: a fighter or creature in one pose. progress picks the frame.
+    const POSES = {
+      idle: ['idle', 'idle', 0],
+      windup: ['windup', 'windup', .8],
+      contact: ['contact', 'active', 0],
+      follow: ['follow-through', 'recover', 0]
+    };
+    const poses = (shape, names = Object.keys(POSES)) => names.map(name => {
+      const [caption, anim, t] = POSES[name];
+      // render.js picks a long thrust's reach look only as the thrust lands.
+      return { caption, anim, t, shape: anim === 'idle' ? null : anim === 'windup' && shape?.startsWith('thrust') ? 'thrust' : shape };
+    });
+
+    const fighter = (kit, extra) => {
+      const k = D.kits[kit], weapon = extra.weapon || k.weapon;
+      return { team: 0, kit, armor: k.armor, weapon, spare: weapon === k.weapon ? k.reserve : k.weapon,
+        shield: k.shield !== 'none' && !D.weapons[weapon].twoHanded ? k.shield : null, cracks: 0, frozen: false, ...extra };
+    };
+
+    // ---- What is on the sheet ----
+
+    // Clips the sim chooses on its own, which data.js does not name (sim.js).
+    const CLIPS = { rapier: ['disengage'] };
+
+    function weaponCards() {
+      return Object.entries(D.weapons).map(([key, w]) => {
+        const spec = fighter(w.style === 'melee' ? 'murmillo' : 'sagittarius', { weapon: key });
+        const rows = [];
+        const attack = (name, shape, long) => {
+          if (long && shape === 'thrust') {
+            // The looks thrustReach() picks: from 80% of reach, from 55%, and closer.
+            rows.push({ label: `${name}: thrust (tip)`, spec, poses: poses('thrust') });
+            for (const [look, zone] of [['thrust-mid', 'body'], ['thrust-jab', 'shaft']]) {
+              rows.push({ label: `${name}: ${look} (${zone})`, spec, poses: poses(look, ['contact', 'follow']) });
+            }
+          } else rows.push({ label: `${name}: ${shape}`, spec, poses: poses(shape) });
+        };
+        attack('main', w.shape, w.range === 'long');
+        for (const clip of CLIPS[key] || []) attack('main', clip, false);
+        if (w.alt) attack(w.alt.name, w.alt.shape, w.alt.range === 'long');
+        return { key, rows };
+      });
+    }
+
+    function armorCards() {
+      const bodies = ['murmillo', 'sagittarius'];
+      const card = (key, extra) => ({
+        key,
+        rows: bodies.map(kit => {
+          const spec = fighter(kit, extra);
+          return { label: kit, spec, poses: poses(D.weapons[spec.weapon].shape), compare: `${key} on ${kit}` };
+        })
+      });
+      return [...Object.keys(D.armors).map(armor => card(armor, { armor })),
+        card('bare', { armor: 'leather', appearance: { ...data.appearance, bare: true, unarmed: false } })];
+    }
+
+    function enemyCards() {
+      const hunt = data.enemies.map(({ key, portrait, fight }) => ({
+        key,
+        rows: [['own kit', portrait], ['in a fight', fight]].map(([label, spec], i) =>
+          ({ label: `${label} (${spec.kit})`, spec, poses: poses(D.weapons[spec.weapon].shape), compare: i ? null : key }))
+      }));
+      const creatures = Object.keys(S.monsters).map(monster => ({
+        key: monster,
+        rows: [false, true].map(elite => ({
+          label: elite ? 'elite' : 'normal', spec: { monster, elite }, poses: poses(null), compare: elite ? `${monster} elite` : monster
+        }))
+      }));
+      return [...hunt, ...creatures];
+    }
+
+    const sections = [['Weapons', weaponCards()], ['Armor', armorCards()], ['Enemies', enemyCards()]];
+
+    // ---- Silhouettes ----
+
+    const silhouettes = new WeakMap();
+    // A sprite's shape, flat black: its pixels that are at least half solid, so faint glows drop out.
+    function silhouette(sprite) {
+      let found = silhouettes.get(sprite.image);
+      if (!found) {
+        const { width, height } = sprite.image;
+        const canvas = Object.assign(document.createElement('canvas'), { width, height });
+        const g = canvas.getContext('2d', { willReadFrequently: true });
+        g.drawImage(sprite.image, 0, 0);
+        const pixels = g.getImageData(0, 0, width, height), bits = new Uint8Array(width * height);
+        let count = 0, left = width, top = height, right = 0, bottom = 0;
+        for (let i = 0; i < bits.length; i++) {
+          const on = pixels.data[i * 4 + 3] >= 128;
+          pixels.data.set([0, 0, 0, on ? 255 : 0], i * 4);
+          if (!on) continue;
+          bits[i] = 1; count++;
+          const x = i % width, y = (i - x) / width;
+          left = Math.min(left, x); right = Math.max(right, x + 1); top = Math.min(top, y); bottom = y + 1;
+        }
+        g.putImageData(pixels, 0, 0);
+        // The painted part, as shares of the picture, which is padded all round.
+        const inked = { left: left / width, top: top / height, right: right / width, bottom: bottom / height };
+        silhouettes.set(sprite.image, found = { canvas, bits, count, inked });
+      }
+      return found;
+    }
+
+    // Shared pixels ÷ combined pixels of two shapes, both placed by their feet.
+    function overlap(a, b) {
+      let shared = 0;
+      const left = Math.max(a.x, b.x), right = Math.min(a.x + a.w, b.x + b.w);
+      for (let y = Math.max(a.y, b.y), bottom = Math.min(a.y + a.h, b.y + b.h); y < bottom; y++) {
+        let i = (y - a.y) * a.w + left - a.x, j = (y - b.y) * b.w + left - b.x;
+        for (let x = left; x < right; x++) shared += a.bits[i++] & b.bits[j++];
+      }
+      return shared / (a.count + b.count - shared);
+    }
+
+    // Lets the page paint between steps. A message, unlike a timer, is not slowed down in a hidden tab.
+    const breathe = () => new Promise(resolve => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => resolve(); port2.postMessage(0); });
+
+    async function compare() {
+      S.setResolution(UNIT);
+      const shapes = [];
+      for (const [title, cards] of sections) {
+        for (const card of cards) for (const row of card.rows) {
+          if (!row.compare) continue;
+          const sprite = S.get(row.spec, turn(2), 'idle', null, 0);
+          const { bits, count } = silhouette(sprite);
+          shapes.push({ name: `${title === 'Armor' ? 'armor' : 'enemy'} ${row.compare}`, bits, count,
+            x: Math.round(sprite.x * UNIT), y: Math.round(sprite.y * UNIT), w: sprite.image.width, h: sprite.image.height });
+        }
+        await breathe();
+      }
+      const alike = [];
+      shapes.forEach((a, i) => {
+        for (const b of shapes.slice(i + 1)) {
+          const share = overlap(a, b);
+          if (share > LIMIT) alike.push({ share, text: `${share.toFixed(3)}  ${a.name}  ~  ${b.name}` });
+        }
+      });
+      alike.sort((a, b) => b.share - a.share);
+      document.getElementById('pairs-title').textContent =
+        `Look-alikes: ${alike.length} of ${shapes.length * (shapes.length - 1) / 2} pairs overlap more than ${LIMIT}`;
+      const list = document.getElementById('pairs');
+      list.style.whiteSpace = 'pre';
+      list.textContent = alike.map(p => p.text).join('\n') || 'None.';
+    }
+
+    // ---- The sheet ----
+
+    const size = document.getElementById('size'), facing = document.getElementById('facing'), flat = document.getElementById('silhouette');
+    const progress = document.getElementById('progress'), sheet = document.getElementById('sheet');
+
+    // How far a pose's painted part reaches from its feet, in arena units, with a little air.
+    function reach(sprite) {
+      const { inked } = silhouette(sprite), air = .15;
+      return { left: Math.min(-.6, sprite.x + inked.left * sprite.w - air), right: Math.max(.6, sprite.x + inked.right * sprite.w + air),
+        top: sprite.y + inked.top * sprite.h - air, bottom: Math.max(.4, sprite.y + inked.bottom * sprite.h + air) };
+    }
+
+    // One pose on its own canvas, as wide as the pose needs. top and bottom are the row's, so the
+    // ground lines up.
+    function picture(sprite, { left, right }, top, bottom, unit, dpr) {
+      const w = Math.ceil((right - left) * unit), h = Math.ceil((bottom - top) * unit);
+      const canvas = document.createElement('canvas'), g = canvas.getContext('2d');
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+      g.scale(dpr, dpr);
+      const x = -left * unit, y = -top * unit;
+      if (!flat.checked) { g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, y, unit * .55, unit * .55 * .64, 0, 0, 7); g.fill(); }
+      g.drawImage(flat.checked ? silhouette(sprite).canvas : sprite.image, x + sprite.x * unit, y + sprite.y * unit, sprite.w * unit, sprite.h * unit);
+      return canvas;
+    }
+
+    function cardElement(card, unit, dpr) {
+      const element = document.createElement('div');
+      element.className = 'card';
+      element.append(Object.assign(document.createElement('b'), { textContent: card.key }));
+      for (const row of card.rows) {
+        const sprites = row.poses.map(p => S.get(row.spec, turn(Number(facing.value)), p.anim, p.shape, p.t));
+        const boxes = sprites.map(reach);
+        const top = Math.min(...boxes.map(b => b.top)), bottom = Math.max(...boxes.map(b => b.bottom));
+        const line = document.createElement('div');
+        line.className = 'row';
+        row.poses.forEach((p, i) => {
+          const figure = document.createElement('figure');
+          figure.append(picture(sprites[i], boxes[i], top, bottom, unit, dpr), Object.assign(document.createElement('figcaption'), { textContent: p.caption }));
+          line.append(figure);
+        });
+        element.append(Object.assign(document.createElement('figcaption'), { textContent: row.label }), line);
+      }
+      return element;
+    }
+
+    let drawing = 0;
+    async function draw() {
+      const mine = ++drawing, scale = Number(size.value), unit = UNIT * scale, dpr = window.devicePixelRatio || 1;
+      document.body.classList.toggle('silhouette', flat.checked);
+      sheet.replaceChildren();
+      // Clamped to 40-100 pixels per unit by the engine; a change empties the frame cache.
+      S.setResolution(unit * dpr);
+      for (const [title, cards] of sections) {
+        const section = document.createElement('section'), grid = document.createElement('div');
+        section.append(Object.assign(document.createElement('h2'), { textContent: `${title} (${cards.length})` }), grid);
+        sheet.append(section);
+        for (const [i, card] of cards.entries()) {
+          progress.textContent = `Drawing ${title.toLowerCase()} ${i + 1} of ${cards.length}…`;
+          grid.append(cardElement(card, unit, dpr));
+          await breathe();
+          if (mine !== drawing) return;
+        }
+      }
+      progress.textContent = 'Done.';
+    }
+
+    for (let d = 0; d < S.DIRECTIONS; d++) facing.add(new Option(`${d} (${d * 360 / S.DIRECTIONS}°)`, d));
+    const q = new URLSearchParams(location.search);
+    size.value = q.get('size') === '2' ? '2' : '1';
+    facing.value = q.get('facing') || '2';
+    flat.checked = q.has('silhouette');
+    (async () => {
+      progress.textContent = 'Comparing shapes…';
+      // The comparison and the sheet bake at different sizes, so one finishes before the other starts.
+      await compare();
+      size.onchange = facing.onchange = flat.onchange = draw;
+      await draw();
+    })();
+  </script>
+</body>
+</html>
