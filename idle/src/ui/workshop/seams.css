@@ -1,0 +1,5 @@
+/* Smithing XP's next step and the seam list; the ore guide shares the grid. */
+.skill-next { margin-top: 12px; padding: 9px 11px; border-left: 2px solid var(--ghost); background: #263426; }
+.seam-grid, .ore-guide { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 238px), 1fr)); margin: 10px 0 0; }
+.seam-choice { background: #242d23; border-color: #637752; display: flex; align-items: center; gap: 10px; padding: 7px; text-align: left; white-space: normal; }
+.seam-choice:hover:enabled { background: #324332; }

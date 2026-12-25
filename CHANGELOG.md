@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 20:52 +0100 · Workshop guide moves in with the Workshop
+
+The Workshop's Encyclopedia articles and styling now live with the Workshop screen's code. Nothing looks or reads differently.
+
+**Check:** open the Workshop, then search "smithing" in the Encyclopedia; both should look and read as before.
+
 ### 2026-12-25 20:44 +0100 · Recorded bouts guard your fights
 
 Wagers, pairs, boss rooms and trapped rooms are now recorded and checked to replay the same way while the arena code is reorganised. Nothing changes in play.

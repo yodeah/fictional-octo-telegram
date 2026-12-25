@@ -1,0 +1,60 @@
+/* The title screen is a painted port above a compact, thumb-friendly mode list. */
+.menu { max-width: 1040px; margin: auto; padding: 12px 14px 28px; position: relative; isolation: isolate; }
+.menu-bg { position: fixed; inset: 0; pointer-events: none; z-index: -1; background: radial-gradient(ellipse at top, #4a2336, #110d16 74%); }
+.menu header { display: flex; flex-direction: column; justify-content: end; padding: 22px 18px; min-height: clamp(245px, 55vw, 455px);
+  background: linear-gradient(0deg,#140a08 0%,#190d088f 24%,transparent 70%),url(../art/chronicle/infernal-gate.jpg) 52% 50% / cover;
+  border-bottom: 2px solid var(--gold); }
+.menu h1 { font: bold clamp(36px, 9.5vw, 83px)/.98 var(--serif); letter-spacing: -.035em; color: #fff0d5; text-shadow: 0 3px 1px #200805, 0 5px 26px #110805; text-transform: uppercase; }
+.menu h1 em { font-weight: 400; color: #ff955d; }
+.menu header p { margin: 9px 0 0; max-width: 33ch; color: #fff0dd; text-shadow: 0 1px 3px #000; }
+.modes { display: grid; gap: 8px; margin: 14px 0; }
+.mode {
+  position: relative; isolation: isolate; display: grid; align-content: end;
+  grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title go" "text go";
+  min-height: 108px; gap: 2px 12px; overflow: hidden; padding: 14px;
+  text-decoration: none; border: 1px solid #8e6853; background: #201a21;
+  box-shadow: 0 3px 0 #09080c;
+}
+.mode-art, .mode::before { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mode-art { z-index: -2; object-fit: cover; object-position: 65% 54%; }
+.mode::before { content: ""; z-index: -1; background: linear-gradient(90deg, #140c09f5, #140c09b8 45%, #140c0918), linear-gradient(0deg, #140c098a, transparent 60%); }
+.mode strong { grid-area: title; font: bold clamp(18px, 3.5vw, 24px) var(--serif); color: #ffdf9e; }
+.mode-text { grid-area: text; font-size: 13px; color: #efe1d3; }
+.mode-go { grid-area: go; align-self: center; color: #ffdf9e; font-size: 21px; }
+.mode:hover, .mode:focus-visible, .shortcuts a:is(:hover, :focus-visible), .guide-links a:is(:hover, :focus-visible) { border-color: #ffe9aa; }
+.shortcuts, .guide-links { display: grid; gap: 5px; }
+.shortcuts { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.guide-links { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 5px; }
+.shortcuts a, .guide-links a {
+  display: flex; align-items: end; justify-content: center; position: relative; isolation: isolate;
+  overflow: hidden; min-width: 0; min-height: 56px; padding: 5px 3px; text-align: center;
+  text-decoration: none; border: 1px solid #6c5042; background: #281b18;
+  color: #ffedcb; font-size: 12px; font-weight: 700;
+}
+.shortcuts img, .guide-links img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2;
+}
+.shortcuts a[href$='/shade'] img { object-position: center 38%; }
+.shortcuts a::before, .guide-links a::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, #140e16f5, #140e1630);
+}
+.menu footer { text-align: center; color: var(--muted); margin-top: 18px; font-size: 12px; }
+.changelog { margin-top: 14px; background: var(--panel); border: 1px solid #63504a; border-radius: 3px; overflow-wrap: anywhere; }
+.changelog summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 12px; cursor: pointer;
+  font: bold 18px var(--serif); color: #ffdf9e; }
+.changelog summary::after { content: "+"; }
+.changelog[open] summary::after { content: "−"; }
+.changelog summary::-webkit-details-marker { display: none; }
+.changelog summary span { margin-inline-start: auto; align-self: center; font: 12px system-ui, sans-serif; color: var(--muted); }
+.changelog ol { list-style: none; margin: 0; padding: 0 12px; }
+.changelog li { border-top: 1px solid #54382f; padding: 10px 0; max-width: 72ch; }
+.changelog time { font-size: 12px; color: var(--muted); }
+.changelog h2 { margin: 2px 0 0; font: bold 16px var(--serif); color: var(--gold-hi); }
+.changelog p { margin: 6px 0 0; font-size: 14px; }
+@media(max-width:540px) { .shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media(min-width:700px) {
+  .menu { padding-top: 26px; }
+  .menu header { padding: 34px; }
+  .modes { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .mode:first-child { grid-column: 1/-1; min-height: 134px; }
+}

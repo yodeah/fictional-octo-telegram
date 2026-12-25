@@ -1,0 +1,42 @@
+:root {
+  color-scheme: dark;
+  --gold: #d3a454; --gold-hi: #ffe0a2; --ink: #100d15; --panel: #211a26; --panel-2: #332539;
+  --line: #76585c; --text: #f8eadd; --muted: #d1bdc8;
+  --ghost: #bbed99; --violet: #d4b8ff; --teal: #a4e0ce; --red: #ff7a6a; --blue: #7fd0ff;
+  --serif: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+/* Nothing on a phone may be wider than the screen, so the page never pans sideways. */
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; -webkit-tap-highlight-color: transparent; }
+body { overflow-x: clip; }
+body {
+  background: radial-gradient(ellipse at 72% 0, #412846 0%, #211628 39%, #100d14 76%) fixed; color: var(--text); min-height: 100vh;
+  font: 15px/1.45 "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+h1, h2, h3 { font-family: var(--serif); letter-spacing: .06em; color: var(--gold-hi); margin: 0; font-weight: 700; }
+h1 { font-size: 24px; }
+h2 { font-size: 17px; }
+h3 { font-size: 13px; color: var(--muted); margin: 14px 0 4px; text-transform: uppercase; }
+p { margin: 6px 0; }
+a { color: var(--ghost); }
+small { display: block; color: var(--muted); font-size: 12px; }
+button, select, input {
+  font: inherit; color: inherit; background: var(--panel-2); border: 1px solid var(--line); border-radius: 3px; padding: 7px 12px;
+}
+input { background: #110d0c; width: 100%; }
+/* iOS zooms in on any field under 16px when it gets focus. */
+input, select, textarea { font-size: 16px; }
+button, a, summary, select, input { scroll-margin-block: 4.5rem; }
+:focus-visible { outline: 2px solid #ffc592; outline-offset: 3px; }
+button { cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+button:hover:enabled { background: #4a3152; }
+button:disabled, select:disabled { opacity: .4; cursor: default; }
+button.primary { background: linear-gradient(#ffce86, #c8883c); color: #1d1204; font-weight: 800; border-color: #5a3d12; padding: 10px 18px; }
+button.primary:hover:enabled { background: linear-gradient(#ffe0a4, #dfa051); }
+button.danger { border-color: #8a2d2d; color: #ffb3a8; margin-top: 10px; }
+.gold { color: var(--gold-hi); }
+.muted { color: var(--muted); }
+.warn { color: #ffb36b; }
+.fine { color: var(--muted); font-size: 12px; margin-top: 10px; }

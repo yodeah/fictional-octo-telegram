@@ -1,0 +1,178 @@
+.errand button { min-height: 42px; }
+
+/* Encyclopedia */
+.guide-hero {
+  padding: clamp(18px, 4vw, 34px);
+  background: linear-gradient(90deg, #21142bf7, #21142bc7 58%, #21142b45), url(../art/chronicle/infernal-gate.jpg) 50% 46% / cover;
+  border: 1px solid #93533b;
+}
+.guide-hero h1 { font-size: clamp(26px, 6vw, 45px); letter-spacing: .01em; }
+.guide-hero a { display: inline-block; margin-top: 8px; }
+.guide-index summary { cursor: pointer; color: var(--gold-hi); font-weight: 700; }
+.ore-entry { display: flex; align-items: center; gap: 11px; padding: 9px; }
+.ore-entry h3 { margin: 0; color: var(--ghost); font-size: 16px; text-transform: none; }
+.ore-entry p { margin: 5px 0 0; font-size: 13px; }
+@media (min-width: 680px) {
+  .guide-index ul, .ore-guide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.skill-heading[data-skill="magic"] h2, .skill-heading[data-skill="enchanting"] h2 { color: var(--violet); }
+.skill-heading[data-skill="mining"] h2, .skill-heading[data-skill="fishing"] h2 { color: var(--ghost); }
+.skill-heading[data-skill="magic"] img, .skill-heading[data-skill="enchanting"] img { border-color: #bc91ed; }
+.skill-heading[data-skill="mining"] img, .skill-heading[data-skill="fishing"] img { border-color: #88a675; }
+.card:has(.skill-heading[data-skill="enchanting"], .skill-heading[data-skill="magic"]) { border-top-color: #b68ce2; }
+.card:has(.skill-heading[data-skill="mining"], .skill-heading[data-skill="fishing"]) {
+  border-top-color: #90ad7a; background: linear-gradient(155deg, #273326, var(--panel) 75%);
+}
+button.danger:hover:enabled { background: #571d23; }
+
+/* The descent */
+.grind[data-location] { --location-panel: #202630; --location-shadow: #111823; --location-line: #5e778a; --location-light: #cee0ee; }
+.grind[data-location="forge"] { --location-panel: #291d1b; --location-shadow: #170f11; --location-line: #895b48; --location-light: #ffc499; }
+.grind[data-location="garden"] { --location-panel: #151d1a; --location-shadow: #0c100f; --location-line: #476254; --location-light: #c3ddc8; }
+.grind[data-location] > .top, .grind[data-location] .zone, .descent, .sutler-intro, .ember-chapter {
+  background: linear-gradient(140deg, var(--location-panel), var(--location-shadow));
+  border-color: var(--location-line);
+}
+.descent { padding: 0; overflow: hidden; container-type: inline-size; }
+.descent-map { display: block; width: 100%; height: auto; max-height: 220px; object-fit: cover; }
+.arrival {
+  display: grid;
+  place-items: end start;
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(182px, 30vw, 280px);
+  background: var(--location-shadow);
+}
+.arrival img, .arrival::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.arrival img { z-index: -2; object-fit: cover; object-position: center 54%; }
+.arrival::after {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(0deg, #090a0ff5, #090a0f00 80%), linear-gradient(90deg, #090a0f9e, transparent 75%);
+}
+.arrival[data-location="forge"] img { filter: brightness(.84); }
+.arrival[data-location="garden"] img { filter: brightness(.68); }
+.arrival-copy { max-width: 550px; padding: clamp(12px, 3vw, 26px); text-shadow: 0 1px 5px #000; }
+.arrival-copy h2 { color: #fff3e1; font-size: clamp(26px, 4vw, 44px); letter-spacing: .025em; line-height: 1.1; scroll-margin-block-start: 5rem; }
+.arrival-copy p { margin: 8px 0; }
+.arrival-copy a, .sutler-intro a { color: var(--location-light); text-underline-offset: .2em; }
+.descent-route {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+/* The three places share their rows, so names, gates and Travel buttons line up however they wrap. */
+.descent-route li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  row-gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border-block-start: 1px solid var(--location-line);
+}
+.descent-route li + li { border-inline-start: 1px solid var(--location-line); }
+.descent-route [aria-current] { background: var(--location-panel); box-shadow: inset 0 2px var(--location-light); }
+.descent-route button { background: var(--location-panel); border-color: var(--location-line); min-height: 36px; }
+.descent-route button:hover:enabled { background: var(--location-shadow); }
+.descent-route .travel-go { grid-row: 3; align-self: end; }
+.descent-route .stage-preview {
+  display: flex;
+  flex-direction: column;
+  min-height: 44px;
+  line-height: 1.2;
+  white-space: normal;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-weight: bold;
+}
+.descent-route .stage-preview[aria-pressed="true"] { color: var(--location-light); text-decoration: underline; text-underline-offset: .2em; }
+.sutler-intro { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(12px, 3vw, 24px); }
+.sutler-intro img { display: block; width: clamp(72px, 16vw, 150px); height: auto; border: 1px solid var(--location-line); }
+.sutler-intro h2 { font-size: clamp(20px, 3.2vw, 30px); letter-spacing: .035em; line-height: 1.12; color: var(--location-light); }
+.sutler-intro .fine { margin-top: 0; }
+/* A card with room puts Travel beside the name. In em, so large text stacks them again. */
+@container (min-width: 37em) {
+  .descent-route li { grid-template-columns: minmax(0, 1fr) auto; grid-row: span 2; column-gap: 8px; row-gap: 0; padding: 10px 12px; }
+  .descent-route small { grid-column: 1; }
+  .descent-route .stage-preview { grid-column: 1; min-height: 36px; line-height: inherit; }
+  .descent-route .travel-go { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+}
+/* Large text on a narrow card: one place to a row. In em, so it follows the font size. */
+@container (max-width: 18em) {
+  .descent-route { grid-template-columns: minmax(0, 1fr); }
+  .descent-route li + li { border-inline-start: 0; }
+}
+
+/* A hunt row: the portrait, the name and Hunt, one line of rates, then warnings beside the one drop. */
+.enemies li {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr) 76px; grid-template-areas: "face name act" "face rates rates" "drop notes notes";
+  column-gap: 8px; row-gap: 2px; align-items: start; padding: 8px 6px; border-top: 1px solid #54382f;
+}
+.enemy-face { grid-area: face; padding: 0; border: 0; background: transparent; line-height: 0; }
+.enemies .enemy-inspect { grid-area: name; align-self: end; justify-self: start; }
+.enemy-rates { grid-area: rates; font-size: 11.5px; line-height: 16px; color: var(--text); }
+.enemy-notes { grid-area: notes; display: flex; flex-wrap: wrap; column-gap: 10px; line-height: 15px; }
+.enemy-notes small { font-size: 11.5px; line-height: inherit; }
+.enemy-drop { grid-area: drop; display: flex; align-items: center; justify-content: center; gap: 3px; }
+.enemy-drop .item-art { width: 24px; height: 24px; flex: none; }
+.enemy-drop .item-art img { width: 100%; height: 100%; }
+.enemy-drop small { font-size: 11px; }
+.enemies .enemy-go, .enemies .tag { grid-area: act; align-self: center; justify-self: stretch; text-align: center; }
+.enemies .enemy-go { min-height: 40px; padding-inline: 4px; }
+@media (min-width: 700px) {
+  .enemies li {
+    grid-template-columns: 64px minmax(240px, 1.2fr) minmax(0, 1fr) 80px 88px; grid-template-areas: "face name notes drop act" "face rates notes drop act";
+    column-gap: 12px;
+  }
+  .enemy-notes, .enemy-drop { align-self: center; }
+}
+.current { scroll-margin-top: 4.5rem; }
+
+/* A rival's visible gear in the Gloam target list. */
+.targets .gear-line { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px; }
+.targets .gear-chip { display: inline-flex; align-items: center; gap: 4px; }
+.targets .gear-chip .item-art { width: 24px; height: 24px; flex: none; }
+.targets .gear-chip .item-art img { width: 24px; height: 24px; }
+.targets .gear-chip small { display: block; color: var(--muted); font-size: 11px; }
+
+/* What rivals see of you in the Gloam: a small fighter render beside the visible gear. */
+.seen-by { display: flex; gap: 12px; align-items: center; }
+.seen-by > div { flex: 1; min-width: 0; }
+.fighter-portrait { flex: none; width: 112px; height: 112px; background: linear-gradient(#46333a, #181418); border-radius: 6px; overflow: hidden; }
+.fighter-portrait canvas { display: block; width: 100%; height: 100%; }
+.seen-by .gear-line { display: grid; gap: 4px; margin: 0 0 6px; }
+.seen-by .gear-chip { display: inline-flex; align-items: center; gap: 4px; }
+.seen-by .gear-chip .item-art { width: 24px; height: 24px; flex: none; }
+.seen-by .gear-chip small { display: block; color: var(--muted); font-size: 11px; }
+@media(max-width:430px){ .fighter-portrait { width: 84px; height: 84px; } }
+
+.help { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; margin-left: .4rem; border: 1px solid currentColor; border-radius: 50%;
+  font-size: .85rem; font-weight: 600; text-decoration: none; vertical-align: middle; opacity: .75; }
+.help:hover, .help:focus-visible { opacity: 1; }
+
+/* A phone on its side: the bout takes the whole screen, with only the tools above it. */
+.rotate-hint { display: none; margin: 0 0 4px; }
+@media (max-width: 760px) and (orientation: portrait) { .rotate-hint { display: block; } }
+@media (max-height: 500px) and (orientation: landscape) {
+  .modal.watch { padding: 2px; }
+  .modal.watch .card { max-width: none; max-height: 100dvh; padding: 4px 8px; }
+  .modal.watch .row h2 { font-size: 14px; margin: 0; }
+  .watch .arena-host canvas { aspect-ratio: auto; height: calc(100dvh - 135px); max-height: none; }
+  .watch-foot { margin-top: 2px; }
+  .watch-foot .verdict { font-size: 15px; margin: 0; }
+  .watch-foot .muted, .watch-foot .fine { display: none; }
+  .watch-foot .primary { margin-top: 2px; }
+}

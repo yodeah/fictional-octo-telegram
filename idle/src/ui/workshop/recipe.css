@@ -1,0 +1,10 @@
+.workshop-item { margin: 10px 0; }
+.workshop-recipe {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+  gap: 10px; margin: 10px 0; padding: 9px; border: 1px solid #775042; border-radius: 5px; background: #19151c;
+}
+.workshop-arrow { color: var(--gold-hi); }
+@media (max-width: 480px) {
+  .workshop-recipe { grid-template-columns: 1fr; gap: 4px; }
+  .workshop-arrow { justify-self: start; margin-left: 20px; transform: rotate(90deg); }
+}

@@ -1,10 +1,10 @@
 ---
 title: Give Workshop its own guide and styles
-status: open
+status: in-progress
 depends_on: [235]
 priority: 4
 tokens: 10k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/architecture-plan.md
 ---
 Follow [milestone E](../docs/architecture-plan.md#milestones).

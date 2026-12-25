@@ -1,0 +1,147 @@
+.technique-arena { aspect-ratio: 1.1; width: 100%; max-width: 440px; border: 1px solid var(--line); }
+.arena-host.technique-arena canvas { height: 100%; max-height: none; }
+.tech-caption { display: block; overflow-wrap: anywhere; }
+
+/* The Catacombs */
+.catacombs { max-width: 1000px; margin: 0 auto; padding: 10px 12px 40px; }
+.catacombs:focus { outline: none; }
+.catacombs h2 { margin: 16px 0 6px; }
+.catacombs button, .result-actions a { min-height: 44px; }
+.catacombs .back { display: inline-flex; align-items: center; min-height: 44px; margin: 0; }
+.champions, .dungeons, .levels { display: grid; gap: 8px; }
+.champions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.levels { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 420px; }
+.catacombs .choice { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-width: 0; white-space: normal; text-align: center; }
+.catacombs .choice[aria-pressed='true'] { border-color: var(--gold-hi); box-shadow: inset 0 0 0 2px var(--gold-hi); background: #4a3152; }
+.levels .choice { justify-content: center; font-weight: 700; }
+.champions .fighter-portrait { width: min(160px, 100%); height: auto; aspect-ratio: 1; }
+.catacombs .descend { display: block; width: 100%; max-width: 420px; margin: 18px auto 0; font-size: 18px; }
+@media (min-width: 700px) {
+  .champions { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
+  .dungeons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.run-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; margin-bottom: 8px; font-size: 13px; }
+.catacombs .quiet { background: none; border-color: transparent; padding-left: 0; color: var(--ghost); }
+.run-news { min-height: 1.45em; color: var(--teal); }
+.life-bar { height: 22px; }
+.catacombs .life-bar i { transition: none; }
+.held-boons { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 8px 0 0; padding: 0; min-height: 28px; align-items: center; font-size: 13px; }
+.held-boons li { display: flex; align-items: center; gap: 5px; padding: 3px 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; }
+.held-boons li small { display: inline; }
+.boon-icon { display: inline-flex; }
+.run-path { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 8px 0; padding: 0; }
+.run-path li { margin: 0; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); }
+.run-path li.done { background: var(--gold); border-color: var(--gold-hi); }
+.run-path li.done.at-elite { background: var(--violet); }
+.run-path li.done.at-font { background: var(--teal); }
+.run-path li.at-boss { border-color: var(--red); }
+.run-path li.done.at-boss { background: var(--red); }
+.boon-cards { display: grid; gap: 8px; margin: 12px 0; }
+.catacombs .boon-card { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 12px; white-space: normal; text-align: center; }
+.door-strip strong, .boon-card strong { font: 700 19px var(--serif); color: var(--gold-hi); }
+.room-stage { position: relative; }
+.door-buttons { position: absolute; inset: 0; pointer-events: none; }
+.catacombs .door-button { position: absolute; width: 44px; height: 44px; padding: 0; background: none; border: 2px solid transparent; border-radius: 8px; box-shadow: none; pointer-events: auto; }
+.catacombs .door-button:disabled { opacity: 0; }
+.catacombs .door-button:hover:enabled { background: none; }
+.catacombs .door-button[aria-pressed='true'] { border-color: var(--gold-hi); }
+.catacombs .door-button:focus-visible { outline: 3px solid var(--gold-hi); outline-offset: 2px; }
+.door-strip { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 76px; margin-top: 8px; padding: 10px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; }
+.door-strip.elite, .door-strip.boss { border-color: var(--red); }
+.door-strip.font { border-color: var(--teal); }
+.rest-hud h1 { margin: 0; font-size: 22px; }
+.rest-hud .run-news { margin: 2px 0; }
+.rest-hud .run-path { margin: 6px 0; }
+.rest-hud .held-boons { margin: 6px 0; }
+.door-creatures { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
+.door-creatures > span { display: flex; flex-direction: column; align-items: center; max-width: 110px; }
+.creature-portrait { width: 72px; height: 72px; }
+.door-font { font-size: 56px; line-height: 72px; }
+.door-names { display: none; }
+.boon-card.rank1 { border-color: var(--blue); }
+.boon-card.rank2 { border-color: var(--violet); box-shadow: inset 0 0 14px #d4b8ff55; }
+.boon-card .rarity { font-weight: 700; }
+@media (min-width: 700px) {
+  .boon-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.catacomb-hud { position: sticky; top: env(safe-area-inset-top); z-index: 2; padding: 4px 0 6px; background: var(--ink); }
+.hud-line { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 13px; }
+.catacomb-hud .held-boons { margin-top: 6px; }
+.catacomb-arena canvas { max-height: 68vh; }
+.resting .catacomb-arena canvas { max-height: 56vh; }
+.hud-line b { display: inline-block; }
+.fight-controls { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.fight-controls > div { display: flex; gap: 6px; }
+.fight-controls button { min-width: 56px; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .catacomb-arena canvas { aspect-ratio: auto; height: min(68dvh, 150vw); max-height: none; }
+}
+/* A run inside Lanternfall: the tab bar stays, the shade's header makes way for the arena. */
+.grind:has(.delve-run) > header.top { display: none; }
+.grind .catacombs { padding: 0; }
+.grind .catacomb-hud { position: static; }
+/* The tab bar takes its share of a phone, so the arena gives up a little to keep the controls in view. */
+@media (max-width: 700px) {
+  .grind .catacomb-arena canvas { height: min(58dvh, 150vw); }
+  .grind .resting .catacomb-arena canvas { height: min(46dvh, 150vw); }
+}
+/* A room at rest on a phone is exactly one screen: the head is packed tight, the door strip has one
+   height whatever is chosen, so the doors stay put, and the arena takes what is left, 40dvh at least. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .catacombs:has(> .resting:not([hidden])), .grind:has(.delve-run > .resting:not([hidden])) {
+    display: flex; flex-direction: column; box-sizing: border-box;
+    min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding-block: 4px 6px;
+  }
+  .grind:has(.delve-run > .resting:not([hidden])) > .appbar { margin-bottom: 4px; }
+  .grind > .catacombs:has(> .resting:not([hidden])) { flex: 1 0 auto; min-height: 0; padding: 0; }
+  .catacombs > .resting:not([hidden]) { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .catacombs:has(> .resting:not([hidden])) > .run-head { flex-wrap: nowrap; margin: 0; }
+  .catacombs:has(> .resting:not([hidden])) > .run-head span { text-align: right; line-height: 1.3; }
+  .rest-hud { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; }
+  .rest-hud > * { grid-column: 1 / -1; }
+  .rest-hud h1 { grid-area: 1 / 1; font-size: 18px; }
+  .rest-hud .run-path { grid-area: 1 / 2; justify-content: end; gap: 3px; margin: 0; }
+  .rest-hud .run-path li { width: 11px; height: 11px; }
+  .rest-hud .run-news { margin: 1px 0; font-size: 13px; }
+  .rest-hud .run-banked { margin: 3px 0 0; }
+  /* One row however many boons are held; it swipes sideways. */
+  .rest-hud .held-boons { flex-wrap: nowrap; overflow-x: auto; margin: 3px 0; }
+  .rest-hud .held-boons li { flex: none; }
+  .catacombs > .resting .room-stage { flex: 1 0 40dvh; max-height: 150vw; }
+  .catacombs > .resting:not([hidden]) .catacomb-arena { position: absolute; inset: 0; }
+  .catacombs > .resting:not([hidden]) .catacomb-arena canvas { height: 100%; max-height: none; }
+
+  .door-strip { box-sizing: border-box; flex: none; height: 130px; margin-top: 6px; padding: 6px 8px; justify-content: safe center; gap: 1px; line-height: 1.3; overflow-y: auto; }
+  .door-strip strong { font-size: 17px; line-height: 1.2; }
+  /* With creatures or a font behind the door: portraits on the left, two high, and the words beside them. */
+  .door-strip:has(.door-creatures, .door-font) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 0; align-content: safe center; justify-items: start; text-align: left; }
+  .door-strip:has(.door-creatures, .door-font) > * { grid-column: 2; }
+  .door-strip > .door-creatures, .door-strip > .door-font { grid-column: 1; grid-row: 1 / span 5; align-self: center; }
+  .door-strip > .door-creatures { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: 44px; gap: 4px; }
+  .door-creatures small { display: none; }
+  .door-strip .creature-portrait { width: 44px; height: 44px; }
+  .door-strip > .door-font { width: 44px; font-size: 36px; line-height: 44px; text-align: center; }
+  .door-names { display: block; color: var(--text); }
+}
+.run-banked, .run-pay { margin: 6px 0; }
+.run-pay small { display: block; color: var(--muted); }
+.delve h2 { margin-top: 0; }
+.delve-dungeon button, .delve-open button { min-height: 44px; width: 100%; }
+.delve-dungeon.locked { opacity: .65; }
+.result { text-align: center; max-width: 520px; margin: 0 auto; }
+.result .fighter-portrait { display: inline-block; width: 160px; height: 160px; }
+.result.fell .fighter-portrait { filter: grayscale(1) brightness(.7); }
+.near-miss { font: 700 18px var(--serif); color: var(--gold-hi); }
+.result .run-path, .result .held-boons { justify-content: center; }
+.run-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.run-stats div { background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 8px; }
+.run-stats dt { color: var(--muted); font-size: 12px; }
+.run-stats dd { margin: 0; font-weight: 700; font-size: 18px; }
+.result-actions { display: grid; gap: 8px; margin-top: 16px; }
+.result-actions a { display: flex; align-items: center; justify-content: center; }
+
+/* Save safety: the note on Hunt and the card for a save that can't be read. */
+.code-reminder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #624b65; border-left: 3px solid var(--gold-hi); font-size: 14px; }
+.code-reminder p { flex: 1 1 220px; margin: 0; }
+.damaged-save { max-width: 560px; margin-left: auto; margin-right: auto; }
+.damaged-save textarea { width: 100%; min-width: 0; overflow-wrap: anywhere; background: #110d0c; color: inherit; }

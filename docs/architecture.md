@@ -70,6 +70,9 @@ public/fight.html ── <script> tags ─────────────�
 - **Workshop** lives at `#grind/workshop[/station]`. The older `#grind/hearth` route opens Fishing.
   Pack, Sutler and Workshop stations share the item view. The optional `/item/<key>` suffix keeps a
   preview within the station, so players return to the same recipe or catch list.
+  Its Encyclopedia articles are in `ui/workshop/guide.ts` and its rules in `ui/workshop/*.css`.
+  `ui/style.css` only imports: `styles/` holds the shared rules, and the import order is the cascade, so
+  Workshop files sit between the shared ones.
 - **Techniques** lives at `#grind/shade/techniques[/branch]`. The Shade sheet links to each stat branch,
   and the page reads trained ranks and offhand gear. It derives unlocks from the current save. Opening a
   technique plays `ui/TechniqueDemo.tsx`: `rules/techniqueDemo.ts` stages a sample shade with just that
@@ -456,7 +459,7 @@ future upgrades, validation and recovery.
 | Hit chance | `rules/combat.ts` and `engine/sim.js` | `fight.test.ts` |
 | Enemy spellbooks | `rules/build.ts` and `engine/data.js` | `fight.test.ts` |
 | A new weapon | also `techniques` in `data.js`, `altRules` in `sim.js`, drawing in `sprites.js` | none |
-| Mechanics, progression, quests, stages, enemies | `ui/Encyclopedia.tsx`, including the tutorial `lessons` | none |
+| Mechanics, progression, quests, stages, enemies | `ui/Encyclopedia.tsx`, including the tutorial `lessons`; Workshop articles in `ui/workshop/guide.ts` | `workshop-guide.test.ts` pins article order |
 | An enemy, or how `build.ts` dresses one | `tools/contact-sheet-data.js`: `node tools/contact-sheet-data.ts` in `idle/` | `contact-sheet.test.ts` |
 | A unique weapon | an entry in `rules/signatures.ts` | `signatures.test.ts`: every unique weapon has one, inside its band |
 
