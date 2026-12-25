@@ -156,7 +156,7 @@
   // Weapon and body parameters for one frame. yaw turns around the body (positive to the right),
   // pitch lifts the weapon, out is the hand's distance in front.
   function posture(weapon, anim, shape, t, fine = false) {
-    const p = { yaw: .62, pitch: .42, out: .28, high: 1.0, lunge: 0, charge: 0, lean: .06, crouch: 0, stride: 0, bob: 0, sway: .06, fall: 0, kneel: 0, loll: 0, droop: 0, chamber: 0, kick: 0, choke: 0, breath: 0, swing: 0 };
+    const p = { yaw: .62, pitch: .42, out: .28, high: 1.0, lunge: 0, charge: 0, lean: .06, crouch: 0, stride: 0, bob: 0, sway: .06, fall: 0, kneel: 0, loll: 0, droop: 0, chamber: 0, kick: 0, choke: 0, breath: 0, swing: 0, tip: 0, bank: 0, nod: 0, knock: 0, go: 0, pump: 0, force: 0 };
     if (['spear', 'trident', 'tidelance'].includes(weapon)) { p.yaw = .3; p.pitch = .16; }
     if (weapon === 'pilum') { p.yaw = .38; p.pitch = .22; p.high = 1.08; }
     if (weapon === 'sling') { p.yaw = .5; p.pitch = 0; p.high = .9; }
@@ -177,46 +177,54 @@
       }
     }
     else if (anim === 'run') {
-      const travel = (shape || 0) * Math.PI * 2 / DIRECTIONS;
-      p.stride = wave * Math.cos(travel);
+      const travel = (shape || 0) * Math.PI * 2 / DIRECTIONS, ahead = Math.cos(travel), aside = Math.sin(travel);
+      p.stride = wave * ahead;
       p.bob = Math.abs(wave) * .06;
-      p.lean = .06 + .18 * Math.cos(travel);
-      p.side = .055 * Math.sin(travel);
+      // Leans into the way it is going. Only the body above the hips tilts, so the feet stay planted.
+      p.lean = .08 + .24 * ahead; p.tip = .34 * ahead; p.bank = .22 * aside;
+      p.side = .055 * aside;
       p.sway = .42 + Math.sin(t * Math.PI * 4) * .1;
-      if (fine) p.swing = p.stride;
-      p.pitch = Math.min(p.pitch, .5); p.yaw += wave * .12;
+      // Arms against the legs: 1 as the left foot reaches furthest ahead (t = .5), with the right hand forward.
+      p.pump = (1 - 4 * Math.abs(t - .5)) * (Math.abs(ahead) < .3 ? .45 : ahead);
     } else if (anim === 'dash') {
-      // Gather, drive off the trailing foot, then unfold into the landing.
-      const low = Math.sin(Math.PI * t), roll = shape === 'roll';
-      const drive = Math.sin(Math.PI * Math.sqrt(t));
-      p.lean = .15 + drive * (roll ? .52 : .4);
-      p.crouch = .08 + low * (roll ? .48 : .19);
-      p.stride = Math.sin((t - .22) * Math.PI * 2) * (roll ? .48 : .78) * low;
-      p.bob = -.035 * Math.cos(t * Math.PI * 2);
-      p.swing = p.stride;
-      p.sway = .24 + low * .6;
-      p.yaw += .68 * low;
-      p.pitch = mix(p.pitch, roll ? -.25 : .1, low);
+      // Thrown out of the stance for most of the dash, one line from the back foot to the head, and
+      // gathered again as it lands. A roll dives lower.
+      const roll = shape === 'roll';
+      p.go = ease(Math.min(1, Math.sin(Math.PI * t) * 1.5));
+      p.lean = .06 + p.go * (roll ? .4 : .32);
+      p.tip = p.go * (roll ? .66 : .48); p.bank = p.go * -.18;
+      p.crouch = .06 + p.go * (roll ? .36 : .2);
+      p.stride = p.go * .4;
+      p.sway = .24 + p.go * .6;
+      p.twist = p.go * .3; p.hips = 0;
     }
     else if (anim === 'hurt') {
       // Sectors 1–8 are normal impacts, 9–16 heavy. Unspecified hits recoil backwards.
-      const angle = ((shape || 5) - 1) * Math.PI / 4;
-      const force = (shape > 8 ? 1.3 : 1) * (t < .2 ? .6 + t * 2 : 1 - ease((t - .2) / .8));
+      const angle = ((shape || 5) - 1) * Math.PI / 4, ahead = Math.cos(angle), aside = Math.sin(angle);
+      const blow = u => u < 0 ? 0 : (shape > 8 ? 1.3 : 1) * (u < .2 ? .6 + u * 2 : 1 - ease((u - .2) / .8));
+      // The head feels the blow a moment after the body.
+      const force = blow(t), late = blow(t - .25);
       const catchStep = Math.sin(Math.PI * t);
-      p.lean += Math.cos(angle) * .32 * force;
-      p.side = Math.sin(angle) * .17 * force;
-      p.crouch = .14 * catchStep;
-      p.stride = Math.cos(angle) * .42 * catchStep;
-      p.yaw += .5 * force;
+      // The chest is driven along the blow and the body folds round where it landed.
+      p.lean += ahead * .34 * force;
+      p.tip = -ahead * .62 * force;
+      p.side = aside * .17 * force;
+      p.bank = -aside * .24 * force;
+      p.nod = -ahead * .26 * (force - late);
+      p.loll = -aside * 2 * (force - late);
+      p.crouch = .1 * force + .1 * catchStep;
+      p.stride = ahead * .42 * catchStep;
       p.sway += .25 * force;
+      p.force = force;
     }
     // Braced behind a block or parry: weight forward and down, guard pushed out into the blow.
     else if (anim === 'brace') { p.lean = .22; p.crouch = .16; p.out += .1; p.pitch += .12; p.sway = .02; }
     else if (anim === 'stun') {
-      // Stance broken: buckled onto the back knee, weapon arm hanging so the blade drags, guard
-      // sagging, head lolling, the body reeling around in a slow circle as it fights for balance.
+      // Stance broken: upright and open to the next blow, chest out and head back, knees caving in,
+      // the body reeling in a slow circle as it fights for balance.
       const reel = Math.cos(t * Math.PI * 2);
-      p.lean = .2 + wave * .16; p.crouch = .26 + reel * .04; p.kneel = .75 + wave * .15; p.loll = reel;
+      p.lean = -.02 + wave * .08; p.tip = -.11 - reel * .05; p.bank = wave * .16; p.nod = -.17 - reel * .04; p.loll = reel;
+      p.crouch = .02 + reel * .04; p.kneel = .25 + wave * .1; p.knock = 1;
       p.pitch = -1.05; p.yaw = .9 + reel * .12; p.out = .06; p.high = .58; p.droop = 1; p.sway = .16 + wave * .08; p.bob = -.02;
     }
     else if (anim === 'dead') { p.fall = ease(t); p.pitch = mix(p.pitch, -.2, t); p.yaw += t; p.sway = .2; }
@@ -394,7 +402,7 @@
     p.high += .17 * (1 - p.droop);
     p.lean += .01;
     const hold = anim === 'windup' ? 1 - (p.blow ? raise(weapon, t) : ease(t)) : anim === 'recover' ? (p.blow ? gather(weapon, t) : ease(t)) : anim === 'dead' ? 1 - ease(t)
-      : anim === 'dash' ? 1 - Math.sin(Math.PI * t) : anim === 'active' || anim === 'stun' || anim === 'sweep' ? 0 : 1;
+      : anim === 'dash' ? 1 - p.go : anim === 'active' || anim === 'stun' || anim === 'sweep' ? 0 : 1;
     const [turn, lift, back, ahead, up] = guards[weapon] || [0, 0, 0, 0, 0];
     p.yaw += turn * hold;
     p.pitch += lift * hold;
@@ -405,13 +413,43 @@
     if (anim === 'idle') habits[habitOf[weapon]]?.(p, Math.sin(t * Math.PI * 2), Math.cos(t * Math.PI * 2));
   }
 
+  // Out of guard: where the weapon arm goes on the run, in a dash, when hit and when staggered, as
+  // [turn of the point, its lift, hand forward, hand out to the weapon side, hand above the hips].
+  const shouldered = new Set(['greatsword', 'maul', 'glaive', 'falx']);
+  const poled = new Set(['spear', 'trident', 'tidelance', 'staff', 'pilum']);
+  function offGuard(weapon, anim, p) {
+    if (anim === 'run') {
+      // Two-handers ride on the shoulder, long shafts trail level at the hip and the rest hang low
+      // behind, the arm pumping with what it carries.
+      const [turn, lift, ahead, right, up] = shouldered.has(weapon) ? [2.72, .82, .18, .4, .66]
+        : poled.has(weapon) ? [.08, -.1, .02, .48, .06] : [2.8, -.45, -.04, .5, .08];
+      const swing = p.pump * (shouldered.has(weapon) ? .08 : .34);
+      return { w: 1, to: [turn, lift, ahead + swing, right, up + swing * .45] };
+    }
+    if (anim === 'dash') return { w: p.go, to: [poled.has(weapon) ? 2.6 : 2.25, .2, -.46, .56, .24] };
+    // A blow knocks the weapon arm up, back and out.
+    if (anim === 'hurt') return { w: clamp01(p.force), to: shouldered.has(weapon) ? [2.15, -.45, -.4, .74, .56] : [2.45, .75, -.55, .72, .62] };
+    if (anim === 'stun') return { w: 1, to: [2.3 + p.loll * .15, -1.0, -.26, .76, .14] };
+    return null;
+  }
+  // The other hand, free or with a shield, as [forward, right, above the hips].
+  function offArm(shield, anim, p) {
+    if (anim === 'run') {
+      const swing = -p.pump;
+      return shield ? [.12 + swing * .24, -.54, .12 + swing * .1] : [.06 + swing * .46, -.44, .26 + swing * .26];
+    }
+    if (anim === 'dash') return shield ? [.66, -.32, .22] : [.72, -.44, .36];
+    if (anim === 'hurt') return shield ? [.24, -.6, .24] : [.22, -.2, .16];
+    return shield ? [-.04, -.76, .26] : [-.12 + p.loll * .08, -.78, .56 + p.loll * .12];
+  }
+
   // Split the stance and turn the shoulders around the spine as weight moves forward.
   function splitStance(j, p, P, vector, lean, shift, chestZ, spread) {
     const step = (p.step || 0) * spread, heel = (p.heel || 0) * spread, twist = p.twist || 0;
     j.footL = add(j.footL, vector(.24 * spread - .16 * step, -.14 * spread, .13 * step));
     j.footR = add(j.footR, vector(-.23 * spread + .09 * heel, .14 * spread, .14 * heel));
     // The hips follow the shoulders part of the way.
-    const hips = twist * .65, lead = Math.sin(hips) * .15, narrow = (Math.cos(hips) - 1) * .15;
+    const hips = (p.hips ?? twist) * .65, lead = Math.sin(hips) * .15, narrow = (Math.cos(hips) - 1) * .15;
     j.hipL = add(j.hipL, vector(lead, -narrow, 0));
     j.hipR = add(j.hipR, vector(-lead, narrow, 0));
     const turn = .28 - p.lunge * .9 + p.swing * .18 + twist;
@@ -472,7 +510,7 @@
     const tall = fine ? .18 : 0, chestUp = fine ? .08 : 0;
     if (fine) p.high += .1;
     const c = Math.cos(facing), sn = Math.sin(facing);
-    const P = (forward, right, up) => {
+    const Q = (forward, right, up) => {
       if (p.side) right += p.side * up;
       let x = (forward * c - right * sn) * SIZE, y = (forward * sn + right * c) * SIZE, z = up * SIZE;
       if (p.fall) {
@@ -485,7 +523,15 @@
       }
       return [x, y, z];
     };
-    const vector = (forward, right, up) => sub(P(forward, right, up), P(0, 0, 0));
+    // The body above the hips bows, arches and banks about them; the legs stay where they stand.
+    const P = (forward, right, up) => {
+      const height = up - hipZ;
+      if (height <= 0 || !p.tip && !p.bank) return Q(forward, right, up);
+      const angle = p.tip * Math.min(1, height / .3), f = forward - shift;
+      return Q(shift + f * Math.cos(angle) + height * Math.sin(angle), right + p.bank * height,
+        hipZ + height * Math.cos(angle) - f * Math.sin(angle));
+    };
+    const vector = (forward, right, up) => sub(Q(forward, right, up), Q(0, 0, 0));
     const hipZ = .78 + tall - p.crouch + p.bob * .6, chestZ = 1.36 + chestUp - p.crouch * 1.2 + p.bob + p.breath * .018;
     const lean = p.lean + p.lunge * .4;
     const shift = p.lunge * .22;
@@ -498,9 +544,9 @@
       kneeR: P(.04 - st * .22 + p.crouch * .4 - p.kneel * .1, .24, hipZ * .52 + Math.max(0, -st) * .1 - p.kneel * .36),
       waist: P(shift + lean * .3, 0, hipZ + .1),
       chest: P(shift + lean * .72, 0, chestZ),
-      neck: P(shift + lean * .84, 0, chestZ + .29),
+      neck: P(shift + lean * .84 + p.nod * .4, 0, chestZ + .29),
       // The head stands clear above the shoulders: seen from above, a level back needs the extra height.
-      head: P(shift + lean * .9 + .03 + p.kneel * .05, p.loll * .09, chestZ + .53 - p.kneel * .08 - Math.abs(p.loll) * .03),
+      head: P(shift + lean * .9 + .03 + p.kneel * .05 + p.nod, p.loll * .09, chestZ + .53 - p.kneel * .08 - Math.abs(p.loll) * .03 - Math.max(0, p.nod) * .2),
       // Shoulders counter-rotate against the stride.
       shoulderL: P(shift + lean * .76 - p.swing * .06, fine ? -.33 : -.35, chestZ + .08 + p.breath * .012), shoulderR: P(shift + lean * .76 + p.swing * .06, fine ? .33 : .35, chestZ + .08 + p.breath * .012)
     };
@@ -515,9 +561,24 @@
       j.footL = P(.09 + forward, -stance + lateral, Math.max(0, lift));
       j.footR = P(-.09 - forward, stance - lateral, Math.max(0, -lift));
     }
-    if (wide) {
-      // Running brings the feet closer under the body, so the stride stays readable.
-      splitStance(j, p, P, vector, lean, shift, chestZ, (anim === 'run' ? .5 : 1) * (1 - p.kick));
+    // Running brings the feet closer under the body, so the stride stays readable.
+    if (wide) splitStance(j, p, P, vector, lean, shift, chestZ, (anim === 'run' ? .5 : 1) * (1 - p.kick));
+    // On the run the shoulders turn against the hips, following the arms.
+    if (anim === 'run') {
+      j.shoulderL = P(shift + lean * .76 - p.pump * .18, fine ? -.33 : -.35, chestZ + .08);
+      j.shoulderR = P(shift + lean * .76 + p.pump * .18, fine ? .33 : .35, chestZ + .08);
+    }
+    // A dash is pushed off the back foot, with the front one reaching under the chest.
+    if (p.go) {
+      j.footL = lerp(j.footL, P(.44, -.24, .06), p.go);
+      j.footR = lerp(j.footR, P(-.8, .36, 0), p.go);
+    }
+    // Staggered, the knees cave in toward each other.
+    if (p.knock) {
+      j.kneeL = add(j.kneeL, vector(.16, .3, -.08));
+      j.kneeR = add(j.kneeR, vector(.3, -.3, -.04));
+    }
+    if (wide || p.go) {
       // Keep each foot within the leg's reach, so a deep lunge bends the knee and never stretches the shin.
       for (const [hip, foot] of [['hipL', 'footL'], ['hipR', 'footR']]) {
         const [x, y, z] = j[foot], dx = x - j[hip][0], dy = y - j[hip][1];
@@ -529,12 +590,15 @@
     const reach = .22 + p.out + p.lunge * .4;
     const handZ = p.high - p.crouch + p.bob;
     j.handR = P(shift + Math.cos(p.yaw) * reach - p.swing * .14, Math.sin(p.yaw) * reach + (wide ? .23 : .08), handZ + Math.abs(p.swing) * .03);
-    const point = p.yaw + (p.slant || 0);
-    j.aim = vector(Math.cos(point) * Math.cos(p.pitch), Math.sin(point) * Math.cos(p.pitch), Math.sin(p.pitch));
+    const move = offGuard(spec.weapon, anim, p), away = move?.w || 0;
+    if (move) j.handR = lerp(j.handR, P(shift + move.to[2], move.to[3], hipZ + move.to[4]), away);
+    const point = move ? mix(p.yaw + (p.slant || 0), move.to[0], away) : p.yaw + (p.slant || 0);
+    const pitch = move ? mix(p.pitch, move.to[1], away) : p.pitch;
+    j.aim = vector(Math.cos(point) * Math.cos(pitch), Math.sin(point) * Math.cos(pitch), Math.sin(pitch));
     j.side = vector(-Math.sin(point), Math.cos(point), 0);
     // On guard and through a blow the flat of the blade turns to the viewer, so it never goes by
     // edge-on.
-    const flat = p.cut ? 1 : wide ? p.blow ? 1 : p.hold : 0;
+    const flat = p.cut ? 1 : wide ? p.blow ? 1 : Math.max(p.hold, away) : 0;
     if (flat) {
       const A = unit(j.aim), S = unit(j.side);
       // Which way round the flat lies: for a cutting weapon it is settled by the contact pose, on
@@ -556,7 +620,8 @@
       j.side = S.map((v, i) => (v * Math.cos(roll) + T[i] * Math.sin(roll)) * size);
     }
     const support = supportGrips[spec.weapon];
-    const gripping = !spec.shield && support !== undefined && anim !== 'dead';
+    // Out of guard the off hand lets go of a two-handed weapon; a bow is still held.
+    const gripping = !spec.shield && support !== undefined && anim !== 'dead' && (away <= .5 || handBow(spec.weapon));
     // At full extension the forward shoulder carries the hand. The weapon is drawn in until both
     // hands are within arm's reach, so no forearm stretches and no hand leaves its grip.
     const within = (hand, shoulder) => {
@@ -605,7 +670,15 @@
       j.handL = P(shift + .12 - st * .3 + p.swing * .1, fine ? -.42 : -.48, .9 + tall * .6 + p.bob + (anim === 'run' ? .1 : 0));
     }
     // Bare hands come up into a brawler's guard, both fists in front of the chest.
-    if (wide && spec.appearance?.unarmed && !p.droop) j.handR = lerp(j.handR, within(P(shift + .36 + lean * .4, .24, chestZ + .08), j.shoulderR), p.hold);
+    if (wide && spec.appearance?.unarmed && !p.droop) j.handR = lerp(j.handR, within(P(shift + .36 + lean * .4, .24, chestZ + .08), j.shoulderR), p.hold * (1 - away));
+    if (move) {
+      j.handR = within(j.handR, j.shoulderR);
+      if (!gripping) {
+        const [ahead, right, above] = offArm(spec.shield, anim, p);
+        j.handL = within(lerp(j.handL, P(shift + ahead, right, hipZ + above), away), j.shoulderL);
+        if (away > .5) p.open = anim === 'stun' && !spec.shield && !spec.appearance?.unarmed;
+      }
+    }
     if (p.fall) dropGear();
     // Champions keep their elbows in and down, close to the ribs, instead of flaring them out.
     j.elbowL = add(lerp(j.shoulderL, j.handL, .5), fine ? vector(-.12, -.09, -.22) : vector(-.14, -.2, -.1));
@@ -619,11 +692,11 @@
       // nocked as the bow settles low again.
       const running = anim === 'run', shooting = shape === 'bolt';
       const raise = !shooting ? 0 : anim === 'windup' ? ease(Math.min(1, t / .45)) : anim === 'active' ? 1 : 1 - ease(t);
-      const twist = running ? .55 : mix(.7, 1.05, raise), sideways = Math.sin(twist) * .34, across = Math.cos(twist) * .34;
+      const twist = running ? -p.pump * .5 : mix(.7, 1.05, raise), sideways = Math.sin(twist) * .34, across = Math.cos(twist) * .34;
       const shoulderZ = chestZ + .1;
       j.shoulderL = P(shift + lean * .76 + sideways, -across, shoulderZ);
       j.shoulderR = P(shift + lean * .76 - sideways, across, shoulderZ);
-      const low = running ? -.75 + p.swing * .05 : (spec.weapon === 'longbow' ? -.32 : -.62) + p.breath * .03;
+      const low = running ? -.75 : (spec.weapon === 'longbow' ? -.32 : -.62) + p.breath * .03;
       const pitch = mix(low, p.pitch * .3, raise);
       j.aim = vector(Math.cos(pitch), 0, Math.sin(pitch));
       j.side = vector(0, 1, 0);
@@ -643,6 +716,23 @@
       drawHint = add(lerp(j.shoulderR, j.handR, .5), loose ? vector(-.34, .46, .1) : raise > .3 ? vector(-.25, .3, .06) : vector(-.05, .25, -.12));
       if (shooting) takeKick(j, vector, .6 * shotKick(anim, t));
     }
+    if (handBow(spec.weapon) && fine && move) {
+      // The bow stays in the left hand, as for a shot, and the string hand is free to pump, reach
+      // or flail.
+      const [, , ahead, right, above] = move.to, [front, side, up] = offArm(null, anim, p);
+      const bow = lerp(add(j.handR, j.aim.map(v => v * BRACE)), P(shift + ahead, -right - .16, hipZ + above), away);
+      const pitch = -.6 * away;
+      j.aim = vector(Math.cos(pitch), 0, Math.sin(pitch));
+      j.side = vector(0, 1, 0);
+      j.handL = within(bow, j.shoulderL);
+      const nock = add(j.handL, j.aim.map(v => -v * BRACE));
+      j.handR = within(lerp(nock, P(shift + front, -side, hipZ + up), away), j.shoulderR);
+      p.draw = BRACE;
+      p.charge = { flung: sub(j.handR, nock), ammo: null, up: vector(.3, -.2, .93) };
+      j.elbowL = add(lerp(j.shoulderL, j.handL, .5), vector(-.12, -.12, -.16));
+      j.elbowR = add(lerp(j.shoulderR, j.handR, .5), vector(-.12, .12, -.16));
+      p.open = anim === 'stun';
+    }
     const stock = crossbows[spec.weapon];
     if (stock && !['dead', 'stun', 'dash', 'hurt'].includes(anim)) {
       // Carried low, raised to the eye, kicked up and back by the shot, then reloaded: a crossbow
@@ -657,9 +747,12 @@
       const mixed = stock.low.map((v, i) => mix(mix(v, stock.up[i], lift), stock.load[i], load));
       const [ahead, right, height, tilt] = mixed;
       const pitch = tilt + stock.kick * .5 * kick;
-      j.aim = vector(Math.cos(pitch), 0, Math.sin(pitch));
-      j.side = vector(0, 1, 0);
-      j.handR = within(P(shift + lean * .7 + ahead - stock.kick * .22 * kick, right, chestZ + height + stock.kick * .06 * kick), j.shoulderR);
+      // On the run it is carried at port, muzzle up across the chest.
+      const port = anim === 'run', turn = port ? -.62 : 0, lifted = port ? .66 : pitch;
+      j.aim = vector(Math.cos(lifted) * Math.cos(turn), Math.cos(lifted) * Math.sin(turn), Math.sin(lifted));
+      j.side = vector(-Math.sin(turn), Math.cos(turn), 0);
+      j.handR = within(P(shift + lean * .7 + ahead - stock.kick * .22 * kick + (port ? p.pump * .1 : 0), port ? .3 : right,
+        chestZ + height + stock.kick * .06 * kick + (port ? Math.abs(p.pump) * .08 : 0)), j.shoulderR);
       const grip = add(add(j.handR, j.aim.map(v => v * supportGrips[spec.weapon])), vector(0, -.04, -.04));
       const rest = spec.shield ? j.handL : grip;
       let hand = rest, ammo = null, lever = 0;
@@ -684,7 +777,7 @@
       const charge = shot && (anim === 'active' || anim === 'recover' && t < .9) ? -1 : shot && anim === 'windup' ? t : 0;
       p.charge = lever || ammo ? { charge, lever, ammo } : charge;
     }
-    if (fine && spec.weapon === 'pilum' && ['idle', 'run', 'windup', 'active', 'recover'].includes(anim)) {
+    if (fine && spec.weapon === 'pilum' && ['idle', 'windup', 'active', 'recover'].includes(anim)) {
       // An overhand javelin throw. Carried level at the shoulder, cocked high behind the head with
       // the shoulders turned back, then whipped forward over the shoulder. The javelin leaves the
       // hand on the throw and the next one is drawn during the recovery.
@@ -699,7 +792,7 @@
       j.shoulderL = P(shift + lean * .76 - Math.sin(twist) * .34, -Math.cos(twist) * .34, shoulderZ);
       const carry = [.1, .34, chestZ + .16], cocked = [-.36, .32, chestZ + .48], thrown = [.62, .16, chestZ + .02];
       const at = carry.map((v, i) => mix(mix(v, cocked[i], cock), thrown[i], whip));
-      j.handR = P(shift + lean * .6 + at[0], at[1], at[2] + p.bob * .5 + (anim === 'run' ? Math.abs(p.swing) * .03 : 0));
+      j.handR = P(shift + lean * .6 + at[0], at[1], at[2] + p.bob * .5);
       const pitch = .06 + cock * .24 - whip * .2;
       j.aim = vector(Math.cos(pitch), 0, Math.sin(pitch));
       j.side = vector(0, 1, 0);
@@ -715,7 +808,7 @@
       const whip = slinging && anim === 'active' ? snap : slinging && anim === 'recover' ? 1 - ease(t) : 0;
       const carry = [.14, .38, hipZ + .2], overhead = [.04, .2, chestZ + .66], thrown = [.6, .14, chestZ + .12];
       const at = carry.map((v, i) => mix(mix(v, overhead[i], raise), thrown[i], whip));
-      j.handR = P(shift + lean * .6 + at[0], at[1], at[2] + p.bob * .5 + (anim === 'run' ? Math.abs(p.swing) * .03 : 0));
+      j.handR = P(shift + lean * .6 + at[0] + p.pump * .3, at[1], at[2] + p.bob * .5 + p.pump * .12);
       j.aim = vector(1, 0, 0);
       j.side = vector(0, 1, 0);
       j.elbowR = add(lerp(j.shoulderR, j.handR, .5), vector(-.1, .3, raise * .12 - .08));

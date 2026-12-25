@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 19:00 +0100 · Read a fighter by their outline
+
+Fighters now show what they are doing by their shape. They lean and pump their arms on the run, stretch into one long line in a dash, stand open with head back and knees caving when staggered, and fold around a blow with the weapon arm knocked out of guard.
+
+**Check:** open the Fight Sim, start a bout, and watch the opening run, the dashes and the first STAGGERED fighter.
+
 ### 2026-12-25 18:53 +0100 · Heavy blows land in the hunt
 
 Heavy and critical blows now hold the picture for a split second in the live hunt, as they do in a watched bout, and the fight then quickly catches up. The enemy still falls exactly when the hunt makes the kill. With reduced motion, the hunt plays without the holds.
