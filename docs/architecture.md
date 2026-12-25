@@ -76,7 +76,9 @@ public/fight.html ── <script> tags ─────────────�
   preview within the station, so players return to the same recipe or catch list.
   Its Encyclopedia articles are in `ui/workshop/guide.ts` and its rules in `ui/workshop/*.css`.
   `ui/style.css` only imports: `styles/` holds the shared rules, and the import order is the cascade, so
-  Workshop files sit between the shared ones.
+  Workshop files sit between the shared ones. The Cinder Pit works the same way: its article is in
+  `ui/pit/guide.ts` and its rules in `ui/pit/*.css`. The boon article and the watch dialog's boon line
+  serve the Gloam too, so they stay shared.
 - **Techniques** lives at `#grind/shade/techniques[/branch]`. The Shade sheet links to each stat branch,
   and the page reads trained ranks and offhand gear. It derives unlocks from the current save. Opening a
   technique plays `ui/TechniqueDemo.tsx`: `rules/techniqueDemo.ts` stages a sample shade with just that

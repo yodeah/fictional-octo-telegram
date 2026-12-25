@@ -1,10 +1,10 @@
 ---
 title: Unify room, demo and playback contracts
-status: open
+status: in-progress
 depends_on: [241]
 priority: 2.9
 tokens: 14k
-tags: [open-issue, blocked]
+tags: [open-issue, in-progress]
 source: docs/architecture-plan.md
 ---
 Follow [milestone D](../docs/architecture-plan.md#milestones).

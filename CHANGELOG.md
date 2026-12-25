@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 21:36 +0100 · The Cinder Pit's guide moves in with the Pit
+
+The Cinder Pit's guide and styles now live with the Pit screen's code. Nothing looks or reads differently.
+
+**Check:** open the Cinder Pit, tap ?, read "Read the odds" and press Back.
+
 ### 2026-12-25 21:30 +0100 · One bout engine behind the Pit, Gloam and Catacombs
 
 The Pit, the Gloam and the Catacombs now run their bouts through the same shared code. Fights and odds play out as before.

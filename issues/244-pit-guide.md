@@ -1,10 +1,10 @@
 ---
 title: Give the Pit its own guide and styles
-status: open
+status: in-progress
 depends_on: [241, 243]
 priority: 6.7
 tokens: 6k
-tags: [open-issue, blocked]
+tags: [open-issue, in-progress]
 source: docs/architecture-plan.md
 ---
 Follow [milestone E](../docs/architecture-plan.md#milestones).

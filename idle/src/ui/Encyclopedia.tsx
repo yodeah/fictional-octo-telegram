@@ -33,6 +33,7 @@ import { stageArt } from './LocationArt.ts';
 import type { Tab } from './Grind.tsx';
 import { workshopHref, type WorkshopStation } from './workshopRoutes.ts';
 import { workshopGuide } from './workshop/index.ts';
+import { pitGuide } from './pit/index.ts';
 
 const { temple, forge } = stageArt;
 const percent = (share: number) => `${Math.round(share * 100)}%`;
@@ -46,7 +47,7 @@ export const lessons: { tab: Tab; station?: WorkshopStation; art: string; title:
   { tab: 'hunt', art: keeper, title: 'Follow the ferry keeper', text: 'The Last Crossing is the ferry keeper’s story on the Hunt screen. First win three hunts, then forge her a bronze buckler, then beat the Tollkeeper in a watched duel for the Ferry Bell and access to the Molten Forge. The tour flashes each button as its chapter opens.' },
   workshopGuide.lesson,
   { tab: 'slayer', art: illustration('slayer'), title: 'Take a Slayer task', text: 'Deliver the ferry keeper’s buckler and claim The Gaoler’s Summons in Quests. The Gaoler names an enemy in your current location and a number. Kills on the task earn Slayer XP, and finishing it pays points and soul essence. Slayer rank opens new enemies and the Gaoler’s wares.' },
-  { tab: 'pit', art: guideArt.pit, title: 'Read the odds', text: 'The Cinder Pit offers wagers on other fighters. Inspect the pair before staking any obols: tap What the boons do to read both boons, and pick a side and a stake to see what a win returns and how much of that is profit. A loss returns nothing and a draw returns the stake. You can watch without staking.' },
+  pitGuide.lesson,
   { tab: 'gloam', art: guideArt.vault, title: 'Enter the Gloam', text: 'At combat level 10 you can spend energy to attack rivals at your level or higher. Energy, which Catacomb runs share, returns every 3 hours and stops at 6, so log in to spend it, and your first visit each day adds 2 more, even above 6; a win pays a big slice of a level. Your outcome is saved before the replay. The target list holds the shades nearest your level, with up to three Bloodmarked ones close by, and shows the best three until you tap Show all. Beating a marked rival takes 15% of the purse instead of 10%, at most 150 × their combat level instead of 100 ×. Tap Gear on a target to see its primary weapon, shield and armor with their stats. A secondary weapon or charm would show on the model but never its stats, so a rival can hide a buffed weapon there. Bank obols in the Vault to protect them from raids. Shades at your level or a little below raid you about once a day, or two or three times while you are Bloodmarked, never more than ' + RAID_CAP + ' times in a day (' + MARKED_RAID_CAP + ' while marked), counted from midnight UTC.' },
   { tab: 'board', art: guideArt.ledger, title: 'Find your rivals', text: 'Visit Highscores to compare your shade with the bot world. Open a rival’s profile to inspect their equipment.' }
 ];

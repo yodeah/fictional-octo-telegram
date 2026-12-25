@@ -1,8 +1,14 @@
-/* The order of these imports is the cascade: a later file wins over an earlier one. Workshop's own
-   rules sit in workshop/, imported where they stood among the shared ones. */
+/* The order of these imports is the cascade: a later file wins over an earlier one. A feature's own
+   rules sit in its folder (workshop/, pit/), imported where they stood among the shared ones. */
 @import './styles/base.css';
 @import './styles/menu.css';
 @import './styles/screens.css';
+@import './pit/fighters.css';
+@import './styles/watch.css';
+@import './pit/wager.css';
+@import './styles/wide.css';
+@import './pit/more.css';
+@import './styles/lists.css';
 @import './workshop/stations.css';
 @import './styles/content.css';
 @import './workshop/recipe.css';
