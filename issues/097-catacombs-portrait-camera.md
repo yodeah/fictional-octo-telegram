@@ -1,10 +1,10 @@
 ---
 title: Closer Catacombs camera on portrait phones
 status: open
-depends_on: []
+depends_on: [168]
 priority: 3.8
 tokens: 8k
-tags: [open-issue, ready]
+tags: [open-issue, blocked]
 source: ideas.md
 ---
 **Goal:** on a portrait phone, the champion and the creatures near them stay large enough to read.
@@ -13,6 +13,9 @@ source: ideas.md
 
 `aimCamera(duel, dt, close, room)` in `render.js` frames every living fighter. With creatures on both sides of a 20-unit room, `fit` becomes about `width / unit / 22`, and in portrait the last lines also force `camera.zoom` down so nobody leaves the frame. A 390 px wide screen
 then shows the whole room and a champion about 40 px tall.
+
+Issue [168](168-ease-pack-camera.md) goes first. It removes the hard zoom clamp in packs and adds a weight for each creature and eased zoom. Build
+on those: this issue decides who gets a weight, and step 5 below is then mostly done.
 
 ## What to do
 

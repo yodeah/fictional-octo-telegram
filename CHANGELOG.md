@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 07:54 +0100 · Thirteen Catacombs improvements queued
+
+A close look at the **Catacombs** led to thirteen planned improvements, and none of them is changed in the game yet. The most important: on a phone, the picture will no longer jump when new creatures climb out of the floor. Better-looking **Ash Hounds**, **Tomb Brutes** and **Grave Wisps**, a proper robe for the **Pale Warden** and robes that go all the way round your mage are planned too.
+
+**Check:** open **Changelog** on the start screen and read this entry.
+
 ### 2026-12-25 07:53 +0100 · Your shade has a face
 
 Your gladiator now has eyes, brows, a nose, a mouth and ears that turn with the head, and the loose slivers that stuck out in profile are gone. **Cropped** hair stands thick with a ragged fringe, **Braided** hair lies flat with a long plait down the back, and a **Shaved** head keeps a faint shadow.

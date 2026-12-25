@@ -1,5 +1,229 @@
 # Ash & Obol playtest and art improvements
 
+## December 25, 2026: the Catacombs, camera and creature models
+
+A review of the Catacombs at `947787d`, which the December 24 arena review left out. The questions were why the camera moves oddly when
+creatures appear, whether there are too many effects, and how the models can look better. Nothing in the game was changed. Paths are under
+`idle/`. Impact runs from 1 to 5, and score is impact per 10k tokens.
+
+- **Camera.** The bug is real, and it is a phone bug. 134 rooms from 18 runs (three champions, three dungeons, level 30) were played frame by
+  frame at the arena’s real sizes, 351 × 552 on a phone and 976 × 544 on a desktop. On the phone, 92 of 111 waves and all 16 boss
+  introductions made the picture jump. On the desktop none did. [168](issues/168-ease-pack-camera.md) has the cause and a tested remedy.
+- **Effects.** There are not too many in general. In 3,281 phone frames from 27 rooms, effects changed more than 35% of the champion’s part of
+  the picture in 2%. Four things stand out: Judgement (170), the arrival rings (171), swings and dash copies (172).
+- **Models.** Looked at the six creatures and the three practice champions in 5 to 8 facings and up to 10 poses. Front views are strong. Side and
+  back views are where they fall apart.
+- **Played.** Practice rooms in the Flooded Stair with Varro at 375 × 812 and 1280 × 800. The one console error was a script fetch
+  failing in the preview browser; the game ran on.
+- **Tried.** Quick versions of 168 (steps 1 and 2, phone size only) and 179 (one recipe) ran in a scratch copy. They are not in the repository.
+- **Not covered.** Real phones, real frame rates, landscape phones, 1v1 and 2v2 bouts, and a paid run.
+
+**Order.** Start with 169, whose edge check the model tasks use, then 168. Do 173, 175 and 177 before 179, so shading is tuned on the new
+bodies. Issue [097](issues/097-catacombs-portrait-camera.md) (a closer camera on phones) now waits for 168. The wide stance, dressed
+backs and the crested helmet are already queued as 152, 153 and 154 and are not repeated here. The new face (150) landed during this review.
+
+### Camera
+
+#### [168 · Ease the phone camera when creatures arrive](issues/168-ease-pack-camera.md)
+
+**Catacomb rooms on a phone held upright.** When a new wave climbs out of the floor, the picture jumps back in a single frame, then creeps in again. In 92 of 111 waves the zoom fell by more than 10% between two frames: 37% in the middle case, 76% at worst. Every boss introduction ends in the same jump, 67%. In between, the zoom changes direction 26 times a minute, against 5.5 on a desktop.
+
+Impact 5 of 5, about 5k tokens, score 10.0.
+
+**Prompt.** The jump comes from the last lines of `aimCamera()` in `public/engine/render.js`. In portrait they set `camera.zoom = Math.min(camera.zoom, …)` with no easing, so that a retreating duelist never leaves the picture. A wave adds fighters up to a whole arena away, and the clamp answers in one frame. The boss introduction returns before the clamp, which then fires on the first frame of the fight. Keep the clamp for bouts without creatures and replace it in packs (`isPack(duel)`):
+
+1. **Weights.** Give each creature a weight from 0 to 1 in a `Map` cleared by `reset()`. Creatures of the opening lineup start at 1. An arrival stays at 0 until `emerged()` reaches 1, then rises over 0.7 s. A dead creature falls to 0 over 0.9 s instead of dropping out at once. Frame the point between the champion and the creature at that weight, eased, so the framed area never jumps.
+2. **Out fast, in slowly.** Ease the logarithm of the zoom. Going out, follow at rate 5, at most 1.6 a second. Going in, wait until the closer framing has been possible for 0.8 s, then move at most 0.35 a second. Ignore differences under 8%.
+3. **The champion always stays in the picture.** If they come within 0.6 units of an edge, pan first and zoom out second, still eased.
+4. **The end of the introduction** eases from the boss to the fight in about 0.6 s with the same rules.
+5. Leave the doors at rest (`room`), the lean on the last kill (`finisher`), reduced motion and 1v1 bouts as they are.
+
+A quick version with steps 1 and 2 cut the jump at a wave from 38% to 0% in the middle case and from 70% to 1% at worst (45 rooms, 56 waves), and the changes of direction from 28 to 15 a minute. The champion was then out of the picture 0.3% of the time and creatures 1%, which is why step 3 is needed.
+
+Expose the camera read-only on `HadesRender` and add `idle/tools/pack-camera.html`: it plays rooms from `roomBattle()` at 1/60 s, in the order `useBout()` uses, and prints the figures below. Issue 097 builds on this one.
+
+**Check.** Over at least 40 rooms with waves at 351 × 552 (the arena on a 375 px phone) and 976 × 544 (desktop): no zoom step above 3% in one frame before the last kill, at most 15 changes of direction a minute, the champion never outside the picture. Then watch a full run of each dungeon at 1× and 2×, including the three introductions.
+
+### Effects
+
+#### [170 · Keep fighters visible under Judgement](issues/170-judgement-light.md)
+
+**The Pale Warden’s Judgement.** The pillars of light turn the middle of a phone screen white for half a second. In the worst frame measured they changed 90% of the champion’s part of the picture, the highest of any effect, just when the player wants to see who was hit.
+
+Impact 3 of 5, about 3k tokens, score 10.0.
+
+**Prompt.** In `drawCasts()` in `public/engine/render.js`, each `judge` spot draws three stacked rectangles, nine units tall, with `lighter`. Neighbouring pillars add up to white. Draw each pillar as light falling from above: strongest at the floor and fading out by about 3.5 units, with soft edges from one cached gradient sprite instead of hard rectangles. Draw it behind whoever stands in it (sort at `spot.y - .3`), then add one thin ring of light on the floor in front. Take the strongest pillar where two overlap instead of the sum. Hold the flash for 0.12 s, then fade over 0.3 s, and leave a short glow on the flagstones. The floor warning before the strike and the numbers stay as they are.
+
+**Check.** Pause on the brightest frame of three seeded Pale Warden fights at 375 and 1280 px. The champion’s outline, weapon and life can be read, and each struck circle is still obvious. Effects change less than 45% of the champion’s part of the picture (now up to 90%).
+
+#### [171 · Let creatures climb out of the floor](issues/171-creatures-climb-out.md)
+
+**Every wave in the Catacombs.** An arriving creature is its idle picture stretched up from flat like rubber, under two thick white rings that are the brightest thing on screen. Three hounds at once are six rings, and the hounds themselves are easy to miss.
+
+Impact 4 of 5, about 8k tokens, score 5.0.
+
+**Prompt.** Two parts, both drawing only. `emerged()` still runs over the 0.5 s of `spawnUntil`, and nothing in `sim.js` changes.
+
+1. **The body.** Add a `rise` animation with 5 frames for creatures in `public/engine/sprites.js` (`frames`, `get`, `warm`) and `monsters.js`, and use it in `drawFighter()` in `render.js` instead of `ctx.scale`. The Ash Hound claws up forelegs first, shakes and lands. The Tomb Brute pushes a slab aside with both fists and heaves its back up. The Grave Wisp comes up as a blue flame that gathers into the skull. Clip each at the floor line, so the part still below ground does not show.
+2. **The mark.** In `footing()` and in the `spawn` event of `onEvent()`, replace the rings with a crack in the floor and a low glow in the creature’s own color (`look.rim`), under the body and never over the champion. Draw one short ring for an elite only. Use at most 12 bits of dirt a creature and 30 a wave, against 50 a creature now.
+
+Keep `prefers-reduced-motion` calm: the crack and a fade, without the jump.
+
+**Check.** Watch ten waves at half speed at 375 and 1280 px. You can name each creature before it stands, nothing hides the champion, and the first bite never comes before the body is up. Compare `HadesSprites.stats()` before and after, since `rise` adds frames.
+
+#### [172 · Keep swings and afterimages off the bodies](issues/172-swings-behind-bodies.md)
+
+**Melee fights in the Catacombs.** Most of the time there are not too many effects: in half of 3,281 sampled frames they changed 2% of the champion’s part of the picture. The trouble is in the busy moments. Where they changed more than a third, two did most of it: the pale arc of a swing and the copies left by a dash, each about 16% on its own. Blood, sparks, rings and numbers came to about 2% each.
+
+Impact 3 of 5, about 5k tokens, score 6.0.
+
+**Prompt.** `drawTrails()` in `public/engine/render.js` runs after all bodies, so every arc lies on top of its owner and of whoever is behind it.
+
+1. Draw an arc in two halves as entries in `items`: the part farther from the camera than its owner at `owner.y - .02`, the nearer part at `owner.y + .02`. Where it crosses the owner’s body, cut it to 35% strength. Leave thrusts, bolts and streaks on top.
+2. Draw dash copies (`ghosts`) just behind their owner, never over them. In a pack, keep at most three copies, and none within 0.6 units of where the fighter is now.
+3. In a pack, give effects a budget: at most 160 particles (now up to 407), dropping sparks and dust before blood, and at most three words or numbers over one fighter (seven were stacked over the champion as a wave arrived). When a fourth comes, drop the oldest word, never a number, STAGGERED or a boss’s warning.
+4. Leave 1v1 and 2v2 bouts as they are, apart from step 1.
+
+**Check.** Take the same seeded frames before and after with Varro in all three dungeons. Fewer than 1% of frames have more than 35% of the champion covered (now 3.1% for Varro), and a heavy blow still feels heavy at full speed. Check the Fight Sim in 1v1 and 2v2, and the frame time at phone size.
+
+### Creature and fighter models
+
+#### [169 · Show the Bellows Keeper’s whole chimney](issues/169-bellows-chimney.md)
+
+**The Bellows Keeper from the front.** From the front and one three-quarter side, the chimney on his back ends in a flat cut and its flame is missing. The picture is baked too small for it.
+
+Impact 2 of 5, about 1k tokens, score 20.0.
+
+**Prompt.** In `creature('bellows-keeper', …)` in `public/engine/monsters.js`, `points` decides how large the baked picture is, and the chimney’s mouth, flame and sparks are not in it. Push the chimney tip plus room for the flame and sparks, in the same place where it is drawn so that it follows every pose. Then look for the same mistake in the other five creatures: bake every facing, pose and boss spell at 100 pixels per unit and list any frame with ink touching the border. Add that check to `tools/sprites.html` as `?edges`, so later art changes can use it.
+
+**Check.** `?edges` lists no frame for the six creatures, normal and elite. Look at the Bellows Keeper in `tools/sprites.html?monster=bellows-keeper&rows=idle,windup,active&facings=2,4,6,12`. The chimney is whole and the flame shows.
+
+#### [173 · Redraw the Ash Hound](issues/173-redraw-ash-hound.md)
+
+**The creature seen most in the Catacombs.** The hound is a smooth dark tube with bones stuck on. From the front the skull hangs over two stubby legs and there is no chest. From behind it looks like a small person standing up. Its running and resting pictures are nearly the same, and its dark hide sinks into dark, bloodied flagstones.
+
+Impact 5 of 5, about 10k tokens, score 5.0.
+
+**Prompt.** Redraw `hound()` in `public/engine/monsters.js`, keeping the options object, so that the three-headed Gate Hound gains from it too.
+
+1. **Body.** Build it from a deep rib cage, a tucked waist, a haunch and a shoulder blade that moves with the leg. The neck should rise from the shoulders as a wedge instead of ending in a disc. Make the legs about 20% longer, with a clear elbow, hock and splayed paw.
+2. **Front and back.** Facing the camera (`sin(facing) > .7`), show the chest between the forelegs, the skull above it and the haunches as smaller shapes behind. Facing away, show the rump, tail and hind legs, with ribs and shoulders shortened above, and the head low in front.
+3. **Bones that belong.** Ribs should break through torn hide, with a dark gap and embers behind each, instead of lying on top. The spine should follow the back and get smaller toward the tail.
+4. **Gallop.** Make the 10 run frames a real gallop: gathered with all four paws under the belly, then stretched with the back arched. The head stays level. At rest it paces, head low, hackles moving.
+5. **Attack and death.** The bite starts from a crouch with the lips drawn back. Dead, it lies on its side with loose legs. Now the thighs become four round balls.
+6. **Contrast.** Lighten the upper back and darken the belly, so the outline reads on all three floors without a brighter rim.
+
+Return every joint that sticks out in `points`.
+
+**Check.** Compare 16 facings and all poses at 40 and 100 pixels per unit, normal and elite, with `?edges` from issue 169. As a flat silhouette, front, side and back can each be told apart, and so can idle and run. Look at a five-hound room on the temple, forge and garden floors at 375 px, then fight the Gate Hound. Bake time stays under 1.5 times today’s.
+
+#### [174 · Make the hounds of a pack differ](issues/174-pack-variety.md)
+
+**Rooms with three to five hounds.** Every hound in a room is the same picture. A pack looks like copies, and it is hard to follow which one is hurt.
+
+Impact 3 of 5, about 5k tokens, score 6.0.
+
+**Prompt.** Add a `look` of 0, 1 or 2 to creatures, chosen in `specOf()` in `public/engine/render.js` from the fighter’s index, so a seed always gives the same pack. Pass it through `Sprites.get` and its cache key, which now drops everything but `monster`, `elite` and `frozen`. For the hound, change the outline as well as the color: 0 is today’s ash hide; 1 is lean and burnt, with a torn ear and more bare rib; 2 is heavy and scarred, with a broken collar and a snapped chain. Vary body size by at most 6% in the drawing only, since `size` also sets collisions. Give the Grave Wisp two looks (a cracked skull, a missing jaw) and the Tomb Brute two (other carvings, moss or a leaning cross). Start each creature’s breathing and stride at a different point. Extend `warm()` to the looks in the room.
+
+**Check.** In 20 seeded hound rooms, neighbors never share both look and pose for more than a second. All looks read as the same creature at 40 pixels per unit. Record cached frames and memory after a five-hound room before and after. If memory grows by more than a third, do issue 009 first.
+
+#### [175 · Make the Tomb Brute readable from the side](issues/175-tomb-brute-side.md)
+
+**The heaviest creature, seen side-on.** From the front the brute is one of the best models. From the side it falls apart: one arm hides both legs and the far arm, the skull sits inside the shoulder, and it looks like a stack of slabs on one foot. In the slam its fists cover its feet.
+
+Impact 4 of 5, about 7k tokens, score 5.7.
+
+**Prompt.** In `creature('tomb-brute', …)` in `public/engine/monsters.js`:
+
+1. Spread the side view. When `|cos(facing)|` is large, put the near fist forward and the far fist back, and stagger the feet front to back, so that two arms and two legs show. Add this to the `stance` table’s poses instead of a special case for each part.
+2. Push the head forward and down out of the shoulders, so the skull and the lantern light in the ribs show in profile. Shrink the near shoulder slab by about 15% from the side.
+3. Give near and far limbs different values: the far side one step darker and cooler. Now both are the same grey.
+4. Slam: fists together at the top, hips back, then the whole back rolls over the blow. At contact the head stays visible above the fists.
+5. Walk with weight: the body drops onto each fist, and the slabs on its back shift a frame later.
+6. Break up the large grey faces with chisel marks, a chipped edge and a few letters worn away. Two or three marks a slab are enough at arena size.
+
+**Check.** Compare 16 facings of idle, run, windup, active, recover and dead at 40 and 100 pixels per unit. In the side silhouette you can count two arms and a head. Watch three brutes in the Catacombs at 375 px. The blow still lands on the frame it does now.
+
+#### [176 · Give the Grave Wisp a skull in profile](issues/176-grave-wisp-profile.md)
+
+**Grave Wisps from the side and behind.** From the front the wisp is a clear, angry skull. From the side it is a smooth white ball with a glow at its edge, without jaw, cheek or eye socket. From behind, the blue flame looks like a bib.
+
+Impact 3 of 5, about 4k tokens, score 7.5.
+
+**Prompt.** In `creature('grave-wisp', …)` in `public/engine/monsters.js`, the skull is two fused capsules and the features only fit the front. Shape it by facing: a long cranium with a brow, a temple hollow, a cheekbone, a nose gap and a separate jaw that hinges at the back. In profile draw one full socket with its light, the nose gap at the edge and the row of teeth. Turn the forehead crack with the head, where it is now a flat mark. From behind show the seams of the skull, a broken hole with light inside, and the top of the spine joining below it. Let the flame lick up round the hole, not hang over it. Give the flame one tongue that trails longer when the wisp moves, so its speed can be seen. Keep the spit in the same place.
+
+**Check.** Compare 16 facings at 40 and 100 pixels per unit in idle, run, windup, active, stun and dead. As a flat silhouette the side view shows which way it looks. Fight a room with two wisps in each dungeon.
+
+#### [177 · Give the Pale Warden a robe instead of a ball](issues/177-pale-warden-robe.md)
+
+**The last boss of the Catacombs.** Below the belt, the Pale Warden is a sphere. The robe ends in a round blue ball with small spikes at the sides and a glow in the middle, so the grandest boss looks like a chess pawn.
+
+Impact 4 of 5, about 4k tokens, score 10.0.
+
+**Prompt.** In `creature('pale-warden', …)` in `public/engine/monsters.js`, the robe is `fused([[base, waist, spread * 1.7, …]])`. The round end of that capsule, almost two units wide, is the ball, and the ragged hem is mostly lost inside it.
+
+1. Build the skirt as a closed shape from waist to hem: straight folds that widen downward, ending in a ragged edge that follows a flat ellipse on the ground. Use `ring()` for the hem and order the panels by depth, so the far edge shows as a dark inside.
+2. Let it float: the hem hangs a hand above the floor, with cold light and mist below it. Move the light from the front of the robe to the gap under it.
+3. Give the folds two values and a gilt border along the hem that matches the mantle.
+4. Trail the hem behind him when he moves, by about 0.25 units, and let it swing past when he stops, turns or strikes. In `dead`, the empty robe sinks into a flat pool of cloth around the hood.
+5. From the side, separate the near sleeve from the body with a dark gap. They are now one blue shape.
+
+**Check.** Compare 16 facings of idle, run, windup, active, the three spells and dead at 40 and 100 pixels per unit. No facing shows a round bottom. Play the introduction and a full fight at 375 and 1280 px.
+
+#### [178 · Make robes go all the way round](issues/178-robes-all-round.md)
+
+**Every mage: the shade, Livia, rivals and enemies in robes.** Champions’ robes are an apron. The panels hang only at the front, so from the side a mage walks in trousers with a short coat. The older body used by some enemies has the opposite fault: its skirt is a flat, six-sided box with a foot poking out.
+
+Impact 4 of 5, about 6k tokens, score 6.7.
+
+**Prompt.** In `public/engine/sprites.js`, `robes.hips` in `armorLooks` draws four strips at the front, and `skirt()`, used with `robe = true` by shroud, vestment, rimerobe and habit, sets seven panels 0.11 to 0.2 units forward. In `figure()`, the robe is one polygon around six hem points.
+
+1. Write one helper, `gown({ P, vector, p, lean, hipZ }, colors, drop, hem)`, that hangs 12 panels round the hips. Skip panels turned away, except their dark inside at the hem, and draw the far ones before the legs and the near ones after.
+2. Let the stride push it: the leading knee lifts the front panels, and the trailing leg pulls the back ones. A slit on one side shows the leg on a long step. The hem falls to mid-calf.
+3. Use it for the five robe armors, and for `figure()` in place of the six-sided box. Keep each armor’s own colors, border and torso.
+4. Add an `idle` sway and a swing after a dash or blink in the poses that exist. Do not add frames.
+5. In `lying` poses the cloth falls flat along the legs.
+
+Issue 153 dresses the back of melee fighters. Keep the two apart: robes cover its cloth panel.
+
+**Check.** Compare all five robes in 16 facings at 46 and 105 pixels per unit in idle, run, windup, blink, hurt and dead, with and without a cape. No trousers show from the side at rest. Look at the creation preview, a mage’s hunt, Livia in the Catacombs and the Ember Priest. Sim identity tests do not change.
+
+#### [179 · Shade bodies so they look round](issues/179-round-bodies.md)
+
+**Every fighter and creature.** Each limb, torso and robe is filled with one flat color, and depth comes only from a shadow along the outer edge. Large parts look like paper cut-outs, most of all in the closer phone picture.
+
+Impact 3 of 5, about 8k tokens, score 3.8.
+
+**Prompt.** The brushes in `public/engine/sprites.js` do this: `fused()`, `taper()` and `disc()` fill with a single color, and `bake()` then shades the whole outline once.
+
+1. Shade in the brushes, so every model gains without new drawing. For each segment, fill across its width: a lighter band toward the upper left (the light `bake()` already uses), the base color, a darker core on the far side and a slightly lighter last edge. Keep two or three clear steps, as in ink and gouache, not a smooth plastic gradient.
+2. Give materials their own recipe, by an optional last argument: skin (soft, warm shadow), cloth (wide, matte), leather (small dull highlight), metal (narrow bright band and a dark line beside it), stone (none, since `block()` already lights its faces), bone (warm light, violet shadow).
+3. Dark colors need larger steps. In a quick version with one recipe, cloth and arms looked rounder, but the dark hound barely changed.
+4. Where one part lies over another, add a thin soft shadow on the lower one: arm on torso, helmet on neck, shield on arm.
+5. Lower the overall edge shadow in `bake()` (now 0.55) to match, or everything gets darker.
+
+Keep the light direction and shadow color in one table, so issue 079 can tint them by arena.
+
+**Check.** Put sheets of Varro, Cassian, Livia, a level 6 shade in leather, one in plate and all six creatures side by side, before and after, at 40 and 100 pixels per unit. Forms look round at both sizes, and team colors and faces stay as clear. Average bake time grows by less than 40%.
+
+#### [180 · Show the damage on creatures](issues/180-creatures-show-damage.md)
+
+**Brutes and bosses in long fights.** A creature with a sliver of life looks as fresh as when it arrived. Boss fights last most of a minute, and only the bar shows that you are winning. Issue 082 does this for fighters and leaves creatures out.
+
+Impact 3 of 5, about 8k tokens, score 3.8.
+
+**Prompt.** Add `wounds` (0, 1, 2) for creatures to `specOf()` in `public/engine/render.js` and to the cache key: 1 below 60% life and 2 below 30%, the shares at which bosses change phase. Draw them in `monsters.js`, always in the same places so frames do not flicker:
+
+- **Tomb Brute:** cracks spread from the lantern, then a shoulder slab is gone and green light shows in the break.
+- **Gate Hound:** a gash with embers in the flank, then one head hangs with a dark eye. Its chains are already gone below 30%.
+- **Bellows Keeper:** the belly grate bends and leaks fire, then half the mask is broken off and the glow turns white.
+- **Pale Warden:** the robe is torn and light leaks out, then the hood is split and the lantern glass is cracked.
+- **Ash Hound and Grave Wisp:** they die too fast for two steps. Draw step 2 only.
+
+Throw a few chips or sparks when a step is crossed, inside the effect budget of issue 172. Keep it stylized: stone, iron, cloth and bone may break, but no lingering gore. Bake the next step’s idle and run frames over several frames before it is needed, as `warm()` does.
+
+**Check.** Fight each boss at 375 and 1280 px and pause at 100%, 50% and 20% life. The three states can be told apart without the bar. There is no visible hitch when a step is crossed. Record cached frames before and after.
+
 ## December 24, 2026: arena fights and fighter models
 
 A review of the arena at `71dfecb`, with fighter models as the main concern. All 15 proposals were approved on December 24. Paths are under
