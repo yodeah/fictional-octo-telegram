@@ -1,10 +1,10 @@
 ---
 title: Make robes go all the way round
-status: in-progress
+status: done
 depends_on: []
 priority: 105
 tokens: 6k
-tags: [open-issue, in-progress]
+tags: [done]
 source: tasks.md
 ---
 
@@ -15,3 +15,14 @@ Follow the [Catacombs review prompt](../tasks.md#178--make-robes-go-all-the-way-
 **Done when:** A robe is a robe from the front, side and back, standing and running.
 
 Remove this idea's row from [fighting-ideas.md](../fighting-ideas.md) in the same commit.
+
+## Result
+
+Commit `9773915`.
+
+**Try:** open Catacombs, pick Livia and descend; or give a Fight Sim fighter Ember vestments or a Rime-woven robe.
+
+One `gown()` in `sprites.js` draws every robe on both bodies, in each robe's own colors.
+
+**Not checked:** a real phone, frame times, the Cinder Pit, a live Ember Cultist hunt, and every armor, facing and animation by eye.
+A blink still has no pose of its own, so nothing swings after it. From behind, the cape hides most of the robe, as before.
