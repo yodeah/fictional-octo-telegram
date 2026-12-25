@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 19:58 +0100 · Save restoration checks
+
+The save tests now cover a gladiator from the first release, a legacy Pit wager and a current hunt with a Catacombs fight in progress. Each case checks that a code, a backup and a local save give the same result after two reloads.
+
+**Check:** run `node --test tests/save-fixtures.test.ts` in `idle/` and look for three passing cases.
+
 ### 2026-12-25 19:49 +0100 · Safer save imports
 
 Shade and the recovery screen now check a pasted save code before replacing your gladiator. A code missing equipment leaves your save and backup intact. Older codes still restore training and return an open Cinder Pit stake once.

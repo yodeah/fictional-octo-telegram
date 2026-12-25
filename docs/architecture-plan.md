@@ -290,7 +290,7 @@ The C, D and E assignments below are planned until A and B pass.
 
 | Milestone | Owner | Dependencies | Tests | Commit | Pages | Remaining |
 | --- | --- | --- | --- | --- | --- | --- |
-| A | Integrator | — | Missing equipment reproduced, 19 focused tests and four preview cases passed | 215 preflight | Pending | 232 fixtures, 233 field validation |
+| A | Integrator | — | 346 tests, 28 changed lines covered and four preview cases for 215. Three v1 fixtures pass all readers and two reloads. | `2068552` preflight, `27b5e12` issue update | [215 verified](https://github.com/yodeah/fictional-octo-telegram/actions/runs/51832275932) | 232 release, 233 field validation |
 | B | Integrator | A | `quality.test.ts` covers forbidden edges, cycles and private imports | Pending | Pending | 234 contracts, 235 browser coverage |
 | C | Session worker | A, B | Fixed clock, failing writer and reload | Pending | Pending | 236–238 storage, session, purchase with 144 ownership |
 | D | Arena worker | B | Rated traces and first terminal step | Pending | Pending | 239–242 fixtures, loader, bouts and playback |
