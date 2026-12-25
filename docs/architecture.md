@@ -252,7 +252,9 @@ uses the arena's own map. `Doors.tsx` also bakes the next creatures' common fram
 nothing before the arena has set its sprite resolution (so not before the first room).
 
 `useBout()` in `fight/FightView.tsx` is the one frame loop for watched bouts (hit stop, slow last blow, speed,
-skip); `FightView` and the catacomb fight are its two users, each with its own HUD.
+skip); `FightView` and the catacomb fight are its two users, each with its own HUD. The hit stop rules are in
+`fight/hitStop.ts`, shared with the live hunt. The Fight Sim page (`engine/main.js`) keeps its own copy.
+`tests/hit-stop-views.test.ts` runs both views in Node with stand-ins for React's hooks and the page.
 
 ## Two combat models
 
@@ -267,8 +269,9 @@ The same build is resolved two different ways.
   block. RPG fighters wear one of the two champion bodies (blade: murmillo; bow or staff:
   sagittarius). The hunt's enemy portraits use their own `kit` sprites.
 - The live hunt (`fight/HuntFight.tsx`) is a sim bout for show: `rules/huntBout.ts` picks one the
-  shade wins and paces it so the enemy falls when the formulas say. Watching a hunt fight is for show
-  too; neither changes the save.
+  shade wins and paces it so the enemy falls when the formulas say. `playHunt()` in `fight/hitStop.ts`
+  steps it: a hit stop holds the picture, which then catches up and is never behind at the kill.
+  Watching a hunt fight is for show too; neither changes the save.
 - A balance change usually has to be made, or at least checked, in both models.
 - `rules/milestones.ts` defines the thresholds and descriptions. `fighterFrom()` passes trained
   technique IDs and display names in the rated fighter's optional `stats.milestones` block.

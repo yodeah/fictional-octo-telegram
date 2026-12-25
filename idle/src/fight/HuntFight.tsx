@@ -1,16 +1,17 @@
 // The live hunt: a small arena bout that follows the hunt's kill timer (rules/huntBout.ts). A new
 // bout starts with each kill. The time shown comes from the save, so opening it full screen or
-// coming back to the tab picks up where the hunt is.
+// coming back to the tab picks up where the hunt is. Heavy blows stop the picture as in a watched
+// bout, and it catches up (hitStop.ts).
 
 import { useEffect, useRef } from 'react';
 import { enemyFighter, lineup, shadeFighter } from '../rules/build.ts';
 import type { Enemy } from '../rules/enemies.ts';
-import { boutTime, planBout, type HuntBout } from '../rules/huntBout.ts';
+import { planBout, type HuntBout } from '../rules/huntBout.ts';
 import { hash } from '../rules/rng.ts';
 import type { Shade } from '../rules/shade.ts';
 import { claimArena, loadHades, showArena, type Duel } from './FightView.tsx';
+import { huntClock, playHunt } from './hitStop.ts';
 
-const STEP = 1 / 60;
 const FADE = .35; // seconds the picture takes to fade between one bout and the next
 
 export function HuntFight({ shade, enemy, ttk, cycle }: { shade: Shade; enemy: Enemy; ttk: number; cycle: number }) {
@@ -20,7 +21,7 @@ export function HuntFight({ shade, enemy, ttk, cycle }: { shade: Shade; enemy: E
 
   useEffect(() => {
     let alive = true, frame = 0, kills = -1;
-    let duel: Duel | null = null, bout: HuntBout | null = null;
+    let duel: Duel | null = null, bout: HuntBout | null = null, clock = huntClock();
     const arena = claimArena();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -39,23 +40,12 @@ export function HuntFight({ shade, enemy, ttk, cycle }: { shade: Shade; enemy: E
           const seed = hash(`${shade.seed}:hunt:${enemy.id}:${kills}`) >>> 0;
           bout = planBout(Sim, lineup(shadeFighter(shade), enemyFighter(enemy)), seed, enemy.zone);
           duel = Sim.createBattle(bout.slots, bout.seed, enemy.zone);
+          clock = huntClock();
           Render.reset();
         }
-        const target = boutTime(t, ttk, bout.kill);
-        // Far behind (just opened, or the tab was hidden): run up to now without drawing it.
-        while (duel.time < target - .5) {
-          Sim.step(duel, STEP);
-          for (const e of duel.events) if (e.type === 'death') Render.onEvent(e, duel);
-          duel.events.length = 0;
-        }
-        let dt = 0;
-        while (duel.time + STEP <= target) {
-          Sim.step(duel, STEP);
-          dt += STEP;
-          for (const e of duel.events) Render.onEvent(e, duel);
-          duel.events.length = 0;
-        }
-        Render.draw(duel, dt);
+        const current = duel;
+        const dt = playHunt(Sim, current, bout.kill, clock, t, ttk, !reduced, e => Render.onEvent(e, current));
+        Render.draw(current, dt);
         host.current.style.opacity = reduced ? '1' : String(Math.max(0, Math.min(1, t / FADE, (cycle - t) / FADE)));
       };
       if (alive) draw();

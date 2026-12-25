@@ -5,6 +5,7 @@
 
 import { memo, useEffect, useRef, type DependencyList, type RefObject } from 'react';
 import type { EnemyLook, LineupSlot } from '../rules/build.ts';
+import { hitStop, isPack } from './hitStop.ts';
 
 export interface SimEvent { type: string; who?: number; by?: number; damage?: number; glance?: boolean; critical?: boolean; heavy?: boolean; perfect?: boolean }
 export interface SimFighterState {
@@ -167,20 +168,17 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
     let entering = staged && !reduced ? 0 : ENTER, meeting = INTRO, engaged = !staged;
 
     const handle = () => {
-      // In a pack, stopping on every blow would stutter: the kills carry the weight instead.
-      const pack = duel!.fighters.some(f => f.kit?.monster);
+      const pack = isPack(duel!);
       for (const e of duel!.events) {
         hades!.Render.onEvent(e, duel!);
         if (e.type === 'hit' || e.type === 'block') engaged = true;
         // A beat of stillness sells a heavy contact; the killing blow plays in slow motion.
-        if (e.type === 'hit') { if (!pack) pause = Math.max(pause, e.heavy ? .08 : e.critical ? .055 : .02); }
-        else if (e.type === 'block' && e.perfect) pause = Math.max(pause, .07);
-        else if (e.type === 'parry') pause = Math.max(pause, .05);
-        else if (e.type === 'death' && duel!.winner !== null && settle < 0) {
+        const last = e.type === 'death' && duel!.winner !== null && settle < 0;
+        pause = Math.max(pause, hitStop(e, pack, last));
+        if (last) {
           const boss = !!duel!.fighters[e.who!].kit?.casts;
-          pause = .14; slow = boss ? 2.2 : 1.1; settle = boss ? SETTLE * 1.8 : SETTLE;
+          slow = boss ? 2.2 : 1.1; settle = boss ? SETTLE * 1.8 : SETTLE;
         }
-        else if (e.type === 'death' && pack) pause = Math.max(pause, .07);
       }
       duel!.events.length = 0;
     };

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 18:53 +0100 · Heavy blows land in the hunt
+
+Heavy and critical blows now hold the picture for a split second in the live hunt, as they do in a watched bout, and the fight then quickly catches up. The enemy still falls exactly when the hunt makes the kill. With reduced motion, the hunt plays without the holds.
+
+**Check:** open Hunt, watch for a CRITICAL or heavy blow and see the picture freeze for an instant; the enemy should fall as its life bar empties.
+
 ### 2026-12-25 18:49 +0100 · Enemy heads from every side
 
 Enemy heads now hold up from every side: eyes sit on the face, horns, ears and feathers show as two, and helms, hoods and hair wrap round to the back. You see it on the hunt's enemy portraits, and in bouts against the Mire Lurker, Cinder Husk, Banshee, Chained Gaoler and Tollkeeper.
