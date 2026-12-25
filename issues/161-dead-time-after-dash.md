@@ -2,7 +2,7 @@
 title: Cut the dead time after a dash
 status: open
 depends_on: []
-priority: 5.0
+priority: 68
 tokens: 10k
 tags: [open-issue, ready]
 source: tasks.md

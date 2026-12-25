@@ -2,7 +2,7 @@
 title: Give the Grave Wisp a skull in profile
 status: open
 depends_on: [169]
-priority: 7.5
+priority: 57.5
 tokens: 4k
 tags: [open-issue, ready]
 source: tasks.md

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 11:32 +0100 · Better-looking fights come next
+
+The look of the fight is now first in line, and nothing has changed in the game yet. Planned first are rounder, better shaded fighters who stand low and ready, a crowd of the dead in curved stone stands, and floors that set the **Drowned temple**, **Molten forge** and **Elysian garden** apart. Rare weapon finishers and a properly staged killing blow follow.
+
+**Check:** open **Changelog** on the start screen and read this entry.
+
 ### 2026-12-25 11:17 +0100 · You can see who Judgement hits
 
 The **Pale Warden’s** pillars of light no longer turn the picture white. Soft light now falls from above behind whoever stands in it, a ring marks each struck circle, and a short glow stays on the flagstones, so you can see your champion, the Warden and who was hit.

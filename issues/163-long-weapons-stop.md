@@ -2,7 +2,7 @@
 title: Stop long weapons at the body
 status: open
 depends_on: []
-priority: 5.0
+priority: 79
 tokens: 6k
 tags: [open-issue, ready]
 source: tasks.md

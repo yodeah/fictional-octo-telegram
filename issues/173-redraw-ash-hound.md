@@ -2,7 +2,7 @@
 title: Redraw the Ash Hound
 status: open
 depends_on: [169]
-priority: 5.0
+priority: 55.0
 tokens: 10k
 tags: [open-issue, ready]
 source: tasks.md

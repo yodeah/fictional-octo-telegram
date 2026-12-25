@@ -2,7 +2,7 @@
 title: Give the Pale Warden a robe instead of a ball
 status: open
 depends_on: [169]
-priority: 10.0
+priority: 60.0
 tokens: 4k
 tags: [open-issue, ready]
 source: tasks.md

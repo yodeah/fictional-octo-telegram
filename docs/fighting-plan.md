@@ -1,5 +1,7 @@
 # Fighting polish plan
 
+How the fight and its arenas should look, and the order of that work, is in [arena-look-plan.md](arena-look-plan.md).
+
 The arena fight is the core loop: the player watches their shade fight. This plan covers four
 things: the thin armor and enemy roster, the stab model, how dashes are earned, and the other gaps
 found on the way. It is a plan, not shipped behavior; when a task ships, update

@@ -2,7 +2,7 @@
 title: Profile and speed up 2v2 bouts on phones
 status: open
 depends_on: []
-priority: 4.0
+priority: 88
 tokens: 10k
 tags: [open-issue, ready]
 source: ideas.md

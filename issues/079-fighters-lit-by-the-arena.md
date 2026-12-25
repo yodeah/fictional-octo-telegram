@@ -1,12 +1,15 @@
 ---
 title: Fighters lit by the arena
 status: open
-depends_on: []
-priority: 4.0
+depends_on: [179, 184]
+priority: 71
 tokens: 10k
-tags: [open-issue, ready]
+tags: [open-issue, blocked]
 source: fighting-ideas.md
 ---
+
+Part of the [arena look plan](../docs/arena-look-plan.md). Issue 184 adds the cast shadow, so step 3 below is only its color and strength here. On its own, tinting the
+present art was hardly visible in a test, so do it after 179 and make the difference between lit and shaded sides large.
 **Goal:** fighters look as if they stand in the arena they fight in: warm in the forge, cold in the temple, moonlit in the garden.
 
 ## What happens now

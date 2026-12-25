@@ -2,7 +2,7 @@
 title: Make the hounds of a pack differ
 status: open
 depends_on: [173]
-priority: 6.0
+priority: 56.0
 tokens: 5k
 tags: [open-issue, blocked]
 source: tasks.md

@@ -2,7 +2,7 @@
 title: Show the fighter hidden behind the other
 status: open
 depends_on: []
-priority: 7.5
+priority: 78
 tokens: 4k
 tags: [open-issue, ready]
 source: tasks.md

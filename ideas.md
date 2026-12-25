@@ -47,11 +47,10 @@ levels 6 to 100 in Chromium, Firefox and WebKit; [tasks.md](tasks.md) says what 
 | Floor spike traps that knockback can push fighters into | 4 | 15k | 2.7 | `gpt-6.2-sol` high | [012](issues/012-floor-spike-traps.md) blocked by 10 |
 | Earned scars and trophies on the shade's sprite from bosses and kill milestones | 2 | 8k | 2.5 | `gpt-6.2-sol` medium | [014](issues/014-earned-scars-and-trophies-on-the-shade.md) ready |
 | Crowd favor: big moments (staggers, wall slams, guard breaks) fill a meter over the HUD; a full meter lets that fighter's next killing blow be a rare weapon-specific execution | 5 | 22k | 2.3 | `gpt-6.2-astra` high | [015](issues/015-crowd-favor-meter-and-executions.md) blocked by 17 |
-| Better fallen poses and rare weapon-specific finishers | 3 | 15k | 2.0 | `gpt-6.2-astra` medium | [017](issues/017-better-fallen-poses-and-rare-finishers.md) ready |
 | Paint the missing common metal variants. **(playtest 2026-12-24)** Paint Iron and Grave-steel variants for five more weapons | 2 | 10k | 2.0 | `gpt-6.2-sol` medium | [141](issues/141-item-metal-art.md) ready |
 | Push notifications (attacked, offline cap reached, order filled); needs the server | 3 | 20k | 1.5 | `gpt-6.2-sol` high | [020](issues/020-push-notifications.md) on-hold |
 | Redraw the seven older weapons (sword, spear, mace, greatsword, crossbow, bow, staff) at the champions' detail | 3 | 32k | 0.9 | `gpt-6.2-astra` high | [023](issues/023-redraw-the-seven-older-weapons.md) ready |
-| Replace the code-painted fighters with artist-drawn sprite sheets | 5 | 60k+ | 0.8 | `gpt-6.2-astra` high | [024](issues/024-artist-drawn-sprite-sheets.md) on-hold |
+| Replace the code-painted fighters with artist-drawn sprite sheets. Decided against on 2026-12-25, see [the arena look plan](docs/arena-look-plan.md) | 5 | 60k+ | 0.8 | `gpt-6.2-astra` high | [024](issues/024-artist-drawn-sprite-sheets.md) on-hold |
 | Brotherhoods (clans) with a shared Vault, clan PK wars and a clan board; needs the server | 4 | 60k | 0.7 | `gpt-6.2-astra` high | [025](issues/025-brotherhoods.md) on-hold |
 
 ## For Claude

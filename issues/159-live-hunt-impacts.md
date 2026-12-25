@@ -2,7 +2,7 @@
 title: Make blows land in the live hunt
 status: open
 depends_on: []
-priority: 8.0
+priority: 84
 tokens: 5k
 tags: [open-issue, ready]
 source: tasks.md

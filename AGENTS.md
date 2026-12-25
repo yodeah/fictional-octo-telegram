@@ -64,6 +64,9 @@ Every commit that changes the game must be a meaningful improvement in a working
 
 ## Arena art direction
 
+Fighters, creatures and arenas stay painted by code; we improve that art instead of replacing it. Don't propose Blender or other 3D models, painted
+sprite sheets or Spine for them. The user decided this on 2026-12-25. `docs/arena-look-plan.md` has the reasons, the principles and the order of work.
+
 The arena leans gory. Use stylized blood at the point of impact, stains on the sand and occasional bloody weapon-specific finishes. Keep injuries readable at the normal arena camera distance. Reserve severing for rare or signature executions. Keep the violence brief and leave anatomical close-ups and prolonged suffering out of the presentation. A heavy weapon should visibly shift the opponent’s weight in the direction of the blow.
 
 ## Game mechanics
@@ -96,8 +99,9 @@ The body says what to do and when it is done. Link the plan or backlog it comes 
 
 - `status` is `open`, `in-progress`, `done`, `failed` or `on-hold` (needs something no agent here can do,
   such as a server, an image generator or an artist; say what in the body). You set it.
-- `priority` is a number, higher first. Catacombs stages are 100. Everything else is its backlog score:
-  impact (1–5) per 10k estimated tokens.
+- `priority` is a number, higher first. Catacombs stages are 100. The fight comes next, by the user's decision of 2026-12-25:
+  issues in `docs/arena-look-plan.md` have a set place from 61 to 99, and every other idea in `fighting-ideas.md` is 50 plus its backlog
+  score. Everything else is its backlog score: impact (1–5) per 10k estimated tokens.
 - `tokens` is the estimated cost of the work, the same figure as in the backlog row.
 - `depends_on` lists the numbers of the issues that must be `done` first. Fill it in when you create an issue.
 - `tags` are written by `node issues/update.mjs`, never by hand. Unfinished issues are tagged `open-issue`

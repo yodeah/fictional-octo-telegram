@@ -2,7 +2,7 @@
 title: Make robes go all the way round
 status: open
 depends_on: []
-priority: 6.7
+priority: 56.7
 tokens: 6k
 tags: [open-issue, ready]
 source: tasks.md

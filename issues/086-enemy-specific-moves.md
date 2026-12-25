@@ -2,7 +2,7 @@
 title: Enemy-specific moves
 status: open
 depends_on: [83]
-priority: 2.0
+priority: 52.0
 tokens: 20k
 tags: [open-issue, blocked]
 source: fighting-ideas.md

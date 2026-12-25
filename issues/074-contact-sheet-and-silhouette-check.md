@@ -2,11 +2,14 @@
 title: Contact sheet and silhouette check
 status: open
 depends_on: []
-priority: 5.0
+priority: 99
 tokens: 8k
 tags: [open-issue, ready]
 source: fighting-ideas.md
 ---
+
+First in line: every look task in the [arena look plan](../docs/arena-look-plan.md) is judged on this page. Show windup, contact and follow-through, and add a switch that
+turns every figure into a flat black silhouette.
 **Goal:** one page shows every weapon pose, armor and enemy at arena size and flags looks that are too alike, so art changes can be reviewed at a glance.
 
 ## What happens now

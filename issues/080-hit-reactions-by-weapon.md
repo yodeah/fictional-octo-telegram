@@ -2,7 +2,7 @@
 title: Hit reactions by weapon
 status: open
 depends_on: []
-priority: 3.8
+priority: 82
 tokens: 8k
 tags: [open-issue, ready]
 source: fighting-ideas.md

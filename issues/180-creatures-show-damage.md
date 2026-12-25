@@ -2,7 +2,7 @@
 title: Show the damage on creatures
 status: open
 depends_on: [174, 175]
-priority: 3.8
+priority: 53.8
 tokens: 8k
 tags: [open-issue, blocked]
 source: tasks.md

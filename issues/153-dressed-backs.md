@@ -2,7 +2,7 @@
 title: Dress the back of the fighters
 status: open
 depends_on: []
-priority: 8.0
+priority: 93
 tokens: 5k
 tags: [open-issue, ready]
 source: tasks.md

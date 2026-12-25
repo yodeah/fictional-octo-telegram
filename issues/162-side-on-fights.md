@@ -2,7 +2,7 @@
 title: Turn the fight side-on to the camera
 status: open
 depends_on: [161]
-priority: 3.3
+priority: 67
 tokens: 12k
 tags: [open-issue, blocked]
 source: tasks.md

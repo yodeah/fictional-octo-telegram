@@ -7,6 +7,9 @@ tokens: 60k+
 tags: [open-issue, on-hold]
 source: ideas.md
 ---
+
+**Decided on December 25, 2026:** the user keeps the code-painted fighters and has them improved instead, see the [arena look plan](../docs/arena-look-plan.md).
+Don't start this unless the user asks for it again.
 Replace the code-painted fighters with artist-drawn sprite sheets
 
 Impact 5, estimated 60k+ tokens. The backlog suggests `gpt-6.2-astra` high.

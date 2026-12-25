@@ -2,7 +2,7 @@
 title: Keep your shade red in raid replays
 status: open
 depends_on: []
-priority: 5.0
+priority: 55.0
 tokens: 4k
 tags: [open-issue, ready]
 source: fighting-ideas.md

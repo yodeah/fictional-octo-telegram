@@ -2,7 +2,7 @@
 title: Planted-foot pivots
 status: open
 depends_on: []
-priority: 3.0
+priority: 62
 tokens: 10k
 tags: [open-issue, ready]
 source: fighting-ideas.md

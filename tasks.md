@@ -18,8 +18,8 @@ creatures appear, whether there are too many effects, and how the models can loo
 - **Tried.** Quick versions of 168 (steps 1 and 2, phone size only) and 179 (one recipe) ran in a scratch copy. They are not in the repository.
 - **Not covered.** Real phones, real frame rates, landscape phones, 1v1 and 2v2 bouts, and a paid run.
 
-**Order.** Start with 169, whose edge check the model tasks use, then 168. Do 173, 175 and 177 before 179, so shading is tuned on the new
-bodies. Issue [097](issues/097-catacombs-portrait-camera.md) (a closer camera on phones) now waits for 168. The wide stance, dressed
+**Order.** Start with 169, whose edge check the model tasks use, then 168. ~~Do 173, 175 and 177 before 179~~: changed the same day, 179 now goes
+first, see [the arena look plan](docs/arena-look-plan.md). Issue [097](issues/097-catacombs-portrait-camera.md) (a closer camera on phones) now waits for 168. The wide stance, dressed
 backs and the crested helmet are already queued as 152, 153 and 154 and are not repeated here. The new face (150) landed during this review.
 
 ### Camera

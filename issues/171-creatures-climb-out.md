@@ -2,7 +2,7 @@
 title: Let creatures climb out of the floor
 status: open
 depends_on: [168]
-priority: 5.0
+priority: 55.0
 tokens: 8k
 tags: [open-issue, ready]
 source: tasks.md

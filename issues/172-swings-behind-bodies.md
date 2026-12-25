@@ -2,7 +2,7 @@
 title: Keep swings and afterimages off the bodies
 status: open
 depends_on: []
-priority: 6.0
+priority: 56.0
 tokens: 5k
 tags: [open-issue, ready]
 source: tasks.md

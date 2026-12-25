@@ -1,0 +1,361 @@
+--- a/idle/public/engine/sprites.js
++++ b/idle/public/engine/sprites.js
+@@ -290,7 +290,7 @@
+       p.lean += .14;
+       p.crouch += .1;
+     }
+-    const wide = newVarro(spec);
++    const wide = isChampion(spec.kit) && !handBow(spec.weapon) && !['crossbow','heavycrossbow','bow','staff','sling','pilum'].includes(spec.weapon);
+     if (wide) {
+       p.crouch += .09;
+       p.high += .17;
+@@ -493,12 +493,44 @@
+ 
+   // Ink widths in world units. Champions are inked finer so their smaller shapes stay readable.
+   let lw = .028, fw = .06;
++
++
++  // PROTOTYPE: form shading. Flat hex colors become a lit side, a body and a cool shaded side.
++  const LX = -.55, LY = -.83, toned = new Map();
++  function tone(hex, k) {
++    const key = hex + k; if (toned.has(key)) return toned.get(key);
++    let h = hex.slice(1); if (h.length === 3) h = [...h].map(x => x + x).join('');
++    let c = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
++    const to = k > 0 ? [255, 240, 205] : [38, 14, 62], a = Math.abs(k);
++    c = c.map((v, i) => Math.round(v + (to[i] - v) * a));
++    const v = `rgb(${c})`; toned.set(key, v); return v;
++  }
++  function lit(color, x0, y0, x1, y1, strength = 1) {
++    if (masking || typeof color !== 'string' || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color)) return color;
++    const f = g.createLinearGradient(x0, y0, x1, y1);
++    f.addColorStop(0, tone(color, .30 * strength)); f.addColorStop(.26, tone(color, .10 * strength));
++    f.addColorStop(.5, color); f.addColorStop(.62, tone(color, -.20 * strength)); f.addColorStop(1, tone(color, -.46 * strength));
++    return f;
++  }
++  function litLimb(a, b, wa, wb, color) {
++    const ax = px(a), ay = py(a), bx = px(b), by = py(b), d = Math.hypot(bx - ax, by - ay);
++    let nx = LX, ny = LY;
++    if (d > 2) { nx = -(by - ay) / d; ny = (bx - ax) / d; if (nx * LX + ny * LY < 0) { nx = -nx; ny = -ny; } }
++    const w = Math.max(wa, wb) * res / 2, mx = (ax + bx) / 2, my = (ay + by) / 2;
++    return lit(color, mx + nx * w, my + ny * w, mx - nx * w, my - ny * w, w > res * .035 ? 1 : .5);
++  }
++  function litBox(points, color) {
++    let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
++    for (const v of points) { const x = px(v), y = py(v); l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
++    const cx = (l + r) / 2, cy = (t + b) / 2, h = (Math.abs(LX) * (r - l) + Math.abs(LY) * (b - t)) / 2;
++    return lit(color, cx + LX * h, cy + LY * h, cx - LX * h, cy - LY * h, h > res * .08 ? .85 : .4);
++  }
+ 
+   function poly(points, color, line = true) {
+     g.beginPath();
+     points.forEach((v, i) => g[i ? 'lineTo' : 'moveTo'](px(v), py(v)));
+     g.closePath();
+-    g.fillStyle = color;
++    g.fillStyle = litBox(points, color);
+     g.fill();
+     if (!line) return;
+     g.strokeStyle = ink;
+@@ -510,7 +542,7 @@
+   function disc(v, r, color, line = true) {
+     g.beginPath();
+     g.arc(px(v), py(v), r * res, 0, Math.PI * 2);
+-    g.fillStyle = color;
++    g.fillStyle = lit(color, px(v) + LX * r * res, py(v) + LY * r * res, px(v) - LX * r * res, py(v) - LY * r * res, r > .05 ? 1 : .5);
+     g.fill();
+     if (!line) return;
+     g.strokeStyle = ink;
+@@ -535,13 +567,13 @@
+     g.strokeStyle = ink;
+     g.lineWidth = res * fw;
+     for (const [a, b, wa, wb] of segments) { taperPath(a, b, wa, wb); g.stroke(); }
+-    for (const [a, b, wa, wb, color] of segments) { taperPath(a, b, wa, wb); g.fillStyle = color; g.fill(); }
++    for (const [a, b, wa, wb, color] of segments) { taperPath(a, b, wa, wb); g.fillStyle = litLimb(a, b, wa, wb, color); g.fill(); }
+   }
+ 
+   // A tapered, round-ended shape from a to b: the basic brush stroke of a limb.
+   function taper(a, b, wa, wb, color, line = true) {
+     taperPath(a, b, wa, wb);
+-    g.fillStyle = color;
++    g.fillStyle = litLimb(a, b, wa, wb, color);
+     g.fill();
+     if (!line) return;
+     g.strokeStyle = ink;
+@@ -4348,7 +4380,7 @@
+     const look = { ...looks[spec.team], ...art?.look };
+     const d = Math.max(2, Math.round(res * .085));
+     g.globalCompositeOperation = 'source-atop';
+-    crescent(w, h, -d, -d, 'rgba(18,4,38,.55)');
++    crescent(w, h, -d, -d, 'rgba(18,4,38,.34)');
+     unshade(1);
+     g.drawImage(mask, 0, 0);
+     const down = g.createLinearGradient(0, 0, 0, h);
+@@ -4386,7 +4418,7 @@
+     image.height = bottom - top;
+     const out = image.getContext('2d');
+     out.translate(-left, -top);
+-    const thick = Math.max(1.6, res * (fineInk ? .03 : .036));
++    const thick = Math.max(1.6, res * (fineInk ? .038 : .04));
+     for (let i = 0; i < 8; i++) {
+       const a = i / 8 * Math.PI * 2;
+       out.drawImage(solid, Math.cos(a) * thick, Math.sin(a) * thick);
+--- a/idle/public/engine/render.js
++++ b/idle/public/engine/render.js
+@@ -85,7 +85,9 @@
+     g.fill();
+   }
+ 
++  let sceneInk = '';
+   function paintFloor(g) {
++    sceneInk = theme().sceneInk;
+     const t = theme();
+     cracks = [];
+     const r = noise(71);
+@@ -113,6 +115,7 @@
+     paving(g, r, t);
+     t.inlay(g, r);
+     if (arena.floor) refloor(g, t);
++    material(g);
+     debris(g, noise(57), rx, ry);
+     if (dress) scatter(g, rx, ry);
+     floorLight(g, ry, t.pools);
+@@ -125,8 +128,71 @@
+     platformRim(g, rx, ry, t.rim);
+     t.surroundings(g, r, rx, ry);
+     if (dress?.kind === 'boss') paintGate(g, ry);
++    atmosphere(g, rx, ry);
++    sceneInk = '';
+   }
+ 
++
++  // PROTOTYPE: value grouping. The far side sinks into haze, the ring is a lit stage.
++  function atmosphere(g, rx, ry) {
++    const t = theme();
++    g.save();
++    // Haze over everything behind the ring, thickest at the horizon, never over the floor.
++    g.beginPath(); g.rect(bounds.x, bounds.y, bounds.w, bounds.h); g.ellipse(0, 0, rx + .1, ry + .1, 0, 0, Math.PI * 2); g.clip('evenodd');
++    const far = g.createLinearGradient(0, bounds.y, 0, 2);
++    t.haze.forEach(([at, c]) => far.addColorStop(at, c));
++    g.fillStyle = far; g.fillRect(bounds.x, bounds.y, bounds.w, 12);
++    const side = g.createRadialGradient(0, 0, 8, 0, 0, 16); side.addColorStop(0, 'rgba(0,0,0,0)'); side.addColorStop(1, t.edgeDark);
++    g.fillStyle = side; g.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
++    g.restore();
++    g.save(); ellipsePath(g, 0, 0, rx - .7, ry - .5); g.clip(); g.scale(1, K);
++    // Soft-edged stage light plus slanted window light.
++    const stage = g.createRadialGradient(-.8, -1, 1, 0, 0, 12.5);
++    t.stage.forEach(([at, c]) => stage.addColorStop(at, c));
++    g.globalCompositeOperation = 'soft-light'; g.fillStyle = stage; g.fillRect(-15, -15, 30, 30);
++    g.globalCompositeOperation = 'multiply';
++    const rimDark = g.createRadialGradient(0, 0, 6.2, 0, 0, 12.6); rimDark.addColorStop(0, 'rgba(255,255,255,1)'); rimDark.addColorStop(1, t.floorEdge);
++    g.fillStyle = rimDark; g.fillRect(-15, -15, 30, 30);
++    g.restore();
++  }
++
++
++  // PROTOTYPE: one big second material per map, so the three floors stop being one floor in three colors.
++  function material(g) {
++    const r = noise(4021), kind = look(), rx = arena.a, ry = arena.b * K;
++    const edge = (cx, cy, w, h, seed, rough = .22) => { const q = noise(seed), n = 34, pts = []; let v = 0;
++      for (let i = 0; i < n; i++) { v = v * .55 + (q() - .5) * rough; const a = i / n * Math.PI * 2; pts.push([cx + Math.cos(a) * w * (1 + v), cy + Math.sin(a) * h * (1 + v)]); }
++      return pts; };
++    const path = p => { g.beginPath(); const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; g.moveTo(...mid(p[p.length - 1], p[0]));
++      p.forEach((a, i) => g.quadraticCurveTo(...a, ...mid(a, p[(i + 1) % p.length]))); g.closePath(); };
++    const zones = kind === 'garden'
++      ? [[-8.4, -1.2, 4.2, 3.4, 5], [8.6, 1.4, 4.4, 3.6, 9], [1.5, 5.3, 5.2, 1.5, 14], [-3, -5.5, 5.5, 1.2, 21]]
++      : [[-7.9, 2.9, 4.6, 2.2, 5], [8.2, -2.4, 4.3, 2.0, 9], [3.4, 4.9, 3.6, 1.1, 14]];
++    for (const [x, y, w, h, seed] of zones) {
++      const p = edge(x, y, w, h, seed, .5);
++      if (kind === 'temple') {
++        // Standing water over sunken flags: a dark wet shore, then sky on the surface.
++        path(p.map(([a, b]) => [x + (a - x) * 1.07, y + (b - y) * 1.1])); g.fillStyle = 'rgba(4,20,30,.42)'; g.fill();
++        g.save(); path(p); g.clip(); const f = g.createLinearGradient(0, y - h, 0, y + h); f.addColorStop(0, 'rgba(70,190,190,.62)'); f.addColorStop(.5, 'rgba(18,92,112,.66)'); f.addColorStop(1, 'rgba(8,40,66,.72)'); g.fillStyle = f; g.fillRect(x - 9, y - 6, 18, 12);
++        for (let i = 0; i < 16; i++) { g.fillStyle = 'rgba(190,255,240,' + (.08 + r() * .2) + ')'; const a = x + (r() - .5) * w * 1.7, b = y + (r() - .5) * h * 1.6; g.beginPath(); g.ellipse(a, b, .3 + r() * .7, .018 + r() * .02, 0, 0, 7); g.fill(); }
++        g.restore(); path(p); g.strokeStyle = 'rgba(170,255,240,.38)'; g.lineWidth = .045; g.stroke();
++      } else if (kind === 'forge') {
++        // Cinder drifts blown against the slabs, warm where the fire is under them.
++        path(p); g.fillStyle = 'rgba(16,8,8,.62)'; g.fill(); g.save(); path(p); g.clip();
++        for (let i = 0; i < 260; i++) { const a = x + (r() - .5) * w * 2.2, b = y + (r() - .5) * h * 2.2; blob(g, a, b, .03 + r() * .1, r() < .12 ? 'rgba(255,' + (110 + r() * 90 | 0) + ',40,.75)' : r() < .5 ? 'rgba(58,38,34,.8)' : 'rgba(8,4,5,.7)'); }
++        g.restore();
++      } else {
++        // Turf reclaiming the paving: soft masses first, then blades along the edge.
++        path(p.map(([a, b]) => [x + (a - x) * 1.03, y + (b - y) * 1.06 + .06])); g.fillStyle = 'rgba(40,52,30,.45)'; g.fill();
++        path(p); g.fillStyle = '#6f8a4c'; g.fill(); g.save(); path(p); g.clip();
++        for (let i = 0; i < 70; i++) { g.fillStyle = r() < .5 ? 'rgba(142,168,88,.42)' : 'rgba(70,100,54,.36)'; g.beginPath(); g.ellipse(x + (r() - .5) * w * 2.1, y + (r() - .5) * h * 2.1, .3 + r() * .8, .12 + r() * .24, 0, 0, 7); g.fill(); }
++        for (let i = 0; i < 40; i++) blob(g, x + (r() - .5) * w * 1.8, y + (r() - .5) * h * 1.8, .05, r() < .5 ? '#f6efe0' : '#e9a6bd');
++        g.restore();
++        for (const [a, b] of p) for (let k = 0; k < 7; k++) { const u = a + (r() - .5) * .9, v = b + (r() - .5) * .4; shapeAt(g, [[u - .04, v], [u + (r() - .5) * .16, v - .16 - r() * .16], [u + .04, v]], r() < .5 ? '#7f9c55' : '#5b7a40', 0); }
++      }
++    }
++  }
++
+   // Some catacomb rooms have no seal in the middle: plain flags laid over it, or a long worn carpet.
+   function refloor(g, t) {
+     g.save();
+@@ -697,7 +763,7 @@
+       g.ellipse(x + .06, y + .06, w * 1.7, w * 1.7 * K * .45, 0, 0, Math.PI * 2);
+       g.fill();
+     };
+-    const kinds = ['blade', 'arrows', 'shield', 'spear', 'helm', 'arrows', 'blade', 'shield', 'arrows', 'helm'];
++    const kinds = look() === 'garden' ? ['helm', 'spear'] : look() === 'forge' ? ['blade', 'blade', 'spear'] : ['shield', 'arrows', 'spear'];
+     for (const kind of kinds) {
+       const [x, y] = spot(.74, .88), turn = r() * Math.PI * 2;
+       const c = Math.cos(turn), sn = Math.sin(turn);
+@@ -768,7 +834,7 @@
+     g.fillStyle = color;
+     g.fill();
+     if (!line) return;
+-    g.strokeStyle = ink;
++    g.strokeStyle = (sceneInk || ink);
+     g.lineWidth = line;
+     g.lineJoin = 'round';
+     g.stroke();
+@@ -889,10 +955,16 @@
+       const a = corner[i][j], b = corner[i + 1][j], c = corner[i + 1][j + 1], d = corner[i][j + 1];
+       const half = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+       // Some slabs are split in two so the courses never line up too neatly.
+-      if (r() < .28) {
+-        stone(g, [a, half(a, b), half(d, c), d], stoneColor(r), r);
+-        stone(g, [half(a, b), b, c, half(d, c)], stoneColor(r), r);
+-      } else stone(g, [a, b, c, d], stoneColor(r), r);
++      const wear = Math.sin(i * .9 + j * .35) + Math.sin(j * .8 - i * .42 + 2);
++      const settle = c0 => c0.replace(/([\d.]+)%\)$/, (m, l) => (l * (1 + wear * .085)).toFixed(1) + '%)');
++      if (r() < .1) {
++        // A shattered slab: four rough pieces round a loose middle.
++        const m = [(a[0] + c[0]) / 2 + (r() - .5) * .4, (a[1] + c[1]) / 2 + (r() - .5) * .4];
++        for (const [p, q] of [[a, b], [b, c], [c, d], [d, a]]) stone(g, [p, q, m], settle(stoneColor(r, -6)), r);
++      } else if (r() < .34) {
++        stone(g, [a, half(a, b), half(d, c), d], settle(stoneColor(r)), r);
++        stone(g, [half(a, b), b, c, half(d, c)], settle(stoneColor(r)), r);
++      } else stone(g, [a, b, c, d], settle(stoneColor(r)), r);
+     }
+     g.restore();
+     for (const [inner, outer, count] of [[2.9, 3.75, 20]]) {
+@@ -1315,21 +1387,49 @@
+     // Along the flanks, where they stay in sight when the camera closes in.
+     [-10.9, -2.9], [-11.6, -1.1], [-11.35, .9], [10.9, -2.9], [11.6, -1.1], [11.35, .9]];
+ 
++  // PROTOTYPE: curved stone tiers behind the ring. Each tier's wall hides the feet of the row above it.
++  const standArt = {};
++  function stands(res) {
++    const key = look() + res; if (standArt[key]) return standArt[key];
++    const t = theme(), rx = arena.a + .75, ry = (arena.b + .75) * K, W = 30, H = 9;
++    const layer = () => { const c = makeCanvas(W * res, H * res), g = c.getContext('2d'); g.setTransform(res, 0, 0, res, 15 * res, 10 * res); return [c, g]; };
++    const tiers = [];
++    for (let row = 3; row >= 0; row--) {
++      const outX = rx + 1.5 + row * .95, outY = ry + .75 + row * .52, r = noise(77 + row * 13);
++      const at = a => [Math.cos(a) * outX, Math.sin(a) * outY];
++      const people = [layer(), layer()], [wall, w] = layer();
++      const color = t.crowd[Math.min(2, 3 - row)];
++      let n = 0;
++      for (let a = -Math.PI * .985; a < -Math.PI * .015; a += (.30 + r() * .2) / Math.hypot(Math.sin(a) * outX, Math.cos(a) * outY)) {
++        if (r() < .13) { a += .02; continue; }
++        const [x, y] = at(a), s = .82 + r() * .3, tall = .74 * s + r() * .1, g = people[n++ % 2][1], kind = r(), turn = -x * .012;
++        g.save(); g.translate(x, y + .12); g.fillStyle = color; g.strokeStyle = color; g.lineCap = 'round';
++        g.beginPath(); g.moveTo(-.25 * s, .3); g.quadraticCurveTo(-.27 * s, -tall * .72, -.09 * s, -tall * .8); g.lineTo(.09 * s, -tall * .8); g.quadraticCurveTo(.27 * s, -tall * .72, .25 * s, .3); g.fill();
++        blob(g, turn, -tall * .98, .135 * s, color);
++        if (kind < .28) { g.beginPath(); g.moveTo(-.19 * s, -tall * .78); g.quadraticCurveTo(-.16 * s, -tall * 1.28, turn + .02, -tall * 1.3); g.quadraticCurveTo(.17 * s, -tall * 1.2, .19 * s, -tall * .78); g.fill(); }
++        else if (kind < .36) { g.lineWidth = .07; g.beginPath(); g.arc(turn, -tall * 1.02, .2 * s, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
++        if (r() < .2) { const d = r() < .5 ? -1 : 1; g.lineWidth = .085 * s; g.beginPath(); g.moveTo(d * .18 * s, -tall * .6); g.lineTo(d * .3 * s, -tall * 1.02); g.lineTo(d * (.2 + r() * .14) * s, -tall * 1.42); g.stroke(); }
++        g.restore();
++      }
++      for (const [c, g] of people) { g.save(); g.globalCompositeOperation = 'source-atop'; g.setTransform(1, 0, 0, 1, 0, 0);
++        const shift = Math.max(1, res * .045), copy = makeCanvas(c.width, c.height), q = copy.getContext('2d'); q.drawImage(c, 0, 0); q.globalCompositeOperation = 'destination-out'; q.drawImage(c, 0, shift * 1.3); q.globalCompositeOperation = 'source-in'; q.fillStyle = t.crowdRim; q.fillRect(0, 0, c.width, c.height);
++        g.drawImage(copy, 0, 0); g.restore(); }
++      // The tier's own wall and lip.
++      const arc = (dy, back) => { w.beginPath(); w.ellipse(0, dy, outX, outY, 0, Math.PI, Math.PI * 2); w.ellipse(0, dy + .5, outX - .1, outY - back, 0, Math.PI * 2, Math.PI, true); w.closePath(); };
++      arc(.12, .02); const f = w.createLinearGradient(0, -outY, 0, 0); f.addColorStop(0, t.tier[0]); f.addColorStop(1, t.tier[1]); w.fillStyle = f; w.fill();
++      w.beginPath(); w.ellipse(0, .13, outX, outY, 0, Math.PI, Math.PI * 2); w.strokeStyle = t.tier[2]; w.lineWidth = .07; w.stroke();
++      tiers.push({ people: people.map(p => p[0]), wall, row });
++    }
++    return standArt[key] = tiers;
++  }
+   function drawCrowd() {
++    const art = stands(Math.round(Math.min(unit * dpr * 1.1, 90)));
+     ctx.save();
+-    shadeSpots.forEach(([x, y], i) => {
+-      const bob = Math.sin(clock * 1.6 + i * 2.3) * .07;
+-      // Each one takes a different amount of excitement to get going, and hops on its own beat.
+-      const keen = clamp(excitement * 1.6 - (i * 7 % 12) / 14, 0, 1);
+-      const hop = keen * Math.abs(Math.sin(clock * 9 + i * 1.7)) * .32;
+-      const size = .72 + (i * 5 % 4) * .05;
+-      const art = shadeArt[keen > .35 ? 1 : 0];
+-      ctx.globalCompositeOperation = 'source-over';
+-      ctx.globalAlpha = .62 + keen * .3;
+-      ctx.drawImage(art, sx(x - .75 * size), (y + bob - hop - 1.7 * size) * unit, 1.5 * size * unit, 1.9 * size * unit);
+-      ctx.globalCompositeOperation = 'lighter';
+-      glow(sx(x), (y + bob - hop - .7 * size) * unit, unit * .65, theme().shades.glow, .12 + keen * .2);
+-    });
++    for (const { people, wall, row } of art) {
++      people.forEach((c, i) => { const bob = Math.sin(clock * (1.4 + i * .25) + row * 1.9 + i * 2.6) * .022 + clamp(excitement, 0, 1) * Math.abs(Math.sin(clock * 7.5 + row + i * 1.7)) * .13;
++        ctx.drawImage(c, -15 * unit, (-10 - bob) * unit, 30 * unit, 9 * unit); });
++      ctx.drawImage(wall, -15 * unit, -10 * unit, 30 * unit, 9 * unit);
++    }
+     ctx.restore();
+   }
+ 
+@@ -1356,6 +1456,7 @@
+     ctx.restore();
+   }
+ 
++  root.__peek = () => ({ floor, bounds, vignette });
+   let sized = false;
+   function resize() {
+     dpr = Math.min(root.devicePixelRatio || 1, 2);
+@@ -2154,6 +2255,8 @@
+ 
+   const themes = {
+     temple: {
++      crowd: ['#2c5f78','#1c4560','#102d45'], crowdRim: 'rgba(140,255,230,.6)', tier: ['#3f7488','#1c3f55','#7fb6b8'],
++      sceneInk: '#0c2631', cast: .45, haze: [[0,'rgba(40,60,110,.30)'],[.36,'rgba(74,150,170,.42)'],[.5,'rgba(60,140,160,.30)'],[1,'rgba(20,70,90,0)']], edgeDark: 'rgba(2,8,22,.75)', stage: [[0,'rgba(225,250,240,.62)'],[.45,'rgba(150,215,215,.22)'],[1,'rgba(0,10,30,.35)']], floorEdge: '#5f7596',
+       moat: ['#127a6c', '#14305c', '#14082a'],
+       ripple: r => `rgba(${90 + r() * 80},230,210,${.04 + r() * .09})`,
+       backdrop: cavern,
+@@ -2198,6 +2301,8 @@
+       motes: () => drawMotes(38, ['255,230,170', '130,255,215', '130,255,215', '130,255,215'])
+     },
+     forge: {
++      crowd: ['#7a3018','#4e1c10','#2c0f0a'], crowdRim: 'rgba(255,190,110,.7)', tier: ['#6d3520','#35170f','#d98a50'],
++      sceneInk: '#2a100a', cast: .5, haze: [[0,'rgba(60,16,8,.35)'],[.36,'rgba(190,80,34,.40)'],[.5,'rgba(150,56,24,.30)'],[1,'rgba(80,20,10,0)']], edgeDark: 'rgba(12,2,2,.78)', stage: [[0,'rgba(255,214,150,.75)'],[.45,'rgba(255,170,100,.30)'],[1,'rgba(30,0,0,.35)']], floorEdge: '#7a4a48',
+       moat: ['#ffb347', '#a8300e', '#1e0606'],
+       ripple: r => `rgba(255,${120 + r() * 100},${40 + r() * 50},${.06 + r() * .14})`,
+       backdrop: forgeBackdrop,
+@@ -2244,6 +2349,8 @@
+       motes: () => drawMotes(54, ['255,170,70', '255,220,140', '255,120,40'], 2.4, 4.2, .1)
+     },
+     garden: {
++      crowd: ['#8d8fb0','#6f7a98','#53688a'], crowdRim: 'rgba(255,244,205,.8)', tier: ['#e9e2cc','#a9b0a4','#fffbe6'],
++      sceneInk: '#4b4a3c', cast: .34, haze: [[0,'rgba(120,120,190,.25)'],[.36,'rgba(250,226,190,.45)'],[.5,'rgba(220,236,214,.34)'],[1,'rgba(150,200,190,0)']], edgeDark: 'rgba(24,32,70,.62)', stage: [[0,'rgba(255,250,220,.60)'],[.45,'rgba(255,240,200,.20)'],[1,'rgba(30,30,80,.30)']], floorEdge: '#8f94b4',
+       moat: ['#c6f8e8', '#3aa8a0', '#183c4e'],
+       ripple: r => `rgba(255,${235 + r() * 20},${190 + r() * 50},${.06 + r() * .12})`,
+       backdrop: gardenBackdrop,
+@@ -2447,6 +2554,23 @@
+ 
+   function blit(sprite, x, y) {
+     ctx.drawImage(sprite.image, sx(x) + sprite.x * unit, sy(y) + sprite.y * unit, sprite.w * unit, sprite.h * unit);
++  }
++
++
++  // PROTOTYPE: the fighter's own silhouette thrown across the floor, a quarter size.
++  const castArt = new WeakMap();
++  function castShadow(sprite, x, y) {
++    if (!sprite?.image) return;
++    let c = castArt.get(sprite);
++    if (!c) {
++      c = makeCanvas(sprite.image.width / 4, sprite.image.height / 4);
++      const q = c.getContext('2d'); q.drawImage(sprite.image, 0, 0, c.width, c.height);
++      q.globalCompositeOperation = 'source-in'; q.fillStyle = '#040810'; q.fillRect(0, 0, c.width, c.height);
++      castArt.set(sprite, c);
++    }
++    ctx.save(); ctx.globalAlpha = theme().cast ?? .42;
++    ctx.translate(sx(x), sy(y)); ctx.transform(1, 0, -.62, -.42, 0, 0);
++    ctx.drawImage(c, sprite.x * unit, sprite.y * unit, sprite.w * unit, sprite.h * unit); ctx.restore();
+   }
+ 
+   function drawFighter(duel, f, pose, rig, fighterSprite) {
+@@ -2475,6 +2599,7 @@
+     }
+     // A leaping body is lifted off the floor in an arc; its shadow and landing mark stay below.
+     const air = f.leap ? Math.sin(Math.PI * clamp((f.action.t - f.action.windup + f.action.cast.air) / f.action.cast.air, 0, 1)) : 0;
++    if (!f.dead) castShadow(sprite, f.x, f.y);
+     blit(sprite, f.x, f.y - air * 2.6 / K);
+     if (f.fearUntil > duel.time && !f.dead) {
+       // Scared: washed pale.

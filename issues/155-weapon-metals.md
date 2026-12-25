@@ -2,7 +2,7 @@
 title: Show the weapon’s metal in the arena
 status: open
 depends_on: []
-priority: 4.0
+priority: 69
 tokens: 10k
 tags: [open-issue, ready]
 source: tasks.md
