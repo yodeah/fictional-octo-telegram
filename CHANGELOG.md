@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 15:22 +0100 · A plan for safer saves and consistent fights
+
+The new development plan starts with checking that a pasted save code will load before it replaces your gladiator. It also covers how to check that watching or skipping a fight gives the same result. This update leaves your save and the rules of combat unchanged.
+
+**Check:** start a hunt in Lanternfall, reload the page and look for the same gladiator still hunting.
+
 ### 2026-12-25 14:46 +0100 · The ring lit like a stage
 
 The middle of the floor is now the brightest ground, while the stands, far shore and edges sink into a haze of each arena's own color. Scenery has softer, finer outlines, a dimmer gold rim and calmer fires, and half as much litter, different in each arena.

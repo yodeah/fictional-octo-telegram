@@ -4,6 +4,9 @@ How Ash & Obol fits together, and the rules that are easy to break without notic
 2026-11-29 against `c7afcdd`. The code wins over this file; fix it when they disagree.
 `docs/mechanics.md` lists the game's mechanics and numbers.
 
+The [architecture review and migration plan](architecture-plan.md) proposes how to test changes
+and divide work across features. This page describes the running game.
+
 `docs/idle-rpg-plan.md` is the original design, not a description of the build. It still lists
 things that don't exist (accounts, the Ledger market, the Pale Coliseum, the Java backend) and old
 numbers (HP is now `150 + 3 × level`).

@@ -1,0 +1,272 @@
+# Ash & Obol architecture review and migration plan
+
+Proposal against `267d6e7`, 25 December 2026. [Current architecture](architecture.md) · [Repository rules](../AGENTS.md)
+
+**Keep one offline game.** Scale development by giving each feature a small public API, its own tests
+and a clear owner. Start with save safety, then make the session and arena usable from tests without
+mounting React. Split shared files where changes repeatedly collide. Keep performance work inside
+the Fight Sim and its shared engine.
+
+**The first milestone** is a player who can import an older save, hunt, make a purchase, close the
+tab and return to exactly the expected state. A Node test should exercise that sequence with fixed
+time and fake storage. A second test should force the purchase write to fail and prove no purchase
+was applied. This gives the next feature a trustworthy way to change the game.
+
+## Findings in the current build
+
+Paths below are relative to [idle/](../idle/). The existing separation is worth preserving.
+The 51 modules in `src/rules` run without React. Seeded rolls, explicit times, a shared online and
+offline progression path, and a CommonJS entry to the plain script sim make real integration tests
+cheap to write. The 56 test files include progression scenarios, balance bands and a pinned trace
+of 100 unrated fights. Keep the two combat models. Hunt rewards follow formulas even when a bout
+is on screen. Arena outcomes for wagers, raids and rooms come from the simulation.
+
+### Save compatibility
+
+**High impact, reproduced with a synthetic shade.** In [saveCode.ts](../idle/src/rules/saveCode.ts)
+`importCode` checks a subset of fields. Both `ShadeSheet` and `DamagedSave` can then call
+`replaceSave`. Only on reload does [saveSafe.ts](../idle/src/rules/saveSafe.ts) attempt full
+restoration. A code missing equipment can therefore replace a working save and lead to recovery.
+Reproduce from `idle/` without writing any browser data.
+
+```sh
+node --input-type=module <<'JS'
+import { newShade } from './src/rules/shade.ts'
+import { exportCode, importCode } from './src/rules/saveCode.ts'
+import { readShade } from './src/rules/saveSafe.ts'
+const { equip, ...partial } = newShade('Probe', 'blade', 100, 1)
+const candidate = importCode(exportCode(partial))
+console.log(typeof candidate, readShade(JSON.stringify(candidate))) // object null
+JS
+```
+
+[Issue 215](../issues/215-save-import-preflight.md) is the smallest useful first change. Decode,
+validate required fields and restore a fresh candidate through the same reader as local saves and
+backups before allowing replacement. Distinguish invalid data from unavailable storage. Preserve
+`AO1.`, the v1 keys, missing optional fields and the original damaged text. Test load → save → load
+for idempotence, especially the one-time training refund. Coordinate later write ownership with
+[issue 144](../issues/144-two-tabs-one-save.md).
+
+### Other risks, in order
+
+| Where | Evidence | Consequence |
+| --- | --- | --- |
+| [store.ts](../idle/src/state/store.ts) | The hook owns timers, storage, bot creation, engine readiness, catch-up, reports and action commits. It imports the loader from a React view. The tick and action paths handle away time and raids differently. | A tested rule can still be applied or reported incorrectly. There is no direct session test in the Node suite. Preserve the differences until each has a test. |
+| [Gloam.tsx](../idle/src/ui/Gloam.tsx) | Attack reads the clock repeatedly, awaits the engine, constructs the lineup and runs the fight before `act` catches up and resolves it. | A changing target or shade could make the displayed fight and settlement refer to different states. This is an ordering risk, not a reproduced mismatch. |
+| [pit.ts](../idle/src/rules/pit.ts), [catacombs.ts](../idle/src/rules/catacombs.ts), [FightView.tsx](../idle/src/fight/FightView.tsx) | Odds, raids and hunt previews depend on Pit for general bout operations. The room, demo and playback interfaces differ. Double casts hide the differences, including a creature passed as a geared champion. | A changed field can typecheck and break one consumer. The unrated hash cannot detect rated replay drift. |
+| [trades.ts](../idle/src/rules/trades.ts) ↔ [errands.ts](../idle/src/rules/errands.ts) | Trades imports quest unlocks and patterns. Errands imports the trade rank formula. Both are runtime imports. | Initialization order and independent testing get harder as these modules grow. Extract `skillLevel` and `nextSkillXp` into a leaf depending only on the tier cap. |
+
+### Where work collides
+
+In the last 100 commits touching application or engine code at the review revision, these four
+files changed most. Counts measure how often a file was touched, not actual merge conflicts.
+
+| File | Commits | First boundary to introduce |
+| --- | ---: | --- |
+| `src/ui/Encyclopedia.tsx` | 39 | Feature-owned articles with stable IDs. Keep search, ordering and the tutorial sequence in the shell. |
+| `public/engine/render.js` | 34 | Extract a pure impact classifier first, then separate camera calculations, scenery and effects. Leave canvas lifecycle and draw order in the renderer. |
+| `src/ui/style.css` | 29 | Move the selectors of one feature with that feature. Preserve cascade order and keep shared typography, spacing and controls central. |
+| `public/engine/sprites.js` | 27 | Separate weapon poses from body and gear painting. Keep cache keys, resolution and baking under one owner. |
+
+```sh
+# From the repository root
+git log -100 --format= --name-only 267d6e7 -- idle/src idle/public/engine | sort | uniq -c | sort -nr | head -4
+```
+
+## Target dependency rules
+
+Arrows mean “may import”. These are proposed boundaries within the existing Vite app.
+Introduce directories as a working feature moves. Keep existing exports until callers migrate.
+
+```text
+src/main.tsx + state/store.ts     wire browser adapters to the session and React
+     ├─ ui/<feature>/              → application/<feature>/ and read-only rule queries
+     ├─ fight/                     → arena contracts and browser engine loader
+     ├─ adapters/                  → application ports and arena contracts
+     └─ application/session.ts     → rules/<feature>/ and narrow ports
+          application/<feature>/   → rules/<feature>/ and narrow ports
+          rules/<feature>/         → shared rule values and arena contracts
+          rules/arena/             → data types only at the engine boundary
+public/engine/                     plain scripts, loaded by adapters or standalone pages
+```
+
+- **Single responsibility.** A rule decides what is legal. A use case orders several rules. The
+  session owns committing a change. React owns interaction and display. Browser adapters own
+  timers, storage, script loading and canvas access. Move one responsibility at a time.
+- **Open/closed.** Add a normal recipe or guide article as a typed entry in its feature. Validate
+  duplicate IDs, missing references and order at assembly. A genuinely new mechanic gets an
+  explicit rule and tests. Preserve saved keys, seeded list order and the engine's hidden creature
+  entries. Keep intentionally different hunt and arena damage values independent.
+- **Liskov substitution.** Run the same save contract against memory and browser storage, including
+  failed writes and deletion. Check the real Node and browser sim with identical fixtures. A fake
+  that only returns a winner can stand in for a winner query, never for a room with waves and HP.
+- **Interface segregation.** A portrait needs sprite lookup. Odds need a winner. Raids need a
+  margin too. Rooms need final fighter states. Expose only what each consumes from one typed
+  battle description. Keep engine-specific mutable objects inside the stepping and playback code.
+- **Dependency inversion.** Define small function types beside the use cases that need them. Pass
+  time, the save writer and bout resolver in at composition. Keep React, browser globals, storage
+  and engine scripts out of the rules and application modules. No container or class hierarchy is needed.
+
+Enforce directions with a Node test over parsed imports and re-exports. Distinguish type-only
+edges from runtime cycles. Check forbidden imports, browser globals in rules, cross-feature
+internal imports and new cycles. Start with named exceptions for existing edges and delete them
+as each slice moves. Test the checker with one valid and one deliberately invalid fixture.
+Keep new test entry points at `tests/*.test.ts` so today's npm command discovers them.
+
+## Two contracts to agree on first
+
+### Session and saves
+
+Use a framework-free session with explicit `tick(now)` and `execute(now, action)`. Pass an
+already loaded simulation capability or an explicit unavailable state. Keep waiting for engine
+readiness before advancing time. A load failure still permits farming without raids.
+
+1. Sample time once per operation. Advance the live shade and collect the applicable report.
+   Preserve the tick's restock, away summary and moment rules separately from action reporting.
+2. Clone the advanced shade. Run a synchronous action on the draft. Return a typed success value
+   or a reason for refusal. Keep the existing `act` callback as a compatibility wrapper.
+3. On success, persist the draft, then use `copyShade` to preserve identity and propagate deleted
+   fields. Publish the action result and moments only after success. On refusal or write failure,
+   discard the draft. Elapsed time already processed stays advanced.
+4. Keep autosave, visibility events and replacement/deletion guards in the browser integration.
+   Test that a stale cleanup cannot resurrect or overwrite a shade.
+
+Pilot this with one purchase, then Gloam. For Gloam, await readiness outside the transaction,
+pass the target ID and mode, resolve eligibility and rank at the same time on the advanced draft,
+run the seeded bout, apply the result and return the precise replay inputs. Test a target becoming
+ineligible while loading. Review this ordering change separately from moving code.
+
+For example, the purchase pilot needs just these proposed contracts. The browser writer catches
+storage exceptions. The test writer records serialized values and can return `false` on demand.
+
+```ts
+type Result<T> = { ok: true, value: T } | { ok: false, error: string }
+type WriteSave = (shade: Readonly<Shade>) => boolean
+type Action<T> = (draft: Shade, now: number) => Result<T>
+
+const purchase = (key: string): Action<string> => (draft, now) => {
+  const error = buy(draft, key, now)
+  return error === null ? { ok: true, value: key } : { ok: false, error }
+}
+```
+
+In the failure test, compare the live purse, stock and Pack with a control shade advanced to
+the same time without buying. Check that the stored bytes still match the last successful write.
+On retry, assert one debit, one stock decrement and one item added.
+
+### Arena and playback
+
+Move general bout operations behind `rules/arena/`. Define a battle request with slots, seed,
+map and optional waves and traps. Distinguish champion, creature and unrated inputs at the
+adapter. Preserve the plain JS wire format. Keep dressing and camera inputs separate. Narrow
+the global engine once at the loader, validate required exports there and remove double casts at
+call sites as they migrate.
+
+Use one fixed-step policy for comparable bouts. Capture winner, elapsed steps, remaining HP
+and deaths at the **first terminal step**. In the RPG the 150-second limit means a Pit draw but
+a failed room. Keep those policies with each feature. Demo searches and the standalone page
+retain their own stopping rules. Drain events in order. Playback can continue animating after
+victory, so comparing the final rendered frame to settlement would give a misleading test.
+
+Keep the shared canvas claim stack and renderer reset in one browser owner. Test Watch opening
+over Hunt, closing, then Hunt resuming. Keep the engine scripts usable without Vite. Before
+extracting a new script, test load order for the React loader, both public HTML pages, rooms,
+pack camera, sprite and contact sheet tools and Node VM tests. Update the relevant consumers
+together. Preserve CommonJS for headless simulation and check offline precaching.
+
+### Example of extending a feature
+
+For a new forge pattern using existing gear, put the definition in `rules/workshop/patterns.ts`.
+Keep `trades.ts` as the public entry to recipes and ordering during migration. Test allowed tiers,
+cost, quest locks and a full Pack in `tests/forge.test.ts`. Put its explanation and any new
+selectors in `ui/workshop/guide.ts` and `ui/workshop/workshop.css`. The shell imports the
+Workshop article list once. Subsequent patterns should require no edits to the search component.
+
+A new weapon family crosses a different boundary. Agree on the ID, hunt stats, arena moves
+and event examples first. Then rules, code-painted weapon art and guide entries can be developed
+independently. Check kit lookup, alternate moves, both damage models and the rendered pose together
+before enabling the weapon in shops. A catalog validator should reject a hidden creature weapon
+that would overwrite a visible weapon ID.
+
+## Rollout and ownership
+
+Each row is a milestone. Deliver its steps as small, independently playable commits. Dependencies
+refer to this table. Only the import defect has been added to the issue queue.
+
+| ID | Depends on | Work in delivery order | Exit test |
+| --- | --- | --- | --- |
+| A | — | Reproduce the import failure, fix it with [215](../issues/215-save-import-preflight.md), then add legacy save fixtures. | The same valid code loads from both screens. A rejected code leaves both storage keys untouched. |
+| B | — | Add the dependency test, break the trades cycle, then pin the public session and arena shapes with examples. | The checker catches a forbidden import and a runtime cycle. Existing forge and quest scenarios still pass. |
+| C | A, B | Extract storage and clock adapters, then the session, then migrate one Sutler purchase. | The first milestone runs in Node, including failure, replacement and hide. Existing screens still work through `act`. |
+| D | B | Capture rated fixtures before extraction. Move the loader out of React, move bout helpers out of Pit, adapt rooms, then demos and playback. | Node and browser agree at the terminal step. No simulation double casts remain in screens or the store. |
+| E | B | Pilot feature-owned articles and styles in Workshop. Then extract the Pit screen's articles and styles using the same pattern. | Each feature can change its guide text and styling independently. Search, lesson links, Back, deep links and layout pass at both widths. |
+| F | C, D | Migrate Gloam attack, then Pit settlement and delve resume, one use case at a time. | Each success returns the saved result and replay request. Repeating settlement cannot pay twice. Failures show no successful outcome. |
+| G | D | Once current arena edits have landed, split impact classification, then independent drawing functions. Reassess after each extraction. | Script consumers load, seeded frames match at fixed poses, performance stays within baseline variation and both modes retain their traces. |
+
+**Stop after the pilots and measure.** Try a new recipe for existing gear and an unrelated guide
+edit. They should need disjoint feature files and focused tests, with no change to the session,
+engine or save format. A new mechanic may still need a coordinated schema change. Use the
+next feature request to drive further extraction. Revert an extraction if it breaks behavior
+or adds indirection without separating ownership. Keep data migrations and balance changes
+out of structural commits so rollback remains safe.
+
+### Working in parallel
+
+The repository defaults to one editing agent. This is a proposed division for explicitly authorized
+parallel rounds, following the [arena worktree approach](arena-parallel-plan.md). The regular
+work queue stays serial. Parallel work can also be rehearsed as sequential patches on one base.
+
+1. One integrator lands the shared types, fixtures and examples first. Record the base commit,
+   paths owned, public API consumed, tests and expected output in each assignment. A change to a
+   shared type, save field, seed order or event contract returns to the integrator before work resumes.
+2. Run C, D and E independently after A and B. C owns `application/session.ts`, storage, store,
+   purchase logic and session tests. D owns `rules/arena/`, the loader, `fight/`, simulation
+   adapters and parity tests. E owns Workshop and guide/style extraction. The integrator switches
+   the store's loader import and wires shared entry points. Reserve the Pit screen for D until
+   its adapter lands, then finish E. Avoid simultaneous edits to a file even in different worktrees.
+3. Give each worker a separate worktree, branch, preview port and browser profile. Workers hand
+   back focused patches, test evidence and proposed log text. The integrator owns shared assembly,
+   issue state, changelog, final commits and deployment. Run heavy builds and tests one at a time
+   on this machine. Keep profiling isolated.
+4. Integrate one patch at a time against the latest deployed revision. Rerun affected contracts
+   and the release checks below. If a patch changes an agreed interface, retest every consumer
+   before accepting the next patch. Track overlapping file edits and integration failures across
+   the next ten changes to decide where another split pays off.
+
+## Verification and release
+
+- **During development**, run a focused selection in `idle/`, for example
+  `node --test tests/save-code.test.ts tests/save-safe.test.ts`. Use fixed clocks, synthetic
+  shades, explicit seeds and recording or failing writers. Avoid sleeps for rule and session tests.
+  Include exactly 90 seconds away, just over it, a raid, the offline cap, and engine load failure.
+- **Fight contracts** should include a rated duel with a weapon swap, a 2v2 with boons, and a
+  boss with reinforcements plus a trapped room. Compare the same input headless, watched, skipped
+  and resumed where applicable. Record the first different step and event on failure. Preserve
+  the unrated hash and existing rated balance bands. Test historical raid records separately
+  because replaying an old seed under changed rules can disagree with the recorded result.
+- **Browser checks** should run as an automated preview test in fresh storage at 375×812 and
+  1280×800. Cover creation, hunt, reload, a failed and successful import, one purchase, a full
+  seeded Fight Sim bout, console errors and overflow. Exercise offline reload after the service
+  worker takes control. Test the actual controls and check readable screenshots for UI changes.
+- **Before each commit**, run `npm test`, `npm run typecheck`, `npm run build` and play
+  `npm run preview` in `idle/`. Keep [architecture.md](architecture.md), mechanics, the
+  Encyclopedia and tutorial current as applicable. Follow [AGENTS.md](../AGENTS.md) for log,
+  issue updates, push, Pages dispatch and live build verification. The Pages build alone does
+  not run the test suite.
+
+### Fight Sim performance only
+
+Use [issue 009](../issues/009-profile-and-speed-up-2v2-bouts-on-phones.md) for optimization targets. First gather a
+baseline on the same device, browser, pixel ratio and revision. Run the
+[seeded 2v2](http://localhost:8164/fight.html?map=temple&mode=2v2&seed=7&fps) and a fixed
+Catacombs hoard room through the shared engine. Record the room input. Compare at least three
+cold starts and three warm rematches with identical gear and seeds. Use normal playback.
+`hadesTest.run()` skips draws and cannot measure frame pacing.
+
+The current overlay reports averages. Separately time simulation steps and drawing, record
+p95 frame time, worst frame, frames over 25 ms per minute, bakes and cached pixel bytes.
+Measure on a real phone when available and label throttled desktop results separately.
+For a structural change, investigate a repeatable regression outside the baseline spread before
+merging. For optimization, use the cache and slow-frame targets in 009. Preserve warnings,
+hit readability, fixed-step order and outcomes. Leave unrelated UI and idle throughput tuning
+outside this plan.
