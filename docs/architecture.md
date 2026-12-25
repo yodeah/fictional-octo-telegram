@@ -199,7 +199,12 @@ plays the room with `useBout()`, then calls `finishRoom()`.
 
 The spectacle is all picture and reads the duel without changing it. `render.js` treats any bout with a creature in it
 as a pack: entrances, creature and boss bars, the outline round a covered champion, merged numbers, boon auras, the
-howl and the boss's chains, and a camera that leaves the dead behind. In any bout the camera leans in on the death
+howl and the boss's chains, and a camera of its own. That camera (`packSpots()` and `followPack()`) never jumps: each
+creature counts in the framing by a weight that rises and falls, the zoom is eased with a cap per frame, and the
+champion is held in the picture. Other bouts keep the plain follow with its hard clamp in portrait. `HadesRender.camera`
+is a read-only copy, and `tools/pack-camera.html` (`npm run dev`, then open `/tools/pack-camera.html`) plays some 200
+rooms with it and prints the zoom steps, changes of direction and how often anyone is out of the picture; run it after
+touching the camera. In any bout the camera leans in on the death
 that settles it, for 0.35 s of bout time. `blowKind(e, duel)` sorts each `hit` event into cut, point, blunt or magic
 for its impact mark, from the attacker's current action (a shot reads only the weapon). `draw()` takes `walk`, `intro`, `fade` and
 `bare` for staging. `useBout({ staged: true })` holds the sim while the champion walks in and the boss is introduced.

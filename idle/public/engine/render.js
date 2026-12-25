@@ -39,6 +39,11 @@
   // The blow that settled the bout, which the camera leans in on: { who, dx, dy, age }.
   let finisher = null;
   const FINISH = .35; // seconds of bout time, about 1.1 s on screen in the slow motion
+  // The camera of a catacomb bout. How much each creature counts in the framing, 0 to 1, by index; how
+  // long a closer framing has been possible; whether there is a framing to ease from yet; and whether
+  // the champion was in the picture last frame.
+  const weights = new Map();
+  let closerFor = 0, framing = false, heroSeen = true;
   const bursts = new Map();
   let impacts = [];
   // When each fighter last blocked or parried, for the braced pose.
@@ -4393,10 +4398,83 @@
     }
   }
 
+  // Seconds for an arrival's weight to rise once it is out of the floor, and for a dead one's to fall.
+  const ARRIVE = .7, LEAVE = .9;
+  // Zoom is eased as its logarithm, so these are shares of it a second: out fast, in slowly, and only
+  // once the closer framing has held for HOLD seconds. Smaller differences than BAND are left alone.
+  const OUT = 1.6, IN = .35, HOLD = .8, BAND = Math.log(1.08);
+  // And never more than 3% in one frame, however much bout time the frame holds.
+  const MOST = .029;
+
+  // The spots a pack's camera frames. Each creature stands between the champion and itself by its
+  // weight, so one arriving or dying moves the framed area a little at a time.
+  function packSpots(duel, dt) {
+    const hero = duel.fighters[0];
+    return duel.fighters.map(f => {
+      if (!f.kit.monster) return f;
+      // Creatures of the opening lineup are there from the start; arrivals are counted once they are up.
+      let w = weights.get(f.index) ?? (f.spawnUntil ? 0 : 1);
+      if (!f.dead) w = emerged(duel, f) < 1 ? w : Math.min(1, w + dt / ARRIVE);
+      // The bodies of the last moments stay in the picture of a finished bout.
+      else if (duel.winner === null || (fallen.get(f.index)?.age ?? 9) >= 2.5) w = Math.max(0, w - dt / LEAVE);
+      weights.set(f.index, w);
+      return { x: mix(hero.x, f.x, ease(w)), y: mix(hero.y, f.y, ease(w)) };
+    });
+  }
+
+  // Eases the zoom toward `wanted`: at rate 5, capped at `cap` a second and MOST a frame.
+  function zoomToward(wanted, dt, cap) {
+    const gap = Math.log(wanted / camera.zoom);
+    camera.zoom *= Math.exp(Math.sign(gap) * Math.min(Math.abs(gap) * (1 - Math.exp(-dt * 5)), cap * dt, MOST));
+  }
+
+  // Follows a pack without ever jumping. left to bottom is what should be in view, and `wanted` the
+  // zoom that fits it.
+  function followPack(duel, dt, wanted, left, right, top, bottom) {
+    const hero = duel.fighters[0];
+    const aim = () => {
+      const roomX = Math.max(0, 12.4 - width / unit / camera.zoom / 2), roomY = Math.max(0, 7.6 - height / unit / camera.zoom / 2);
+      return [clamp((left + right) / 2, -roomX, roomX), clamp((top + bottom) / 2, -roomY, roomY)];
+    };
+    // The first frame of a bout has nothing to ease from.
+    if (!framing) {
+      camera.zoom = wanted;
+      [camera.x, camera.y] = aim();
+      framing = true;
+      return;
+    }
+    closerFor = wanted > camera.zoom * Math.exp(BAND) ? closerFor + dt : 0;
+    const [tx, ty] = aim();
+    // A champion left behind by a close-up is brought back at twice the usual rate, about 0.6 s.
+    const follow = 1 - Math.exp(-dt * (heroSeen ? 3 : 6));
+    camera.x += (tx - camera.x) * follow;
+    camera.y += (ty - camera.y) * follow;
+    // The view's centre is .55 above camera.y.
+    const halfW = width / unit / camera.zoom / 2, halfH = height / unit / camera.zoom / 2, midY = hero.y * K - 1.2;
+    let most = Infinity;
+    if (heroSeen) {
+      // The champion always stays in the picture: near an edge the camera pans after them first, and
+      // only if they still cross it does it zoom out.
+      const x0 = hero.x - .6, x1 = hero.x + .6, y0 = hero.y * K - 2.8, y1 = hero.y * K + .3, edge = .6;
+      const hurry = 1 - Math.exp(-dt * 10);
+      camera.x += (clamp(camera.x, x1 + edge - halfW, x0 - edge + halfW) - camera.x) * hurry;
+      camera.y += (clamp(camera.y, y1 + edge - halfH + .55, y0 - edge + halfH + .55) - camera.y) * hurry;
+      // A blink lands further off than any easing covers: never let the champion's middle past the edge.
+      camera.x = clamp(camera.x, hero.x - halfW, hero.x + halfW);
+      camera.y = clamp(camera.y, midY - halfH + .55, midY + halfH + .55);
+      const needW = Math.max(x1 - camera.x, camera.x - x0), needH = Math.max(y1 - camera.y + .55, camera.y - .55 - y0);
+      most = Math.min(width / unit / needW / 2, height / unit / needH / 2);
+    }
+    if (most < camera.zoom) zoomToward(Math.min(most, wanted), dt, OUT);
+    else if (wanted < camera.zoom * Math.exp(-BAND)) zoomToward(wanted, dt, OUT);
+    else if (closerFor >= HOLD) zoomToward(wanted, dt, IN);
+    heroSeen ||= Math.abs(hero.x - camera.x) <= halfW && Math.abs(midY - camera.y + .55) <= halfH;
+  }
+
   // Zooms in as far as both fighters stay fully in view, head to feet, clear of the HUD.
   function aimCamera(duel, dt, close, room) {
     // A pack's dead are left behind: the camera holds the champion and what still stands.
-    const framed = isPack(duel) ? duel.fighters.filter(f => !f.kit.monster || !f.dead || duel.winner !== null && (fallen.get(f.index)?.age ?? 9) < 2.5) : duel.fighters;
+    const pack = isPack(duel), framed = pack ? packSpots(duel, dt) : duel.fighters;
     const xs = framed.map(f => f.x), ys = framed.map(f => f.y);
     // A fallen body stretches well past its feet, so leave more room once someone is down.
     const sprawl = duel.winner === null ? 0 : 1.5;
@@ -4424,13 +4502,27 @@
     const tx = clamp((left + right) / 2, -roomX, roomX);
     const ty = clamp((top + bottom) / 2, -roomY, roomY);
     const follow = 1 - Math.exp(-dt * 3);
-    const kill = finisher && finisher.age < FINISH ? { x: finisher.who.x + finisher.dx, y: finisher.who.y + finisher.dy } : null, at = close || kill;
-    if (at && !reducedMotion) {
+    const kill = finisher && finisher.age < FINISH ? { x: finisher.who.x + finisher.dx, y: finisher.who.y + finisher.dy } : null;
+    if (close && !reducedMotion) {
+      // In on the boss: a meant close-up, but still no faster than the camera ever goes out.
+      const near = 1 - Math.exp(-dt * 6);
+      camera.x += (clamp(close.x, -roomX - 3, roomX + 3) - camera.x) * near;
+      camera.y += (clamp(close.y * K - 1.2, -roomY - 2, roomY) - camera.y) * near;
+      zoomToward(portrait ? 2.6 : 1.7, dt, OUT);
+      heroSeen = false;
+      return;
+    }
+    if (kill && !reducedMotion) {
       // The slow motion slows the camera too, so it leans in on a kill faster.
-      const near = 1 - Math.exp(-dt * (close ? 6 : 9)), by = close ? (portrait ? 2.6 : 1.7) : portrait ? 3.5 : 1.6;
-      camera.x += (clamp(at.x, -roomX - 3, roomX + 3) - camera.x) * near;
-      camera.y += (clamp(at.y * K - 1.2, -roomY - 2, roomY) - camera.y) * near;
+      const near = 1 - Math.exp(-dt * 9), by = portrait ? 3.5 : 1.6;
+      camera.x += (clamp(kill.x, -roomX - 3, roomX + 3) - camera.x) * near;
+      camera.y += (clamp(kill.y * K - 1.2, -roomY - 2, roomY) - camera.y) * near;
       camera.zoom += (by - camera.zoom) * near;
+      heroSeen = false;
+      return;
+    }
+    if (pack) {
+      followPack(duel, dt, zoom, left, right, top, bottom);
       return;
     }
     camera.x += (tx - camera.x) * follow;
@@ -4448,7 +4540,7 @@
   // walk: { dx, stride, speed } shows the first fighter walking in or out, dx units from where they stand.
   // intro: 0 to 1 through the boss's introduction. fade: how black the screen is.
   // doors: { kinds, open, chosen, rest } draws the catacomb doors and stair; at rest the camera holds them.
-  function draw(duel, dt, { debug = false, pose, rigs, previewSprite, fighterSprite, walk, intro, fade = 0, bare = false, doors } = {}) {
+  function draw(duel, dt, { debug = false, pose, rigs, previewSprite, fighterSprite, walk, intro, fade = 0, bare = false, doors, unseen = false } = {}) {
     if (walk) {
       const hero = duel.fighters[0];
       duel = { ...duel, fighters: [{ ...hero, x: hero.x + walk.dx, vx: walk.speed, vy: 0, gait: 1, stride: walk.stride, action: null, dash: null }, ...duel.fighters.slice(1)] };
@@ -4473,7 +4565,9 @@
     updateEffects(dt, duel);
     const way = doors ? places(doors.kinds.length) : null;
     const resting = way && doors.rest;
-    aimCamera(duel, dt, meeting && boss, resting && way.doors.length ? way : null);
+    // The last 0.6 s of the introduction already ease back to the fight, so the champion is in view
+    // when it starts.
+    aimCamera(duel, dt, meeting && intro < .7 && boss, resting && way.doors.length ? way : null);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#050f17';
     ctx.fillRect(0, 0, width, height);
@@ -4485,6 +4579,8 @@
     }
     const jx = shakeX * unit * .5, jy = shakeY * unit * .5;
     Object.assign(view, { x: width / 2 - camera.x * unit * z, y: height / 2 + unit * .55 * z - camera.y * unit * z, z });
+    // tools/pack-camera.html plays thousands of rooms and only asks where the camera went.
+    if (unseen) return;
     ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * (view.x + jx), dpr * (view.y + jy));
     if (apron) ctx.drawImage(apron, beyond.x * unit, beyond.y * unit, beyond.w * unit, beyond.h * unit);
     ctx.drawImage(floor, bounds.x * unit, bounds.y * unit, bounds.w * unit, bounds.h * unit);
@@ -4702,6 +4798,10 @@
     particles = []; floaters = []; trails = []; ghosts = []; rings = []; pools = []; impacts = []; braced.clear(); marks = new Map(); sigCalled = new Map();
     fallen.clear();
     finisher = null;
+    weights.clear();
+    closerFor = 0;
+    framing = false;
+    heroSeen = true;
     shake = shakeX = shakeY = 0;
     excitement = 0;
     Object.assign(camera, { x: 0, y: 0, zoom: 1 });
@@ -4716,5 +4816,6 @@
     root.addEventListener('resize', resize);
   }
 
-  root.HadesRender = { init, draw, onEvent, blowKind, reset, resize, places, screen, route, colors: looks };
+  // A copy for tools: nothing outside can move the camera.
+  root.HadesRender = { init, draw, onEvent, blowKind, reset, resize, places, screen, route, colors: looks, get camera() { return { ...camera }; } };
 })(this);

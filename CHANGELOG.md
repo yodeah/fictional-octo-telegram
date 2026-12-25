@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 08:30 +0100 · A steady camera in the Catacombs
+
+On a phone, a new wave or the end of a boss introduction no longer makes the picture jump: the camera pulls back quickly but smoothly, comes closer again slowly, and keeps your champion in view. It is calmer on a wide screen too.
+
+**Check:** on a phone held upright, open Catacombs, descend the Flooded Stair and watch the waves climb out, then the Gate Hound’s introduction.
+
 ### 2026-12-25 08:05 +0100 · The Bellows Keeper gets his chimney back
 
 The chimney on the **Bellows Keeper’s** back is whole from every side, with its flame and sparks showing instead of ending in a flat cut. The glows around the Catacomb creatures, such as his ladle of molten iron, the **Pale Warden’s** lantern and the **Gate Hound’s** fire, no longer stop at a straight edge either.

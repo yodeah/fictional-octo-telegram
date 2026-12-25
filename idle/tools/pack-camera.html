@@ -1,0 +1,197 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pack camera</title>
+<!-- Plays catacomb rooms from roomBattle() at 1/60 s, in the order useBout() uses, and measures the
+     camera at the arena's size on a 375 px phone and on a desktop. Run `npm run dev` and open
+     http://localhost:8163/tools/pack-camera.html (?seeds=2 runs per champion and dungeon,
+     ?only=phone). The report ends up on the page and in window.report. -->
+<style>
+  body { margin: 0; padding: 12px; background: #111; color: #ddd; font: 13px ui-monospace, monospace; }
+  canvas { position: fixed; left: -3000px; top: 0; }
+</style>
+<pre id="out">Playing…</pre>
+<canvas id="stage"></canvas>
+<script src="../engine/data.js"></script>
+<script src="../engine/sim.js"></script>
+<script src="../engine/sprites.js"></script>
+<script src="../engine/monsters.js"></script>
+<script src="../engine/render.js"></script>
+<script type="module">
+  import { enterDoor, finishRoom, practiceChampion, roomBattle, startRun, takeBoon } from '../src/rules/catacombs.ts';
+
+  const Sim = window.HadesSim, Render = window.HadesRender;
+  const params = new URLSearchParams(location.search);
+  const SEEDS = Number(params.get('seeds') ?? 3);
+  const SIZES = { phone: [351, 552], desktop: [976, 544] };
+  // As in FightView.tsx.
+  const STEP = 1 / 60, LIMIT = 150, SETTLE = 1.6, ENTER = .45, INTRO = 2, STRIDE = 3.5, APPROACH = 1.8, STEP_LENGTH = 2.1;
+  const FINISH = .35;
+  const out = document.getElementById('out'), stage = document.getElementById('stage');
+
+  // Every room of one run, as roomBattle() would deal it.
+  function rooms(dungeon, id, seed) {
+    const champion = practiceChampion(id, 30);
+    const run = startRun(dungeon, 30, champion.entry.stats.hp, seed, true);
+    const list = [];
+    for (let guard = 0; run.phase !== 'over' && guard < 80; guard++) {
+      if (run.phase === 'boon') takeBoon(run, 0);
+      else if (run.phase === 'doors') enterDoor(run, 0);
+      else {
+        list.push({ name: `${dungeon}/${id}/${seed} room ${run.room}`, battle: roomBattle(run, champion) });
+        finishRoom(run, champion, Sim);
+      }
+    }
+    return list;
+  }
+
+  function play({ name, battle }, stats) {
+    const { slots, seed, map, waves, traps, dress } = battle;
+    const duel = Object.assign(Sim.createBattle(slots, seed, map, { waves, traps }), { dress });
+    Render.reset();
+    const [width, height] = stats.size;
+    let accumulator = 0, pause = 0, slow = 0, settle = -1, engaged = false, entering = 0, meeting = duel.fighters.some(f => f.kit?.casts) ? 0 : INTRO;
+    let lastZoom = null, lastAt = null, direction = 0, finished = null, wave = null;
+    const events = () => {
+      for (const e of duel.events) {
+        Render.onEvent(e, duel);
+        if (e.type === 'hit' || e.type === 'block') engaged = true;
+        if (e.type === 'block' && e.perfect) pause = Math.max(pause, .07);
+        else if (e.type === 'parry') pause = Math.max(pause, .05);
+        else if (e.type === 'death' && duel.winner !== null && settle < 0) {
+          const boss = !!duel.fighters[e.who].kit?.casts;
+          pause = .14; slow = boss ? 2.2 : 1.1; settle = boss ? SETTLE * 1.8 : SETTLE;
+          finished = 0;
+        }
+        else if (e.type === 'death') pause = Math.max(pause, .07);
+        else if (e.type === 'spawn' && duel.time > 0 && wave?.time !== duel.time) {
+          if (wave) stats.cuts.push(wave.cut);
+          wave = { time: duel.time, cut: 0 };
+        }
+      }
+      duel.events.length = 0;
+    };
+    // Measures the frame just drawn. part: 'walk', 'intro' or 'fight'.
+    const look = part => {
+      const { x, y, zoom } = Render.camera;
+      // How far the picture slid in this one frame, as a share of the canvas's width.
+      const slid = lastAt ? Math.hypot(x - lastAt.x, y - lastAt.y) * zoom * Math.min(width / 23.6, height / 13) / width : 0;
+      lastAt = { x, y };
+      const step = lastZoom === null ? 0 : zoom / lastZoom - 1;
+      const first = lastZoom === null;
+      lastZoom = zoom;
+      // After the last kill the lean and the doors have the camera.
+      if (duel.winner !== null || first) return;
+      stats.frames++;
+      // The walk in starts in the black, so its first moments can't be seen.
+      const dark = part === 'walk' && entering < ENTER * .4;
+      if (!dark && Math.abs(step) > stats.worstStep) { stats.worstStep = Math.abs(step); stats.worstWhere = `${name} ${part} t=${duel.time.toFixed(2)}`; }
+      if (!dark && Math.abs(step) > .03) stats.jumps++;
+      if (!dark && part !== 'walk') {
+        if (slid > stats.worstSlide) { stats.worstSlide = slid; stats.slideWhere = `${name} ${part} t=${duel.time.toFixed(2)}`; }
+        if (slid > .03) stats.slides++;
+      }
+      if (wave && duel.time - wave.time < 1.5) wave.cut = Math.max(wave.cut, -step);
+      if (Math.abs(step) > 1e-4) {
+        if (direction && Math.sign(step) !== direction) stats.turns++;
+        direction = Math.sign(step);
+      }
+      if (part !== 'fight') return;
+      stats.seconds += STEP;
+      const inside = f => {
+        const top = Render.screen(f.x - .5, f.y, 2.9), foot = Render.screen(f.x + .5, f.y, 0);
+        return { whole: top.x >= 0 && foot.x <= width && top.y >= 0 && foot.y <= height, any: foot.x > 0 && top.x < width && foot.y > 0 && top.y < height };
+      };
+      stats.fight++;
+      const hero = inside(duel.fighters[0]);
+      if (!hero.whole) {
+        stats.cutOff++;
+        if (stats.cutWhere.at(-1)?.name !== name) stats.cutWhere.push({ name, t: +duel.time.toFixed(2), zoom: +zoom.toFixed(2), x: +duel.fighters[0].x.toFixed(2), y: +duel.fighters[0].y.toFixed(2), camera: Render.camera });
+      }
+      if (!hero.any) stats.gone++;
+      for (const f of duel.fighters) {
+        if (!f.kit.monster || f.dead || f.spawnUntil > duel.time) continue;
+        stats.creatureFrames++;
+        if (!inside(f).any) stats.creatureGone++;
+      }
+    };
+    for (let guard = 0; guard < 30000; guard++) {
+      const real = STEP;
+      let dt = 0;
+      if (entering < ENTER || meeting < INTRO) {
+        const scene = { bare: true, unseen: true };
+        let part;
+        if (entering < ENTER) {
+          entering = Math.min(ENTER, entering + real);
+          const share = entering / ENTER;
+          scene.walk = { dx: (share - 1) * STRIDE, stride: share * STRIDE / STEP_LENGTH % 1, speed: STRIDE / ENTER };
+          part = 'walk';
+        } else {
+          meeting = Math.min(INTRO, meeting + real);
+          scene.intro = meeting / INTRO;
+          part = 'intro';
+        }
+        Render.draw(duel, real, scene);
+        look(part);
+        continue;
+      }
+      if (pause > 0) pause -= real;
+      else {
+        let factor = engaged ? 1 : APPROACH;
+        if (slow > 0) { slow -= real; factor *= .3; }
+        dt = real * factor;
+        accumulator += dt;
+        while (accumulator >= STEP) {
+          Sim.step(duel, STEP);
+          accumulator -= STEP;
+          if (duel.events.length) events();
+          if (pause > 0) { accumulator = 0; break; }
+        }
+      }
+      if (duel.winner === null && duel.time >= LIMIT) break;
+      Render.draw(duel, dt, { unseen: true });
+      look('fight');
+      if (settle >= 0 && (settle -= real) < 0) break;
+    }
+    if (wave) stats.cuts.push(wave.cut);
+    stats.rooms++;
+    if (waves.length) stats.waveRooms++;
+  }
+
+  const percent = (n, of) => `${(n / Math.max(1, of) * 100).toFixed(2)}%`;
+  const wait = () => new Promise(resolve => { const c = new MessageChannel(); c.port1.onmessage = resolve; c.port2.postMessage(0); });
+
+  const report = {};
+  const list = [];
+  for (const dungeon of [1, 2, 3]) for (const id of ['varro', 'cassian', 'livia']) for (let seed = 1; seed <= SEEDS; seed++) list.push(...rooms(dungeon, id, seed));
+  for (const [label, size] of Object.entries(SIZES)) {
+    if (params.get('only') && params.get('only') !== label) continue;
+    stage.style.width = `${size[0]}px`;
+    stage.style.height = `${size[1]}px`;
+    if (!report.started) { Render.init(stage); report.started = true; }
+    else Render.resize();
+    const stats = { size, rooms: 0, waveRooms: 0, frames: 0, seconds: 0, fight: 0, jumps: 0, worstStep: 0, worstWhere: '', worstSlide: 0, slideWhere: '', slides: 0, turns: 0, cuts: [], cutOff: 0, gone: 0, creatureFrames: 0, creatureGone: 0, cutWhere: [] };
+    for (let i = 0; i < list.length; i++) {
+      play(list[i], stats);
+      out.textContent = `${label}: room ${i + 1} of ${list.length}`;
+      await wait();
+    }
+    const cuts = stats.cuts.sort((a, b) => a - b);
+    report[label] = {
+      size: size.join(' × '), rooms: stats.rooms, roomsWithWaves: stats.waveRooms, waves: cuts.length,
+      zoomCutAtAWave: `${percent(cuts[cuts.length >> 1] ?? 0, 1)} middle, ${percent(cuts.at(-1) ?? 0, 1)} worst`,
+      wavesCutOver10: cuts.filter(c => c > .1).length,
+      framesZoomingOver3: stats.jumps,
+      largestStep: `${percent(stats.worstStep, 1)} (${stats.worstWhere})`,
+      largestSlide: `${percent(stats.worstSlide, 1)} of the width (${stats.slideWhere})`,
+      framesSlidingOver3: stats.slides,
+      zoomTurnsAMinute: +(stats.turns / (stats.frames / 60 / 60)).toFixed(1),
+      championCutOff: percent(stats.cutOff, stats.fight),
+      championOutOfPicture: percent(stats.gone, stats.fight),
+      creaturesOutOfPicture: percent(stats.creatureGone, stats.creatureFrames),
+      championCutOffWhere: stats.cutWhere.slice(0, 5)
+    };
+  }
+  delete report.started;
+  window.report = report;
+  out.textContent = JSON.stringify(report, null, 2);
+</script>

@@ -630,6 +630,11 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
 - In a bout with creatures (also `?preset=pack`) ordinary hits don't pause; a kill pauses 0.07 s and the last one
   plays in slow motion, longer for a boss. The camera leans in on the blow that ends any watched bout and eases back
   (not with reduced motion). Hits on one target within 0.2 s show as one number.
+- In a bout with creatures the camera never jumps the zoom. An arrival is framed gradually over 0.7 s once it is out
+  of the floor, and a dead creature is let go over 0.9 s. The camera pulls back fast (at most 160% of zoom a second,
+  measured as its logarithm) and comes closer only after 0.8 s, at most 35% a second; differences under 8% are left
+  alone, and no frame zooms more than 3%. It pans after the champion near an edge; only a blink can leave them partly
+  off screen for a moment. A boss introduction eases back to the fight over its last 0.6 s.
 - In every watched bout the mark where a blow lands shows its kind, and changes nothing else. A thrust or shot leaves
   a dot and a short streak; a mace, maul, hammer, flail, sling, staff or creature's crushing blow, a kick or a shield
   bash leaves a flat flash and dust at the feet; every other melee blow leaves a slash. A lunging or stabbing second attack
