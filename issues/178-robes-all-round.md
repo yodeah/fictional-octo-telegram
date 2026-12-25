@@ -1,10 +1,10 @@
 ---
 title: Make robes go all the way round
-status: open
+status: in-progress
 depends_on: []
 priority: 105
 tokens: 6k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: tasks.md
 ---
 

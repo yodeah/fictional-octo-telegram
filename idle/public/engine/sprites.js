@@ -4450,34 +4450,120 @@
     if (braided && backShows) braid();
   }
 
+  // A way out of the murmillo helmet's middle, turned with the body and its fall, for asking how
+  // squarely that side of it looks into the camera.
+  function helmetNormal(facing, fall, forward, right, up) {
+    const cos = Math.cos(facing), sin = Math.sin(facing), tip = fall * 1.46;
+    const x = forward * cos - right * sin, y = forward * sin + right * cos;
+    const shift = -forward * Math.cos(tip) + up * Math.sin(tip) + forward;
+    return [x - cos * shift, y - sin * shift, up * Math.cos(tip) + forward * Math.sin(tip)];
+  }
+
   function murmilloHead(r, look, c, facing, swept) {
     const { j, vector, p } = r;
-    const at = (forward, right, up) => add(j.head, vector(forward, right, up));
-    const front = Math.sin(facing) > -.3 && p.fall < .5;
-    // A broad brim that dips at the back into a neck guard.
-    const brim = a => at(Math.cos(a) * .33 - .04, Math.sin(a) * .34, -.05 - Math.max(0, -Math.cos(a)) * .10);
-    const brimPoints = Array.from({ length: 20 }, (_, i) => brim(i / 20 * Math.PI * 2));
-    poly(brimPoints, c.bronzeDeep);
-    fine(brimPoints.slice(0, 11), c.bronzeLight, .025);
-    for (let i = 0; i < 9; i++) {
-      const a = -Math.PI / 2 + i / 8 * Math.PI;
-      disc(at(Math.cos(a) * .25 - .03, Math.sin(a) * .25, -.04), .014, c.bronzeLight, false);
-    }
-    disc(at(-.03, 0, .07), .215, metal.iron);
-    disc(at(-.07, -.06, .14), .13, '#a9bccb', false);
-    fine([at(-.02, -.16, .2), at(-.08, -.04, .28), at(-.16, .08, .25)], metal.edge, .02);
-    fine([at(.1, -.2, .02), at(.16, 0, .04), at(.1, .2, .02)], metal.dark, .02);
-    if (front) {
+    // Fallen, the helmet is turned whole: vector() would press its lower half flat against the sand.
+    const at = (forward, right, up) => add(j.head, p.fall
+      ? helmetNormal(facing, p.fall, forward, right, up).map(v => v * SIZE) : vector(forward, right, up));
+    const seen = (forward, right, up) => towardCamera(helmetNormal(facing, p.fall, forward, right, up));
+    const rad = Math.PI / 180;
+    // The bowl hugs the skull. Its edge runs high over the brow and low at the nape.
+    const dome = (round, rise, out = 1) => at(-.025 + Math.cos(rise * rad) * Math.cos(round * rad) * .158 * out,
+      Math.cos(rise * rad) * Math.sin(round * rad) * .158 * out, .075 + Math.sin(rise * rad) * .162 * out);
+    const edge = round => mix(-26, Math.cos(round * rad) > 0 ? -4 : -40, Math.abs(Math.cos(round * rad)));
+    // The seam under the crest, from the brow (40) over the crown (90) down to the nape (220).
+    const seam = (from, to) => Array.from({ length: 7 }, (_, i) => dome(0, mix(from, to, i / 6), 1.02));
+    const faceSeen = seen(1, 0, 0);
+
+    // The face plate, and the grille in it. Turned away, only what reaches past the bowl shows. Its
+    // middle juts out further side-on, so the profile has a face to it.
+    const jut = .05 * Math.abs(Math.cos(facing)) * (1 - p.fall);
+    const facePlate = () => {
       // A bronze face plate pierced by a grille, eyes glinting behind it.
-      poly([at(.16, -.18, .11), at(.22, 0, .13), at(.16, .18, .11), at(.17, .16, -.12), at(.22, 0, -.18), at(.17, -.16, -.12)], c.bronze);
+      hull([at(.16, -.18, .11), at(.22 + jut, 0, .13), at(.16, .18, .11), at(.17, .16, -.12), at(.22 + jut, 0, -.18), at(.17, -.16, -.12)], c.bronze);
+      if (faceSeen < -.25) return;
       poly([at(.2, -.12, .07), at(.23, 0, .08), at(.2, .12, .07), at(.2, .11, -.1), at(.23, 0, -.13), at(.2, -.11, -.1)], '#1a0f12', .01);
       for (const u of [.05, .0, -.05, -.1]) fine([at(.235, -.11, u), at(.24, .11, u)], c.bronze, .014);
       for (const right of [-.06, 0, .06]) fine([at(.24, right, .07), at(.24, right, -.12)], c.bronze, .014);
-      for (const side of [-.065, .065]) shine(at(.23, side, .03), .08, `rgba(${look.glow},.85)`);
-      fine([at(.17, -.17, .12), at(.22, 0, .14), at(.17, .17, .12)], c.bronzeLight, .016);
-    } else {
-      fine([at(-.25, -.2, -.02), at(-.3, 0, -.04), at(-.25, .2, -.02)], c.bronzeLight, .016);
+      for (const side of [-1, 1]) {
+        if (seen(.9, side * .42, 0) > .05) shine(at(.23, side * .065, .03), .08, `rgba(${look.glow},.85)`);
+      }
+      // Side-on, the plate's leading edge is the profile of the face.
+      if (Math.abs(Math.cos(facing)) > .5) fine([at(.22 + jut, 0, .12), at(.22 + jut, 0, -.17)], c.bronzeLight, .026);
+    };
+    // The plate carries on round to the ear, with an eye hole and bars of its own.
+    const cheek = side => {
+      const on = (forward, up, out = .182) => at(forward, side * out, up);
+      poly([on(.17, .11), on(.04, .09), on(-.025, -.01), on(.04, -.13, .165), on(.17, -.14, .162)], c.bronze);
+      if (seen(0, side, 0) < .1) return;
+      poly([on(.162, .07, .188), on(.07, .062, .19), on(.065, .0, .19), on(.155, -.018, .186)], '#1a0f12', .01);
+      for (const u of [.045, .018]) fine([on(.165, u, .195), on(.065, u - .002, .195)], c.bronze, .013);
+      for (const forward of [.098, .132]) fine([on(forward, .068, .196), on(forward, -.012, .196)], c.bronze, .013);
+      disc(on(.025, -.04, .19), .017, c.bronzeLight, false);
+      fine([on(.04, .09, .185), on(-.025, -.01, .185), on(.04, -.13, .17), on(.17, -.14, .166)], c.bronzeLight, .016);
+    };
+    // A flared plate over the nape, dark like the brim it carries on from. Drawn over the bowl, it
+    // keeps to the half toward us, so its far corner does not stick up past the crown.
+    const neckGuard = near => {
+      const rounds = [100, 125, 150, 180, 210, 235, 260]
+        .filter(round => !near || seen(Math.cos(round * rad), Math.sin(round * rad), 0) > -.2);
+      if (rounds.length < 2) return;
+      const top = round => dome(round, edge(round) + 8, 1.03);
+      const lip = round => at(-.02 + Math.cos(round * rad) * .26 - .05 * Math.max(0, -Math.cos(round * rad)) ** 4,
+        Math.sin(round * rad) * .25, -.07 - .07 * Math.max(0, -Math.cos(round * rad)));
+      poly([...rounds.map(top), ...rounds.map(lip).reverse()], c.bronzeDeep);
+      fine(rounds.map(lip), c.bronzeLight, .024);
+      if (seen(-1, 0, 0) > .15) for (const round of [125, 155, 180, 205, 235]) {
+        disc(lerp(top(round), lip(round), .65), .016, c.bronzeLight, false);
+      }
+    };
+
+    if (faceSeen < -.25) facePlate();
+    neckGuard(false);
+    for (const side of [-1, 1]) if (seen(0, side, 0) < .1) cheek(side);
+    // A brim, broad over the brow and pinched in at the sides and back when the head turns from us.
+    const square = Math.max(0, Math.sin(facing)) ** 2 * (1 - p.fall), wide = mix(.2, .34, square), behind = mix(.17, .33, square);
+    const brim = a => {
+      const u = Math.cos(a);
+      return at(u * (u > 0 ? .33 : behind) - .04, Math.sin(a) * wide, -.05 - Math.max(0, -u) * .08);
+    };
+    const brimPoints = Array.from({ length: 20 }, (_, i) => brim(i / 20 * Math.PI * 2));
+    poly(brimPoints, c.bronzeDeep);
+    fine(brimPoints.slice(0, 11), c.bronzeLight, .022);
+    for (let i = 0; i < 9; i++) {
+      const a = -Math.PI / 2 + i / 8 * Math.PI;
+      disc(at(Math.cos(a) * .25 - .03, Math.sin(a) * wide * .735, -.04), .014, c.bronzeLight, false);
     }
+
+    hull(Array.from({ length: 24 }, (_, i) => i * 15).flatMap(round =>
+      [0, .25, .5, .75, 1].map(k => dome(round, mix(edge(round), 90, k)))), metal.iron);
+    // The light stays put on a round bowl; the seam and ridge turn under it.
+    disc(add(dome(0, 90, 0), [-.07, -.02, .07]), .095, '#a9bccb', false);
+    fine(seam(95, 220), metal.dark, .024);
+    // The brow ridge, only as far round as we can see it.
+    let run = [];
+    const ridgeLine = () => {
+      if (run.length > 1) {
+        stroke(run, .07, ink);
+        stroke(run, .046, c.bronze);
+        fine(run, c.bronzeLight, .016);
+      }
+      run = [];
+    };
+    for (let round = -120; round <= 120; round += 15) {
+      const u = Math.cos(round * rad), v = Math.sin(round * rad);
+      if (seen(u, v, .25) > -.02) run.push(at(u * (u > 0 ? .2 : .17) - .015, v * .172, .055 + .065 * Math.max(0, u)));
+      else ridgeLine();
+    }
+    ridgeLine();
+
+    const nearFace = () => {
+      if (faceSeen >= -.25) facePlate();
+      for (const side of [-1, 1]) if (seen(0, side, 0) >= .1) cheek(side);
+    };
+    // Lying face up, the crest is behind the face, so the face goes on after it.
+    const faceLast = !swept && p.fall > .5 && faceSeen > .25;
+    if (!faceLast) nearFace();
+    if (faceSeen < .25) neckGuard(true);
     if (swept) {
       // A low bronze comb and a bound horsehair tail. Broad light/dark planes keep
       // its backward sweep legible when the whole helmet is only a few pixels tall.
@@ -4493,8 +4579,11 @@
       return;
     }
     // A tall fin crest running front to back, topped with a horsehair plume.
-    const crest = [at(.18, 0, .19), at(.12, 0, .44), at(-.06, 0, .59), at(-.37, 0, .51), at(-.46, 0, .26), at(-.22, 0, .24)];
+    // Its foot follows the crown from brow to nape, so it sits on the bowl all the way.
+    const crest = [at(.18, 0, .19), at(.12, 0, .44), at(-.06, 0, .59), at(-.37, 0, .51), at(-.46, 0, .26), at(-.22, 0, .24),
+      ...seam(140, 42)];
     poly(crest, c.bronze);
+    fine(seam(140, 42), c.bronzeDeep, .026);
     fine([at(.1, 0, .34), at(-.06, 0, .5), at(-.26, 0, .46)], c.bronzeLight, .018);
     for (const [a, b] of [[[.06, .26], [-.04, .42]], [[-.06, .27], [-.16, .44]], [[-.18, .27], [-.27, .42]]]) {
       fine([at(a[0], 0, a[1]), at(b[0], 0, b[1])], c.bronzeDeep, .012);
@@ -4503,10 +4592,11 @@
     const strands = [];
     for (let k = 0; k < 9; k++) {
       const base = along(ridge, k / 8);
-      strands.push([base, add(base, vector(-.1 - p.sway * .22 - k * .01, k % 2 ? .035 : -.035, .1 - k * .016))]);
+      strands.push([base, add(base, sub(at(-.1 - p.sway * .22 - k * .01, k % 2 ? .035 : -.035, .1 - k * .016), j.head))]);
     }
     for (const strand of strands) stroke(strand, .11, ink);
     strands.forEach((strand, k) => stroke(strand, .074, k % 3 ? look.main : look.light));
+    if (faceLast) nearFace();
   }
 
   function archerHead(r, look, c, facing) {

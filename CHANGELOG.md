@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 14:11 +0100 · A helmet that looks where its wearer looks
+
+The crested helmet of Varro, the Pit Champion and eight hunt enemies now reads from every side. From the side you see the barred face plate in profile, from behind a flared neck guard, and a fallen fighter lies with the face plate up.
+
+**Check:** open the Fight Sim, set the mode to 1 v 1, and watch the helmets as the fighters turn and when one falls.
+
 ### 2026-12-25 14:07 +0100 · Enemies wear their armor
 
 Hunt enemies now wear the armor they have and drop: fur pelts on the Shade Reaver, Garden Reaper and Mire Lurker, steel hoops on the Drowned Centurion, a bronze cuirass on the Slag Marksman, scales on the Cinder Husk and a cinder mantle over the Pale Banshee's gown. Over armor, an enemy's cape hangs lower, so the back of the armor shows.
