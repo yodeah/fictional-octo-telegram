@@ -1,0 +1,3 @@
+# Sync conflict copies ("name 2.ext") must never be committed.
+* 2
+* 2.*

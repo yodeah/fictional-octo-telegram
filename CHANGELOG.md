@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 23:53 +0100 · Stray copies removed from the project
+
+Duplicate copies of some notes, made by file syncing, had been added to the project by mistake and are gone again. The game is unchanged.
+
+**Check:** open the game and see that your gladiator is there.
+
 ### 2026-12-25 23:47 +0100 · Arena art code reorganised
 
 The code that paints fighters and creatures is now split into smaller files. They look as before.
