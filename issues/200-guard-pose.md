@@ -4,7 +4,7 @@ status: open
 depends_on: [152]
 priority: 109
 tokens: 5k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: docs/arena-look-plan.md
 ---
 **Goal:** a fighter standing still looks dangerous. Guard is the pose players see most.

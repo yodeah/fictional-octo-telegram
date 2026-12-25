@@ -4,7 +4,7 @@ status: open
 depends_on: [152]
 priority: 110
 tokens: 6k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: docs/arena-look-plan.md
 ---
 **Goal:** a slash looks like a cut that would hurt: up over the weapon shoulder, down across the opponent, ending low.
