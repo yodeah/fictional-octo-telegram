@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 14:07 +0100 · Enemies wear their armor
+
+Hunt enemies now wear the armor they have and drop: fur pelts on the Shade Reaver, Garden Reaper and Mire Lurker, steel hoops on the Drowned Centurion, a bronze cuirass on the Slag Marksman, scales on the Cinder Husk and a cinder mantle over the Pale Banshee's gown. Over armor, an enemy's cape hangs lower, so the back of the armor shows.
+
+**Check:** open **Hunt** and compare the portraits of the Restless Shade, Shade Reaver and Drowned Centurion.
+
 ### 2026-12-25 13:59 +0100 · No more line behind the ring
 
 The far hills in the Elysian garden and Molten forge now fade into the water instead of ending in a straight line across the picture. The fainter hard edges on the Drowned temple's far ridge, sunset and drifting mist are gone too.

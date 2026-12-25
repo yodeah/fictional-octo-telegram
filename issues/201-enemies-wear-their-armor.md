@@ -1,10 +1,10 @@
 ---
 title: Draw the armor enemies wear
-status: in-progress
+status: done
 depends_on: []
 priority: 108
 tokens: 10k
-tags: [open-issue, in-progress]
+tags: [done]
 source: docs/arena-look-plan.md
 ---
 **Goal:** an enemy looks like the gear it has and drops.
@@ -33,3 +33,11 @@ apart from their own looks, the Mire Lurker, Cinder Husk and Pale Banshee.
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no console errors.
 Compare the same seed and moment before and after. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and
 remove this idea's row from [fighting-ideas.md](../fighting-ideas.md).
+
+## Result
+
+Commit `6aace09` (the code; its message says "Close issue 201", and its changelog entry is in the commit after it).
+
+**Try:** open Hunt and compare the portraits of the Restless Shade, Shade Reaver and Drowned Centurion. In fights only the Lurker, Husk and Banshee change; the other enemies already showed their armor on champion bodies there.
+
+**Unchecked:** a live fight against the Lurker, Husk or Banshee, the Encyclopedia portraits, a real phone and bake time. Mail and the Rime-woven robe are hard to tell apart from behind.

@@ -1,10 +1,10 @@
 ---
 title: Seat a crowd in curved stands
-status: open
+status: in-progress
 depends_on: [190]
 priority: 95
 tokens: 8k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/arena-look-plan.md
 ---
 
