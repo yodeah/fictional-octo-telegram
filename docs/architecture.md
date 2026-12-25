@@ -32,7 +32,10 @@ public/fight.html ── <script> tags ─────────────�
 - **Scenery is painted once** by `resize()` in `render.js`: the `floor` and blood (`decals`) layers
   cover 30 × 20 arena units at 1.25× screen resolution. A portrait canvas (the camera zooms to
   2.85×) paints them at 2.5×, capped at `MAX_SCENERY` pixels each (about 17 MB), and adds a coarse
-  `apron` of sky and water behind them, since its camera can pull back past the floor layer.
+  `apron` of sky and water behind them, since its camera can pull back past the floor layer. In an arena the
+  stone tiers behind the ring are part of the floor layer (`paintStands`), and their crowd is four more
+  images, two calm and two cheering (`paintShades`), of which `drawCrowd` draws two a frame. A dressed
+  catacomb room has neither.
 - **Blood is paint:** stains go onto `decals` once and can't be moved. The canvas is never read back
   (`getImageData` stalls phones); `spilled`, a set of half-unit floor cells filled as blood is drawn, tells
   rolls, dashes and wall slams when to smear. Every 6 s of bout time the layer takes a thin dark coat.

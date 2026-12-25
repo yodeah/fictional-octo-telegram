@@ -101,6 +101,7 @@
       g.stroke();
     }
     t.backdrop(g);
+    if (!dress) paintStands(g);
     const rx = arena.a + .75, ry = (arena.b + .75) * K;
     platformWall(g, rx, ry, t.wall);
     ellipsePath(g, 0, 0, rx, ry);
@@ -646,21 +647,24 @@
     }
   }
 
-  // Islands of rock in the dark water, then the colonnade and guardians along the far side.
+  // Islands of rock in the dark water and urns on them, then, in a catacomb room, the colonnade and
+  // guardians along the far side.
   function surroundings(g, r, rx, ry, L = {}) {
     for (let i = 0; i < 46; i++) {
       const a = r() * Math.PI * 2, far = 1.12 + r() * .5;
       const x = Math.cos(a) * rx * far, y = Math.sin(a) * ry * far;
-      if (y < -5.2) continue;
+      // An arena's stands cover the far side, so nothing stands in the water there.
+      if (y < -5.2 || !dress && y < .6 && Math.abs(x) < 13) continue;
       rock(g, x, y, .25 + r() * .6, r, L.rock);
     }
     const around = (a, out = 1.05) => [Math.cos(a) * (rx + out), Math.sin(a) * (ry + out * .9)];
     for (let i = 0; i < 30; i++) {
       const a = i / 30 * Math.PI * 2 + .1;
       const [x, y] = around(a);
-      if (Math.sin(a) < -.35) continue;
+      if (Math.sin(a) < -.35 || !dress && y < .4) continue;
       if (i % 2) urn(g, x, y + .1, .5 + r() * .25);
     }
+    if (!dress) return;
     // Far side, drawn from the corners inward so nearer pieces overlap farther ones.
     for (const [a, kind, tall] of [[-1.571, 'statue'], [-2.0, 'column', 2.6], [-1.14, 'column', 2.6], [-2.36, 'statue'], [-.78, 'statue'],
       [-2.68, 'column', 1.7], [-.46, 'column', 2.1], [-2.94, 'column', 2.3], [-.2, 'column', 1.4]]) {
@@ -1247,6 +1251,8 @@
   }
 
   function drawFalls() {
+    // An arena's stands rise where the far side's water fell; only catacomb rooms still have it.
+    if (!dress) return;
     const fall = theme().fall;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -1281,63 +1287,206 @@
     ctx.restore();
   }
 
-  // The audience: shades of the dead, painted calm and cheering.
-  function paintShades(res) {
-    const P = theme().shades;
-    shadeArt = [false, true].map(cheer => {
-      const c = makeCanvas(1.5 * res, 1.9 * res), g = c.getContext('2d');
-      g.setTransform(res, 0, 0, res, .75 * res, 1.7 * res);
-      const body = g.createLinearGradient(0, -1.35, 0, .1);
-      body.addColorStop(0, P.top);
-      body.addColorStop(.6, P.mid);
-      body.addColorStop(1, P.end);
-      if (cheer) for (const side of [-1, 1]) {
-        shapeAt(g, [[side * .2, -.68], [side * .62, -1.24], [side * .7, -1.1], [side * .32, -.5]], P.arm, .05);
-        blob(g, side * .68, -1.22, .09, P.hand);
-      }
+  // ---- The stands ----
+  // Four stone tiers curve round the far side of the ring, and the dead fill them. The stone is painted
+  // into the floor layer. The people are two images, calm or cheering, that move out of step: the
+  // stairways cut the crowd into blocks, and every other block moves together. Catacomb rooms are
+  // underground and have neither.
+  // end: where the tiers stop on each side. top and bottom: the slice the two images cover.
+  const STANDS = { rows: 4, end: 11.9, top: -8.8, bottom: -1 };
+  // Stairways, as parts of a tier's half width, so they fan out from the ring.
+  const AISLES = [-.78, -.5, -.17, .17, .5, .78];
+  // Half width and depth of the lip of tier k: 0 is the front wall, STANDS.rows the wall behind the last.
+  const tier = k => [arena.a + 2 + k * .9, (arena.b + .75) * K + .5 + k * .6];
+  const lipAt = (k, x) => { const [rx, ry] = tier(k); return -ry * Math.sqrt(Math.max(0, 1 - (x / rx) ** 2)); };
+
+  function paintStands(g) {
+    const P = theme().crowd, { rows, end } = STANDS, r = noise(661);
+    const curve = (rx, ry, color, wide, down = 0) => {
       g.beginPath();
-      g.moveTo(-.4, .05);
-      g.bezierCurveTo(-.42, -.6, -.36, -1.35, 0, -1.4);
-      g.bezierCurveTo(.36, -1.35, .42, -.6, .4, .05);
-      // A ragged, trailing hem instead of feet.
-      for (const [x, y] of [[.24, -.14], [.12, .12], [0, -.1], [-.14, .14], [-.26, -.12]]) g.lineTo(x, y);
-      g.closePath();
-      g.fillStyle = body;
-      g.fill();
-      g.strokeStyle = 'rgba(10,20,40,.8)';
-      g.lineWidth = .055;
+      g.ellipse(0, down, rx, ry, 0, Math.PI, Math.PI * 2);
+      g.strokeStyle = color;
+      g.lineWidth = wide;
       g.stroke();
-      shapeAt(g, [[-.2, -.92], [-.18, -1.16], [0, -1.24], [.18, -1.16], [.2, -.92], [0, -.82]], P.face, .035);
-      for (const dx of [-.08, .08]) {
-        blob(g, dx, -1.02, .075, P.eye);
-        blob(g, dx, -1.02, cheer ? .04 : .03, P.pupil);
+    };
+    g.save();
+    g.beginPath();
+    g.rect(-end, bounds.y, end * 2, .4 - bounds.y);
+    g.clip();
+    // The shadow the front wall throws on the water.
+    curve(tier(0)[0] - .7, tier(0)[1] - .7, 'rgba(0,0,0,.32)', .5, .25);
+    for (let k = rows; k >= 0; k--) {
+      const [rx, ry] = tier(k), [ix, iy] = k ? tier(k - 1) : [rx - .7, ry - .7];
+      // The riser: lit under its lip, in shadow where it meets the tier below; paler the farther it is.
+      g.beginPath();
+      g.ellipse(0, 0, rx, ry, 0, Math.PI, Math.PI * 2);
+      g.ellipse(0, 0, ix, iy, 0, Math.PI * 2, Math.PI, true);
+      g.closePath();
+      g.save();
+      g.scale(1, ry / rx);
+      const face = g.createRadialGradient(0, 0, ix, 0, 0, rx);
+      face.addColorStop(0, P.foot);
+      face.addColorStop(1, P.face);
+      g.fillStyle = face;
+      g.fill();
+      g.fillStyle = `rgba(${P.haze},${k * .07})`;
+      g.fill();
+      g.restore();
+      // Masonry joints and a few worn patches.
+      g.strokeStyle = P.joint;
+      g.lineWidth = .04;
+      for (let a = Math.PI + r() * .05; a < Math.PI * 2; a += (.8 + r() * .7) / rx) {
+        const c = Math.cos(a), sn = Math.sin(a);
+        g.beginPath();
+        g.moveTo(c * ix, sn * iy);
+        g.lineTo(c * rx, sn * ry);
+        g.stroke();
+        if (r() < .2) blob(g, c * (rx + ix) / 2 + r() * .4, sn * (ry + iy) / 2, .07 + r() * .12, P.joint);
       }
-      if (cheer) blob(g, 0, -.9, .045, P.mouth);
-      return c;
-    });
+      // Low arched doors in the front wall.
+      if (!k) for (let a = Math.PI + .06; a < Math.PI * 2; a += 1.5 / rx) {
+        const x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+        shapeAt(g, [[x - .18, y + .66], [x - .18, y + .32], [x, y + .17], [x + .18, y + .32], [x + .18, y + .66]], P.shade, 0);
+      }
+      curve(rx, ry, P.shade, .07, .09);
+      curve(rx, ry, P.lip, .085);
+      if (!k) continue;
+      for (const at of AISLES) {
+        const x0 = at * ix, y0 = lipAt(k - 1, x0), x1 = at * rx, y1 = lipAt(k, x1);
+        shapeAt(g, [[x0 - .3, y0], [x0 + .3, y0], [x1 + .27, y1], [x1 - .27, y1]], P.shade, 0);
+        for (const t of [.33, .66]) {
+          g.beginPath();
+          g.moveTo(mix(x0, x1, t) - .25, mix(y0, y1, t));
+          g.lineTo(mix(x0, x1, t) + .25, mix(y0, y1, t));
+          g.strokeStyle = P.step;
+          g.lineWidth = .05;
+          g.stroke();
+        }
+      }
+    }
+    g.restore();
+    // Each side ends in a stepped wall that closes every tier.
+    for (const side of [-1, 1]) {
+      const top = lipAt(rows, end) - .3, base = lipAt(0, end) + .95;
+      const at = (dx, y) => [side * (end + dx), y];
+      g.fillStyle = 'rgba(0,0,0,.35)';
+      ellipsePath(g, side * (end + .1), base, .85, .22);
+      g.fill();
+      const steps = [...Array(rows).keys()].reverse().flatMap(k => {
+        const out = .1 + (rows - 1 - k) * .13, y = lipAt(k, end);
+        return [at(out, y), at(out + .13, y)];
+      });
+      const stoneFill = g.createLinearGradient(0, top, 0, base);
+      stoneFill.addColorStop(0, P.face);
+      stoneFill.addColorStop(1, P.foot);
+      shapeAt(g, [at(-.45, top), at(.1, top), ...steps, at(.1 + rows * .13, base), at(-.45, base)], stoneFill, 0);
+      for (let k = 0; k <= rows; k++) {
+        const y = k < rows ? lipAt(k, end) : top, out = .16 + (rows - k) * .13 - (k < rows ? 0 : .06);
+        shapeAt(g, [at(-.52, y - .06), at(out, y - .06), at(out, y + .06), at(-.52, y + .06)], P.lip, 0);
+      }
+      shapeAt(g, [at(-.34, top - .06), at(-.17, top - .55), at(0, top - .06)], P.face, 0);
+      blob(g, side * (end - .17), top - .6, .11, P.finial);
+      shapeAt(g, [at(-.22, top + .75), at(-.22, top + .4), at(-.14, top + .3), at(-.06, top + .4), at(-.06, top + .75)], P.finial, 0);
+    }
   }
 
-  const shadeSpots = [[-10.1, -4.7], [-9.2, -5.25], [-6.9, -5.7], [-3.75, -5.55], [-2.9, -5.75], [-1.45, -5.6],
-    [1.45, -5.6], [2.95, -5.75], [3.7, -5.5], [6.85, -5.7], [9.25, -5.2], [10.15, -4.65],
-    // Along the flanks, where they stay in sight when the camera closes in.
-    [-10.9, -2.9], [-11.6, -1.1], [-11.35, .9], [10.9, -2.9], [11.6, -1.1], [11.35, .9]];
+  // One of the dead, seen from behind the ring: a dark shape with a thin light along its top.
+  function spectator(g, p, cheer, color, rim) {
+    const { x, y, s, turn, kind } = p, h = .92 * s;
+    const arms = cheer ? (p.arm < .45 ? [-1, 1] : p.arm < .72 ? [p.side] : []) : p.arm < .05 ? [p.side] : [];
+    for (const [lift, fill] of [[.05, rim], [0, color]]) {
+      g.save();
+      g.translate(x, y - lift);
+      g.fillStyle = g.strokeStyle = fill;
+      g.beginPath();
+      g.moveTo(-.22 * s, .25);
+      g.quadraticCurveTo(-.27 * s, -h * .56, -.09 * s, -h * .63);
+      g.lineTo(.09 * s, -h * .63);
+      g.quadraticCurveTo(.27 * s, -h * .56, .22 * s, .25);
+      g.fill();
+      if (kind < .32) {
+        g.beginPath();
+        g.moveTo(-.18 * s, -h * .58);
+        g.quadraticCurveTo(-.17 * s, -h * .98, turn, -h * 1.04);
+        g.quadraticCurveTo(.17 * s, -h * .98, .18 * s, -h * .58);
+        g.fill();
+      } else blob(g, turn, -h * .8, .13 * s, fill);
+      // A crested helmet here and there among the bare heads.
+      if (kind > .87) {
+        g.lineWidth = .08 * s;
+        g.beginPath();
+        g.arc(turn, -h * .82, .18 * s, Math.PI * 1.15, Math.PI * 1.85);
+        g.stroke();
+      }
+      g.lineWidth = .085 * s;
+      for (const d of arms) {
+        g.beginPath();
+        g.moveTo(d * .17 * s, -h * .48);
+        g.lineTo(d * .31 * s, -h * .76);
+        g.lineTo(d * .25 * s, -h * 1.1);
+        g.stroke();
+        blob(g, d * .25 * s, -h * 1.12, .055 * s, fill);
+      }
+      g.restore();
+    }
+  }
 
-  function drawCrowd() {
-    ctx.save();
-    shadeSpots.forEach(([x, y], i) => {
-      const bob = Math.sin(clock * 1.6 + i * 2.3) * .07;
-      // Each one takes a different amount of excitement to get going, and hops on its own beat.
-      const keen = clamp(excitement * 1.6 - (i * 7 % 12) / 14, 0, 1);
-      const hop = keen * Math.abs(Math.sin(clock * 9 + i * 1.7)) * .32;
-      const size = .72 + (i * 5 % 4) * .05;
-      const art = shadeArt[keen > .35 ? 1 : 0];
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = .62 + keen * .3;
-      ctx.drawImage(art, sx(x - .75 * size), (y + bob - hop - 1.7 * size) * unit, 1.5 * size * unit, 1.9 * size * unit);
-      ctx.globalCompositeOperation = 'lighter';
-      glow(sx(x), (y + bob - hop - .7 * size) * unit, unit * .65, theme().shades.glow, .12 + keen * .2);
+  // The audience, painted calm and cheering: two images each.
+  function paintShades(res) {
+    // Safari is slow to reclaim canvases, so give their memory back at once.
+    for (const c of shadeArt?.flat() ?? []) c.width = c.height = 0;
+    shadeArt = null;
+    if (dress) return;
+    const P = theme().crowd, { rows, end, top, bottom } = STANDS, scale = Math.min(res * .75, 64);
+    const r = noise(977), seats = [];
+    for (let k = 0; k < rows; k++) {
+      const [rx, ry] = tier(k);
+      for (let a = Math.PI + .02; a < Math.PI * 2 - .02; a += (.43 + r() * .15) / Math.hypot(Math.sin(a) * rx, Math.cos(a) * ry)) {
+        const x = Math.cos(a) * rx;
+        if (Math.abs(x) > end - .75 || AISLES.some(at => Math.abs(x - at * rx) < .38) || r() < .09) continue;
+        seats.push({ x, y: Math.sin(a) * ry + r() * .07, k, block: AISLES.filter(at => x > at * rx).length % 2,
+          s: .85 + r() * .3, kind: r(), turn: (r() - .5) * .07, arm: r(), side: r() < .5 ? -1 : 1 });
+      }
+    }
+    shadeArt = [false, true].map(cheer => [0, 1].map(block => {
+      const c = makeCanvas(end * 2 * scale, (bottom - top) * scale), g = c.getContext('2d');
+      g.setTransform(scale, 0, 0, scale, end * scale, -top * scale);
+      g.lineCap = g.lineJoin = 'round';
+      for (let k = rows - 1; k >= 0; k--) {
+        for (const p of seats) if (p.k === k && p.block === block) spectator(g, p, cheer, P.rows[k], P.rim);
+        // This tier's wall hides what hangs below its lip: their feet.
+        const [rx, ry] = tier(k);
+        g.globalCompositeOperation = 'destination-out';
+        g.fillStyle = '#000';
+        ellipsePath(g, 0, 0, rx + .02, ry + .03);
+        g.fill();
+        g.globalCompositeOperation = 'source-over';
+      }
+      return c;
+    }));
+  }
+
+  // How far the crowd leans over the ring: all the way while someone still standing is near death.
+  // fallenSeen and cheerUntil: how many the crowd has seen fall, and when it stops cheering the last.
+  let lean = 0, leanAt = 0, fallenSeen = 0, cheerUntil = 0;
+  function drawCrowd(duel) {
+    if (!shadeArt) return;
+    const low = duel.winner === null && duel.fighters.some(f => !f.dead && f.hp < f.maxHP * .3);
+    lean = mix(lean, low ? 1 : 0, clamp((clock - leanAt) * 2.5, 0, 1));
+    leanAt = clock;
+    // A kill brings them up with their arms raised. The blows that follow it in a team bout cap the
+    // excitement again, so the cheer keeps its own time.
+    const down = duel.fighters.filter(f => f.dead).length;
+    if (down !== fallenSeen) cheerUntil = down > fallenSeen ? clock + 3 : 0;
+    fallenSeen = down;
+    const cheer = clock < cheerUntil || excitement > .9, keen = clamp(excitement, 0, 1);
+    const { end, top, bottom } = STANDS;
+    shadeArt[cheer ? 1 : 0].forEach((art, i) => {
+      const sway = Math.sin(clock * .9 + i * 2.6) * .035 * (1 - lean);
+      const breathe = Math.sin(clock * 1.7 + i * 3.1) * .022 * (1 - lean);
+      const hop = Math.abs(Math.sin(clock * (cheer ? 8 : 6) + i * 1.57)) * (cheer ? .16 : keen * .05);
+      ctx.drawImage(art, (sway - end) * unit, (top + breathe - hop + lean * .1) * unit, end * 2 * unit, (bottom - top) * unit);
     });
-    ctx.restore();
   }
 
   function drawShafts() {
@@ -2194,18 +2343,19 @@
         at: [[-6.3, -7.7, -5.45, .8], [-2.5, -7.1, -5.35, .55], [2.5, -7.1, -5.35, .55], [6.3, -7.7, -5.45, .8]] },
       mist: '150,235,225', shaft: ['255,235,205', '190,245,230'],
       shafts: [[-7.4, 2.2, 10.5, -.42, 0], [-3.2, 1.1, 9, -.36, 2.1], [3.9, 2.7, 11, -.4, 4.2], [8.6, 1.3, 9.5, -.34, 1.3]],
-      shades: { top: '#9ef5e0', mid: '#3f9fb0', end: 'rgba(40,80,140,0)', arm: '#6ccfcb', hand: '#aef8e6', face: '#0a1c2c', eye: 'rgba(190,255,235,.35)', pupil: '#f2fffa', mouth: '#bfffee', glow: '90,230,220' },
+      crowd: { face: '#35555c', foot: '#0f212c', lip: '#618c8b', shade: '#0a1822', step: 'rgba(120,175,175,.4)', joint: 'rgba(3,14,22,.4)', haze: '55,105,140', finial: 'rgba(140,240,215,.7)',
+        rows: ['#0b1b28', '#112838', '#183648', '#214658'], rim: 'rgba(125,232,212,.55)' },
       flameCore: '#e6fff6',
       braziers: [[-8.6, -4.9, '90,220,255', '20,118,178', '66,208,236'], [8.6, -4.9, '90,220,255', '20,118,178', '66,208,236'],
         [-8.9, 4.7, '120,255,190', '16,130,100', '76,224,166'], [8.9, 4.7, '120,255,190', '16,130,100', '76,224,166']],
-      back() {
+      back(duel) {
         drawShimmer('150,255,230');
         drawCrackPulse('90,255,210');
         drawBats();
         drawFalls();
         drawMist(-5.5, .35, .55, 1.7);
         drawMist(-6.6, -.2, .3, 2.2);
-        drawCrowd();
+        drawCrowd(duel);
       },
       front() {
         drawMist(6.1, .5, .35, 1.9);
@@ -2242,19 +2392,20 @@
       fall: { core: r => `255,${150 + r() * 80},${60 + r() * 40}`, edge: '255,140,50', sheet: 'rgba(220,80,20,.25)', glow: '255,140,50', spray: '255,220,140',
         at: [[-8.6, -7.9, -5.45, .7], [-6.8, -8.4, -5.5, .5], [6.9, -8.4, -5.5, .5], [8.7, -7.9, -5.45, .7]] },
       mist: '255,120,60', shaft: ['255,170,110', '255,110,60'], shafts: [],
-      shades: { top: '#ffd0a0', mid: '#b4503c', end: 'rgba(120,30,20,0)', arm: '#e88a64', hand: '#ffd2b0', face: '#2a0a08', eye: 'rgba(255,200,150,.35)', pupil: '#fff2dc', mouth: '#ffd8b8', glow: '255,140,80' },
+      crowd: { face: '#3b2a2a', foot: '#120a0b', lip: '#8a4426', shade: '#0b0506', step: 'rgba(190,100,55,.4)', joint: 'rgba(0,0,0,.5)', haze: '140,55,30', finial: 'rgba(255,135,55,.85)',
+        rows: ['#130708', '#1d0b0a', '#29100c', '#38170f'], rim: 'rgba(255,140,65,.6)' },
       braziers: [[-8.6, -4.9, '255,140,60'], [8.6, -4.9, '255,140,60'], [-8.9, 4.7, '255,180,90'], [8.9, 4.7, '255,180,90']],
-      back() {
+      back(duel) {
         for (const o of arena.obstacles) if (o.kind === 'pit') drawPit(o);
         drawShimmer('255,200,110');
         drawCrackPulse('255,120,40');
-        for (const [x, foot, tall, phase] of [[-10.1, -3.0, 2.1, 0], [-2.5, -4.8, 1.6, 1.7], [2.5, -4.8, 1.6, 3.1], [10.1, -3.0, 2.1, 4.4]]) {
-          banner(x, foot, tall, .58, tall * .6, ['#6a1410', '#d89a3a', '#1a0a08'], phase);
-        }
         drawFalls();
         drawMist(-5.5, .3, .3, 1.7);
         drawMist(-6.8, -.25, .22, 2.4);
-        drawCrowd();
+        drawCrowd(duel);
+        for (const [x, foot, tall, phase] of [[-10.1, -3.0, 2.1, 0], [-2.5, -4.8, 1.6, 1.7], [2.5, -4.8, 1.6, 3.1], [10.1, -3.0, 2.1, 4.4]]) {
+          banner(x, foot, tall, .58, tall * .6, ['#6a1410', '#d89a3a', '#1a0a08'], phase);
+        }
       },
       front() { drawMist(6.1, .45, .22, 1.9); },
       motes: () => drawMotes(54, ['255,170,70', '255,220,140', '255,120,40'], 2.4, 4.2, .1)
@@ -2278,11 +2429,12 @@
         at: [[-6.3, -7.6, -5.45, .7], [6.3, -7.6, -5.45, .7]] },
       mist: '255,246,220', shaft: ['255,240,190', '255,220,160'],
       shafts: [[-7.4, 2.2, 10.5, -.42, 0], [-3.2, 1.1, 9, -.36, 2.1], [3.9, 2.7, 11, -.4, 4.2], [8.6, 1.3, 9.5, -.34, 1.3]],
-      shades: { top: '#fff6d2', mid: '#c4b07a', end: 'rgba(160,140,90,0)', arm: '#f0dca0', hand: '#fffae0', face: '#3a3a52', eye: 'rgba(255,250,210,.4)', pupil: '#ffffff', mouth: '#fff4d8', glow: '255,236,170' },
+      crowd: { face: '#97927f', foot: '#474c5c', lip: '#cbb67e', shade: '#3a3f52', step: 'rgba(225,210,165,.5)', joint: 'rgba(50,52,70,.3)', haze: '165,160,205', finial: 'rgba(245,205,110,.95)',
+        rows: ['#23253c', '#2f334e', '#3d4361', '#4e5675'], rim: 'rgba(255,230,170,.65)' },
       washLight: true, flameCore: '#fff3b4',
       braziers: [[-8.6, -4.9, '255,140,40', '212,70,18', '255,160,34'], [8.6, -4.9, '255,140,40', '212,70,18', '255,160,34'],
         [-8.9, 4.7, '255,160,55', '222,88,18', '255,176,46'], [8.9, 4.7, '255,160,55', '222,88,18', '255,176,46']],
-      back() {
+      back(duel) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         ctx.scale(1, K);
@@ -2290,12 +2442,12 @@
         ctx.restore();
         drawShimmer('255,250,215');
         drawBirds();
+        drawFalls();
+        drawMist(-5.5, .25, .4, 1.7);
+        drawCrowd(duel);
         for (const [x, foot, tall, phase] of [[-10.1, -3.0, 2.1, 0], [-2.5, -4.8, 1.6, 2.2], [2.5, -4.8, 1.6, 3.6], [10.1, -3.0, 2.1, 5.1]]) {
           banner(x, foot, tall, .5, tall * .58, ['#f4efe0', '#d8b45c', '#7fae5a'], phase);
         }
-        drawFalls();
-        drawMist(-5.5, .25, .4, 1.7);
-        drawCrowd();
       },
       front() {
         drawShafts();
@@ -4832,7 +4984,7 @@
     ctx.drawImage(floor, bounds.x * unit, bounds.y * unit, bounds.w * unit, bounds.h * unit);
     ctx.drawImage(decals, bounds.x * unit, bounds.y * unit, bounds.w * unit, bounds.h * unit);
     const scenery = theme();
-    scenery.back();
+    scenery.back(duel);
     if (pose) {
       // Keep the live projection and sprite scale, with a quiet floor behind the silhouettes.
       ctx.fillStyle = 'rgba(5, 15, 23, .65)';

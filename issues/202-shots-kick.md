@@ -1,10 +1,10 @@
 ---
 title: Make every shot kick
-status: open
+status: in-progress
 depends_on: []
 priority: 102
 tokens: 5k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/arena-look-plan.md
 ---
 **Goal:** you can see the moment a shot leaves, and that the weapon is empty afterwards.

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 14:23 +0100 · A crowd in the stands
+
+The temple, forge and garden arenas now have curved stone stands full of the dead behind the ring, in place of the ghosts floating on the water. They sway, lean in when a fighter is near death and jump up with raised arms at a kill. The far-side waterfalls and lava falls are gone, and the stands hide much of the old backdrop.
+
+**Check:** open the Fight Sim, try each map and watch behind the ring, especially at the first kill.
+
 ### 2026-12-25 14:17 +0100 · Blows you can read
 
 Every melee blow now has three clear pictures: the weapon drawn back as the shoulders turn and the front foot lifts, the hit, and a follow-through held before the guard returns. Thrusts no longer look the same from start to finish, and on the champions heavy weapons hang longer at both ends. Fights play out exactly as before.
