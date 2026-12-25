@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-25 22:16 +0100 · Catacombs rooms count only once saved
+
+If a room's result cannot be saved, the Catacombs now says so instead of reporting it cleared, and the room waits to be settled.
+
+**Check:** start a Catacombs run, reload during a fight, and see the room's outcome once before you resume.
+
 ### 2026-12-25 22:11 +0100 · Fight engine split into smaller parts
 
 The arena simulation is now several smaller files. Fights play exactly as before.

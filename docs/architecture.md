@@ -240,7 +240,9 @@ balance and `tests/catacombs-balance.test.ts` keeps the clear rates in wide band
 `shade.catacombs` the record. `beginDelve()` spends Energy (`rules/energy.ts`, shared with `pk.ts`),
 `stepDelve()` saves each step and pays the run once when it ends (a step that isn't further on than the save is
 refused), and `resumeDelve()` fights out a room nobody is watching. `ui/catacombs/Lanternfall.tsx` is the tab;
-it hands `Run.tsx` every step through `game.act()` and sets `shade.delve = null` when the result is dismissed.
+watched and left rooms are both settled by
+`application/delve.ts` through `game.execute()`, which answers with the result and the bout's replay request only
+once it is saved. The other steps go from `Run.tsx` through `game.act()`, and it sets `shade.delve = null` when the result is dismissed.
 A change to the sim changes how a saved room in progress comes out.
 On a clear, `settle()` adds the dungeon's materials to the Pack or to `shade.catacombs.waiting` if full.
 `collectScrap()` transfers one clear's reward at a time. The optional `delve.scrap` records the result text

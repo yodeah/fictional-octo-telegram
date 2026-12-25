@@ -2,11 +2,12 @@
 // is written to the save (rules/delve.ts); the screens of a run are the practice mode's.
 
 import { useEffect, useRef, useState } from 'react';
+import { delveRoom, type RoomOrder } from '../../application/delve.ts';
 import { loadHades } from '../../fight/arena.ts';
-import { DELVE_COST, DUNGEONS, type DungeonId, type Run } from '../../rules/catacombs.ts';
+import { DELVE_COST, DUNGEONS, type CatacombSim, type DungeonId, type Run } from '../../rules/catacombs.ts';
 import { xpToNext } from '../../rules/curve.ts';
 import {
-  beginDelve, cantDelve, clearRewards, collectScrap, dungeonLock, openDelve, recordOf, resumeDelve, stepDelve
+  beginDelve, cantDelve, clearRewards, collectScrap, dungeonLock, openDelve, recordOf, stepDelve
 } from '../../rules/delve.ts';
 import { itemCount } from '../../rules/gear.ts';
 import { DAILY_ENERGY, ENERGY_HOURS, ENERGY_MAX, energyIn, pkState } from '../../rules/energy.ts';
@@ -23,17 +24,23 @@ export function Catacombs({ game, say }: { game: Game; say: (message: string | n
   const [left, setLeft] = useState('');
   const top = useRef<HTMLDivElement>(null);
 
+  /** Fights and saves the room on screen. Nothing is answered unless the save took it. */
+  function settle(sim: CatacombSim, order: RoomOrder) {
+    const settled = game.execute(delveRoom(sim, order));
+    say(settled.ok ? null : settled.error);
+    return settled.ok ? settled.value : null;
+  }
+
   /** Fights out a room nobody is watching. */
   async function settleRoom() {
     if (shade.delve?.phase !== 'fight') return;
     const { Sim } = await loadHades();
-    let told = '';
-    game.act((s, at) => {
-      const result = resumeDelve(s, Sim, at);
-      if (result) told = `You left in the middle of room ${s.delve!.room}. It was fought without you: ${result.won ? 'cleared' : 'you fell'}.`;
-    });
-    if (!told) return;
-    setLeft(told);
+    // Another press may have settled it while the arena loaded.
+    const waiting = openDelve(shade);
+    if (waiting?.phase !== 'fight') return;
+    const settled = settle(Sim, waiting);
+    if (!settled) return;
+    setLeft(`You left in the middle of room ${settled.room}. It was fought without you: ${settled.result.won ? 'cleared' : 'you fell'}.`);
     if (!openDelve(shade)) setOpen(true);
   }
   useEffect(() => { settleRoom().catch(() => say('The arena could not be loaded. Reload to go on with your run.')); }, []);
@@ -61,6 +68,7 @@ export function Catacombs({ game, say }: { game: Game; say: (message: string | n
         canSkip={record.cleared.includes(run.dungeon)}
         again={{ label: `Descend again · ${DELVE_COST} Energy`, why: cantDelve(shade, run.dungeon, now) }}
         onRun={(next: Run) => say(game.act((s, at) => stepDelve(s, next, at)))}
+        onFought={sim => settle(sim, run)?.result ?? null}
         onAgain={() => descend(run.dungeon)} onExit={done} />
     );
   }

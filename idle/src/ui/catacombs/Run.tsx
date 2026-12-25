@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { SimFighter } from '../../rules/build.ts';
-import { DUNGEONS, enterDoor, finishRoom, leave, takeBoon, type CatacombSim, type Run } from '../../rules/catacombs.ts';
+import { DUNGEONS, enterDoor, finishRoom, leave, takeBoon, type CatacombSim, type RoomResult, type Run } from '../../rules/catacombs.ts';
 import { BoonPick } from './BoonPick.tsx';
 import { CatacombFight } from './CatacombFight.tsx';
 import { Result } from './Result.tsx';
@@ -22,12 +22,14 @@ interface Props {
   again?: { label: string; why?: string | null };
   /** Every step of the run, as a new object. */
   onRun: (run: Run) => void;
+  /** Settles the watched room where the run is kept, or null if it was not. Without it the room is settled here. */
+  onFought?: (sim: CatacombSim) => RoomResult | null;
   onAgain: () => void;
   onExit: () => void;
 }
 
 export function RunView({
-  run, champion, canSkip, embedded, opening = '', exit = 'Change champion', again, onRun, onAgain, onExit
+  run, champion, canSkip, embedded, opening = '', exit = 'Change champion', again, onRun, onFought, onAgain, onExit
 }: Props) {
   /** What just happened, for the screen that follows a room. */
   const [news, setNews] = useState(opening);
@@ -52,10 +54,13 @@ export function RunView({
     setNews(next.door?.kind === 'font' ? `You drink from the font: +${next.hp - before} life.` : '');
   });
 
-  const fought = (sim: CatacombSim) => step(next => {
-    const result = finishRoom(next, champion, sim);
-    if (result?.won) setNews(`Room ${next.room} cleared in ${Math.round(result.time)} s · ${result.kills} slain.`);
-  });
+  const tell = (result: RoomResult | null) => {
+    if (result?.won) setNews(`Room ${run.room} cleared in ${Math.round(result.time)} s · ${result.kills} slain.`);
+  };
+  const fought = (sim: CatacombSim) => {
+    if (onFought) tell(onFought(sim));
+    else step(next => tell(finishRoom(next, champion, sim)));
+  };
 
   return (
     <Box className={embedded ? 'catacombs delve-run' : 'catacombs'} ref={top} tabIndex={-1}>

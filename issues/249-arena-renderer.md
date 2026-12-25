@@ -1,10 +1,10 @@
 ---
 title: Separate impact classification and drawing
-status: open
+status: in-progress
 depends_on: [248]
 priority: 2
 tokens: 20k
-tags: [open-issue, blocked]
+tags: [open-issue, in-progress]
 source: docs/architecture-plan.md
 ---
 Follow [milestone G](../docs/architecture-plan.md#milestones).
