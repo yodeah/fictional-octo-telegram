@@ -10,10 +10,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/*.test.ts",
+    "test": "nice -n 10 node --test --test-concurrency=$(($(getconf _NPROCESSORS_ONLN)*3/4)) tests/*.test.ts",
     "architecture": "node --input-type=module -e \"import {checkSource} from './tools/checks/architecture.ts'; checkSource()\"",
     "prebuild": "npm run architecture",
-    "test:coverage": "node --enable-source-maps --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage.lcov --test tests/*.test.ts"
+    "test:coverage": "nice -n 10 node --enable-source-maps --test-concurrency=$(($(getconf _NPROCESSORS_ONLN)*3/4)) --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage.lcov --test tests/*.test.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

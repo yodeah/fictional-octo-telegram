@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 07:35 +0100 · Quieter automated checks
+
+Nothing changes in the game. The automated checks now run at low priority and use at most three quarters of the processor, so the computer building the game stays usable.
+
+**Check:** start `npm test` in `idle/` and keep browsing or play a video while it runs.
+
 ### 2026-12-26 07:26 +0100 · Fighters are dressed from behind
 
 Seen from behind, a fighter now wears a cloth under the belt, two crossed straps over a bare back, and armor with its own back plates and buckles. A shaved head has ears and a hairline.
