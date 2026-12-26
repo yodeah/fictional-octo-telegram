@@ -1,10 +1,10 @@
 ---
 title: Stop a dead caster's bolt killing the winner
-status: in-progress
+status: done
 depends_on: []
 priority: 55.0
 tokens: 4k
-tags: [open-issue, in-progress]
+tags: [done]
 source: fighting-ideas.md
 ---
 **Goal:** once a bout is decided, nothing still in the air can kill the winner.
@@ -39,3 +39,10 @@ longbow 1 of 40. Bleeds were fixed the same way before: `stepDots` clears them o
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no
 console errors. Watch at least three bouts to the end in the Fight Sim (`fight.html`) and one hunt. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and remove
 this idea's row from [fighting-ideas.md](../fighting-ideas.md).
+
+## Result
+
+Fixed in `b8e26fa`: `stepProjectiles` (now in `engine/sim-actions.js`) strikes nothing once `duel.winner` is set, so the shot flies
+on to the wall. The test is `idle/tests/after-the-bell.test.ts`; before the fix, mirrors of seven of the engine's kits could end
+with a second death. The other late sources needed no change: by then every loser is dead, so casts and active blows only reach the
+dead, and pools and traps go idle. A floor trap that fells the champion and creatures in the same strike is left as it was.
