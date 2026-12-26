@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 09:11 +0100 · First arena round finished
+
+Nothing changes in the game. The finished instructions for the first round of arena fight work were cleared from the project notes.
+
+**Check:** `docs/next-stages.md` no longer lists the first arena round.
+
 ### 2026-12-26 09:02 +0100 · A dodge starts the next exchange
 
 Duels between champions no longer stall after a dash: a blade slips round a swing and straight back in, and an archer or caster who rolls away answers with a much quicker shot. Several arena weapons and two named weapons, Keening and The climb, were retuned to keep fights even.

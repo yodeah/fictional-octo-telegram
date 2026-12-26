@@ -3,23 +3,6 @@
 **Next big feature:** the Catacombs run mode. Its prompt and status are in
 [catacombs-build.md](catacombs-build.md).
 
-## Arena fight: finish round 1 — next
-
-This prompt stands alone; it does not use the block further down.
-
-> Finish round 1 of the arena fight work in `/Users/anemeth/Documents/ChatGPT/gladiator 3d manager`, on `main`. Read `AGENTS.md` first. Do these four issues one at a time, without subagents, and commit, push and deploy each before the next: 153 (dress the fighters' backs), 181 (close the armor at the waist), 076 (stop a dead caster's bolt killing the winner), then 161 (cut the dead time after a dash). For 161 a version is already on the local branch `fight/161`; the Result section of `issues/161-dead-time-after-dash.md` says what still fails. Rebase it and make the failing tests pass without loosening them. The commit hook rejects `sim.js` and `sprites.js` because they are over 1,000 lines: for these four issues only, you may commit with `--no-verify` after `npm run architecture`, `npm run typecheck`, `npm run build` and `npm test` all pass. Every other commit goes through the hook. Check each change in the preview at 375x812 and 1280x800, including `fight.html?seed=3`. Do not start other issues. At the end, report, and give me a prompt for splitting the oversized engine files (milestone G in `docs/architecture-plan.md`), which has to happen before round 2 of `docs/arena-parallel-prompt.md`.
-
-Stages 1 and 2 are live at https://yodeah.github.io/fictional-octo-telegram/idle/: the offline grind,
-watched hunts in the arena (the sim's `stats` block, `rules/build.ts`, `FightView`), the Cinder Pit
-(stakes on random bouts), the Infamy board (bots only so far), the painted menu and a PWA that
-installs on an iPhone and picks up each deploy.
-Paste one prompt per new session, in order. Each starts in the same worktree and ends deployed. The
-backend (plan §14) stays out of scope.
-
-Every prompt starts with this block:
-
-> Work in `/Users/anemeth/Documents/ChatGPT/gladiator 3d manager` on branch `main`. The game is the Ash & Obol PWA in `idle/` (React + Vite + TS); the rules live in `idle/src/rules/`. Read `AGENTS.md` and the plan section named below in `docs/idle-rpg-plan.md` first. No backend work. When done: run `npm test`, `npm run typecheck` and `npm run build` in `idle/`; play it with `npm run preview` (port 8164) and check the console; commit; push the branch; then deploy with `gh workflow run pages.yml --ref main` (a push to this branch alone doesn't deploy), wait for the run to succeed and check `/idle/` live. Commit, push and deploy after each playable step so I can check it on my iPhone, and check every screen at 375 px with no sideways scrolling. Remove anything you implement from `ideas.md` and add new ideas you notice. When the context fills up or the stage is done, give me the next stage's prompt.
-
 ## Stage 2: watch your hunts in the arena (done)
 
 Shipped in `7c8ef7b`, with the phone and PWA pass, the menu art, the Cinder Pit and the Infamy board
