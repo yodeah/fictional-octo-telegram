@@ -221,9 +221,9 @@ export const signatures: Record<string, Signature> = {
     summary: 'Clean shots burn for 18% more over 2.5 s.'
   },
   keening: {
-    sim: { kind: 'smoke', name: 'Keening', accuracy: .3, secs: 3 },
+    sim: { kind: 'smoke', name: 'Keening', accuracy: .4, secs: 3 },
     hunt: { foeDps: .86 },
-    summary: 'Clean hits fill the foe’s ears with keening: 30% less accuracy for 3 s.'
+    summary: 'Clean hits fill the foe’s ears with keening: 40% less accuracy for 3 s.'
   },
   wintergrove: {
     sim: { kind: 'chill', name: 'Winter grove', secs: .6 },
@@ -286,9 +286,9 @@ export const signatures: Record<string, Signature> = {
     summary: 'Each clean shot in a row hits 12% harder, up to 60%. The chain breaks after 3 s without a hit.'
   },
   brokenstair: {
-    sim: { kind: 'burn', name: 'The climb', share: .3, secs: 3, heavyOnly: true, heal: .4, color: '#ffe0a0' },
+    sim: { kind: 'burn', name: 'The climb', share: .5, secs: 3, heavyOnly: true, heal: .4, color: '#ffe0a0' },
     hunt: { power: 1.1, leech: .04 },
-    summary: 'Heavy blows burn for 30% more over 3 s, and the burn heals you for part of it.'
+    summary: 'Heavy blows burn for 50% more over 3 s, and the burn heals you for part of it.'
   }
 };
 

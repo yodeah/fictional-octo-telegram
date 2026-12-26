@@ -46,7 +46,7 @@
       shieldHits: shields[kit.shield].durability, move: kit.move, charges, maxCharges: charges, rechargeAt: 0,
       zones: { tip: 0, shaft: 0, close: 0, far: 0, body: 0 }, dashes: 0,
       action: null, dash: null, readyAt: .5 + index * .12, stunnedUntil: 0, frozenUntil: 0, chilledUntil: 0,
-      hastedUntil: 0, safeUntil: 0, detour: 0, fleetUntil: 0, hinderedUntil: 0, pinnedUntil: 0, counterUntil: 0, riposte: false, lastStanceHit: -9, lastHurt: -9,
+      hastedUntil: 0, safeUntil: 0, detour: 0, fleetUntil: 0, openUntil: 0, counterDrawUntil: 0, hinderedUntil: 0, pinnedUntil: 0, counterUntil: 0, riposte: false, lastStanceHit: -9, lastHurt: -9,
       cooldowns: {}, novaReady: 0, strafe: index ? 1 : -1, strafeUntil: 0, threatSeen: null, stride: 0, gait: 0,
       dead: false, dealt: 0, escapes: 0, nextClose: 0, kickReady: 2, bashReady: stats?.milestones ? 0 : 2, altReady: 1.5, guardDownUntil: 0,
       stats, glances: 0,

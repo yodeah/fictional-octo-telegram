@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 09:02 +0100 · A dodge starts the next exchange
+
+Duels between champions no longer stall after a dash: a blade slips round a swing and straight back in, and an archer or caster who rolls away answers with a much quicker shot. Several arena weapons and two named weapons, Keening and The climb, were retuned to keep fights even.
+
+**Check:** watch a bout between two builds with a Dash and look for the quick return blow; in the Encyclopedia, search for dashes.
+
 ### 2026-12-26 07:54 +0100 · The winner stays standing
 
 A fallen caster's bolt or a fallen archer's arrow can no longer kill the winner after the bout is over. It now flies past and ends at the wall, and the result of a bout is the same as before.

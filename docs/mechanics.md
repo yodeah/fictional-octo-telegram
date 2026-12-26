@@ -143,7 +143,8 @@ dropped relic of 8 or more points needs 50 in its stat. Helms keep style power b
 Each of the 46 unique weapons has one rule of its own, while it is held (main or drawn secondary).
 In rated arena bouts `sim.js` resolves it from `stats.sig`; on hunts `combat.ts` and `farm.ts` count
 it as below. Only clean (non-glancing) blows that deal damage trigger it, never kicks or bashes; a
-killing blow triggers only Reap. Bleeds and burns stop once the bout is decided.
+killing blow triggers only Reap. Bleeds and burns stop once the bout is decided. A foe locked or shackled
+in an arena bout also cannot dodge until it wears off.
 Bleeds and burns tick every 0.5 s through armor, and a new one adds what was left of the old.
 
 | Weapon | Signature | Arena | Hunt |
@@ -180,7 +181,7 @@ Bleeds and burns tick every 0.5 s through armor, and a new one adds what was lef
 | Twin-fang katar | Second fang | Critical hits come 20% more often | +20% crit |
 | Soot-fletched longbow | Soot sight | A shot that misses its mark still deals 65% instead of 25% | glances deal 65% |
 | Cinder sling | Live coal | Clean shots burn for 18% more over 2.5 s | ×1.11 damage |
-| Keening wand | Keening | Clean hits fill the foe's ears with keening: 30% less accuracy for 3 s | enemy deals ×0.86 |
+| Keening wand | Keening | Clean hits fill the foe's ears with keening: 40% less accuracy for 3 s | enemy deals ×0.86 |
 | Winter-grove spear | Winter grove | Every clean hit chills the foe for 0.6 s: slower steps, slower blows | enemy deals ×0.80 |
 | Hoarfrost bow | Hoarfrost | Every clean shot chills the foe for 0.5 s: slower steps, slower blows | enemy deals ×0.89 |
 | Gravedigger's mattock | Dig | Every third clean hit deals 35% more and nearly double the stance damage | ×1.10 damage |
@@ -193,7 +194,7 @@ Bleeds and burns tick every 0.5 s through armor, and a new one adds what was lef
 | Orchard-keeper's glaive | Pruning | Clean hits make the foe bleed for 30% more over 3 s | ×1.12 damage |
 | Sand-drinker | Drinks the sand | Heals 8% of the damage it deals | heals 16% of damage |
 | Dawnstring | First light | Each clean shot in a row hits 12% harder, up to 60%. The chain breaks after 3 s without a hit | ×1.14 damage |
-| Maul of the Broken Stair | The climb | Heavy blows burn for 30% more over 3 s, and the burn heals you for part of it | ×1.10 damage, heals 4% of damage |
+| Maul of the Broken Stair | The climb | Heavy blows burn for 50% more over 3 s, and the burn heals you for part of it | ×1.10 damage, heals 4% of damage |
 
 `node tools/signatures.ts [bouts]` in `idle/` measures each: hunt XP an hour with and without it
 (+4% to +16%) and against a common weapon of the same base and metal, and a mirror against the same
@@ -464,6 +465,14 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
   determines whether the shade dashes, rolls or blinks. Enemies have one charge; archers and casters
   from level 30 have two. Pit Champions Varro and Cassian get two and three respectively. Fight Sim kits
   start with two.
+- The counter window: when two rated champions (builds with stats, not catacomb creatures or the Fight Sim)
+  fight, a dodge opens the next exchange. A dash, roll or blink that dodges leaves the dodged fighter open for
+  1.6 s: no dash, roll or blink of their own and no sidestepping a shot. A blade dashing out of a blade's swing
+  comes out on the attacker's flank at the distance it likes to stand, so it flows into a Dash-strike (a sweep
+  that hits all round is still leapt clear of). A blade dashing past a shot heads 0.9 rad off the line to the
+  shooter. A shooter or caster that rolls or blinks away from a crowding blade leaves it open for 1.2 s, and
+  the blade moves 25% faster for 1.2 s. After either kind of roll or blink, the next shot or spell winds up
+  twice as fast if it begins within 0.6 s of coming out. Rolls and blinks prefer to land in sight of the rival.
 - Range bands on melee blows, by distance between bodies. Long weapons (rapier, Tide lance, spear, trident, glaive,
   greatsword, falx, the sword's Lunge): shaft (under 55% of reach) 85% damage, 80% stance, 0.1 s longer
   recovery and no trident slow; tip (80% or more) 120% damage, 115% stance. Short weapons (gladius, sica, katar,
@@ -472,13 +481,13 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
 - Lunge: a rapier, Tide lance, spear or trident thrust steps the fighter 0.25 forward over 0.08 s as it lands (the sword's
   Lunge 0.3), never into the rival's body, so the tip reaches 2.7 (rapier), 2.97 (Tide lance), 3.05 (spear), 3.1 (trident) and
   3.05 (Lunge) against the sword's 2.0. A lunging fighter attacks from up to reach + lunge and stands off by it.
-- Arena weapon damage differs from the Pack's number for melee weapons, tuned so every melee weapon wins
-  38–63% on average against equal-level builds in the level-30 test (`idle/tools/arena-balance.ts`): spear 15, axe 25, mace 16,
-  Sun khopesh 14, Tide lance 17, hammer 17, flail 18, maul 48, greatsword 39, falx 31, glaive 39, rapier 9, trained katar 10, gladius 11, sica 11
-  (sword 13 and trident 14 as in the Pack). The idle hunt and the shop use the Pack's numbers.
-- Ranged weapons are tuned the same way against every weapon and spellbook (every one wins 43–67% at equal
-  level): longbow 30 (Full draw 39), heavy crossbow 45 (Siege bolt 48), repeating bow 17 (Volley 13 an
-  arrow), sling 14 (Lob 16), crossbow 30 (Braced shot 41), pilum 34 (throw 28), composite bow 20 (Snap shot 12).
+- Arena weapon damage differs from the Pack's number for most weapons, tuned so every melee weapon wins
+  38–63% on average against equal-level builds in the level-30 test (`idle/tools/arena-balance.ts`): spear 15, axe 25, mace 17,
+  Sun khopesh 14, Tide lance 17, hammer 16, flail 19, maul 48, greatsword 39, falx 31, glaive 39, rapier 9, trained katar 11,
+  gladius 11 (Low stab 20), sica 12, sword 14 (trident 14 as in the Pack). The idle hunt and the shop use the Pack's numbers.
+- Ranged weapons are tuned the same way against every weapon and spellbook (every one wins 35–67% at equal
+  level): longbow 27 (Full draw 36), heavy crossbow 37 (Siege bolt 40), repeating bow 16 (Volley 12 an
+  arrow), sling 14 (Lob 16), crossbow 26 (Braced shot 37), pilum 31 (throw 25), composite bow 19 (Snap shot 11).
 - A rated fighter reads 40% of incoming shots, decided once a shot: it sidesteps an arrow in flight or cuts
   back against one being aimed. The Fight Sim's own champions read 70%.
 - Cornered: a shooter or caster with no dash charge, within 3.2 of a blade that stands between it and the middle

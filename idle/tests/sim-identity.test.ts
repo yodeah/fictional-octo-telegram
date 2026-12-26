@@ -17,7 +17,8 @@ const sim = load('../public/engine/sim.js');
 // Re-pinned for the stab lunge (rapier, spear, trident and the sword's Lunge step forward as they land).
 // Re-pinned for corner behavior (a shooter or caster pinned to the wall with no dash slides along it, shoves or fires a wall shot).
 // Re-pinned for weapon parries and the riposte that follows (fencing blades with no shield up).
-const HASH = 'f90d50e4552df3e2';
+// Re-pinned for the arena damage retune that came with the counter window (the window itself is rated only).
+const HASH = '2ecd0e798f0cfbed';
 
 test('unrated bouts match the pinned Fight Sim baseline', () => {
   const h = createHash('sha256');

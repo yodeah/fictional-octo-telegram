@@ -40,7 +40,7 @@ function settlesAsPit(name: string) {
 
 test('GIVEN a rated bout with a second weapon WHEN it is replayed THEN each swap, draw, death and HP total matches', () => {
   const result = replay(read('weapon-swap'));
-  assert.equal(result.marks.filter(m => m.includes(' swap ')).length, 4);
+  assert.equal(result.marks.filter(m => m.includes(' swap ')).length, 5);
   settlesAsPit('weapon-swap');
 });
 

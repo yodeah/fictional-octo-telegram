@@ -120,6 +120,20 @@
   // Long bouts turn into sudden death so two cautious fighters cannot circle forever.
   const frenzy = duel => 1 + Math.max(0, duel.time - 45) * .025;
 
+  // ---- The counter: between rated champions a dodge opens the next exchange ----
+  // Whoever was dodged is left open for a moment: no dash, roll or blink of their own and no
+  // sidestepping a shot, so the answer finds them there.
+  const COUNTER = {
+    open: 1.6,      // Seconds the dodged one is open.
+    crowded: 1.2,   // Seconds a blade is open after a shooter or caster breaks away from it,
+    pursuit: 1.2,   // and seconds it runs as fast as they do, so the walk back in stays short.
+    draw: .5,       // Windup of the shot or spell that answers a roll or blink,
+    window: .6,     // if it begins this soon after coming out of it.
+    forward: .9,    // Radians off the straight line at the shooter that a blade dashes past their shot.
+    sightline: 4    // How much a roll or blink avoids landing out of sight.
+  };
+  const duelists = (a, b) => !!(a.stats && b.stats && a.kit.champion && b.kit.champion);
+
   // ---- Obstacles ----
   // A circle is { x, y, r }; a wall is { x, y, x2, y2, r }, a line with rounded ends.
 
@@ -217,7 +231,7 @@
     radius, clamp, unit, angleDiff, seeded, styleOf, rating, emit, useMilestone, enemiesOf, alliesOf, other,
     blockingAlly, ownerTeam, dist, readChance, shieldUp, defense, stanceLimit, hitChance, through, mobility,
     helpless, rising, frenzy, spine, approach, lineOfSight, pathClear, constrain, inWarning, feared,
-    waveLeft
+    waveLeft, COUNTER, duelists
   };
   if (typeof module !== 'undefined') module.exports = api;
   else root.HadesSimCore = api;

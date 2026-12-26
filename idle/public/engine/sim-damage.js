@@ -265,6 +265,7 @@
       sigEvent(duel, attacker, defender, sig, { until: t + sig.secs });
     } else if (sig.kind === 'toll') {
       defender.pinnedUntil = Math.max(defender.pinnedUntil, t + sig.secs);
+      defender.openUntil = Math.max(defender.openUntil, t + sig.secs);
       sigEvent(duel, attacker, defender, sig, { until: t + sig.secs });
     } else if (sig.kind === 'arc' && duel.random() < sig.chance) {
       const others = enemiesOf(duel, attacker).filter(o => !o.dead && o !== defender && !rising(duel, o));

@@ -7,8 +7,8 @@
   const actions = node ? require('./sim-actions.js') : root.HadesSimActions;
   const { weapons, spells, moves } = D;
   const {
-    radius, unit, angleDiff, styleOf, emit, enemiesOf, alliesOf, blockingAlly, ownerTeam, dist, readChance,
-    shieldUp, defense, stanceLimit, spine, approach, lineOfSight, pathClear, constrain
+    radius, clamp, unit, angleDiff, styleOf, emit, enemiesOf, alliesOf, blockingAlly, ownerTeam, dist, readChance,
+    shieldUp, defense, stanceLimit, spine, approach, lineOfSight, pathClear, constrain, COUNTER, duelists
   } = core;
   const { tryCast, BLINK_NEAR, blink } = hazards;
   const {
@@ -24,11 +24,13 @@
       - Math.hypot(spot.x - x, spot.y - y) * .8;
   }
 
-  function bestHeading(duel, f, rival, reach) {
+  // sightline counts against a spot the rival can't be shot at from.
+  function bestHeading(duel, f, rival, reach, sightline = 0) {
     let best = 0, bestScore = -Infinity;
     for (let i = 0; i < 16; i++) {
-      const angle = i / 16 * Math.PI * 2;
-      const score = escapeScore(duel.arena, f.x + Math.cos(angle) * reach, f.y + Math.sin(angle) * reach, rival) + duel.random() * .8;
+      const angle = i / 16 * Math.PI * 2, x = f.x + Math.cos(angle) * reach, y = f.y + Math.sin(angle) * reach;
+      const score = escapeScore(duel.arena, x, y, rival) + duel.random() * .8
+        - (sightline && !lineOfSight(duel.arena, { x, y }, rival, .5) ? sightline : 0);
       if (score > bestScore) { bestScore = score; best = angle; }
     }
     return best;
@@ -39,7 +41,7 @@
     for (const foe of enemiesOf(duel, f)) {
       const a = foe.action;
       if (!foe.dead && a && !a.hit && a.t < a.windup && a.windup - a.t < .24 && a.shape !== 'bolt' && a.shape !== 'self' && covers(foe, a, f, radius * f.size + .15)) {
-        return { id: a.id, angle: Math.atan2(f.y - foe.y, f.x - foe.x), weight: weapons[a.weapon].heavy ? 1.5 : 1 };
+        return { id: a.id, angle: Math.atan2(f.y - foe.y, f.x - foe.x), weight: weapons[a.weapon].heavy ? 1.5 : 1, foe, shape: a.shape };
       }
     }
     for (const p of duel.projectiles) {
@@ -47,23 +49,55 @@
       const dx = f.x - p.x, dy = f.y - p.y, speed = Math.hypot(p.vx, p.vy);
       const along = (dx * p.vx + dy * p.vy) / speed;
       if (along > 0 && along / speed < .32 && Math.abs(dx * p.vy - dy * p.vx) / speed < .8) {
-        return { id: p.id, angle: Math.atan2(p.vy, p.vx), weight: spells[p.spellKey]?.freeze ? 1.6 : 1 };
+        return { id: p.id, angle: Math.atan2(p.vy, p.vx), weight: spells[p.spellKey]?.freeze ? 1.6 : 1, foe: duel.fighters[p.owner], shot: true };
       }
     }
     return null;
   }
 
+  const sightline = (f, rival) => styleOf(f) !== 'melee' && duelists(f, rival) ? COUNTER.sightline : 0;
+
+  // Where a blade stands from its rival. A long weapon wants its tip on them, a short one wants to be
+  // inside; a lunging thrust stands off by its step, so the step brings the tip to the same distance.
+  const standoff = weapon => (weapon.lunge || 0) + (weapon.shape === 'slam' ? weapon.reach : weapon.reach * (weapon.range === 'long' ? .88 : weapon.range === 'short' ? .7 : .78));
+
+  // The heading that carries a dash round a swinging foe and out on their flank, at striking distance,
+  // where it flows into a Dash-strike. The other side is taken when a wall or stone is in the way.
+  function flankAngle(duel, f, foe, side, distance) {
+    const d = dist(f, foe), want = standoff(weapons[f.weapon]);
+    const turn = Math.acos(clamp((d * d + want * want - distance * distance) / Math.max(2 * d * want, 1e-9), -1, 1));
+    const from = Math.atan2(f.y - foe.y, f.x - foe.x);
+    const spot = s => ({ x: foe.x + Math.cos(from + turn * s) * want, y: foe.y + Math.sin(from + turn * s) * want });
+    const to = constrain(duel.arena, spot(side), radius * f.size) ? spot(-side) : spot(side);
+    return Math.atan2(to.y - f.y, to.x - f.x);
+  }
+
+  // A blade slips round a blade's swing, or past a shot and on toward the shooter, instead of leaping
+  // away. A sweep that hits all round is still leapt clear of.
+  function evadeAngle(duel, f, rival, threat, side) {
+    const move = moves[f.move];
+    if (f.move !== 'dash') return bestHeading(duel, f, rival, move.distance, sightline(f, rival));
+    if (duelists(f, threat.foe)) {
+      if (threat.shot) return threat.angle + Math.PI + side * COUNTER.forward;
+      if (threat.shape !== 'spin' && threat.shape !== 'nova') return flankAngle(duel, f, threat.foe, side, move.distance);
+    }
+    return threat.angle + side * Math.PI / 2;
+  }
+
   function tryEvade(duel, f, rival) {
-    if (f.training && f.maxCharges === 0) return false;
+    if (f.training && f.maxCharges === 0 || f.openUntil > duel.time) return false;
     const threat = threatTo(duel, f);
     if (!threat || f.threatSeen === threat.id) return false;
     f.threatSeen = threat.id;
-    const move = moves[f.move];
     const nerve = (f.kit.champion ? .5 : f.move === 'dash' ? .3 : .34) * threat.weight;
     if (duel.random() > nerve || f.charges < 1) return false;
     const side = duel.random() < .5 ? 1 : -1;
-    const angle = f.move === 'dash' ? threat.angle + side * Math.PI / 2 : bestHeading(duel, f, rival, move.distance);
-    return startDash(duel, f, angle, 'evade');
+    if (!startDash(duel, f, evadeAngle(duel, f, rival, threat, side), 'evade')) return false;
+    if (duelists(f, threat.foe)) {
+      threat.foe.openUntil = duel.time + COUNTER.open;
+      if (styleOf(f) !== 'melee') f.counterDrawUntil = duel.time + moves[f.move].time + COUNTER.window;
+    }
+    return true;
   }
 
   // Heading toward the rival that goes around whichever obstacle is in the way. Along a wall it
@@ -151,7 +185,7 @@
       f.strafeUntil = duel.time + (weave ? .45 + duel.random() * .45 : .8 + duel.random() * 1.4);
       if (weave || duel.random() < .5) f.strafe *= -1;
     }
-    if (smart) {
+    if (smart && !(f.openUntil > duel.time)) {
       const dodge = juke(duel, f, rival);
       if (dodge) return dodge;
     }
@@ -168,9 +202,7 @@
     f.blindSince = null;
     f.detour = 0;
     if (weapon.style === 'melee') {
-      // A long weapon wants its tip on the rival, a short one wants to be inside.
-      // A lunging thrust stands off by its step, so the step brings the tip to the same distance.
-      const want = (weapon.lunge || 0) + (weapon.shape === 'slam' ? weapon.reach : weapon.reach * (weapon.range === 'long' ? .88 : weapon.range === 'short' ? .7 : .78));
+      const want = standoff(weapon);
       if (smart && d > want + .5) {
         // Run at where the rival is going, from the middle of the floor, to pin them against the wall.
         const lead = Math.min(.8, d / f.kit.speed * .5);
@@ -261,7 +293,14 @@
       const meleeRival = styleOf(rival) === 'melee';
       // Get out when crowded: roll or blink to the most open spot.
       if (meleeRival && d < 2.7 && f.charges > 0 && (!f.action || f.action.t > f.action.windup * .4 || d < 1.9)) {
-        if (startDash(duel, f, bestHeading(duel, f, rival, moves[f.move].distance), 'escape')) return;
+        if (startDash(duel, f, bestHeading(duel, f, rival, moves[f.move].distance, sightline(f, rival)), 'escape')) {
+          if (duelists(f, rival)) {
+            rival.openUntil = duel.time + COUNTER.crowded;
+            rival.fleetUntil = duel.time + COUNTER.pursuit;
+            f.counterDrawUntil = duel.time + moves[f.move].time + COUNTER.window;
+          }
+          return;
+        }
       }
       if (weapon.style === 'magic' && d < 2.2 && free && duel.time >= f.novaReady && f.charges < 1) {
         f.novaReady = duel.time + 8;

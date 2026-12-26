@@ -9,7 +9,7 @@
   const { weapons, armors, spells, moves, kits, switchCost } = D;
   const {
     radius, clamp, unit, angleDiff, styleOf, rating, emit, useMilestone, enemiesOf, other, dist, helpless,
-    spine, lineOfSight, constrain
+    spine, lineOfSight, constrain, COUNTER
   } = core;
   const { styleMove } = fighter;
   const { secondWind, strike } = damage;
@@ -168,6 +168,10 @@
         trained.counterBash = false;
         useMilestone(duel, f, 'counterBash', 0);
       }
+    }
+    if (!bash && !nova && weapon.style !== 'melee' && f.counterDrawUntil > duel.time) {
+      windup *= COUNTER.draw;
+      f.counterDrawUntil = 0;
     }
     if (!spell) f.energy = Math.max(0, f.energy - cost);
     if (alt) f.altReady = duel.time + alt.cooldown;

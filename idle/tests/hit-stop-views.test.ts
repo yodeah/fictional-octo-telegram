@@ -8,9 +8,11 @@ import { fileURLToPath } from 'node:url';
 import { parseSync, transformSync, Visitor } from 'rolldown/utils';
 import type { Duel, loadHades, Renderer, SimEvent, SimFighterState } from '../src/adapters/arena.ts';
 import type { BoutEnd } from '../src/fight/FightView.tsx';
-import { sampleShade } from '../src/rules/build.ts';
+import { enemyFighter, lineup, sampleShade, shadeFighter } from '../src/rules/build.ts';
 import { enemyById } from '../src/rules/enemies.ts';
 import { shadeHunt } from '../src/rules/farm.ts';
+import { boutTime, planBout } from '../src/rules/huntBout.ts';
+import { hash } from '../src/rules/rng.ts';
 
 // Node strips the types itself but can't read JSX. Only the JSX is rewritten, on the same number of
 // lines, so coverage counts the source's own lines.
@@ -151,7 +153,10 @@ async function hunt(t: TestContext, { calm = false, kills = 1, away = [0, 0] } =
   }
   unmount();
   assert.equal(host.style.opacity === '1', calm, 'the picture fades between bouts, unless motion is reduced');
-  return { frames, ttk };
+  // The bout the hunt shows before its first kill.
+  const seed = hash(`${shade.seed}:hunt:${enemy.id}:0`) >>> 0;
+  const { kill } = planBout(engine, lineup(shadeFighter(shade), enemyFighter(enemy)), seed, enemy.zone);
+  return { frames, ttk, kill };
 }
 
 const falls = (frames: Awaited<ReturnType<typeof hunt>>['frames']) => frames.filter(f => f.events.some(e => e.type === 'death'));
@@ -195,10 +200,13 @@ test('GIVEN a live hunt WHEN heavy or critical blows land over two kills THEN th
 });
 
 test('GIVEN a player who asks for reduced motion WHEN the live hunt plays THEN no heavy blow holds the picture', async t => {
-  const { frames, ttk } = await hunt(t, { calm: true });
-  frames.forEach((frame, i) => {
-    if (i && frame.at < ttk - FRAME) assert.ok(frame.time > frames[i - 1]!.time, `held at ${frame.at}`);
-  });
+  const { frames, ttk, kill } = await hunt(t, { calm: true });
+  // The picture is always on the last whole step the hunt's clock has reached, however the bout is paced.
+  for (const frame of frames.filter(f => f.at < ttk - FRAME)) {
+    const behind = boutTime(frame.at, ttk, kill) - frame.time;
+    assert.ok(behind > -1e-6 && behind < FRAME + 1e-6, `held at ${frame.at}: ${behind} s behind`);
+  }
+  assert.ok(frames.some(f => f.at < ttk - 1 && f.events.some(e => e.type === 'hit' && (e.heavy || e.critical))), 'no strong blow to hold on');
 });
 
 test('GIVEN a live hunt in a hidden tab WHEN it comes back THEN it shows the present at once without a stop', async t => {

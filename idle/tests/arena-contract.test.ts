@@ -22,8 +22,8 @@ test('GIVEN a saved shade WHEN the Pit sends a rated request THEN the engine res
   assert.deepEqual(request.slots.map(slot => slot.entry.boon), ['leech', 'storm']);
   const sim: SimApi = engine;
   const result = boutResult(sim, request.slots, request.seed, request.map);
-  assert.equal(result.winner, 0);
-  assert.equal(result.margin, 0.4199134199134199);
+  assert.equal(result.winner, 1);
+  assert.equal(result.margin, 0.06926406926406926);
 });
 
 test('GIVEN the saved room WHEN the arena resolves the request THEN the wave and terminal fighter state reach the room rules', () => {
@@ -39,7 +39,7 @@ test('GIVEN the saved room WHEN the arena resolves the request THEN the wave and
   const result = finishRoom(run, run.champion, sim);
   assert.ok(result?.won);
   assert.equal(result.kills, 4);
-  assert.equal(Math.round(result.time * 60), 465);
+  assert.equal(Math.round(result.time * 60), 1134);
   assert.equal(run.hp, 240);
 });
 
@@ -47,8 +47,8 @@ test('GIVEN the arena engine WHEN the demo searches for Shield Bash THEN it find
   const sim: DemoSim = engine;
   const clip = findDemo(sim, 'bash');
   assert.ok(clip.found);
-  assert.equal(clip.seed, 2093588722);
-  assert.equal(Math.round(clip.at * 60), 305);
+  assert.equal(clip.seed, 2093588724);
+  assert.equal(Math.round(clip.at * 60), 359);
 });
 
 test('GIVEN a substitute that never declares a winner WHEN both consumers reach the limit THEN the Pit draws and the room fails', () => {

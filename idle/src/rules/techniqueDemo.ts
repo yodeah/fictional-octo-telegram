@@ -43,7 +43,7 @@ const setups: Record<MilestoneId, Setup> = {
   drivingBash: { ...blade, find: e => e.type === 'bash' && e.who === 0 },
   counterBash: blade,
   shieldbreaker: blade,
-  lastStand: { ...guard, hp: .3 },
+  lastStand: { ...guard, hp: .5 },
   sureCut: blade,
   findTheGap: blade,
   mastersTiming: blade,
