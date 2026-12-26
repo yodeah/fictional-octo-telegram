@@ -656,6 +656,11 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
   bash leaves a flat flash and dust at the feet; every other melee blow leaves a slash. A lunging or stabbing second attack
   (the war hammer's Spike too) marks as a thrust. Magic keeps its ring and burst. Heavy and critical marks are 1.4×
   as large, a glance's is smaller and grey.
+- In every watched bout a struck body is thrown over its planted feet along the blow and comes back up, whatever it was
+  doing: winding up, swinging, recovering or staggered. This is only drawn; the swing goes on, and no timing, reach or
+  damage changes. A heavy blow or kick leans it up to 0.3 units per unit of height for 0.35 s, another melee hit 0.21
+  for 0.3 s, a shot or spell 0.15 for 0.27 s, a glance or absorbed hit 0.09 for 0.23 s. Big creatures lean less by their
+  size and bosses at 40% of that. The dead, dashing, leaping and frozen don't lean.
 
 | Boon | Common | Rare | Epic |
 | --- | --- | --- | --- |

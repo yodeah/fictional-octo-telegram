@@ -9,7 +9,7 @@
     isPack, isBoss, updateEffects, places, aimCamera, camera, rand, view, theme, blit, drawFighter,
     drawStair, castShadows, trapFloor, warningMark, telegraph, footing, signatureRings, rootMark,
     furyGlow, risen, howl, bossColors, covers, emerged, drawChains, trapAbove, drawDoor, clamp, sx, sy,
-    brazier, drawProjectile, lobs, drawCasts, shown, outline, drawTrails, K, Z, mix, labelLayout,
+    brazier, drawProjectile, lobs, drawCasts, shown, outline, leaning, drawTrails, K, Z, mix, labelLayout,
     namePanels, creatureBar, labelFighter, fighterBars, fearMark, groundPath, circle, behind, ink,
     bossBar, nameCard, bars, struck, warded, furious, chainEnds, braced, fallen, weights, spilled,
     shoved, onEvent, blowKind, screen, route, looks
@@ -209,10 +209,10 @@
     lobs(duel, items);
     drawCasts(duel, dt, items);
     items.sort((a, b) => a.y - b.y).forEach(item => item.draw());
-    if (covered && shown[0]) outline(shown[0], hero.x, hero.y);
+    if (covered && shown[0]) leaning(duel, hero, () => outline(shown[0], hero.x, hero.y));
 
     scenery.front();
-    drawTrails();
+    drawTrails(duel);
     S.ctx.save();
     for (const p of S.particles) {
       S.ctx.globalCompositeOperation = p.glowing ? 'lighter' : 'source-over';

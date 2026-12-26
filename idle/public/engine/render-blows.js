@@ -31,7 +31,14 @@
     return a?.clip === 'disengage' || (a?.shape || weapons[key].shape) === 'thrust' ? 'point' : 'cut';
   }
 
-  const api = { blowKind, damageSize, thrills };
+  // How hard a 'hit' event throws the struck body, from 0 to 1 (render-fighters.js recoil).
+  function blowForce(e) {
+    if (e.glance || !e.damage) return .3;
+    if (e.heavy || e.kick) return 1;
+    return e.style === 'melee' ? .7 : .5;
+  }
+
+  const api = { blowKind, blowForce, damageSize, thrills };
   if (node) module.exports = api;
   else Object.assign(root.HadesDraw, api);
 })(this);

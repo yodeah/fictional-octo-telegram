@@ -3,7 +3,7 @@
   const D = root.HadesDraw, S = D.state;
   const {
     makeCanvas, mix, noise, bursts, looks, rand, K, bounds, headroom, damageSize, reducedMotion, isPack,
-    thrills, reactions, struck, blowKind, braced, risen, isBoss, bossColors, chainEnds, trapBurst,
+    thrills, reactions, struck, blowKind, blowForce, braced, risen, isBoss, bossColors, chainEnds, trapBurst,
     trapWound, Sprites, specOf, weapons, moves, fallen, hexRgb, sx, sy, warded, furious, glow, ink, orb,
     Z, emerged, clamp, shown
   } = D;
@@ -278,7 +278,11 @@
       // Quantize the incoming impulse in local space to keep the sprite cache bounded.
       const angle = Math.atan2(e.dirY, e.dirX) - who.facing;
       const sector = (Math.round(angle * 4 / Math.PI) + 8) % 8;
-      reactions.set(who, { time: duel.time, direction: 1 + sector + (e.heavy || e.kick ? 8 : 0) });
+      const force = blowForce(e), last = reactions.get(who);
+      // An echo has no direction, and a spark in the same instant doesn't soften the blow it came with.
+      if (e.dirX !== undefined && !(last?.time === duel.time && last.force > force)) {
+        reactions.set(who, { time: duel.time, direction: 1 + sector + (e.heavy || e.kick ? 8 : 0), x: e.dirX, y: e.dirY, force });
+      }
       // A glance (a rated blow that missed its roll) reads grey and draws little blood.
       const rgb = e.color || (e.critical ? '#ffd23f' : e.glance ? '#b8c4c8' : '#fff4e6');
       struck.set(e.by, e.who);

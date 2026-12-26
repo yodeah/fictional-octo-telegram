@@ -90,7 +90,7 @@
     band(.14, '255,255,255', fade * .9);
   }
 
-  function drawTrails() {
+  function drawTrails(duel) {
     S.ctx.save();
     S.ctx.globalCompositeOperation = 'lighter';
     for (const t of S.trails) {
@@ -136,7 +136,8 @@
         continue;
       }
       if (t.path) {
-        drawCutTrail(t, rgb, fade);
+        // The blade leans with a swinger who is hit, and its smear with it.
+        D.leaning(duel, duel.fighters[t.who], () => drawCutTrail(t, rgb, fade));
         continue;
       }
       // A sweeping crescent, stamped flat on the plane of the swing. A backhand sweeps the other

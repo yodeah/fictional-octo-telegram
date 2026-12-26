@@ -57,12 +57,14 @@ public/fight.html ── <script> tags ─────────────�
 - **The renderer is several plain scripts too.** Each `render-…` script adds to `HadesDraw` and takes what
   earlier ones put there as it loads; what more than one of them changes (the canvas, the painted layers and
   what a bout leaves on screen) is in `HadesDraw.state`. In load order: `render-kit.js` (state, projection,
-  primitives), `render-blows.js` (what kind of blow a hit was; pure, also loads in Node), `render-floor.js`,
+  primitives), `render-blows.js` (what kind of blow a hit was and how hard it throws a body; pure, also loads in Node), `render-floor.js`,
   `render-scenery.js`, `render-stands.js`, `render-ambient.js`, `render-themes.js`, `render-obstacles.js`,
   `render-fighters.js`, `render-ground.js` (wind-ups, traps, spells), `render-effects.js` (impacts),
   `render-trails.js`, `render-hud.js`, `render-doors.js` and `render-camera.js`. `render.js` comes last and keeps
   resize, reset, the draw order and `HadesRender`. `tests/render-traces.test.ts` pins every canvas call of
-  seeded scenes, so a structural change can be checked against them.
+  seeded scenes, so a structural change can be checked against them. Whatever belongs to a fighter's body (its
+  picture, the smear of its blade, the outline over a creature) is drawn through `leaning` in `render-fighters.js`,
+  which throws it over the feet for a moment after a hit (`recoil`); its shadow takes the same lean in `castShadow`.
 - **Scenery is painted once** by `resize()` in `render.js`: the `floor` and blood (`decals`) layers
   cover 30 × 20 arena units at 1.25× screen resolution. A portrait canvas (the camera zooms to
   2.85×) paints them at 2.5×, capped at `MAX_SCENERY` pixels each (about 17 MB), and adds a coarse

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 10:11 +0100 · Blows throw the body
+
+A fighter who is hit is now thrown over along the blow and comes back up, even in the middle of a swing or while staggered. Until now most hits landed on a body that did not move at all. A maul or a kick throws furthest and an arrow or a glance only a little, big creatures give less, and who wins is the same as before.
+
+**Check:** in the Fight Sim, pick the maul for one fighter and watch the other at each hit; slow it to 0.5× to see the body go over and come back.
+
 ### 2026-12-26 09:45 +0100 · A camera for arena fights
 
 Nothing changes in the game. A new tool for the people building it plays a Fight Sim bout and saves pictures of a chosen moment, such as the first heavy hit, at desktop and phone size. The coming improvements to the look and feel of the arena will be compared with it, before and after.

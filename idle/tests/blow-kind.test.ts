@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 
 const load = createRequire(import.meta.url);
 const data = load('../public/engine/data.js');
-const { blowKind } = load('../public/engine/render-blows.js');
+const { blowForce, blowKind } = load('../public/engine/render-blows.js');
 
 const kind = (weapon: string, action: object | null, hit: object = {}) =>
   blowKind({ by: 0, style: 'melee', ...hit }, { fighters: [{ weapon, action }] });
@@ -38,4 +38,12 @@ test('GIVEN kicks, bashes, spells and late shots WHEN they land THEN the swing i
   assert.equal(kind('sling', null, { style: 'ranged' }), 'blunt');
   // An attacker interrupted in the same step has no action left.
   assert.equal(kind('falx', null), 'cut');
+});
+
+test('GIVEN hits of each sort WHEN their force is read THEN heavy blows and kicks throw hardest and glances least', () => {
+  const hit = { damage: 10, style: 'melee' };
+  const forces = [{ ...hit, heavy: true }, hit, { ...hit, style: 'ranged' }, { ...hit, glance: true }].map(blowForce);
+  assert.deepEqual(forces, [1, .7, .5, .3]);
+  assert.equal(blowForce({ ...hit, kick: true }), 1);
+  assert.equal(blowForce({ damage: 0, style: 'magic' }), .3, 'an absorbed blow');
 });

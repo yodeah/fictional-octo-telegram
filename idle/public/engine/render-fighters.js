@@ -3,7 +3,7 @@
   const D = root.HadesDraw, S = D.state;
   const {
     fallen, fallTime, moves, weapons, reactions, braced, Sprites, shields, sx, sy, shown, emerged, ease,
-    K, spells, glow, hexRgb, looks, shape, orb, clamp, makeCanvas, look, Z, ellipsePath, mix
+    K, spells, glow, hexRgb, looks, shape, orb, clamp, makeCanvas, look, Z, ellipsePath, mix, isBoss
   } = D;
 
   // ---- Fighters ----
@@ -91,7 +91,47 @@
       ?? Sprites.get(specOf(duel, f, rig), facing, anim, shapeName, progress);
   }
 
+  // ---- Recoil ----
+  // Most blows land on someone who is swinging or staggered, and those poses go on as if nothing had
+  // happened. So the whole picture gives way along the blow: the feet stay planted, everything above
+  // them is thrown over by its height, and it comes back up.
+
+  // How far a struck body leans this moment, in arena units along the floor for each unit of height,
+  // and how much it sinks. Null when it stands as its pose has it.
+  function recoil(duel, f) {
+    const hit = reactions.get(f);
+    if (!hit?.force || f.dead || f.dash || f.leap || f.frozenUntil > duel.time) return null;
+    const age = duel.time - hit.time, life = .18 + .17 * hit.force;
+    if (age >= life) return null;
+    // Well over in the first frame, which a hit-stop holds, then all the way, then back up.
+    const t = age / life, push = t < .2 ? .75 + t * 1.25 : 1 - ease((t - .2) / .8);
+    // Big creatures give less, bosses hardly at all. The hurt pose already bends on its own.
+    const yields = (isBoss(f) ? .4 : 1) / (f.size ?? 1) * (animation(duel, f)[0] === 'hurt' ? .5 : 1);
+    const lean = .3 * hit.force * push * yields;
+    return { x: hit.x * lean, y: hit.y * lean, sink: lean * .2 };
+  }
+
+  // Draws something that belongs to f's body, thrown over f's feet by the blow of the moment, if any.
+  function leaning(duel, f, draw) {
+    const lean = recoil(duel, f);
+    if (!lean) return draw();
+    S.ctx.save();
+    S.ctx.translate(sx(f.x), sy(f.y));
+    // Falling away from the camera only half counts, or the body would grow instead of tipping back.
+    const tall = 1 - lean.y * (lean.y < 0 ? .5 : 1) * K / Z - lean.sink;
+    S.ctx.transform(1, 0, -lean.x / Z, tall, 0, 0);
+    S.ctx.translate(-sx(f.x), -sy(f.y));
+    draw();
+    S.ctx.restore();
+  }
+
   function drawFighter(duel, f, pose, rig, fighterSprite) {
+    const draw = () => drawStanding(duel, f, pose, rig, fighterSprite);
+    if (pose) draw();
+    else leaning(duel, f, draw);
+  }
+
+  function drawStanding(duel, f, pose, rig, fighterSprite) {
     const sprite = portrayal(duel, f, pose, rig, fighterSprite);
     shown[f.index] = sprite;
     const up = emerged(duel, f);
@@ -208,9 +248,10 @@
   }
 
   // The fighter's own silhouette laid over the floor, away from the light.
-  function castShadow(f, sprite) {
+  function castShadow(f, sprite, lean) {
     const light = sunlight[look()] || sunlight.temple;
-    const dx = Math.cos(light.angle) * light.length, dy = Math.sin(light.angle) * light.length;
+    // A body thrown over by a blow takes its shadow with it.
+    const dx = Math.cos(light.angle) * light.length + (lean?.x ?? 0), dy = Math.sin(light.angle) * light.length + (lean?.y ?? 0);
     const copy = castCopy(sprite);
     const px = sprite.w / (copy.width - 2), py = sprite.h / (copy.height - 2);
     // c and d say where a point one unit up the picture lands: a standing body shears down and away, a
@@ -239,7 +280,7 @@
     ellipsePath(S.ctx, 0, 0, sx(S.arena.a + .63), sy(S.arena.b + .63));
     S.ctx.clip();
     for (const f of duel.fighters) {
-      if (emerged(duel, f) >= 1) castShadow(f, portrayal(duel, f, poseOf(f), rigs?.[f.index], fighterSprite));
+      if (emerged(duel, f) >= 1) castShadow(f, portrayal(duel, f, poseOf(f), rigs?.[f.index], fighterSprite), poseOf(f) ? null : recoil(duel, f));
     }
     S.ctx.restore();
   }
@@ -312,5 +353,5 @@
     S.ctx.fill();
   }
 
-  Object.assign(D, { specOf, blit, drawFighter, castShadows, footing });
+  Object.assign(D, { specOf, blit, drawFighter, castShadows, footing, recoil, leaning });
 })(this);
