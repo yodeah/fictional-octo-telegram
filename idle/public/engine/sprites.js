@@ -149,7 +149,8 @@
     // Its only shapes of its own are a boss's spells.
     if (spec.monster) { spec = { team: 1, monster: spec.monster, elite: spec.elite, frozen: spec.frozen }; shape = SPELL_POSES.includes(shape) ? shape : null; }
     const direction = ((Math.round(facing / (Math.PI * 2) * DIRECTIONS) % DIRECTIONS) + DIRECTIONS) % DIRECTIONS;
-    const count = spec.monster && anim === 'run' ? 10 : frames[anim] + (isChampion(spec.kit) ? extraFrames[anim] || 0 : 0);
+    // A man struck down mostly falls in slow motion, where a few pictures would show as steps.
+    const count = shape === 'felled' ? 16 : spec.monster && anim === 'run' ? 10 : frames[anim] + (isChampion(spec.kit) ? extraFrames[anim] || 0 : 0);
     const looping = anim === 'idle' || anim === 'run' || anim === 'stun';
     const frame = looping ? Math.floor(((progress % 1) + 1) % 1 * count) % count
       : Math.min(count - 1, Math.max(0, Math.round(progress * (count - 1))));

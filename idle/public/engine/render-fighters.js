@@ -29,7 +29,7 @@
   // Which baked animation and moment shows the fighter's current state.
   function animation(duel, f) {
     const fall = fallen.get(f.index);
-    if (fall) return ['dead', null, fall.age / fallTime(f)];
+    if (fall) return ['dead', fall.force ? 'felled' : null, fall.age / fallTime(f)];
     if (f.frozenUntil > duel.time) return ['idle', null, 0];
     if (f.stunnedUntil > duel.time) return ['stun', null, duel.time * 1.1];
     if (f.leap) return ['dash', null, .5];
@@ -99,8 +99,9 @@
   // How far a struck body leans this moment, in arena units along the floor for each unit of height,
   // and how much it sinks. Null when it stands as its pose has it.
   function recoil(duel, f) {
+    if (f.dead) return felling(f, fallen.get(f.index));
     const hit = reactions.get(f);
-    if (!hit?.force || f.dead || f.dash || f.leap || f.frozenUntil > duel.time) return null;
+    if (!hit?.force || f.dash || f.leap || f.frozenUntil > duel.time) return null;
     const age = duel.time - hit.time, life = .18 + .17 * hit.force;
     if (age >= life) return null;
     // Well over in the first frame, which a hit-stop holds, then all the way, then back up.
@@ -109,6 +110,14 @@
     const yields = (isBoss(f) ? .4 : 1) / (f.size ?? 1) * (animation(duel, f)[0] === 'hurt' ? .5 : 1);
     const lean = .3 * hit.force * push * yields;
     return { x: hit.x * lean, y: hit.y * lean, sink: lean * .2 };
+  }
+
+  // The killing blow throws the body all the way at once, and the fall takes over from there. A
+  // creature's own fall starts upright, so it leans twice as far.
+  function felling(f, fall) {
+    if (!fall?.force) return null;
+    const lean = (f.kit.monster ? .3 : .15) * fall.force * (1 - ease(clamp(fall.age / fallTime(f) / .75, 0, 1))) * (isBoss(f) ? .4 : 1) / (f.size ?? 1);
+    return { x: fall.x * lean, y: fall.y * lean, sink: lean * .2 };
   }
 
   // Draws something that belongs to f's body, thrown over f's feet by the blow of the moment, if any.
@@ -158,8 +167,10 @@
       blit(sprite, f.x, f.y);
       S.ctx.restore();
     }
-    const hurt = 1 - (duel.time - f.lastHurt) / .13;
-    if (hurt > 0 && !f.dead) {
+    // The flash of a killing blow is over sooner, as slow motion draws it out.
+    const fall = fallen.get(f.index);
+    const hurt = !f.dead ? 1 - (duel.time - f.lastHurt) / .13 : fall?.force ? 1 - fall.age / .07 : 0;
+    if (hurt > 0) {
       S.ctx.save();
       S.ctx.globalCompositeOperation = 'lighter';
       S.ctx.globalAlpha = hurt * .6;

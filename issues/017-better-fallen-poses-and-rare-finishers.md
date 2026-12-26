@@ -13,7 +13,7 @@ Part of the [arena look plan](../docs/arena-look-plan.md). The rare finishers mo
 
 ## What happens now
 
-There is one fall: `anim === 'dead'` in `posture` (`p.fall`, 6–8 frames, 0.6 s), turned to face the blow, with a body thrown by `vx, vy` and a blood burst. Issue 072 fixes how the body lies. The killing blow plays at 0.3× speed for 1.1 s, long enough to see more.
+There is one fall: `anim === 'dead'` in `posture` (`p.fall`, 6–8 frames, 0.6 s), turned to face the blow. Struck down by a blow it has the shape `felled` (16 frames): thrown back in the first frame, then over, whatever the weapon, with a body thrown by `vx, vy` and a blood burst. Issue 072 fixes how the body lies. The killing blow plays at 0.3× speed for 1.1 s, long enough to see more.
 
 ## What to do
 

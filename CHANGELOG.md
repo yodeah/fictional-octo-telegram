@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 11:12 +0100 · The last blow knocks them down
+
+The blow that kills now throws its victim at once: chest open, head back, arms and weapon flung, and then over in one smooth fall. Until now the dying fighter snapped upright into a guard, stood there through the pause and only then began to tip, in visible steps. Creatures are thrown along the blow too, and who wins is the same as before.
+
+**Check:** in the Fight Sim, watch the last blow of a bout with any weapon; slow it to 0.5× to see the body go over from the first instant.
+
 ### 2026-12-26 10:33 +0100 · Swings no longer hide the fighters
 
 The pale arc of a swing now passes behind the bodies instead of over them, so at the moment of a heavy cut you see who was hit, their armor and the blade. A thin bright line still shows where the blade went. It helps most in 2v2 bouts and against a boss, whose bite used to blot out your champion, and the copies left by a dash now stay behind the one who dashed.

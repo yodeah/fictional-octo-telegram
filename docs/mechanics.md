@@ -660,7 +660,11 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
   doing: winding up, swinging, recovering or staggered. This is only drawn; the swing goes on, and no timing, reach or
   damage changes. A heavy blow or kick leans it up to 0.3 units per unit of height for 0.35 s, another melee hit 0.21
   for 0.3 s, a shot or spell 0.15 for 0.27 s, a glance or absorbed hit 0.09 for 0.23 s. Big creatures lean less by their
-  size and bosses at 40% of that. The dead, dashing, leaping and frozen don't lean.
+  size and bosses at 40% of that. The dashing, leaping and frozen don't lean.
+- In every watched bout the killing blow throws the body off balance in the instant it lands: chest open, head back, arms
+  flung, white flash. The pause after the blow holds that picture, and the fall (0.6 s of bout time, 1.8 s for a boss)
+  goes on from there without the body coming up again. A creature is thrown over its feet along the blow into its own
+  fall. Whoever dies of a wound or fire between blows sinks down from standing. Only drawn; no result changes.
 - In every watched bout the pale smear of a cut, backhand or whirlwind lies behind the swinger and everyone the blade
   could reach, creatures included, so no body or weapon is hidden by it; only a thin line along a blade's path crosses
   in front. The copies left by a dash or roll lie behind their owner. In a bout with creatures at most three copies

@@ -485,7 +485,9 @@
     } else if (e.type === 'signature') {
       signatureEffect(e, duel, duel.fighters[e.target]);
     } else if (e.type === 'death') {
-      fallen.set(e.who, { x: e.dirX, y: e.dirY, age: 0, bleeds: e.style !== 'magic' });
+      // Struck down by a blow of this instant, or by an old wound.
+      const last = reactions.get(who), force = last?.time === duel.time ? last.force : 0;
+      fallen.set(e.who, { x: e.dirX, y: e.dirY, age: 0, bleeds: e.style !== 'magic', force });
       if (duel.winner !== null && !S.finisher) {
         // A little toward the killer and no more: the body falls the other way and needs the room,
         // and halfway to a distant caster is bare sand.

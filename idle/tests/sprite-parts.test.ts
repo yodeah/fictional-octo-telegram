@@ -159,3 +159,22 @@ test('GIVEN the painter\'s files WHEN each page and tool lists its scripts THEN 
     assert.deepEqual([...html.matchAll(/engine\/(sprites[a-z-]*)\.js"/g)].map(m => m[1]), SPRITES, page);
   }
 });
+
+test('GIVEN a fighter struck down WHEN the fall is posed THEN the head is already back in the first frame and only goes on down', () => {
+  const { P } = parts();
+  for (const spec of [varro, { ...varro, weapon: 'maul', shield: null }, { ...reaver, weapon: 'bow', shield: null }]) {
+    // Facing 0 the body falls toward -x.
+    const tilt = (shape: string | null, t: number) => { const [x, , z] = P.rig(spec, 0, 'dead', shape, t).j.head; return Math.atan2(-x, z) * 180 / Math.PI; };
+    const fall = Array.from({ length: 16 }, (_, i) => tilt('felled', i / 15));
+    assert.ok(fall[0]! > 15 && tilt(null, 0) < 5, `${spec.weapon} ${fall[0]}`);
+    assert.ok(fall.every((at, i) => !i || at > fall[i - 1]!), `${spec.weapon} never comes back up`);
+    assert.ok(Math.abs(fall[15]! - tilt(null, 1)) < 1, 'both falls end alike');
+  }
+});
+
+test('GIVEN the slow motion of a last blow WHEN the fall is baked THEN it has twice the pictures of a plain one', () => {
+  const { sprites } = parts();
+  const pictures = (shape: string | null) => new Set(Array.from({ length: 61 }, (_, i) => sprites.get(varro, 0, 'dead', shape, i / 60))).size;
+  assert.equal(pictures('felled'), 16);
+  assert.equal(pictures(null), 8);
+});

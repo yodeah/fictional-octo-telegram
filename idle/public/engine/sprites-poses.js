@@ -161,7 +161,18 @@
       p.crouch = .02 + reel * .04; p.kneel = .25 + wave * .1; p.knock = 1;
       p.pitch = -1.05; p.yaw = .9 + reel * .12; p.out = .06; p.high = .58; p.droop = 1; p.sway = .16 + wave * .08; p.bob = -.02;
     }
-    else if (anim === 'dead') { p.fall = ease(t); p.pitch = mix(p.pitch, -.2, t); p.yaw += t; p.sway = .2; }
+    else if (anim === 'dead') {
+      p.fall = ease(t); p.pitch = mix(p.pitch, -.2, t); p.yaw += t; p.sway = .2;
+      if (shape === 'felled') {
+        // The blow that kills throws the body before it topples: off balance in the first frame, chest
+        // open, head back, arms flung and knees gone. It all runs out as the back comes down.
+        p.force = 1 - ease(Math.min(1, t / .8));
+        p.fall = mix(.06, 1, (t + p.fall) / 2);
+        p.lean -= .2 * p.force; p.tip = -.26 * p.force; p.nod = -.14 * p.force; p.loll = .8 * p.force;
+        p.crouch = .14 * p.force; p.kneel = .5 * p.force; p.stride = -.3 * p.force;
+        p.sway += .3 * p.force;
+      }
+    }
     else {
       const cut = shape === 'arc' ? cuts[weapon] : shape === 'hook' && cuts[weapon] ? backCut : null;
       // Champions coil deeper, snap through faster and settle back with a small overshoot.
@@ -310,7 +321,7 @@
     }
     if (anim === 'dash') return { w: p.go, to: [poled.has(weapon) ? 2.6 : 2.25, .2, -.46, .56, .24] };
     // A blow knocks the weapon arm up, back and out.
-    if (anim === 'hurt') return { w: clamp01(p.force), to: shouldered.has(weapon) ? [2.15, -.45, -.4, .74, .56] : [2.45, .75, -.55, .72, .62] };
+    if (anim === 'hurt' || p.force) return { w: clamp01(p.force), to: shouldered.has(weapon) ? [2.15, -.45, -.4, .74, .56] : [2.45, .75, -.55, .72, .62] };
     if (anim === 'stun') return { w: 1, to: [2.3 + p.loll * .15, -1.0, -.26, .76, .14] };
     return null;
   }
@@ -321,6 +332,7 @@
       return shield ? [.12 + swing * .24, -.54, .12 + swing * .1] : [.06 + swing * .46, -.44, .26 + swing * .26];
     }
     if (anim === 'dash') return shield ? [.66, -.32, .22] : [.72, -.44, .36];
+    if (anim === 'dead') return shield ? [.1, -.86, .5] : [-.1, -.86, .72];
     if (anim === 'hurt') return shield ? [.24, -.6, .24] : [.22, -.2, .16];
     return shield ? [-.04, -.76, .26] : [-.12 + p.loll * .08, -.78, .56 + p.loll * .12];
   }

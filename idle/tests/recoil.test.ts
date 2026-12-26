@@ -47,7 +47,7 @@ test('GIVEN the hurt pose already bends WHEN a blow lands on an idle fighter THE
   assert.ok(Math.abs(ratio - .5) < 1e-9);
 });
 
-test('GIVEN a fighter who is dead, dashing, leaping or frozen WHEN a blow lands THEN the body does not lean', () => {
+test('GIVEN a fighter long dead, dashing, leaping or frozen WHEN a blow lands THEN the body does not lean', () => {
   for (const state of [{ dead: true }, { dash: { kind: 'dash', until: 6 } }, { leap: {} }, { frozenUntil: 9 }]) {
     assert.equal(struck({}, state).lean(), null, JSON.stringify(state));
   }
@@ -104,4 +104,49 @@ test('GIVEN a champion behind a creature WHEN struck THEN the outline over the c
   const still = leans();
   page.render.onEvent({ type: 'hit', who: 0, by: 1, damage: 9, style: 'melee', dirX: 1, dirY: 0 }, duel);
   assert.equal(leans() - still, 2);
+});
+
+/** A duel in which a blow has just killed A, or, without one, an old wound has. */
+function felled(blow: object | null, state: object = {}) {
+  const page = renderPage();
+  const duel = page.sim.createBattle(slots, 1, 'temple'), victim = duel.fighters[0]!;
+  duel.time = 5;
+  if (blow) page.render.onEvent({ type: 'hit', who: 0, by: 1, damage: 12, style: 'melee', dirX: 1, dirY: 0, ...blow }, duel);
+  Object.assign(victim, { dead: true, hp: 0, lastHurt: 5 }, state);
+  page.render.onEvent({ type: 'death', who: 0, by: 1, style: 'melee', dirX: 1, dirY: 0 }, duel);
+  /** Draws a moment later and answers how A is pictured. */
+  return (dt = 0) => {
+    page.trace.log = [];
+    page.render.draw(duel, dt);
+    const poses = page.trace.log.filter(e => e.startsWith('sprites.get(') && e.includes('"dead"'));
+    // The body's own picture: once, and once more in the white flash.
+    const picture = page.scope.HadesDraw.shown[0].image.traceId;
+    const painted = page.trace.log.filter(e => e.includes(`.drawImage(${picture},`)).length;
+    return { poses, painted, lean: page.scope.HadesDraw.recoil(duel, victim) };
+  };
+}
+
+test('GIVEN a fighter struck down WHEN the body falls THEN it is thrown furthest at once and the fall takes over', () => {
+  const draw = felled({ heavy: true });
+  /** The second drawing of a moment: the first one also makes the picture's shadow. */
+  const settled = (dt: number) => { draw(dt); return draw(); };
+  const first = settled(0), later = settled(.1), down = settled(.5);
+  assert.ok(first.poses.length && first.poses.every(p => p.includes('"felled"')));
+  assert.ok(first.lean.x > .1 && later.lean.x < first.lean.x && later.lean.x > 0);
+  assert.equal(down.lean.x, 0);
+  assert.equal(first.painted, 2, 'the body and its white flash');
+  assert.equal(down.painted, 1);
+});
+
+test('GIVEN a fighter who dies of an old wound WHEN the body falls THEN no blow throws it', () => {
+  const { poses, lean } = felled(null)();
+  assert.ok(poses.length && poses.every(p => !p.includes('"felled"')));
+  assert.equal(lean, null);
+});
+
+test('GIVEN a person, a creature and a boss WHEN the same blow kills them THEN the creature leans furthest and the boss least', () => {
+  const kit = { weapon: 'gladius', reserve: 'pilum', shield: 'none', armor: 'leather' };
+  const lean = (extra: object) => felled({}, { kit: { ...kit, ...extra } })().lean.x;
+  const person = lean({}), creature = lean({ monster: 'ash-hound' }), boss = lean({ monster: 'ash-hound', casts: [] });
+  assert.ok(creature > person && person > boss && boss > 0);
 });
