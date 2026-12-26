@@ -5,7 +5,7 @@
     cavern, caveRoof, templeStone, fissures, seal, surroundings, drawShimmer, drawCrackPulse, drawBats,
     drawFalls, drawMist, drawCrowd, drawShafts, drawMotes, forgeBackdrop, K, dusk, ellipsePath,
     rockLooks, columnLooks, statueLooks, drawPit, banner, gardenBackdrop, nightSky, gardenInlay, glow,
-    drawBirds, drawPetals, drawButterflies
+    drawBirds, drawPetals, drawButterflies, courses, setts, flags, floodwater, ironAndCinders, turf
   } = D;
 
   const themes = {
@@ -16,7 +16,8 @@
       sky: ['#06020c', '#12061f'], overhead: (g, r) => caveRoof(g, r, '#1d0c2e', 'rgba(200,110,170,.35)'),
       wall: { hue: 184, turn: 55, sat: 38, light: 25, drop: 17, buttress: '#2c5c62', buttressLight: 'rgba(170,245,225,.22)', niche: '#061820',
         glow: ['rgba(255,160,90,.28)', '#ffc07a', 'rgba(110,255,220,.18)', '#8ff7da'], bands: ['#5a4a2c', '#3a3a30'] },
-      platform: '#304548', grout: '#24383c', stone: templeStone,
+      platform: '#304548', grout: '#1f3338', stone: templeStone,
+      pave: courses, worn: 'rgba(176,214,212,.05)', overlay: floodwater,
       tones: { lit: 'rgba(177,210,213,.13)', dark: 'rgba(0,8,24,.22)', chipDark: 'rgba(0,20,30,.16)', chipLit: 'rgba(180,218,220,.08)', crack: 'rgba(4,20,28,.36)' },
       inlay(g, r) {
         fissures(g, r);
@@ -62,7 +63,8 @@
       sky: ['#030101', '#0a0405'], overhead: (g, r) => caveRoof(g, r, '#1c0a08', 'rgba(255,130,60,.3)'),
       wall: { hue: 14, turn: -10, sat: 26, light: 18, drop: 12, buttress: '#3a2420', buttressLight: 'rgba(255,160,90,.2)', niche: '#120504',
         glow: ['rgba(255,140,60,.35)', '#ffb060', 'rgba(255,90,40,.25)', '#ff7a3a'], bands: ['#52321f', '#2c201b'] },
-      platform: '#3a2622', grout: '#120807', stone: (r, lift = 0) => `hsl(${8 + r() * 22}, ${10 + r() * 12}%, ${13 + r() * 8 + lift * .7}%)`,
+      platform: '#3a2622', grout: '#1a0f0d', stone: (r, lift = 0) => `hsl(${8 + r() * 22}, ${10 + r() * 12}%, ${14 + r() * 6 + lift * .5}%)`,
+      pave: setts, worn: 'rgba(214,170,140,.05)', overlay: ironAndCinders,
       tones: { lit: 'rgba(255,170,110,.16)', dark: 'rgba(0,0,0,.5)', chipDark: 'rgba(0,0,0,.3)', chipLit: 'rgba(255,160,100,.1)', crack: 'rgba(0,0,0,.6)' },
       inlay(g, r) {
         fissures(g, r, ['rgba(255,110,30,.12)', 'rgba(255,130,40,.32)', '#1a0603', '#ffcf6a']);
@@ -112,7 +114,8 @@
       sky: ['#090d26', '#1c2656'], overhead: nightSky,
       wall: { hue: 48, turn: 30, sat: 14, light: 66, drop: 34, buttress: '#d4ccb0', buttressLight: 'rgba(255,255,240,.45)', niche: '#33483a',
         glow: ['rgba(255,230,150,.3)', '#ffe9a0', 'rgba(150,255,200,.22)', '#c8ffd8'], bands: ['#9a8350', '#66735a'] },
-      platform: '#9aa284', grout: '#56643f', stone: (r, lift = 0) => `hsl(${38 + r() * 26}, ${12 + r() * 14}%, ${50 + r() * 12 + lift * .5}%)`,
+      platform: '#9aa284', grout: '#747757', stone: (r, lift = 0) => `hsl(${38 + r() * 26}, ${12 + r() * 14}%, ${52 + r() * 8 + lift * .5}%)`,
+      pave: flags, worn: 'rgba(214,200,160,.09)', overlay: turf,
       tones: { lit: 'rgba(255,255,240,.35)', dark: 'rgba(40,50,30,.32)', chipDark: 'rgba(60,70,40,.22)', chipLit: 'rgba(255,255,230,.2)', crack: 'rgba(60,60,40,.5)' },
       inlay: gardenInlay,
       pools: ry => [[0, -ry - .5, 7.5, '255,220,150', .16], [-10.5, .5, 6, '150,255,210', .07], [10.5, .5, 6, '150,255,210', .07], [0, .2, 5.5, '255,245,200', .18],

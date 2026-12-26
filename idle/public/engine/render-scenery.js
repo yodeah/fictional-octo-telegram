@@ -224,41 +224,224 @@
 
   const templeStone = (r, lift = 0) => `hsl(${186 + r() * 18}, ${17 + r() * 9}%, ${22 + r() * 5 + lift * .32}%)`;
 
-  // Uneven flagstones on the diagonal, ringed by a course of curved stones around the seal.
+  // ---- The ground ----
+  // Each arena has its own paving and a second ground lying over part of it, so the floor alone says
+  // where the fight is. Looks only: nothing here slows or hurts anyone.
+
+  const mid = (p, q, t = .5) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+
+  // How worn the floor is at a spot, -1 to 1: broad drifts of lighter and darker stone.
+  const wearAt = (x, y) => (Math.sin(x * .55 + y * .3) + Math.sin(y * .62 - x * .27 + 2)) / 2;
+
+  // One slab of the floor: whole, or now and then broken into pieces round a loose middle.
+  function slab(g, r, t, corners, shattered = .06) {
+    const [cx, cy] = mid(corners[0], corners[2]);
+    const lift = wearAt(cx, cy) * 7;
+    if (r() >= shattered) return stone(g, corners, t.stone(r, lift), r);
+    const heart = [cx + (r() - .5) * .4, cy + (r() - .5) * .4];
+    corners.forEach((p, i) => stone(g, [p, corners[(i + 1) % corners.length], heart], t.stone(r, lift - 5), r));
+  }
+
+  // The temple: courses of curved flags laid round the seal, like the floor of a rotunda.
+  function courses(g, r, t) {
+    const at = (a, d) => [Math.cos(a) * d, Math.sin(a) * d];
+    for (let inner = 3.75; inner < 12.5;) {
+      const outer = inner + 1.05 + r() * .75, turn = r() * 6.3;
+      const count = Math.round(Math.PI * 2 * inner / (1.7 + r() * .7));
+      for (let i = 0; i < count; i++) {
+        const from = turn + (i + r() * .16) / count * Math.PI * 2, to = turn + (i + 1) / count * Math.PI * 2, half = (from + to) / 2;
+        if (r() < .2) {
+          slab(g, r, t, [at(from, inner), at(from, outer), at(half, outer), at(half, inner)]);
+          slab(g, r, t, [at(half, inner), at(half, outer), at(to, outer), at(to, inner)]);
+        } else slab(g, r, t, [at(from, inner), at(from, outer), at(half, outer + .03), at(to, outer), at(to, inner)]);
+      }
+      inner = outer;
+    }
+  }
+
+  // The forge: long setts in staggered rows, like a workshop floor.
+  function setts(g, r, t) {
+    for (let y = -8; y < 8;) {
+      const deep = .95 + r() * .5;
+      for (let x = -12 - r() * 2; x < 12;) {
+        const long = r() < .25 ? 1.1 : 1.9 + r() * 1.5;
+        slab(g, r, t, [[x, y], [x + long, y], [x + long, y + deep], [x, y + deep]], .04);
+        x += long;
+      }
+      y += deep;
+    }
+  }
+
+  // The garden: uneven flagstones on the diagonal, mostly lost under the turf.
+  function flags(g, r, t) {
+    const size = 1.5, n = 11, turn = Math.PI / 4;
+    const corner = Array.from({ length: n * 2 + 1 }, (_, i) => Array.from({ length: n * 2 + 1 }, (_, j) => {
+      const u = (i - n) * size + (r() - .5) * .48, v = (j - n) * size + (r() - .5) * .48;
+      return [u * Math.cos(turn) - v * Math.sin(turn), u * Math.sin(turn) + v * Math.cos(turn)];
+    }));
+    for (let i = 0; i < n * 2; i++) for (let j = 0; j < n * 2; j++) {
+      const a = corner[i][j], b = corner[i + 1][j], c = corner[i + 1][j + 1], d = corner[i][j + 1];
+      // Some slabs are split in two so the courses never line up too neatly.
+      if (r() < .28) {
+        slab(g, r, t, [a, mid(a, b), mid(d, c), d]);
+        slab(g, r, t, [mid(a, b), b, c, mid(d, c)]);
+      } else slab(g, r, t, [a, b, c, d]);
+    }
+  }
+
+  // The floor's paving, the course of curved stones round its middle, and the second ground over it.
   function paving(g, r, t) {
-    const stoneColor = t.stone;
     g.save();
     g.scale(1, K);
     g.fillStyle = t.grout;
     g.fillRect(-14, -12, 28, 24);
-    g.save();
-    g.rotate(Math.PI / 4);
-    const size = 1.5, n = 11;
-    const corner = [];
-    for (let i = 0; i <= n * 2; i++) {
-      corner[i] = [];
-      for (let j = 0; j <= n * 2; j++) corner[i][j] = [(i - n) * size + (r() - .5) * .48, (j - n) * size + (r() - .5) * .48];
+    t.pave(g, r, t);
+    const inner = 2.9, outer = 3.75, count = 20;
+    blob(g, 0, 0, outer + .06, dusk());
+    for (let i = 0; i < count; i++) {
+      const from = i / count * Math.PI * 2, to = (i + 1) / count * Math.PI * 2;
+      const at = (a, radius) => [Math.cos(a) * radius, Math.sin(a) * radius];
+      stone(g, [at(from, inner), at(from, outer), at((from + to) / 2, outer), at(to, outer), at(to, inner), at((from + to) / 2, inner)],
+        t.stone(r, i % 2 ? 4 : 10), r);
     }
-    for (let i = 0; i < n * 2; i++) for (let j = 0; j < n * 2; j++) {
-      const a = corner[i][j], b = corner[i + 1][j], c = corner[i + 1][j + 1], d = corner[i][j + 1];
-      const half = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-      // Some slabs are split in two so the courses never line up too neatly.
-      if (r() < .28) {
-        stone(g, [a, half(a, b), half(d, c), d], stoneColor(r), r);
-        stone(g, [half(a, b), b, c, half(d, c)], stoneColor(r), r);
-      } else stone(g, [a, b, c, d], stoneColor(r), r);
+    // The path the fighters have trodden round the middle.
+    g.strokeStyle = t.worn;
+    for (const wide of [2.6, 1.9, 1.1]) {
+      g.lineWidth = wide;
+      ellipsePath(g, 0, 0, 5.2 * S.arena.a / 10.2, 5 * S.arena.b / 6.9);
+      g.stroke();
     }
+    // The second ground is laid out for a full arena and drawn in on a smaller floor.
+    g.scale(S.arena.a / 10.2, S.arena.b / 6.9);
+    t.overlay(g, noise(4021));
     g.restore();
-    for (const [inner, outer, count] of [[2.9, 3.75, 20]]) {
-      blob(g, 0, 0, outer + .06, '#0b252c');
-      for (let i = 0; i < count; i++) {
-        const from = i / count * Math.PI * 2, to = (i + 1) / count * Math.PI * 2;
-        const at = (a, radius) => [Math.cos(a) * radius, Math.sin(a) * radius];
-        stone(g, [at(from, inner), at(from, outer), at((from + to) / 2, outer), at(to, outer), at(to, inner), at((from + to) / 2, inner)],
-          stoneColor(r, i % 2 ? 4 : 10), r);
+  }
+
+  // The outline of something spread over the floor: an uneven ring of points.
+  function spread(r, x, y, w, h, rough = .5) {
+    let v = 0;
+    return Array.from({ length: 30 }, (_, i) => {
+      v = v * .55 + (r() - .5) * rough;
+      const a = i / 30 * Math.PI * 2;
+      return [x + Math.cos(a) * w * (1 + v), y + Math.sin(a) * h * (1 + v)];
+    });
+  }
+
+  // A soft-cornered path through those points, `grow` times as large about their middle.
+  function spreadPath(g, points, [x, y], grow = 1) {
+    const p = points.map(([a, b]) => [x + (a - x) * grow, y + (b - y) * grow]);
+    g.beginPath();
+    g.moveTo(...mid(p[p.length - 1], p[0]));
+    p.forEach((a, i) => g.quadraticCurveTo(...a, ...mid(a, p[(i + 1) % p.length])));
+    g.closePath();
+  }
+
+  // The river standing a finger deep over sunken flags: a wet margin, then water with the stone showing through.
+  function floodwater(g, r) {
+    for (const [x, y, w, h] of [[-7.6, .4, 3.1, 3.4], [7.3, 2.7, 3.4, 2.3], [2.2, -5.7, 4.2, 1.3], [-2.2, 6, 3.6, 1.1]]) {
+      const shore = spread(r, x, y, w, h);
+      g.fillStyle = 'rgba(3,16,26,.3)';
+      for (const grow of [1.13, 1.06]) {
+        spreadPath(g, shore, [x, y], grow);
+        g.fill();
+      }
+      g.save();
+      spreadPath(g, shore, [x, y]);
+      g.clip();
+      const water = g.createLinearGradient(0, y - h * 1.3, 0, y + h * 1.3);
+      water.addColorStop(0, 'rgba(70,156,164,.46)');
+      water.addColorStop(.5, 'rgba(24,92,112,.46)');
+      water.addColorStop(1, 'rgba(12,54,82,.54)');
+      g.fillStyle = water;
+      g.fillRect(x - w * 2, y - h * 2, w * 4, h * 4);
+      for (let i = 0; i < 26; i++) {
+        g.fillStyle = `rgba(190,250,240,${.12 + r() * .2})`;
+        ellipsePath(g, x + (r() - .5) * w * 2, y + (r() - .5) * h * 2, .25 + r() * .75, .025 + r() * .03);
+        g.fill();
+      }
+      g.restore();
+      spreadPath(g, shore, [x, y]);
+      g.strokeStyle = 'rgba(175,245,232,.4)';
+      g.lineWidth = .06;
+      g.stroke();
+    }
+  }
+
+  // Cinders blown against the walls and, in the arena itself, iron grates over the banked fires.
+  function ironAndCinders(g, r) {
+    for (const [x, y, w, h] of [[-8, 3.6, 3.4, 1.9], [8.2, -3.4, 3.4, 1.9], [4.6, 5.8, 3, 1], [-4.8, -5.8, 3, 1]]) {
+      const drift = spread(r, x, y, w, h);
+      g.fillStyle = 'rgba(10,5,6,.34)';
+      for (const grow of [1.1, 1]) {
+        spreadPath(g, drift, [x, y], grow);
+        g.fill();
+      }
+      g.save();
+      spreadPath(g, drift, [x, y], 1.12);
+      g.clip();
+      for (let i = 0; i < 300; i++) {
+        const color = r() < .07 ? `rgba(226,${84 + r() * 60},36,.7)` : r() < .5 ? 'rgba(96,74,68,.7)' : 'rgba(10,5,6,.7)';
+        blob(g, x + (r() - .5) * w * 2.2, y + (r() - .5) * h * 2.2, .03 + r() * .08, color);
+      }
+      g.restore();
+    }
+    // A catacomb room has real vents in its floor, so it gets no grates that could be taken for one.
+    if (!S.dress) for (const side of [-1, 1]) for (const far of [-1, 1]) grate(g, side * 6.1, far * 2.35, 1.5, .95);
+  }
+
+  function grate(g, x, y, w, h) {
+    const box = (grow, color) => {
+      g.fillStyle = color;
+      g.fillRect(x - w - grow, y - h - grow, (w + grow) * 2, (h + grow) * 2);
+    };
+    box(.3, dusk());
+    box(.24, '#3a3235');
+    box(.04, dusk());
+    const glow = g.createLinearGradient(0, y - h, 0, y + h);
+    glow.addColorStop(0, '#2c0c08');
+    glow.addColorStop(1, '#5e220f');
+    box(0, glow);
+    for (let i = 0; i <= 8; i++) {
+      const at = x - w + i / 8 * w * 2;
+      g.fillStyle = '#171013';
+      g.fillRect(at - .09, y - h, .18, h * 2);
+      g.fillStyle = '#463b3d';
+      g.fillRect(at - .09, y - h, .05, h * 2);
+    }
+    g.fillStyle = '#352c2f';
+    g.fillRect(x - w, y - .1, w * 2, .2);
+    for (const dx of [-1, 1]) for (const dy of [-1, 1]) blob(g, x + dx * (w + .14), y + dy * (h + .14), .06, '#6d5f5e');
+  }
+
+  // Turf and clover that have closed over the paving, thinnest where the dead still walk.
+  function turf(g, r) {
+    for (const [x, y, w, h] of [[-7.8, -2.9, 4.2, 2.8], [-7.8, 3.6, 4.1, 2.7], [7.8, -3.3, 4.2, 2.8], [7.8, 3.2, 4.2, 2.8], [0, -6.3, 5, 1.2], [.4, 6.5, 5, 1.2]]) {
+      const edge = spread(r, x, y, w, h, .45);
+      spreadPath(g, edge, [x + .04, y + .14], 1.02);
+      g.fillStyle = 'rgba(38,44,28,.5)';
+      g.fill();
+      spreadPath(g, edge, [x, y]);
+      g.fillStyle = '#667546';
+      g.fill();
+      g.save();
+      spreadPath(g, edge, [x, y]);
+      g.clip();
+      for (let i = 0; i < 60; i++) {
+        g.fillStyle = r() < .5 ? 'rgba(136,150,86,.28)' : 'rgba(70,88,50,.28)';
+        ellipsePath(g, x + (r() - .5) * w * 2.1, y + (r() - .5) * h * 2.1, .4 + r() * .9, .2 + r() * .4);
+        g.fill();
+      }
+      for (let i = 0; i < 16; i++) {
+        const cx = x + (r() - .5) * w * 1.7, cy = y + (r() - .5) * h * 1.7;
+        for (let k = 0; k < 4; k++) blob(g, cx + (r() - .5) * .5, cy + (r() - .5) * .4, .07, k ? '#8ea25e' : '#d9d3b4');
+      }
+      g.restore();
+      // Blades hang over the stone all round the edge.
+      for (const [i, p] of edge.entries()) for (let k = 0; k < 9; k++) {
+        const [u, v] = mid(p, edge[(i + 1) % edge.length], k / 9), tall = .2 + r() * .26;
+        shapeAt(g, [[u - .07, v + .08], [u + (r() - .5) * .3, v + .08 - tall], [u + .07, v + .08]], r() < .5 ? '#7c8c52' : '#5a6a3d', 0);
       }
     }
-    g.restore();
   }
 
   // Cracks where the light of the underworld shows through.
@@ -608,7 +791,7 @@
     g.save();
     g.scale(1, K);
     g.lineCap = 'round';
-    for (let i = 0; i < 520; i++) {
+    for (let i = 0; i < 150; i++) {
       const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 10.6, x = Math.cos(a) * d, y = Math.sin(a) * d * .7;
       g.strokeStyle = `hsl(${85 + r() * 40}, ${35 + r() * 25}%, ${26 + r() * 16}%)`;
       g.lineWidth = .03 + r() * .03;
@@ -651,7 +834,7 @@
   }
 
   Object.assign(D, {
-    paving, stone, radial, urn, rock, rockLooks, paintPillar, cavern, templeStone, fissures, seal,
+    paving, courses, setts, flags, floodwater, ironAndCinders, turf, stone, radial, urn, rock, rockLooks, paintPillar, cavern, templeStone, fissures, seal,
     surroundings, forgeBackdrop, columnLooks, statueLooks, gardenBackdrop, gardenInlay
   });
 })(this);

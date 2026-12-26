@@ -1,10 +1,10 @@
 ---
 title: Give each arena its own ground
-status: open
+status: in-progress
 depends_on: [189]
 priority: 89
 tokens: 10k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/arena-look-plan.md
 ---
 

@@ -1,82 +1,82 @@
 {
   "arenas desktop": {
-    "digest": "3ce360ae415b4286",
-    "ops": 2779461
+    "digest": "2da7f33799b8859c",
+    "ops": 2745452
   },
   "rooms desktop": {
-    "digest": "4e9e8e1f503d4a54",
-    "ops": 4010099
+    "digest": "0593e8d9d13635f9",
+    "ops": 3847022
   },
   "bosses desktop": {
-    "digest": "aa8643ea5debb696",
-    "ops": 8443384
+    "digest": "020aae0685055b4c",
+    "ops": 8356003
   },
   "views desktop": {
-    "digest": "753df51229fdd1ca",
-    "ops": 832123
+    "digest": "cad061f54c70a043",
+    "ops": 719474
   },
   "arenas phone": {
-    "digest": "cdee90af20ff253d",
-    "ops": 2793021
+    "digest": "fad7932acd431f12",
+    "ops": 2759012
   },
   "rooms phone": {
-    "digest": "2c929dc204a3bc84",
-    "ops": 4067586
+    "digest": "a7c3a367f87fda45",
+    "ops": 3904509
   },
   "bosses phone": {
-    "digest": "6786184bc6370318",
-    "ops": 8347625
+    "digest": "d1e6a639a6c5a5b2",
+    "ops": 8244059
   },
   "views phone": {
-    "digest": "783f88fcc5a1dc26",
-    "ops": 861130
+    "digest": "7f2e37e1a8a48562",
+    "ops": 748481
   },
   "arenas still": {
-    "digest": "9880182e952d34d0",
-    "ops": 2885858
+    "digest": "750185ac5d27dc5b",
+    "ops": 2851849
   },
   "rooms still": {
-    "digest": "90fe3857f5f964da",
-    "ops": 3994190
+    "digest": "46a6c0d6c87f69d3",
+    "ops": 3831113
   },
   "bosses still": {
-    "digest": "8512732c120c3ed1",
-    "ops": 8987937
+    "digest": "81ef93d90b221ccc",
+    "ops": 8927925
   },
   "views still": {
-    "digest": "7174c70270af37d9",
-    "ops": 834345
+    "digest": "c248ce54ac78ad66",
+    "ops": 721696
   },
   "arenas still phone": {
-    "digest": "8d91e5911aabfa1c",
-    "ops": 3030814
+    "digest": "87bc20d1944d34ac",
+    "ops": 2996805
   },
   "rooms still phone": {
-    "digest": "89cf84e4852a2670",
-    "ops": 4109475
+    "digest": "b02895dfc5c97d28",
+    "ops": 3946570
   },
   "bosses still phone": {
-    "digest": "05df1f3564352157",
-    "ops": 8352947
+    "digest": "3c2c4857163c383a",
+    "ops": 8285949
   },
   "views still phone": {
-    "digest": "06f7b30364f69734",
-    "ops": 859024
+    "digest": "95750e27345af5ad",
+    "ops": 746375
   },
   "canvas handoff": {
-    "digest": "12cb4e3e1fcc5b29",
-    "ops": 880129
+    "digest": "7268748148b3cce9",
+    "ops": 698818
   },
   "name panels desktop": {
-    "digest": "0a3d9a7a9736977c",
-    "ops": 4351679
+    "digest": "501b79b23d18b619",
+    "ops": 3948676
   },
   "name panels phone": {
-    "digest": "1101ee5127397926",
-    "ops": 4668932
+    "digest": "1518100eb45bfc6f",
+    "ops": 4231920
   },
   "edges": {
-    "digest": "b93911f033acfd2a",
-    "ops": 873734
+    "digest": "ce29b3654250d038",
+    "ops": 749124
   }
 }

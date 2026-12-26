@@ -669,6 +669,9 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
   could reach, creatures included, so no body or weapon is hidden by it; only a thin line along a blade's path crosses
   in front. The copies left by a dash or roll lie behind their owner. In a bout with creatures at most three copies
   show, none within 0.6 units of the body. Thrust streaks and impact marks stay on top. Only drawn; no result changes.
+- Each arena, and every Catacomb room in its look, has its own ground: curved flags and shallow water (temple), staggered
+  rows of long stones, cinder drifts and iron grates (forge), diagonal flags mostly under turf (garden). Rooms have no
+  grates, so only real flame vents look like vents. Only drawn: no ground slows, hurts or stops anyone.
 
 | Boon | Common | Rare | Epic |
 | --- | --- | --- | --- |

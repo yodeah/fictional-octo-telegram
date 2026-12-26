@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 11:31 +0100 · Every arena has its own ground
+
+You can now tell the arenas apart by the floor alone. The Drowned temple has curved flags round its seal with shallow water standing over them, the Molten forge has rows of long stones with iron grates and drifts of cinders, and the Elysian garden is mostly turf and clover closing over the old paving. The dark grid that lay under every fight is gone, so the fighters stand out more; the new ground slows and hurts nobody.
+
+**Check:** in the Fight Sim, switch Map between Drowned temple, Molten forge and Elysian garden and compare the floors, best on a phone.
+
 ### 2026-12-26 11:12 +0100 · The last blow knocks them down
 
 The blow that kills now throws its victim at once: chest open, head back, arms and weapon flung, and then over in one smooth fall. Until now the dying fighter snapped upright into a guard, stood there through the pause and only then began to tip, in visible steps. Creatures are thrown along the blow too, and who wins is the same as before.

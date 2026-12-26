@@ -171,6 +171,10 @@ public/fight.html ── <script> tags ─────────────�
    path, and `drawCutTrail` in `render-trails.js` smears the trail over it, so change the pose and the trail follows. Edit the Temple theme in
    [`render-themes.js`](../idle/public/engine/render-themes.js) for the floor and lighting. Put static detail in the cached floor and layer bright accents around the rim so
    the fighting area stays readable. Rebuild and reload to compare.
+   Each theme paves its own floor: `pave` lays the stones (`courses`, `setts` or `flags` in `render-scenery.js`), `worn` tints the
+   path trodden round the middle, and `overlay` lays a second ground over parts of it (`floodwater`, `ironAndCinders`, `turf`),
+   outside the ring of curved stones and drawn in on a floor smaller than an arena's. A catacomb room gets no iron grates,
+   because its flame vents are real.
    Shadows are drawn from the sprites themselves: `castShadows` in `render-fighters.js` lays a quarter-size dark copy of
    each fighter's current frame across the floor before any floor warning or body, along the theme's row of the
    `sunlight` table. The copies sit in a `WeakMap` keyed by the sprite, so they go when the sprite cache drops it.
