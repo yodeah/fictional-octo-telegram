@@ -291,7 +291,7 @@
       const charge = shot && (anim === 'active' || anim === 'recover' && t < .9) ? -1 : shot && anim === 'windup' ? t : 0;
       p.charge = lever || ammo ? { charge, lever, ammo } : charge;
     }
-    if (fine && spec.weapon === 'pilum' && ['idle', 'windup', 'active', 'recover'].includes(anim)) {
+    if (fine && spec.weapon === 'pilum' && ['idle', 'windup', 'release', 'active', 'recover'].includes(anim)) {
       // An overhand javelin throw. Carried level at the shoulder, cocked high behind the head with
       // the shoulders turned back, then whipped forward over the shoulder. The javelin leaves the
       // hand on the throw and the next one is drawn during the recovery.
@@ -313,7 +313,7 @@
       j.elbowR = add(lerp(j.shoulderR, j.handR, .5), vector(-.12, .28, cock * .12 - .06));
       p.thrown = throwing && (anim === 'active' || anim === 'recover' && t < .55);
     }
-    if (fine && spec.weapon === 'sling' && ['idle', 'run', 'windup', 'active', 'recover'].includes(anim)) {
+    if (fine && spec.weapon === 'sling' && ['idle', 'run', 'windup', 'release', 'active', 'recover'].includes(anim)) {
       // The sling hangs from the hand at rest, is raised and whirled flat over the head through
       // the windup, and loosed with a forward snap of the arm.
       const slinging = shape === 'bolt';

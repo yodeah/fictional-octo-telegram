@@ -14,16 +14,17 @@
   // 55% of reach, tip from 80%). Decided once, as the thrust lands, after its lunge.
   const thrustLooks = new Map();
   function thrustReach(duel, f, a) {
-    let look = thrustLooks.get(a.id);
-    if (!look) {
-      let d = Infinity;
-      for (const o of duel.fighters) if (o.team !== f.team && !o.dead) d = Math.min(d, Math.hypot(o.x - f.x, o.y - f.y));
-      const q = (d - Math.max(0, (a.lunge || 0) - (a.lunged || 0))) / a.reach;
-      look = q >= .8 ? 'thrust' : q >= .55 ? 'thrust-mid' : 'thrust-jab';
-      if (thrustLooks.size > 64) thrustLooks.delete(thrustLooks.keys().next().value);
-      thrustLooks.set(a.id, look);
-    }
+    if (thrustLooks.has(a.id)) return thrustLooks.get(a.id);
+    const look = reachLook(duel, f, a);
+    if (thrustLooks.size > 64) thrustLooks.delete(thrustLooks.keys().next().value);
+    thrustLooks.set(a.id, look);
     return look;
+  }
+  function reachLook(duel, f, a) {
+    let d = Infinity;
+    for (const o of duel.fighters) if (o.team !== f.team && !o.dead) d = Math.min(d, Math.hypot(o.x - f.x, o.y - f.y));
+    const q = (d - Math.max(0, (a.lunge || 0) - (a.lunged || 0))) / a.reach;
+    return q >= .8 ? 'thrust' : q >= .55 ? 'thrust-mid' : 'thrust-jab';
   }
 
   // Which baked animation and moment shows the fighter's current state.
@@ -38,8 +39,14 @@
     if (a) {
       let shapeName = a.kind === 'bash' ? 'bash' : a.clip || a.shape;
       const long = (a.alt ? weapons[a.weapon].alt : weapons[a.weapon]).range === 'long';
-      if (shapeName === 'thrust' && long && a.t >= a.windup) shapeName = thrustReach(duel, f, a);
-      if (a.t < a.windup) return ['windup', shapeName, a.t / a.windup];
+      const stab = shapeName === 'thrust' && long;
+      if (a.t < a.windup) {
+        // The weapon is held up until its release, then comes down and arrives as the blow lands.
+        const release = f.kit.monster ? 0 : Sprites.releaseTime(a.weapon, shapeName, a.windup), held = a.windup - release;
+        if (a.t < held) return ['windup', shapeName, a.t / held];
+        return ['release', stab ? reachLook(duel, f, a) : shapeName, (a.t - held) / release];
+      }
+      if (stab) shapeName = thrustReach(duel, f, a);
       const swing = a.active + .06;
       if (a.t < a.windup + swing) return ['active', shapeName, (a.t - a.windup) / swing];
       return ['recover', shapeName, (a.t - a.windup - swing) / Math.max(.1, a.recover - .06)];
@@ -87,7 +94,7 @@
     // A falling body keeps facing the blow that felled it, so it topples along it.
     // A whirlwind turns the whole body once round during the blow. A creature's howl stands still.
     const facing = fall ? Math.atan2(-fall.y, -fall.x) : f.facing + (shapeName === 'spin' && anim === 'active' && !f.kit.monster ? progress * Math.PI * 2 : 0);
-    return fighterSprite?.(f, facing, anim, shapeName)
+    return fighterSprite?.(f, facing, anim === 'release' ? 'windup' : anim, shapeName)
       ?? Sprites.get(specOf(duel, f, rig), facing, anim, shapeName, progress);
   }
 

@@ -9,13 +9,13 @@
     add, weaponLength, newVarro, handBow, sub, BRACE, atRest, bowAxes, K, Z, poly, disc, taper, fused, stroke,
     shine, bend, mix, ease, lerp, ink, DIRECTIONS, rig, fit, work, isChampion, championFigure, figure, looks,
     crescent, unshade, mask, solid, s, makeCanvas, paint, addLights, weapons, hasFinish, cuts, CUT_HIT,
-    strideLength
+    strideLength, releaseTime
   } = Painter;
 
   const LIMIT = 1400;     // cached frames
   // Champions get extra in-between frames for smoother motion.
   const extraFrames = { idle: 2, windup: 2, active: 2, recover: 2, stun: 2, dead: 2, dash: 4 };
-  const frames = { idle: 4, run: 32, dash: 9, windup: 4, active: 3, recover: 3, hurt: 6, brace: 1, stun: 6, dead: 6 };
+  const frames = { idle: 4, run: 32, dash: 9, windup: 4, release: 5, active: 3, recover: 3, hurt: 6, brace: 1, stun: 6, dead: 6 };
 
   const cache = new Map();
   let sized = false;
@@ -219,5 +219,5 @@
 
   const stats = () => ({ cached: cache.size, baked, averageMs: baked ? bakeTime / baked : 0 });
 
-  root.HadesSprites = { monsters, brushes, get, rig, cutPath, weaponLength, warm, setResolution, stats, looks, frames, DIRECTIONS, strideLength };
+  root.HadesSprites = { monsters, brushes, get, rig, cutPath, weaponLength, warm, setResolution, stats, releaseTime, looks, frames, DIRECTIONS, strideLength };
 })(this);

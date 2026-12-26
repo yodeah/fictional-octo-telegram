@@ -1,30 +1,30 @@
 {
   "arenas desktop": {
-    "digest": "2da7f33799b8859c",
-    "ops": 2745452
+    "digest": "e98911b78d7fb786",
+    "ops": 2745471
   },
   "rooms desktop": {
-    "digest": "0593e8d9d13635f9",
+    "digest": "cadc75ec1bcb2a04",
     "ops": 3847022
   },
   "bosses desktop": {
-    "digest": "020aae0685055b4c",
+    "digest": "1583f47c6e6079f3",
     "ops": 8356003
   },
   "views desktop": {
-    "digest": "cad061f54c70a043",
+    "digest": "16be74a6e6de8fe4",
     "ops": 719474
   },
   "arenas phone": {
-    "digest": "fad7932acd431f12",
-    "ops": 2759012
+    "digest": "a4128947595f4ad4",
+    "ops": 2758921
   },
   "rooms phone": {
-    "digest": "a7c3a367f87fda45",
+    "digest": "4d62384d1dd06fc7",
     "ops": 3904509
   },
   "bosses phone": {
-    "digest": "d1e6a639a6c5a5b2",
+    "digest": "fe0a66e0410b3f83",
     "ops": 8244059
   },
   "views phone": {
@@ -32,15 +32,15 @@
     "ops": 748481
   },
   "arenas still": {
-    "digest": "750185ac5d27dc5b",
-    "ops": 2851849
+    "digest": "212f6fcc3041f2c7",
+    "ops": 2851842
   },
   "rooms still": {
-    "digest": "46a6c0d6c87f69d3",
+    "digest": "eb43f62ce44bee64",
     "ops": 3831113
   },
   "bosses still": {
-    "digest": "81ef93d90b221ccc",
+    "digest": "2ddf7c4aea021f05",
     "ops": 8927925
   },
   "views still": {
@@ -48,19 +48,19 @@
     "ops": 721696
   },
   "arenas still phone": {
-    "digest": "87bc20d1944d34ac",
-    "ops": 2996805
+    "digest": "51688a90b108fb7f",
+    "ops": 2996798
   },
   "rooms still phone": {
-    "digest": "b02895dfc5c97d28",
+    "digest": "7272a74fa9cc5863",
     "ops": 3946570
   },
   "bosses still phone": {
-    "digest": "3c2c4857163c383a",
+    "digest": "7a7c5cf8fce91b8d",
     "ops": 8285949
   },
   "views still phone": {
-    "digest": "95750e27345af5ad",
+    "digest": "d2d20df3c487d624",
     "ops": 746375
   },
   "canvas handoff": {
@@ -68,11 +68,11 @@
     "ops": 698818
   },
   "name panels desktop": {
-    "digest": "501b79b23d18b619",
+    "digest": "f7178dc4df84374d",
     "ops": 3948676
   },
   "name panels phone": {
-    "digest": "1518100eb45bfc6f",
+    "digest": "533f67eb846d048f",
     "ops": 4231920
   },
   "edges": {

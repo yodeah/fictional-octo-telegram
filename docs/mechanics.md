@@ -665,6 +665,10 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
   flung, white flash. The pause after the blow holds that picture, and the fall (0.6 s of bout time, 1.8 s for a boss)
   goes on from there without the body coming up again. A creature is thrown over its feet along the blow into its own
   fall. Whoever dies of a wound or fire between blows sinks down from standing. Only drawn; no result changes.
+- In every watched bout a melee blow is held up for most of its windup and then comes down, gathering speed, so that it
+  arrives in the frame the blow lands. The fall takes the last 0.085 s of the windup with a two-handed weapon, 0.067 s with
+  an axe, mace or hammer, and 0.05 s with a lighter one, a kick or a shield bash, never more than 35% of the windup.
+  Shots, spells and creatures have none. Only drawn: windups, reach and hits are as before.
 - In every watched bout the pale smear of a cut, backhand or whirlwind lies behind the swinger and everyone the blade
   could reach, creatures included, so no body or weapon is hidden by it; only a thin line along a blade's path crosses
   in front. The copies left by a dash or roll lie behind their owner. In a bout with creatures at most three copies

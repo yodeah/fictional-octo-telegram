@@ -87,6 +87,16 @@
     return ease(Math.max(0, (t - held) / (1 - held)));
   };
 
+  // How far along each attack its contact is. Attacks without one are shot or cast.
+  const contacts = { arc: .54, hook: .43, slam: .74, spin: .54, kick: 1, bash: .94, thrust: .8,
+    'thrust-mid': .8, 'thrust-jab': .8, disengage: .8 };
+  // The last moment of a windup, in seconds, in which the weapon comes down: the 'release'. More
+  // mass takes longer to get going. Quickened attacks still load for most of their windup.
+  const releaseTime = (weapon, shape, windup) => !contacts[shape] ? 0
+    : Math.min(windup * .35, shape === 'kick' || shape === 'bash' ? .05 : weapons[weapon].twoHanded ? .085 : heavyArms.has(weapon) ? .067 : .05);
+  // The share of the way to contact covered by then. It gathers speed, and contact is one frame more.
+  const falling = t => .08 + .77 * t ** 1.6;
+
   // Weapon and body parameters for one frame. yaw turns around the body (positive to the right),
   // pitch lifts the weapon, out is the hand's distance in front.
   function posture(weapon, anim, shape, t, fine = false) {
@@ -177,13 +187,12 @@
       const cut = shape === 'arc' ? cuts[weapon] : shape === 'hook' && cuts[weapon] ? backCut : null;
       // Champions coil deeper, snap through faster and settle back with a small overshoot.
       const settle = fine ? u => 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2 : ease;
-      // Contact is possible on the very first active tick. Bring the strike forward
-      // during the last windup pose, then carry it through the impact.
-      const contact = { arc: .54, hook: .43, slam: .74, spin: .54, kick: 1, bash: .94, thrust: .8,
-        'thrust-mid': .8, 'thrust-jab': .8, disengage: .8 }[shape];
+      // Contact is possible on the very first active tick, so the strike comes down in the release
+      // before it and carries on through the impact.
+      const contact = contacts[shape];
       // 'sweep' is any point along a blow, for the trail that follows the blade (cutPath).
       const drive = anim === 'sweep' ? Math.max(t, 1e-6)
-        : contact && anim === 'windup' && t === 1 ? contact * .35
+        : contact && anim === 'release' ? contact * falling(t)
         : contact && anim === 'active' ? mix(contact, 1, shape === 'spin' ? t * t * t : ease(t)) : 0;
       const key = (rest, coil, follow) => drive ? mix(coil, follow, drive)
         : anim === 'windup' ? mix(rest, coil, ease(contact ? Math.min(1, t * 1.35) : t))
@@ -250,7 +259,7 @@
     }
     // A flail's chain hangs at rest, starts to swing in the windup and flies straight out in the blow.
     if (weapon === 'flail') {
-      p.fling = anim === 'windup' ? .25 + .45 * ease(t) : anim === 'active' ? 1 : anim === 'recover' ? 1 - .85 * gather(weapon, t)
+      p.fling = anim === 'windup' ? .25 + .45 * ease(t) : anim === 'release' ? .7 + .3 * t : anim === 'active' ? 1 : anim === 'recover' ? 1 - .85 * gather(weapon, t)
         : anim === 'run' ? .15 + Math.abs(wave) * .1 : anim === 'dead' ? ease(t) : 0;
     }
     return p;
@@ -295,7 +304,7 @@
     p.high += .17 * (1 - p.droop);
     p.lean += .01;
     const hold = anim === 'windup' ? 1 - (p.blow ? raise(weapon, t) : ease(t)) : anim === 'recover' ? (p.blow ? gather(weapon, t) : ease(t)) : anim === 'dead' ? 1 - ease(t)
-      : anim === 'dash' ? 1 - p.go : anim === 'active' || anim === 'stun' || anim === 'sweep' ? 0 : 1;
+      : anim === 'dash' ? 1 - p.go : anim === 'release' || anim === 'active' || anim === 'stun' || anim === 'sweep' ? 0 : 1;
     const [turn, lift, back, ahead, up] = guards[weapon] || [0, 0, 0, 0, 0];
     p.yaw += turn * hold;
     p.pitch += lift * hold;
@@ -354,6 +363,6 @@
   }
 
   Object.assign(Painter, {
-    posture, wideStance, takeGuard, splitStance, offGuard, cuts, offArm, CUT_HIT
+    posture, wideStance, takeGuard, splitStance, offGuard, cuts, offArm, CUT_HIT, releaseTime
   });
 })(this);

@@ -149,6 +149,7 @@ const arsenal: Scenario = page => {
       for (const [anim, t] of [['windup', .5], ['windup', 1], ['active', 0], ['active', 1], ['recover', .1], ['recover', .5], ['recover', 1]] as const) {
         frame(page, spec, FACINGS[facing]!, anim, w.shape, t);
       }
+      if (w.style === 'melee') for (const t of [.25, 1]) frame(page, spec, FACINGS[facing]!, 'release', w.shape, t);
       frame(page, spec, FACINGS[(facing + 1) % 8]!, 'stun', null, .5);
       frame(page, spec, FACINGS[(facing + 5) % 8]!, 'dead', null, 1);
       n++;

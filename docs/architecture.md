@@ -67,6 +67,8 @@ public/fight.html ── <script> tags ─────────────�
   which throws it over the feet for a moment after a hit (`recoil`); its shadow takes the same lean in `castShadow`.
   A `death` in the same instant as a `hit` marks the fall with that blow's force: the `dead` pose then has the shape
   `felled` (`posture` in `sprites-poses.js`, 16 pictures for the slow motion). Without a blow the shape is null.
+  `animation` in `render-fighters.js` shows the end of a melee windup as `release`, the way down from the raised weapon to
+  contact; `releaseTime` in `sprites-poses.js` says how long that takes, by weapon. A fighter's windup ends fully raised.
   `laySweeps` in `render-trails.js` puts the smear of a cut or whirlwind among the depth-sorted bodies, just behind the
   farthest one in reach; `drawTrails` paints what goes over them.
 - **Scenery is painted once** by `resize()` in `render.js`: the `floor` and blood (`decals`) layers

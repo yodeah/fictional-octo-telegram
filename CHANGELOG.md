@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 12:05 +0100 · Weapons come down
+
+You can now see a blow fall. A maul, glaive or greatsword is held high, tips over and sweeps down faster and faster into the hit, and lighter blades snap through a shorter way. Until now every weapon stopped half lowered for a moment and then jumped to the end of its swing in a single frame. Thrusts, kicks and shield bashes drive forward the same way, and who wins is the same as before.
+
+**Check:** in the Fight Sim, give one fighter the glaive or maul and slow the bout to 0.5×: the weapon travels all the way from the shoulder to the body.
+
 ### 2026-12-26 11:31 +0100 · Every arena has its own ground
 
 You can now tell the arenas apart by the floor alone. The Drowned temple has curved flags round its seal with shallow water standing over them, the Molten forge has rows of long stones with iron grates and drifts of cinders, and the Elysian garden is mostly turf and clover closing over the old paving. The dark grid that lay under every fight is gone, so the fighters stand out more; the new ground slows and hurts nobody.
