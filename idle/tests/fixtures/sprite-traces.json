@@ -1,47 +1,47 @@
 {
  "sheet": {
-  "digest": "a263d10a31a96d5d",
-  "ops": 484462
+  "digest": "23c2be216abe58d6",
+  "ops": 513709
  },
  "blows": {
-  "digest": "8362ffb4ffb15bd9",
-  "ops": 2992610
+  "digest": "53cf1ae02a3f285a",
+  "ops": 3227372
  },
  "moves": {
-  "digest": "09157a2808b8fd99",
-  "ops": 1682425
+  "digest": "a2cd03ce83c33c18",
+  "ops": 1776227
  },
  "armors": {
-  "digest": "0b916f85ce8c6686",
-  "ops": 2032788
+  "digest": "8dbc50b29ee48e39",
+  "ops": 2137599
  },
  "shades": {
-  "digest": "457e2567b7598139",
-  "ops": 200005
+  "digest": "44b3a4ea94808fcb",
+  "ops": 210016
  },
  "helmets": {
-  "digest": "f9e6b317ac38b117",
-  "ops": 1364972
+  "digest": "205acbc46463319d",
+  "ops": 1409973
  },
  "arsenal": {
-  "digest": "68c983953b4d0ba7",
-  "ops": 5344936
+  "digest": "62f75985760a4b17",
+  "ops": 5603593
  },
  "quarry": {
-  "digest": "0759bd7200e17679",
-  "ops": 729527
+  "digest": "ff4d617427c0ef82",
+  "ops": 768767
  },
  "mixed": {
-  "digest": "8ae6272111df6f50",
-  "ops": 2285450
+  "digest": "82792137ae676202",
+  "ops": 2349819
  },
  "creatures": {
   "digest": "577f525304d56e7e",
   "ops": 234981
  },
  "odd": {
-  "digest": "d109d30079e48720",
-  "ops": 1474611
+  "digest": "e867350c83ea202b",
+  "ops": 1517753
  },
  "geometry": {
   "digest": "8261485c7e02bf32",

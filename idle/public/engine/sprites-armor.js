@@ -3,7 +3,7 @@
   const Painter = root.HadesPaint, PS = Painter.state;
   const {
     poly, sub, add, disc, fine, lerp, K, aboveSand, SAND, SIZE, dot, clamp01, towardCamera, limbShell, limbLine,
-    taper, limbBand, metal, limbDot
+    taper, limbBand, metal, limbDot, inked
   } = Painter;
 
   // Armor a champion can wear over their own outfit, and the shared bodies in figure() too. Each look
@@ -15,6 +15,19 @@
   function strip(top, bottom, d, color) {
     poly([sub(top, d), add(top, d), add(bottom, d), sub(bottom, d)], color, .012);
     disc(bottom, .022, bronze.base, false);
+  }
+  // Two straps buckled across the back of a cuirass, at the shoulder blades and the waist.
+  function backStraps(surface, chestZ, hipZ, leather = '#4a2e1e', buckle = bronze.base) {
+    for (const z of [chestZ - .02, hipZ + .26]) {
+      fine([-.36, -.18, 0, .18, .36].map(r => surface(r, z)), leather, .055);
+      for (const s of [-1, 1]) disc(surface(s * .07, z), .022, buckle, .008);
+    }
+  }
+  // Two straps crossed over the back, held by a ring between the shoulder blades.
+  function crossStraps(surface, chestZ, hipZ, leather = '#4a2e1e', buckle = bronze.base) {
+    for (const s of [-1, 1]) inked([surface(s * .25, chestZ + .15), surface(s * .03, chestZ - .06), surface(-s * .2, hipZ + .17)], .055, leather);
+    disc(surface(0, chestZ - .05), .055, buckle, .012);
+    disc(surface(0, chestZ - .05), .02, leather, false);
   }
   const fur = { base: '#6e5640', deep: '#47362a', light: '#a68b6a', tip: '#d2b892' };
   // Cloth or mail hanging from the waist, drop below the hips, in panels that swing with the stride.
@@ -176,13 +189,23 @@
         disc(surface(0,chestZ-.06), .057, '#b32b1d', false);
         PS.g.restore();
       },
+      back({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        for (let z = hipZ + .18; z < chestZ + .16; z += .13) {
+          for (const x of [-.28, -.14, 0, .14, .28]) {
+            poly([surface(x-.07,z+.13), surface(x+.07,z+.13), surface(x+.07,z), surface(x,z-.065), surface(x-.07,z)], '#c5651f', .015);
+          }
+        }
+        crossStraps(surface, chestZ, hipZ, '#7a2a18', '#f8b13b');
+        PS.g.restore();
+      },
       shoulder(S, tE) {
         limbShell(S, tE*.54, 1.52, 1.16, '#ab3922', .017);
         limbShell(S, tE*.36, 1.58, 1.4, '#ffc454', .016);
       }
     },
     tideguard: {
-      body: '#123453',
+      body: '#123453', seat: ['#145164', '#123453', '#6bede2'],
       torso({ surface, chestZ, hipZ, clipToTorso }) {
         clipToTorso();
         for (let z = hipZ + .17; z < chestZ + .18; z += .16) {
@@ -191,6 +214,13 @@
           fine(chevron, '#aaffef', .029);
         }
         poly([surface(0,chestZ+.16), surface(.115,chestZ), surface(0,chestZ-.2), surface(-.115,chestZ)], '#d2f6ff', .02);
+        PS.g.restore();
+      },
+      back({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        for (let z = hipZ + .17; z < chestZ + .18; z += .16) fine([surface(-.38,z+.1), surface(0,z+.04), surface(.38,z+.1)], '#188589', .09);
+        fine([surface(0, chestZ + .18), surface(0, hipZ + .14)], '#0b2338', .04);
+        crossStraps(surface, chestZ, hipZ, '#176671', '#a2e8e7');
         PS.g.restore();
       },
       shoulder(S, tE) {
@@ -215,6 +245,14 @@
         fine([surface(0, chestZ + .17), surface(0, hipZ + .18)], '#d6e1dd', .026);
         PS.g.restore();
       },
+      back({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        poly([surface(-.36, chestZ + .14), surface(0, chestZ + .18), surface(.36, chestZ + .14),
+          surface(.27, hipZ + .18), surface(0, hipZ + .15), surface(-.27, hipZ + .18)], '#8799a8', .018);
+        fine([surface(0, chestZ + .15), surface(0, hipZ + .17)], '#56646f', .022);
+        backStraps(surface, chestZ, hipZ);
+        PS.g.restore();
+      },
       shoulder(S, tE) {
         limbShell(S, tE * .45, 1.44, 1.25, '#9eb4c4', .018);
       }
@@ -227,6 +265,14 @@
         clipToTorso();
         fine([surface(-.2, chestZ + .2), surface(.12, chestZ - .19), surface(.09, hipZ + .13)], '#be92ce', .05);
         fine([surface(-.28, hipZ + .23), surface(.28, hipZ + .23)], '#c1a178', .06);
+        PS.g.restore();
+      },
+      back({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        // A plain back: the hood's seam, two folds and the sash.
+        fine([surface(-.2, chestZ + .14), surface(0, chestZ + .02), surface(.2, chestZ + .14)], '#2f2442', .04);
+        for (const s of [-1, 1]) fine([surface(s * .07, chestZ - .03), surface(s * .1, hipZ + .26)], '#2f2442', .026);
+        fine([-.34, -.17, 0, .17, .34].map(r => surface(r, hipZ + .23)), '#c1a178', .06);
         PS.g.restore();
       },
     },
@@ -243,6 +289,12 @@
         }
         PS.g.restore();
       },
+      back(args) {
+        this.torso(args);
+        args.clipToTorso();
+        backStraps(args.surface, args.chestZ, args.hipZ, '#33413f');
+        PS.g.restore();
+      },
       shoulder(S, tE) {
         limbShell(S, tE * .33, 1.26, 1.15, '#78a79a', .014);
       }
@@ -256,6 +308,12 @@
           fine([surface(s * .16, chestZ + .2), surface(0, chestZ - .13), surface(s * .07, hipZ + .13)], '#efad60', .024);
         }
         disc(surface(0, chestZ - .12), .046, '#ffbf71');
+        PS.g.restore();
+      },
+      back({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        crossStraps(surface, chestZ, hipZ, '#ae5642');
+        fine([-.34, -.17, 0, .17, .34].map(r => surface(r, hipZ + .2)), '#4a2630', .045);
         PS.g.restore();
       },
       shoulder(S, tE) {
@@ -328,6 +386,7 @@
         } else {
           fine([surface(0, chestZ + .14), surface(0, hipZ + .2)], bronze.shade, .026);
           for (const s of [-1, 1]) fine([surface(s * .06, chestZ + .06), surface(s * .2, chestZ - .02), surface(s * .16, chestZ - .16)], bronze.shade, .022);
+          backStraps(surface, chestZ, hipZ, '#4a2e1e', bronze.light);
         }
         // Rolled rims at the neck and the bottom edge.
         fine([-.34, -.17, 0, .17, .34].map(r => surface(r, hipZ + .14 + Math.abs(r) * .1)), bronze.light, .03);
@@ -375,6 +434,19 @@
         fine([surface(0, chestZ + .2), surface(0, low)], front ? '#8a5a22' : metal.dark, .016);
         PS.g.restore();
       },
+      back({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        const low = hipZ + .1, step = (chestZ - .02 - low) / 5;
+        for (let k = 0; k < 5; k++) {
+          const z0 = low + k * step, z1 = z0 + step + .015, row = z => [-.4, -.2, 0, .2, .4].map(r => surface(r, z));
+          poly([...row(z1), ...row(z0).reverse()], k % 2 ? metal.iron : steelLight, .012);
+        }
+        // Plain shoulder plates, and the leather ties that close the hoops down the spine.
+        poly([surface(-.3, chestZ + .18), surface(.3, chestZ + .18), surface(.32, chestZ - .02), surface(-.32, chestZ - .02)], metal.iron, .012);
+        fine([surface(0, chestZ + .18), surface(0, low)], metal.dark, .03);
+        for (let k = 0; k < 4; k++) fine([surface(-.06, low + step * (k + .5)), surface(.06, low + step * (k + .5))], '#4a2e1e', .024);
+        PS.g.restore();
+      },
       shoulder(S, tE, away) {
         // Three overlapping lames over the deltoid, the top one smallest.
         limbShell(S, tE * .5, 1.38, 1.28, metal.iron, .014);
@@ -386,7 +458,7 @@
       }
     },
     mail: {
-      body: '#7b858d',
+      body: '#7b858d', seat: ['#7b858d', '#69727a', '#a7b1b8'],
       under: () => '#4f575d',
       torso({ surface, chestZ, hipZ, clipToTorso }) {
         clipToTorso();
@@ -402,6 +474,19 @@
         disc(surface(0, hipZ + .2), .028, '#c7a35a', .008);
         PS.g.restore();
       },
+      back({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        for (let row = 0; row < 7; row++) {
+          const z = hipZ + .14 + row * (chestZ + .14 - hipZ) / 7;
+          for (let col = -4; col <= 4; col++) {
+            const x = col * .085 + (row % 2) * .042;
+            fine([surface(x - .025, z), surface(x + .025, z - .03)], row % 2 ? '#a7b1b8' : '#5d666c', .014);
+          }
+        }
+        crossStraps(surface, chestZ, hipZ, '#4a3322', '#9a8250');
+        fine([-.34, -.17, 0, .17, .34].map(r => surface(r, hipZ + .2)), '#4a3322', .045);
+        PS.g.restore();
+      },
       shoulder(S, tE, away) {
         limbShell(S, tE * .62, 1.28, 1.18, '#7b858d', .014);
         for (const t of [.15, .3, .45]) limbLine(S, tE * t, tE * t, 0, '#a7b1b8', 0, 1.1, .012);
@@ -412,7 +497,7 @@
       }
     },
     linothorax: {
-      body: '#e3d7b8',
+      body: '#e3d7b8', seat: ['#e3d7b8', '#d2c39d', '#957f58'],
       under: look => look.deep,
       torso({ surface, chestZ, hipZ, front, look, clipToTorso }) {
         clipToTorso();
@@ -438,7 +523,7 @@
       }
     },
     bonemail: {
-      body: '#3a332f',
+      body: '#3a332f', seat: ['#3a332f', '#2a2421', '#cdbf9e'],
       under: () => '#2a2421',
       torso({ surface, chestZ, hipZ, front, clipToTorso }) {
         clipToTorso();
@@ -519,7 +604,7 @@
       }
     },
     gambeson: {
-      body: '#c6b088',
+      body: '#c6b088', seat: ['#c6b088', '#b39c73', '#957f58'],
       under: () => '#8f7a55',
       torso({ surface, chestZ, hipZ, clipToTorso }) {
         clipToTorso();
@@ -574,6 +659,14 @@
           disc(surface(0, chestZ - .02), .055, '#ff9d4a');
           disc(surface(0, chestZ - .02), .026, '#ffe1a0', false);
         }
+        PS.g.restore();
+      },
+      back({ surface, chestZ, hipZ, clipToTorso }) {
+        clipToTorso();
+        // The stole ends in a collar at the back; a seam and a gold girdle are all there is below it.
+        fine([surface(-.2, chestZ + .18), surface(0, chestZ + .08), surface(.2, chestZ + .18)], '#e2ac48', .06);
+        fine([surface(0, chestZ + .04), surface(0, hipZ + .24)], '#5d1913', .03);
+        fine([-.34, -.17, 0, .17, .34].map(r => surface(r, hipZ + .2)), '#e2ac48', .045);
         PS.g.restore();
       },
       shoulder(S, tE, away) {

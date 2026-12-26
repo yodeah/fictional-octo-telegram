@@ -59,3 +59,38 @@ test('each hunt enemy shows its own armor', () => {
     }
   }
 });
+
+const shade = { gender: 'Man', hair: 'Cropped', color: '#2a1a1a', skin: '#b98260', bare: false, unarmed: true };
+const champion = { team: 0, kit: 'murmillo', weapon: 'gladius', spare: 'gladius', shield: null, cracks: 0, frozen: false, appearance: shade };
+/** The picture with the team's main color swapped for one nothing else is painted in. */
+function teamColored(spec: object, facing: number) {
+  const look = sandbox.HadesSprites.looks[0], main = look.main;
+  look.main = '#123456';
+  try { return picture(spec, facing); } finally { look.main = main; }
+}
+
+test('GIVEN an unarmed shade WHEN its back is turned THEN team-colored cloth covers the seat', () => {
+  assert.ok(teamColored({ ...champion, armor: 'leather' }, facings.back).includes('fillStyle=#123456'));
+});
+
+test('GIVEN an armor with its own skirt WHEN its back is turned THEN the cloth is cut from the armor', () => {
+  const back = teamColored({ ...champion, armor: 'mail' }, facings.back);
+  assert.ok(!back.includes('fillStyle=#123456'));
+});
+
+test('GIVEN an armor with a detail on its front WHEN its back is turned THEN the detail is not painted there', () => {
+  const details = { sunscale: '#ffdb68', tideguard: '#d2f6ff', plate: '#d6e1dd', robes: '#be92ce', mantle: '#ffbf71' };
+  for (const [armor, color] of Object.entries(details)) {
+    for (const spec of [{ ...champion, armor }, { ...raider, armor }]) {
+      // The shared body draws its own plate and robes.
+      if ((armor === 'plate' || armor === 'robes') && spec.kit === 'raider') continue;
+      assert.ok(picture(spec, facings.front).includes(`=${color}`), `${armor} from the front`);
+      assert.ok(!picture(spec, facings.back).includes(`=${color}`), `${armor} from the back`);
+    }
+  }
+});
+
+test('GIVEN a shaved shade WHEN seen from behind THEN its ears and hairline are painted', () => {
+  const from = (hair: string) => picture({ ...champion, armor: 'leather', appearance: { ...shade, hair, color: '#654321' } }, facings.back);
+  assert.ok(from('Shaved').includes('strokeStyle=#654321'));
+});

@@ -618,10 +618,13 @@
     // The jaw: a little squarer for a man, a little narrower for a woman.
     const jaw = man ? [[80, -26], [55, -42], [24, -43], [0, -45]] : woman ? [[80, -20], [50, -35], [22, -46], [0, -51]] : [[80, -23], [52, -39], [23, -45], [0, -48]];
     for (const s of [-1, 1]) trace(jaw.map(([round, height]) => [round * s, height]), .02, 'rgba(60,18,24,.3)');
-    if (!covered && !braided) for (const round of [-94, 94]) if (seen(round, -6) > -.05) {
-      taper(on(round, 1, .17), on(round, -16, .17), .064, .042, c.skin);
-      stroke([on(round, 0, .18), on(round + 5, -6, .18), on(round, -11, .18)], .012, shadow);
+    // From behind, the ears stand out past the skull and the nape shows its two tendons.
+    const fromBehind = seen(180, 0) > .05 && p.fall < .5, reach = fromBehind ? .217 : .17;
+    if (!covered && !braided) for (const round of [-94, 94]) if (seen(round, -6) > -.05 || fromBehind) {
+      taper(on(round, 1, reach), on(round, -16, reach), .064, .042, c.skin);
+      stroke([on(round, 0, reach + .01), on(round + 5, -6, reach + .01), on(round, -11, reach + .01)], .012, shadow);
     }
+    if (fromBehind && !covered) for (const s of [-1, 1]) stroke([on(180 - s * 30, -30, .2), add(j.head, turn(-.1, s * .045, -.29))], .02, shadow);
     trace([[-17, -19], [0, -22], [17, -19]], .024, '#3d1218');
     for (const s of [-1, 1]) {
       if (seen(s * 27, 15) > .24) {
@@ -646,6 +649,8 @@
       if (!covered) {
         PS.g.globalAlpha = .28;
         cap(line(52, 14, -28), skull, a.color);
+        PS.g.globalAlpha = fromBehind ? .7 : 1;
+        if (fromBehind) trace(Array.from({ length: 13 }, (_, i) => [105 + i * 12.5, line(52, 14, -28)(105 + i * 12.5)]), .022, a.color, skull + .004);
         PS.g.globalAlpha = 1;
       }
     } else if (!covered) {

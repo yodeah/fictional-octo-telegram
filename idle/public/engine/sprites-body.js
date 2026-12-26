@@ -9,6 +9,38 @@
     newVarro, archerHead, hat, shadeHead, gripWrap, bowAxes
   } = Painter;
 
+  const depthOf = at => at[1] * K + at[2] * .55;
+  // How much of the back the camera sees: all of it with the back turned, fading out side-on.
+  const turnedAway = facing => clamp01((.25 - Math.sin(facing)) / .6);
+
+  // The back of the kilt: cloth wrapped round the seat from the belt, so it also shows side-on. With the
+  // back turned it lies over the legs and torso, under anything that hangs from the shoulders (above, the
+  // depth of a cape, or Infinity). The first two parts are the legs.
+  function seatCloth(parts, r, facing, [cloth, fold, trim], above) {
+    const { j, p, P, lean, hipZ } = r;
+    const legs = parts.slice(0, 2).map(leg => leg.depth);
+    const torso = depthOf(lerp(j.waist, j.chest, .6)) + .06;
+    const depth = Math.sin(facing) < .35 ? Math.min(above - .001, Math.max(torso, ...legs) + .001) : Math.min(...legs) - .001;
+    parts.push({ depth, draw: () => {
+      const angles = [85, 117, 148, 180, 212, 243, 275].map(deg => deg * Math.PI / 180);
+      const top = angles.map(a => P(lean * .3 + Math.cos(a) * .2, Math.sin(a) * .23, hipZ + .11));
+      const hem = angles.map((a, i) => P(lean * .2 + Math.cos(a) * .26 - p.stride * Math.sin(a) * .12,
+        Math.sin(a) * .26, hipZ - .27 - (i % 2 ? .035 : 0)));
+      poly([...top, ...hem.slice().reverse()], cloth);
+      for (const i of [2, 4]) stroke([top[i], hem[i]], .028, fold);
+      stroke(hem, .03, trim);
+      stroke(top, .075, '#4a2e1e');
+      disc(top[3], .03, metal.goldDeep, false);
+    } });
+  }
+
+  // A bare or leather-clad back: two straps crossed under a bronze ring.
+  function harness(surface, chestZ, hipZ, leather, buckle) {
+    for (const s of [-1, 1]) inked([surface(s * .25, chestZ + .15), surface(s * .03, chestZ - .06), surface(-s * .2, hipZ + .17)], .055, leather);
+    disc(surface(0, chestZ - .05), .055, buckle, .012);
+    disc(surface(0, chestZ - .05), .02, leather, false);
+  }
+
   function figure(spec, facing, r) {
     const look = spec.enemyLook ? { ...looks[spec.team], ...quarryPalettes[spec.enemyLook] } : looks[spec.team];
     const { j, p, P, vector, lean, chestZ, hipZ } = r;
@@ -100,7 +132,9 @@
         PS.g.clip();
       };
       // The pelt leaves this bare chest showing, as it does Varro's.
-      const custom = worn?.torso && worn.torso({ surface, spine, P, vector, lean, chestZ, hipZ, front, look, clipToTorso, varro: true, facing }) !== 'native';
+      const behind = (right, up) => spine(-(.25 - Math.abs(right) * .3), right, up);
+      const custom = !front && worn?.back ? true
+        : worn?.torso && worn.torso({ surface, spine, P, vector, lean, chestZ, hipZ, front, look, clipToTorso, varro: true, facing }) !== 'native';
       if (custom) { /* drawn by the armor */ }
       else if (front) {
         if (plate) {
@@ -126,8 +160,22 @@
           disc(on(0, chestZ - .08, .3), .062, look.light);
           shine(on(0, chestZ - .08, .32), .18, `rgba(${look.glow},.6)`);
         }
-      } else {
-        stroke([P(lean * .76 - .24, 0, chestZ + .12), P(lean * .45 - .2, 0, hipZ + .2)], .025, plate ? metal.dark : robes ? look.deep : look.shade);
+      }
+      const turned = turnedAway(facing), back = plate ? armorLooks.plate : worn;
+      if (turned > 0) {
+        PS.g.save();
+        PS.g.globalAlpha = turned;
+        if (back?.back) back.back({ surface: behind, chestZ, hipZ, clipToTorso, look });
+        else if (!custom) {
+          clipToTorso();
+          stroke([behind(0, chestZ + .12), behind(0, hipZ + .2)], .025, robes ? look.deep : look.shade);
+          if (!robes) {
+            for (const s of [-1, 1]) stroke([behind(s * .05, chestZ + .07), behind(s * .22, chestZ), behind(s * .13, chestZ - .15)], .026, look.shade);
+            harness(behind, chestZ, hipZ, look.deep, metal.gold);
+          }
+          PS.g.restore();
+        }
+        PS.g.restore();
       }
       taper(P(lean * .32, -.17, hipZ + .1), P(lean * .32, .17, hipZ + .1), .13, .13, metal.goldDeep);
       if (front) disc(P(lean * .32 + .18, 0, hipZ + .1), .085, metal.gold);
@@ -212,6 +260,7 @@
     }, .16);
     part(lerp(j.handR, add(j.handR, j.aim), .45), () => atRest(p, () => weapon(spec.weapon, p.choke ? add(j.handR, j.aim.map(v => -v * p.choke)) : j.handR, j.aim, j.side, look, spec.weapon === 'flail' ? { fling: p.fling } : p.charge, spec.weaponTier, spec.weaponLook)), .13);
     if (spec.shield) part(j.handL, () => offhand(r, spec, look, facing), .18);
+    if (!robe) seatCloth(parts, r, facing, worn?.seat || [look.main, look.deep, look.trim], depthOf(P(-.24, 0, .95)));
 
     parts.sort((a, b) => a.depth - b.depth);
     for (const item of parts) item.draw();
@@ -492,20 +541,27 @@
         if (scar) fine([on(-.2, chestZ + .08), on(-.05, chestZ - .02), on(.08, chestZ - .14)], scar, .014);
         PS.g.restore();
       };
-      // Spine and shoulder blades.
-      const shoulderBlades = shade => {
-        fine([P(lean * .76 - .25, 0, chestZ + .12), P(lean * .45 - .22, 0, hipZ + .18)], shade, .022);
-        for (const s of [-1, 1]) fine([P(lean * .7 - .2, s * .06, chestZ + .06), P(lean * .7 - .22, s * .2, chestZ - .02), P(lean * .6 - .2, s * .16, chestZ - .16)], shade, .018);
+      // The back surface of the torso, whichever way it is turned.
+      const behind = (right, up) => spine(-(.27 - Math.abs(right) * .36), right, up);
+      const turned = turnedAway(facing);
+      // The back's muscles: the spine's furrow, the trapezius, shoulder blades and lats.
+      const shoulderBlades = (shade, light) => {
+        clipToTorso();
+        PS.g.globalAlpha = turned;
+        for (const s of [-1, 1]) {
+          poly([behind(s * .06, chestZ + .08), behind(s * .2, chestZ + .03), behind(s * .12, chestZ - .11)], light, false);
+          fine([behind(s * .05, chestZ + .09), behind(s * .22, chestZ), behind(s * .15, chestZ - .15), behind(s * .05, chestZ - .11)], shade, .026);
+          fine([behind(s * .27, chestZ - .08), behind(s * .12, hipZ + .24), behind(s * .04, hipZ + .18)], shade, .022);
+          fine([behind(s * .15, chestZ + .2), behind(s * .03, chestZ + .1), behind(0, chestZ - .05)], shade, .018);
+        }
+        fine([behind(0, chestZ + .15), behind(0, hipZ + .18)], shade, .028);
+        PS.g.restore();
       };
       if (bare) {
         // Translucent, so the lines stay darker than every skin tone.
         const shade = 'rgba(90,30,24,.45)';
         if (front) muscles(shade, shade);
-        else {
-          clipToTorso();
-          shoulderBlades(shade);
-          PS.g.restore();
-        }
+        if (turned > 0) shoulderBlades(shade, c.glint);
         // Cloth wound all the way round, square to the spine and sagging toward the hips as a band
         // looks from above. With below, the body is covered from that line down.
         const wrap = (up, width, color, below) => {
@@ -547,13 +603,12 @@
       }
       // The front or back surface of the torso, curving away toward the sides.
       const surface = (right, up) => spine((front ? 1 : -1) * (.27 - Math.abs(right) * .36), right, up);
-      const custom = worn?.torso && worn.torso({ surface, spine, P, vector, lean, chestZ, hipZ, front, look, c, clipToTorso, varro, facing }) !== 'native';
+      const custom = !front && worn?.back ? true
+        : worn?.torso && worn.torso({ surface, spine, P, vector, lean, chestZ, hipZ, front, look, c, clipToTorso, varro, facing }) !== 'native';
       if (custom) { /* drawn by the armor */ }
-      else if (varro && front) {
+      else if (varro) {
         // Bare chest, with an old scar.
-        muscles(c.shade, c.deep, c.scar);
-      } else if (varro) {
-        shoulderBlades(c.shade);
+        if (front) muscles(c.shade, c.deep, c.scar);
       } else if (front) {
         // Lorica squamata: rows of overlapping bronze-edged scales, then the quiver baldric.
         clipToTorso();
@@ -579,6 +634,18 @@
       } else {
         fine([P(lean * .76 - .24, 0, chestZ + .12), P(lean * .45 - .2, 0, hipZ + .2)], c.leatherDeep, .025);
         inked([P(lean * .7 - .24, .26, chestZ + .15), P(lean * .5 - .22, -.2, hipZ + .18)], .06, c.leatherDeep);
+      }
+      if (turned > 0) {
+        PS.g.save();
+        PS.g.globalAlpha = turned;
+        if (worn?.back) worn.back({ surface: behind, chestZ, hipZ, clipToTorso, look, c });
+        else if (varro && !custom) {
+          shoulderBlades(c.shade, c.glint);
+          clipToTorso();
+          harness(behind, chestZ, hipZ, c.leather, c.bronze);
+          PS.g.restore();
+        }
+        PS.g.restore();
       }
       profile();
     }, .06);
@@ -678,6 +745,8 @@
       }
     }), .13);
     if (spec.shield) part(j.handL, () => offhand(r, spec, look, facing, c), .18);
+    // A bare body's loincloth is already wound all the way round.
+    if (!a?.bare && !robe) seatCloth(parts, r, facing, worn?.seat || [look.main, look.deep, look.trim], varro ? Infinity : depthOf(P(-.24, 0, .95)));
 
     parts.sort((a, b) => a.depth - b.depth);
     for (const item of parts) item.draw();

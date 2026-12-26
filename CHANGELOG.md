@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 07:26 +0100 · Fighters are dressed from behind
+
+Seen from behind, a fighter now wears a cloth under the belt, two crossed straps over a bare back, and armor with its own back plates and buckles. A shaved head has ears and a hairline.
+
+**Check:** watch a bout and look at the fighter nearest you; try leather, plate and vestments in the Fight Sim.
+
 ### 2026-12-26 00:57 +0100 · Code rebuild finished
 
 The work of reorganising the game's code is complete, with your save and the fights unchanged.
