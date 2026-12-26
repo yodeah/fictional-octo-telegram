@@ -1,10 +1,10 @@
 ---
 title: Stop a dead caster's bolt killing the winner
-status: open
+status: in-progress
 depends_on: []
 priority: 55.0
 tokens: 4k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: fighting-ideas.md
 ---
 **Goal:** once a bout is decided, nothing still in the air can kill the winner.

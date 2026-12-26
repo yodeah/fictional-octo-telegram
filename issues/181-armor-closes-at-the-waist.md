@@ -1,10 +1,10 @@
 ---
 title: Close the armor at the waist
-status: in-progress
+status: done
 depends_on: []
 priority: 103
 tokens: 5k
-tags: [open-issue, in-progress]
+tags: [done]
 source: docs/arena-look-plan.md
 ---
 
@@ -36,3 +36,13 @@ In a lunge or the wide stance, plate, scale, pelt, robes and segmentata leave a 
 In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then `npm run preview` at 375x812 and 1280x800 with no console errors.
 Compare the same seed and moment before and after. Then follow the commit, changelog and deploy rules in [AGENTS.md](../AGENTS.md) and
 remove this idea's row from [fighting-ideas.md](../fighting-ideas.md).
+
+## Result
+
+Commit `be63813`.
+
+**Try:** wear plate, scale or a pelt and watch a lunge in a hunt or in `fight.html`.
+
+`belly()` in `sprites-body.js` paints each armor's waist in the material its look names in `sprites-armor.js`, under a belt.
+
+**Not checked:** a real phone, frame times, and every armor in every pose by eye; all armors were viewed all round in a lunge, and six in a stagger.
