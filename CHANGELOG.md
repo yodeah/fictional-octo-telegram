@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 07:54 +0100 · The winner stays standing
+
+A fallen caster's bolt or a fallen archer's arrow can no longer kill the winner after the bout is over. It now flies past and ends at the wall, and the result of a bout is the same as before.
+
+**Check:** in the Fight Sim, run Stormcaller against Stormcaller a few times and see that only one of them falls.
+
 ### 2026-12-26 07:44 +0100 · Armor closes at the waist
 
 Lunging, staggering and falling fighters no longer show a bare midriff: every armor now reaches down to a belt in its own plates, bands, scales, cloth or fur. Fighters without armor look as before.

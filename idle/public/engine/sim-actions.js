@@ -425,8 +425,9 @@
           p.life = 0;
           emit(duel, 'fizzle', { x: p.x, y: p.y, color: spell?.color });
         } else {
-          // A lob only strikes on the way down, over the last fifth of its flight.
-          const struck = (!p.lob || p.life < p.flight * .2) && duel.fighters.find(o => o.team !== owner.team && !o.dead && o.safeUntil <= duel.time
+          // A lob only strikes on the way down, over the last fifth of its flight. Once the bout is decided
+          // nothing strikes: a fallen shooter's shot flies on to the wall and never takes the winner along.
+          const struck = duel.winner === null && (!p.lob || p.life < p.flight * .2) && duel.fighters.find(o => o.team !== owner.team && !o.dead && o.safeUntil <= duel.time
             && Math.hypot(p.x - o.x, p.y - o.y) < radius * o.size + .1);
           if (!struck) continue;
           p.life = 0;

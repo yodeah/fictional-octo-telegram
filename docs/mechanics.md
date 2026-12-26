@@ -495,6 +495,8 @@ Watched fights, the Gloam, raids, the Pit and the Tollkeeper are simulated bouts
 - Blows build stance; a broken stance staggers for about a second and the target takes 15% more.
 - Rear hits and 9% of others are criticals (×1.28). Rated misses glance for a quarter.
 - Damage rises 2.5% a second after 45 s. A bout with no winner at 150 s is a draw.
+- Once a bout is decided, nothing still in the air hurts the winner: a fallen shooter's arrow or bolt flies on
+  to the wall. While it is undecided, as in a 2v2, that shot still hits.
 - The live hunt and Watch a kill are for show; they never change the save.
 - In both, heavy contact holds the picture for a moment: a heavy blow 0.08 s, a perfect block 0.07 s, a critical
   0.055 s, a parry 0.05 s, another hit 0.02 s and the blow that ends the bout 0.14 s. The live hunt then runs
