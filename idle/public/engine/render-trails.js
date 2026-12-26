@@ -62,8 +62,9 @@
   }
 
   // The smear a cutting blade leaves along its own path: it reaches from the top of the windup to
-  // wherever the blade is now, widest at the blade, and its tail closes up after it.
-  function drawCutTrail(t, rgb, fade) {
+  // wherever the blade is now, widest at the blade, and its tail closes up after it. `over` paints only
+  // the line of the blade's point, for the pass that crosses the bodies.
+  function drawCutTrail(t, rgb, fade, over) {
     const { points, hit } = t.path, last = points.length - 1;
     const head = mix(hit, 1, ease(clamp(t.age / .16, 0, 1)));
     const tail = mix(.1, head, ease(clamp((t.age - .04) / (t.life - .04), 0, 1)));
@@ -85,9 +86,51 @@
       S.ctx.closePath();
       S.ctx.fill();
     };
+    if (over) return band(.1, '255,255,255', fade * OVER);
     band(t.heavy ? 1 : .85, rgb, fade * .7);
     band(.45, '255,240,205', fade * .6);
     band(.14, '255,255,255', fade * .9);
+  }
+
+  // Everything but these sweeps wide enough to hide a body.
+  const narrow = new Set(['streak', 'bolt', 'thrust', 'slam', 'nova', 'kick']);
+  // How strongly the line of a blade shows where it crosses a body.
+  const OVER = .75;
+
+  // One sweeping smear: the whole of it, or with `over` the little that crosses the bodies.
+  function drawSweep(duel, t, over) {
+    const rgb = looks[t.team].glow, fade = 1 - t.age / t.life;
+    S.ctx.save();
+    S.ctx.globalCompositeOperation = 'lighter';
+    if (t.path) {
+      // The blade leans with a swinger who is hit, and its smear with it.
+      D.leaning(duel, duel.fighters[t.who], () => drawCutTrail(t, rgb, fade, over));
+    } else if (!over) {
+      // A sweeping crescent, stamped flat on the plane of the swing. A backhand sweeps the other
+      // way; a whirlwind carries it once round.
+      const grow = ease(clamp(t.age / (t.life * .45), 0, 1));
+      const spin = t.shape === 'spin', back = t.shape === 'hook';
+      const art = crescent(t.team, spin ? 2.6 : t.spread, !!t.heavy);
+      const size = (t.reach + .55) * S.unit;
+      S.ctx.globalAlpha = fade;
+      S.ctx.translate(sx(t.x), sy(t.y, 1.05));
+      S.ctx.scale(1, K);
+      S.ctx.rotate(t.angle + (spin ? grow * Math.PI * 2 - .75 : back ? mix(-.75, .25, grow) : mix(.75, -.25, grow)));
+      S.ctx.scale(1, back ? 1 : -1);
+      S.ctx.drawImage(art, -size, -size, size * 2, size * 2);
+    }
+    S.ctx.restore();
+  }
+
+  // Sweeps lie behind the bodies they pass: just behind the farthest fighter the blade could reach, so
+  // swinger, struck and weapon stay whole. drawTrails adds the faint line that crosses in front.
+  function laySweeps(duel, items) {
+    for (const t of S.trails) {
+      if (narrow.has(t.shape)) continue;
+      let y = t.y;
+      for (const f of duel.fighters) if (Math.hypot(f.x - t.x, f.y - t.y) < t.reach + 1) y = Math.min(y, f.y);
+      items.push({ y: y - .03, draw: () => drawSweep(duel, t) });
+    }
   }
 
   function drawTrails(duel) {
@@ -135,25 +178,7 @@
           [t.x + c * .6 + s * side, t.y + s * .6 - c * side, 1.05]], `rgba(${rgb},${fade * .75})`, false);
         continue;
       }
-      if (t.path) {
-        // The blade leans with a swinger who is hit, and its smear with it.
-        D.leaning(duel, duel.fighters[t.who], () => drawCutTrail(t, rgb, fade));
-        continue;
-      }
-      // A sweeping crescent, stamped flat on the plane of the swing. A backhand sweeps the other
-      // way; a whirlwind carries it once round.
-      const grow = ease(clamp(t.age / (t.life * .45), 0, 1));
-      const spin = t.shape === 'spin', back = t.shape === 'hook';
-      const art = crescent(t.team, spin ? 2.6 : t.spread, !!t.heavy);
-      const size = (t.reach + .55) * S.unit;
-      S.ctx.save();
-      S.ctx.globalAlpha = fade;
-      S.ctx.translate(sx(t.x), sy(t.y, 1.05));
-      S.ctx.scale(1, K);
-      S.ctx.rotate(t.angle + (spin ? grow * Math.PI * 2 - .75 : back ? mix(-.75, .25, grow) : mix(.75, -.25, grow)));
-      S.ctx.scale(1, back ? 1 : -1);
-      S.ctx.drawImage(art, -size, -size, size * 2, size * 2);
-      S.ctx.restore();
+      drawSweep(duel, t, true);
     }
     for (const hit of S.impacts) {
       const t = hit.age / hit.life;
@@ -312,5 +337,5 @@
     if (Math.random() < .5) spray(p.x, p.y, 1.1, 1, [spell.color], { speed: .6, up: .5, gravity: 2, glowing: true, size: .05, life: .35 });
   }
 
-  Object.assign(D, { drawProjectile, drawTrails });
+  Object.assign(D, { drawProjectile, laySweeps, drawTrails });
 })(this);

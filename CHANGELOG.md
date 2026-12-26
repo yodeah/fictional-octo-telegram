@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 10:33 +0100 · Swings no longer hide the fighters
+
+The pale arc of a swing now passes behind the bodies instead of over them, so at the moment of a heavy cut you see who was hit, their armor and the blade. A thin bright line still shows where the blade went. It helps most in 2v2 bouts and against a boss, whose bite used to blot out your champion, and the copies left by a dash now stay behind the one who dashed.
+
+**Check:** in the Fight Sim, give one fighter the falx or greatsword and watch the other at each heavy hit; slow it to 0.5× to see the head and armor stay visible.
+
 ### 2026-12-26 10:11 +0100 · Blows throw the body
 
 A fighter who is hit is now thrown over along the blow and comes back up, even in the middle of a swing or while staggered. Until now most hits landed on a body that did not move at all. A maul or a kick throws furthest and an arrow or a glance only a little, big creatures give less, and who wins is the same as before.

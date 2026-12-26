@@ -65,6 +65,8 @@ public/fight.html ── <script> tags ─────────────�
   seeded scenes, so a structural change can be checked against them. Whatever belongs to a fighter's body (its
   picture, the smear of its blade, the outline over a creature) is drawn through `leaning` in `render-fighters.js`,
   which throws it over the feet for a moment after a hit (`recoil`); its shadow takes the same lean in `castShadow`.
+  `laySweeps` in `render-trails.js` puts the smear of a cut or whirlwind among the depth-sorted bodies, just behind the
+  farthest one in reach; `drawTrails` paints what goes over them.
 - **Scenery is painted once** by `resize()` in `render.js`: the `floor` and blood (`decals`) layers
   cover 30 × 20 arena units at 1.25× screen resolution. A portrait canvas (the camera zooms to
   2.85×) paints them at 2.5×, capped at `MAX_SCENERY` pixels each (about 17 MB), and adds a coarse

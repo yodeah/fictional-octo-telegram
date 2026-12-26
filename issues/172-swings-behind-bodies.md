@@ -1,10 +1,10 @@
 ---
 title: Keep swings and afterimages off the bodies
-status: open
+status: in-progress
 depends_on: []
 priority: 56.0
 tokens: 5k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: tasks.md
 ---
 

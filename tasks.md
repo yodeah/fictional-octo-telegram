@@ -153,7 +153,7 @@ Impact 3 of 5, about 5k tokens, score 6.0.
 
 1. Draw an arc in two halves as entries in `items`: the part farther from the camera than its owner at `owner.y - .02`, the nearer part at `owner.y + .02`. Where it crosses the owner’s body, cut it to 35% strength. Leave thrusts, bolts and streaks on top.
 2. Draw dash copies (`ghosts`) just behind their owner, never over them. In a pack, keep at most three copies, and none within 0.6 units of where the fighter is now.
-3. In a pack, give effects a budget: at most 160 particles (now up to 407), dropping sparks and dust before blood, and at most three words or numbers over one fighter (seven were stacked over the champion as a wave arrived). When a fourth comes, drop the oldest word, never a number, STAGGERED or a boss’s warning.
+3. (Now [259](issues/259-effect-budget-in-a-crowd.md).) In a pack, give effects a budget: at most 160 particles (now up to 407), dropping sparks and dust before blood, and at most three words or numbers over one fighter (seven were stacked over the champion as a wave arrived). When a fourth comes, drop the oldest word, never a number, STAGGERED or a boss’s warning.
 4. Leave 1v1 and 2v2 bouts as they are, apart from step 1.
 
 **Check.** Take the same seeded frames before and after with Varro in all three dungeons. Fewer than 1% of frames have more than 35% of the champion covered (now 3.1% for Varro), and a heavy blow still feels heavy at full speed. Check the Fight Sim in 1v1 and 2v2, and the frame time at phone size.

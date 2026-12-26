@@ -661,6 +661,10 @@ buckler) and Livia (ember staff and robes). Your own shade fights at its level w
   damage changes. A heavy blow or kick leans it up to 0.3 units per unit of height for 0.35 s, another melee hit 0.21
   for 0.3 s, a shot or spell 0.15 for 0.27 s, a glance or absorbed hit 0.09 for 0.23 s. Big creatures lean less by their
   size and bosses at 40% of that. The dead, dashing, leaping and frozen don't lean.
+- In every watched bout the pale smear of a cut, backhand or whirlwind lies behind the swinger and everyone the blade
+  could reach, creatures included, so no body or weapon is hidden by it; only a thin line along a blade's path crosses
+  in front. The copies left by a dash or roll lie behind their owner. In a bout with creatures at most three copies
+  show, none within 0.6 units of the body. Thrust streaks and impact marks stay on top. Only drawn; no result changes.
 
 | Boon | Common | Rare | Epic |
 | --- | --- | --- | --- |

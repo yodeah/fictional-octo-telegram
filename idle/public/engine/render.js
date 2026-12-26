@@ -9,7 +9,7 @@
     isPack, isBoss, updateEffects, places, aimCamera, camera, rand, view, theme, blit, drawFighter,
     drawStair, castShadows, trapFloor, warningMark, telegraph, footing, signatureRings, rootMark,
     furyGlow, risen, howl, bossColors, covers, emerged, drawChains, trapAbove, drawDoor, clamp, sx, sy,
-    brazier, drawProjectile, lobs, drawCasts, shown, outline, leaning, drawTrails, K, Z, mix, labelLayout,
+    brazier, drawProjectile, lobs, drawCasts, shown, outline, leaning, laySweeps, drawTrails, K, Z, mix, labelLayout,
     namePanels, creatureBar, labelFighter, fighterBars, fearMark, groundPath, circle, behind, ink,
     bossBar, nameCard, bars, struck, warded, furious, chainEnds, braced, fallen, weights, spilled,
     shoved, onEvent, blowKind, screen, route, looks
@@ -193,9 +193,13 @@
       const x = bx * S.arena.a / 10.2, y = by * S.arena.b / 6.9;
       items.push({ y, draw: () => brazier(x, y, ...colors) });
     }
-    for (const g of S.ghosts) for (const shot of g.shots) {
-      items.push({
-        y: shot.y - .01,
+    for (const g of S.ghosts) {
+      const body = duel.fighters[g.who];
+      // In a crowd only the last three copies, and none that touch the body.
+      const shots = pack ? g.shots.filter(s => Math.hypot(s.x - body.x, s.y - body.y) >= .6).slice(-3) : g.shots;
+      for (const shot of shots) items.push({
+        // Behind the body it trails, also when that body dashes away from the camera.
+        y: Math.min(shot.y, body.y) - .01,
         draw: () => {
           S.ctx.save();
           S.ctx.globalCompositeOperation = 'lighter';
@@ -207,6 +211,7 @@
     }
     for (const p of duel.projectiles) items.push({ y: p.y, draw: () => drawProjectile(p, duel) });
     lobs(duel, items);
+    laySweeps(duel, items);
     drawCasts(duel, dt, items);
     items.sort((a, b) => a.y - b.y).forEach(item => item.draw());
     if (covered && shown[0]) leaning(duel, hero, () => outline(shown[0], hero.x, hero.y));

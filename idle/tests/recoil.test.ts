@@ -86,8 +86,8 @@ test('GIVEN a swinger struck in the blow WHEN the smear is drawn THEN it leans w
   };
   const during = leans();
   duel.time = 5.4;
-  // Without the recoil the body and the smear each lose their lean; the shadows keep theirs.
-  assert.equal(during - leans(), 2);
+  // Without the recoil the body, the smear and its line over the bodies each lose their lean; the shadows keep theirs.
+  assert.equal(during - leans(), 3);
 });
 
 test('GIVEN a champion behind a creature WHEN struck THEN the outline over the creature leans with the body', () => {
