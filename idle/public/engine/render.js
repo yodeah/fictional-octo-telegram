@@ -9,7 +9,7 @@
     isPack, isBoss, updateEffects, places, aimCamera, camera, rand, view, theme, blit, drawFighter,
     drawStair, castShadows, trapFloor, warningMark, telegraph, footing, signatureRings, rootMark,
     furyGlow, risen, howl, bossColors, covers, emerged, drawChains, trapAbove, drawDoor, clamp, sx, sy,
-    brazier, drawProjectile, lobs, drawCasts, shown, outline, leaning, laySweeps, drawTrails, K, Z, mix, labelLayout,
+    brazier, drawProjectile, lobs, drawCasts, shown, outline, leaning, laySweeps, drawTrails, drawParticles, drawRings, labelLayout,
     namePanels, creatureBar, labelFighter, fighterBars, fearMark, groundPath, circle, behind, ink,
     bossBar, nameCard, bars, struck, warded, furious, chainEnds, braced, fallen, weights, spilled,
     shoved, onEvent, blowKind, screen, route, looks
@@ -156,6 +156,9 @@
     const hero = pack ? duel.fighters[0] : null;
     let covered = false;
     if (howling && intro >= .55 && !risen.has('howl')) { risen.add('howl'); howl(boss, 4, bossColors[boss.kit.monster]); }
+    // What lies on the floor goes under everyone who stands on it.
+    drawParticles(true);
+    drawRings(true);
     const items = duel.fighters.map(f => ({ y: f.y, draw: () => {
       // A creature in front of the champion turns see-through, as tall stone does.
       const hiding = hero && covers(f, hero);
@@ -218,41 +221,8 @@
 
     scenery.front();
     drawTrails(duel);
-    S.ctx.save();
-    for (const p of S.particles) {
-      S.ctx.globalCompositeOperation = p.glowing ? 'lighter' : 'source-over';
-      S.ctx.globalAlpha = clamp(2 * (1 - p.age / p.life), 0, 1);
-      const x = sx(p.x), y = sy(p.y, p.z);
-      S.ctx.beginPath();
-      if (p.stain) {
-        // Blood in flight is a short stroke along the way it is going.
-        S.ctx.strokeStyle = p.color;
-        S.ctx.lineCap = 'round';
-        S.ctx.lineWidth = p.size * S.unit * 1.5;
-        S.ctx.moveTo(x - p.vx * .045 * S.unit, y - (p.vy * K - p.vz * Z) * .045 * S.unit);
-        S.ctx.lineTo(x + .01, y);
-        S.ctx.stroke();
-      } else {
-        S.ctx.fillStyle = p.color;
-        S.ctx.arc(x, y, p.size * S.unit, 0, Math.PI * 2);
-        S.ctx.fill();
-      }
-    }
-    S.ctx.restore();
-    S.ctx.save();
-    S.ctx.globalCompositeOperation = 'lighter';
-    for (const r of S.rings) {
-      if (r.age < 0) continue;
-      const t = r.age / r.life;
-      const radius = mix(r.r, r.to, 1 - (1 - t) ** 2) * S.unit;
-      S.ctx.strokeStyle = r.color;
-      S.ctx.globalAlpha = 1 - t;
-      S.ctx.lineWidth = S.unit * .14 * (1 - t) + 1;
-      S.ctx.beginPath();
-      S.ctx.ellipse(sx(r.x), sy(r.y, r.z), radius, radius * (r.z > .6 ? 1 : K), 0, 0, Math.PI * 2);
-      S.ctx.stroke();
-    }
-    S.ctx.restore();
+    drawParticles(false);
+    drawRings(false);
     scenery.motes();
 
     const place = labelLayout();

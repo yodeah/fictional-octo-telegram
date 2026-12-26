@@ -71,6 +71,8 @@ public/fight.html ── <script> tags ─────────────�
   contact; `releaseTime` in `sprites-poses.js` says how long that takes, by weapon. A fighter's windup ends fully raised.
   `laySweeps` in `render-trails.js` puts the smear of a cut or whirlwind among the depth-sorted bodies, just behind the
   farthest one in reach; `drawTrails` paints what goes over them.
+  `drawParticles` and `drawRings` in `render-effects.js` run twice a frame: before the bodies for what lies on the floor (a ring
+  with `z` up to .6, a particle `spray` marked `low`), after them for the rest.
 - **Scenery is painted once** by `resize()` in `render.js`: the `floor` and blood (`decals`) layers
   cover 30 × 20 arena units at 1.25× screen resolution. A portrait canvas (the camera zooms to
   2.85×) paints them at 2.5×, capped at `MAX_SCENERY` pixels each (about 17 MB), and adds a coarse

@@ -77,13 +77,15 @@
 
   // ---- Effects ----
 
+  // Dust, chips and water that start at the floor stay under the bodies: they are kicked up round the
+  // feet, and in front they would bury the legs.
   function spray(x, y, z, count, colors, { dirX = 0, dirY = 0, speed = 3, up = 2.5, gravity = 8, size = .06, life = .5, glowing = false, stain = false } = {}) {
     for (let i = 0; i < count; i++) {
       const a = rand(0, Math.PI * 2), v = rand(.2, 1) * speed;
       S.particles.push({
         x, y, z, vx: Math.cos(a) * v * .6 + dirX * v, vy: Math.sin(a) * v * .6 + dirY * v, vz: rand(.2, 1) * up,
         gravity, size: size * rand(.6, 1.5), life: life * rand(.6, 1.3), age: 0,
-        color: colors[Math.floor(Math.random() * colors.length)], glowing, stain
+        color: colors[Math.floor(Math.random() * colors.length)], glowing, stain, low: z <= .2 && !glowing && !stain
       });
     }
   }
@@ -722,6 +724,51 @@
   const covers = (f, hero) => f !== hero && f.kit.monster && !f.dead && !hero.dead && f.y > hero.y &&
     Math.abs(f.x - hero.x) < .55 + .6 * (f.size ?? 1) && (f.y - hero.y) * K < headroom(f) * Z * .8;
 
+  // Drawn twice a frame: the low ones before the bodies, the rest after them.
+  function drawParticles(low) {
+    S.ctx.save();
+    for (const p of S.particles) {
+      if (!!p.low !== low) continue;
+      S.ctx.globalCompositeOperation = p.glowing ? 'lighter' : 'source-over';
+      S.ctx.globalAlpha = clamp(2 * (1 - p.age / p.life), 0, 1);
+      const x = sx(p.x), y = sy(p.y, p.z);
+      S.ctx.beginPath();
+      if (p.stain) {
+        // Blood in flight is a short stroke along the way it is going.
+        S.ctx.strokeStyle = p.color;
+        S.ctx.lineCap = 'round';
+        S.ctx.lineWidth = p.size * S.unit * 1.5;
+        S.ctx.moveTo(x - p.vx * .045 * S.unit, y - (p.vy * K - p.vz * Z) * .045 * S.unit);
+        S.ctx.lineTo(x + .01, y);
+        S.ctx.stroke();
+      } else {
+        S.ctx.fillStyle = p.color;
+        S.ctx.arc(x, y, p.size * S.unit, 0, Math.PI * 2);
+        S.ctx.fill();
+      }
+    }
+    S.ctx.restore();
+  }
+
+  // Also drawn twice: a ring up to knee height lies flat on the floor, under the bodies; a higher one
+  // stands round the blow, over them.
+  function drawRings(flat) {
+    S.ctx.save();
+    S.ctx.globalCompositeOperation = 'lighter';
+    for (const r of S.rings) {
+      if (r.age < 0 || (r.z <= .6) !== flat) continue;
+      const t = r.age / r.life;
+      const radius = mix(r.r, r.to, 1 - (1 - t) ** 2) * S.unit;
+      S.ctx.strokeStyle = r.color;
+      S.ctx.globalAlpha = 1 - t;
+      S.ctx.lineWidth = S.unit * .14 * (1 - t) + 1;
+      S.ctx.beginPath();
+      S.ctx.ellipse(sx(r.x), sy(r.y, r.z), radius, flat ? radius * K : radius, 0, 0, Math.PI * 2);
+      S.ctx.stroke();
+    }
+    S.ctx.restore();
+  }
+
   // Lingering looks while a signature's effect lasts: drips, flames, smoke, frost, water, a mooring.
   function signatureAuras(dt, duel) {
     S.dripAt -= dt;
@@ -834,6 +881,6 @@
 
   Object.assign(D, {
     ashWard, spray, jolt, floater, bloods, stain, crescent, burstArt, updateEffects, signatureRings,
-    furyGlow, howl, covers, drawChains, outline, spilled, shoved, onEvent
+    furyGlow, howl, covers, drawChains, outline, drawParticles, drawRings, spilled, shoved, onEvent
   });
 })(this);

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 13:55 +0100 · Dust and rings stay on the floor
+
+When a maul lands, the bright ring, dust and flying chips spread beneath the fighters so you can see the struck gladiator’s legs. The rings from a Dash-strike, a blink, a boon or a boss’s howl also stay on the floor. Sparks from a block still flash at chest height.
+
+**Check:** In Fight Sim, choose War maul as a fighter’s main weapon and slow the bout to 0.5×. Watch the white ring spread out from under the struck fighter.
+
 ### 2026-12-26 12:05 +0100 · Weapons come down
 
 You can now see a blow fall. A maul, glaive or greatsword is held high, tips over and sweeps down faster and faster into the hit, and lighter blades snap through a shorter way. Until now every weapon stopped half lowered for a moment and then jumped to the end of its swing in a single frame. Thrusts, kicks and shield bashes drive forward the same way, and who wins is the same as before.
