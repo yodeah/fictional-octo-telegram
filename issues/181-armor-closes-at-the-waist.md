@@ -1,10 +1,10 @@
 ---
 title: Close the armor at the waist
-status: open
+status: in-progress
 depends_on: []
 priority: 103
 tokens: 5k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/arena-look-plan.md
 ---
 
