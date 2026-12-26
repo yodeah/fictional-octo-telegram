@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 09:45 +0100 · A camera for arena fights
+
+Nothing changes in the game. A new tool for the people building it plays a Fight Sim bout and saves pictures of a chosen moment, such as the first heavy hit, at desktop and phone size. The coming improvements to the look and feel of the arena will be compared with it, before and after.
+
+**Check:** in `idle/`, run `node tools/fight-capture.ts --event "first heavy hit" --seed 7 --out captures` and open the pictures.
+
 ### 2026-12-26 09:11 +0100 · First arena round finished
 
 Nothing changes in the game. The finished instructions for the first round of arena fight work were cleared from the project notes.

@@ -19,5 +19,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "tests", "tools/checks", "tools/lint-lines.ts", "vite.config.ts"]
+  "include": ["src", "tests", "tools/checks", "tools/capture", "tools/fight-capture.ts", "tools/lint-lines.ts", "vite.config.ts"]
 }
