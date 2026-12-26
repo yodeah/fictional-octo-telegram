@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-26 07:44 +0100 · Armor closes at the waist
+
+Lunging, staggering and falling fighters no longer show a bare midriff: every armor now reaches down to a belt in its own plates, bands, scales, cloth or fur. Fighters without armor look as before.
+
+**Check:** wear plate, scale or a pelt, watch a hunt and look at the waist in a lunge.
+
 ### 2026-12-26 07:35 +0100 · Quieter automated checks
 
 Nothing changes in the game. The automated checks now run at low priority and use at most three quarters of the processor, so the computer building the game stays usable.

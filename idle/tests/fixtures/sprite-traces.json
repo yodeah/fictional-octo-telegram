@@ -12,8 +12,8 @@
   "ops": 1776227
  },
  "armors": {
-  "digest": "8dbc50b29ee48e39",
-  "ops": 2137599
+  "digest": "9f6c46701459e7bb",
+  "ops": 2189324
  },
  "shades": {
   "digest": "44b3a4ea94808fcb",
@@ -28,12 +28,12 @@
   "ops": 5603593
  },
  "quarry": {
-  "digest": "ff4d617427c0ef82",
-  "ops": 768767
+  "digest": "d6df73a176b10445",
+  "ops": 787143
  },
  "mixed": {
-  "digest": "82792137ae676202",
-  "ops": 2349819
+  "digest": "2d193cb9553383e8",
+  "ops": 2496883
  },
  "creatures": {
   "digest": "577f525304d56e7e",

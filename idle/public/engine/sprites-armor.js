@@ -175,6 +175,7 @@
   }
   const armorLooks = {
     sunscale: {
+      belly: ['scales', '#da7629'],
       body: '#8e3223',
       torso({ surface, chestZ, hipZ, clipToTorso }) {
         clipToTorso();
@@ -205,6 +206,7 @@
       }
     },
     tideguard: {
+      belly: ['bands', '#188589'],
       body: '#123453', seat: ['#145164', '#123453', '#6bede2'],
       torso({ surface, chestZ, hipZ, clipToTorso }) {
         clipToTorso();
@@ -237,6 +239,7 @@
       }
     },
     plate: {
+      belly: ['bands', '#56646f'],
       body: '#71808d',
       torso({ surface, chestZ, hipZ, clipToTorso }) {
         clipToTorso();
@@ -258,6 +261,7 @@
       }
     },
     robes: {
+      belly: ['cloth', '#2f2442'],
       body: '#493960', fold: '#2f2442', trim: '#c1a178', looseSleeve: true,
       under: () => '#3b2c4c',
       gown: { cloth: ['#493960', '#382b4b'], hem: '#c1a178' },
@@ -277,6 +281,7 @@
       },
     },
     scale: {
+      belly: ['scales', '#78a79a'],
       body: '#476867',
       torso({ surface, chestZ, hipZ, clipToTorso }) {
         clipToTorso();
@@ -300,6 +305,7 @@
       }
     },
     mantle: {
+      belly: ['cloth', '#4a2630'],
       body: '#633747',
       torso({ surface, chestZ, hipZ, clipToTorso }) {
         clipToTorso();
@@ -321,6 +327,7 @@
       }
     },
     pelt: {
+      belly: ['fur', '#a68b6a'],
       // Varro keeps his bare chest under the mantle; Cassian trades his scales for a laced jerkin.
       torso({ surface, chestZ, hipZ, front, clipToTorso, varro, c }) {
         if (varro) return 'native';
@@ -365,6 +372,7 @@
       }
     },
     cuirass: {
+      belly: ['plate', '#7d5020'],
       body: bronze.base,
       under: look => look.deep,
       torso({ surface, chestZ, hipZ, front, clipToTorso }) {
@@ -411,6 +419,7 @@
       }
     },
     segmentata: {
+      belly: ['bands', '#5c7080'],
       body: steelLight,
       under: look => look.deep,
       torso({ surface, chestZ, hipZ, front, clipToTorso }) {
@@ -458,6 +467,7 @@
       }
     },
     mail: {
+      belly: ['scales', '#a7b1b8'],
       body: '#7b858d', seat: ['#7b858d', '#69727a', '#a7b1b8'],
       under: () => '#4f575d',
       torso({ surface, chestZ, hipZ, clipToTorso }) {
@@ -497,6 +507,7 @@
       }
     },
     linothorax: {
+      belly: ['cloth', '#d2c39d'],
       body: '#e3d7b8', seat: ['#e3d7b8', '#d2c39d', '#957f58'],
       under: look => look.deep,
       torso({ surface, chestZ, hipZ, front, look, clipToTorso }) {
@@ -523,6 +534,7 @@
       }
     },
     bonemail: {
+      belly: ['bands', '#cdbf9e'],
       body: '#3a332f', seat: ['#3a332f', '#2a2421', '#cdbf9e'],
       under: () => '#2a2421',
       torso({ surface, chestZ, hipZ, front, clipToTorso }) {
@@ -555,6 +567,7 @@
       }
     },
     hide: {
+      belly: ['fur', '#3f2b19'],
       body: '#7a5534',
       under: () => '#4c321e',
       torso({ surface, chestZ, hipZ, front, clipToTorso }) {
@@ -575,6 +588,7 @@
       }
     },
     cloak: {
+      belly: ['cloth', '#2f2f33'],
       body: '#55555b',
       under: () => '#3a3a3f',
       torso({ surface, chestZ, hipZ, clipToTorso }) {
@@ -604,6 +618,7 @@
       }
     },
     gambeson: {
+      belly: ['cloth', '#957f58'],
       body: '#c6b088', seat: ['#c6b088', '#b39c73', '#957f58'],
       under: () => '#8f7a55',
       torso({ surface, chestZ, hipZ, clipToTorso }) {
@@ -626,6 +641,7 @@
       }
     },
     shroud: {
+      belly: ['cloth', '#aaa291'],
       body: '#d8d2c3',
       under: () => '#a49c8a',
       torso({ surface, chestZ, hipZ, clipToTorso }) {
@@ -646,6 +662,7 @@
       gown: { cloth: ['#d8d2c3', '#bdb6a5'], hem: '#8e8676', ragged: true }
     },
     vestment: {
+      belly: ['cloth', '#5d1913'],
       body: '#8a2a20',
       under: () => '#5d1913',
       torso({ surface, chestZ, hipZ, front, clipToTorso }) {
@@ -677,6 +694,7 @@
       gown: { cloth: ['#8a2a20', '#6c1e16'], hem: '#e2ac48' }
     },
     rimerobe: {
+      belly: ['cloth', '#3b5568'],
       body: '#5a7c96',
       under: () => '#3b5568',
       torso({ surface, chestZ, hipZ, clipToTorso }) {
@@ -698,6 +716,7 @@
       gown: { cloth: ['#5a7c96', '#476378'], hem: '#e2f3ff' }
     },
     habit: {
+      belly: ['cloth', '#1d1c22'],
       body: '#2d2b33',
       under: () => '#1d1c22',
       torso({ surface, chestZ, hipZ, front, clipToTorso }) {

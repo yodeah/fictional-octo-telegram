@@ -472,7 +472,8 @@
     part(lerp(j.waist, j.chest, .6), () => {
       const bare = a?.bare;
       const body = bare ? c.skin : worn?.body || (varro ? c.skin : c.leather);
-      const under = bare ? c.skin : worn?.under?.(look) || (varro ? c.skin : c.leatherDeep);
+      const under = bare ? c.skin : worn?.under?.(look)
+        || (varro ? worn?.belly ? c.linen : c.skin : c.leatherDeep);
       const trap = varro && !worn?.body ? c.skin : body;
       // Without armor the ribcage is a little narrower on women and nonbinary gladiators.
       const build = !bare || a.gender === 'Man' ? 1 : a.gender === 'Woman' ? .86 : .93;
@@ -518,6 +519,51 @@
         for (const [a, b, wa, wb] of torso) taperPath(a, b, wa, wb, false);
         PS.g.clip();
       };
+      // Cloth wound all the way round, square to the spine and sagging toward the hips as a band
+      // looks from above. With below, the body is covered from that line down.
+      const wrap = (up, width, color, below, edge = ink) => {
+        const at = spine(0, 0, up), low = spine(0, 0, up - .3);
+        const dx = px(low) - px(at), dy = py(low) - py(at), length = Math.hypot(dx, dy) || 1;
+        const x = dx / length * PS.res, y = dy / length * PS.res;
+        const left = [px(at) - y * .45, py(at) + x * .45], right = [px(at) + y * .45, py(at) - x * .45];
+        clipToTorso();
+        PS.g.beginPath();
+        PS.g.moveTo(...left);
+        PS.g.quadraticCurveTo(px(at) + x * .12, py(at) + y * .12, ...right);
+        if (below) {
+          PS.g.lineTo(right[0] + x, right[1] + y);
+          PS.g.lineTo(left[0] + x, left[1] + y);
+          PS.g.fillStyle = below;
+          PS.g.fill();
+          PS.g.beginPath();
+          PS.g.moveTo(...left);
+          PS.g.quadraticCurveTo(px(at) + x * .12, py(at) + y * .12, ...right);
+        }
+        PS.g.lineCap = 'butt';
+        for (const [paint, wide] of [[edge, width + .024], [color, width]]) {
+          PS.g.strokeStyle = paint;
+          PS.g.lineWidth = PS.res * wide;
+          PS.g.stroke();
+        }
+        PS.g.restore();
+      };
+      // The belly, from the chest line to the belt, in the armor's own material, so that no lean or
+      // twist opens a gap of skin. The armor's torso is painted over it, and the belt closes it.
+      const belly = ([material, detail], color) => {
+        // Fur is only a wrap round the waist: a pelt leaves the chest as it is.
+        const top = material === 'fur' ? hipZ + .26 : chestZ - .1;
+        wrap(top, .014, detail, color, detail);
+        const rows = [hipZ + .17, hipZ + .25, hipZ + .33].filter(z => z < top - .03);
+        if (material === 'bands') for (const z of rows) wrap(z, .016, detail, null, detail);
+        clipToTorso();
+        if (material === 'scales' || material === 'fur') for (const [row, z] of rows.entries()) {
+          const offsets = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(i => (i + row % 2 / 2) * .085);
+          for (const x of offsets) fine(material === 'fur' ? [surface(x, z + .05), surface(x + .025, z - .03)]
+            : [surface(x - .042, z + .02), surface(x, z - .035), surface(x + .042, z + .02)], detail, .014);
+        }
+        else if (material === 'cloth') for (const s of [-1, 1]) fine([surface(s * .1, top - .03), surface(s * .14, hipZ + .14)], detail, .022);
+        PS.g.restore();
+      };
       // Pectorals, a six-pack, obliques and collarbones.
       const muscles = (shade, navel, scar) => {
         clipToTorso();
@@ -562,34 +608,6 @@
         const shade = 'rgba(90,30,24,.45)';
         if (front) muscles(shade, shade);
         if (turned > 0) shoulderBlades(shade, c.glint);
-        // Cloth wound all the way round, square to the spine and sagging toward the hips as a band
-        // looks from above. With below, the body is covered from that line down.
-        const wrap = (up, width, color, below) => {
-          const at = spine(0, 0, up), low = spine(0, 0, up - .3);
-          const dx = px(low) - px(at), dy = py(low) - py(at), length = Math.hypot(dx, dy) || 1;
-          const x = dx / length * PS.res, y = dy / length * PS.res;
-          const left = [px(at) - y * .45, py(at) + x * .45], right = [px(at) + y * .45, py(at) - x * .45];
-          clipToTorso();
-          PS.g.beginPath();
-          PS.g.moveTo(...left);
-          PS.g.quadraticCurveTo(px(at) + x * .12, py(at) + y * .12, ...right);
-          if (below) {
-            PS.g.lineTo(right[0] + x, right[1] + y);
-            PS.g.lineTo(left[0] + x, left[1] + y);
-            PS.g.fillStyle = below;
-            PS.g.fill();
-            PS.g.beginPath();
-            PS.g.moveTo(...left);
-            PS.g.quadraticCurveTo(px(at) + x * .12, py(at) + y * .12, ...right);
-          }
-          PS.g.lineCap = 'butt';
-          for (const [paint, wide] of [[ink, width + .024], [color, width]]) {
-            PS.g.strokeStyle = paint;
-            PS.g.lineWidth = PS.res * wide;
-            PS.g.stroke();
-          }
-          PS.g.restore();
-        };
         if (a.gender !== 'Man') wrap(chestZ + .01, .16, linen);
         // The loincloth: closed round the hips, with a flap on the side the camera sees.
         const belt = '#61404a', side = front ? 1 : -1;
@@ -603,6 +621,9 @@
       }
       // The front or back surface of the torso, curving away toward the sides.
       const surface = (right, up) => spine((front ? 1 : -1) * (.27 - Math.abs(right) * .36), right, up);
+      // Varro's pelt leaves his own chest showing, so its waist wrap goes over the muscles instead.
+      const overMuscles = varro && spec.armor === 'pelt';
+      if (worn?.belly && !overMuscles) belly(worn.belly, worn.body || '#6e5640');
       const custom = !front && worn?.back ? true
         : worn?.torso && worn.torso({ surface, spine, P, vector, lean, chestZ, hipZ, front, look, c, clipToTorso, varro, facing }) !== 'native';
       if (custom) { /* drawn by the armor */ }
@@ -647,6 +668,9 @@
         }
         PS.g.restore();
       }
+      if (overMuscles) belly(worn.belly, '#6e5640');
+      // The belt closes the armor over the loincloth; a gown covers it.
+      if (worn?.belly && !robe) wrap(hipZ + .1, .065, varro ? c.bronze : c.leather, under);
       profile();
     }, .06);
 

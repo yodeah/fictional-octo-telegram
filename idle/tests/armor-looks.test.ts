@@ -94,3 +94,36 @@ test('GIVEN a shaved shade WHEN seen from behind THEN its ears and hairline are 
   const from = (hair: string) => picture({ ...champion, armor: 'leather', appearance: { ...shade, hair, color: '#654321' } }, facings.back);
   assert.ok(from('Shaved').includes('strokeStyle=#654321'));
 });
+
+/** The fill colors of the torso's thirteen masses, in the order championFigure paints them. */
+function torsoFills(armor: string, pose: [string, string | null, number]) {
+  const spec = { ...champion, armor, appearance: { ...shade, skin: '#30e030' } };
+  sandbox.HadesSprites.setResolution(61);
+  sandbox.HadesSprites.setResolution(60);
+  calls = [];
+  sandbox.HadesSprites.get(spec, facings.front, ...pose);
+  const fills = calls.filter(c => c.startsWith('fillStyle='));
+  const body = `fillStyle=${sandbox.HadesPaint.armorLooks[armor].body ?? '#30e030'}`;
+  // The torso's run is the one that holds the neck between masses of the armor's own color.
+  const neck = fills.findIndex((c, i) => c === 'fillStyle=#30e030' && fills[i - 8] === body && fills[i + 1] === body);
+  assert.ok(neck >= 8, armor);
+  return fills.slice(neck - 8, neck + 5);
+}
+
+test('GIVEN each armor that covers the body WHEN its wearer lunges THEN no mass below the neck is skin', () => {
+  for (const [armor, look] of Object.entries<any>(sandbox.HadesPaint.armorLooks)) {
+    if (!look.body) continue;
+    for (const pose of [['active', 'thrust', 0], ['stun', null, .3]] as [string, string | null, number][]) {
+      assert.equal(torsoFills(armor, pose).filter(c => c === 'fillStyle=#30e030').length, 1, armor);
+    }
+  }
+});
+
+test('GIVEN each armor WHEN painted THEN its waist is painted in its own material', () => {
+  for (const [armor, look] of Object.entries<any>(sandbox.HadesPaint.armorLooks)) {
+    assert.ok(look.belly, `${armor} has no waist material`);
+    const spec = { ...champion, armor };
+    assert.ok(picture(spec, facings.front).includes(`Style=${look.belly[1]}`), armor);
+  }
+  assert.ok(!('leather' in sandbox.HadesPaint.armorLooks));
+});
