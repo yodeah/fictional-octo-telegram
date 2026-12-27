@@ -431,7 +431,7 @@
   });
 
   Render.init($('arena'));
-  const mirror = pixelView(params, document);
+  const compose = pixelView(params, document);
   if (!blenderBout && !packBout) buildLoadouts();
   newMatchup();
   setup(params.has('seed') ? Number(params.get('seed')) : undefined);
@@ -461,8 +461,7 @@
   }
 
   function draw(dt, debug = false) {
-    Render.draw(duel, dt, { rigs, debug, fighterSprite: blenderBout ? fighterSprite : undefined });
-    mirror();
+    Render.draw(duel, dt, { rigs, debug, compose, fighterSprite: blenderBout ? fighterSprite : undefined });
   }
 
   let last = performance.now();

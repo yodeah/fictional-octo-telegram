@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 08:20 +0100 · Tune the pixel art
+
+Choose Fine, Arcade, Retro or Chunky in the Fight Sim comparison. You can adjust the pixel size, switch algorithms and toggle contrast and saturation while the duel plays or pauses. Damage numbers and combat messages stay sharp at every size.
+
+**Check:** Open Pixel art comparison, pause on a hit and drag Pixel size to 8 px. Switch between Average, Nearest and Dithered and watch the armor and sand change around the lettering.
+
 ### 2026-12-27 08:05 +0100 · Pixel art comparison
 
 Watch the Sun & Tide duel in two styles side by side. Both arenas show the same strikes, dodges and blood spatters, and you can change the pixel size while the fight is paused.

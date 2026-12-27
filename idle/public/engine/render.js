@@ -73,7 +73,7 @@
   // walk: { dx, stride, speed } shows the first fighter walking in or out, dx units from where they stand.
   // intro: 0 to 1 through the boss's introduction. fade: how black the screen is.
   // doors: { kinds, open, chosen, rest } draws the catacomb doors and stair; at rest the camera holds them.
-  function draw(duel, dt, { debug = false, pose, rigs, previewSprite, fighterSprite, walk, intro, fade = 0, bare = false, doors, unseen = false } = {}) {
+  function draw(duel, dt, { debug = false, pose, rigs, previewSprite, fighterSprite, walk, intro, fade = 0, bare = false, doors, unseen = false, compose } = {}) {
     if (walk) {
       const hero = duel.fighters[0];
       duel = { ...duel, fighters: [{ ...hero, x: hero.x + walk.dx, vx: walk.speed, vy: 0, gait: 1, stride: walk.stride, action: null, dash: null }, ...duel.fighters.slice(1)] };
@@ -225,6 +225,21 @@
     drawRings(false);
     scenery.motes();
 
+    // The comparison shares a single HUD pass, including the moving bars and their layout.
+    const hud = { duel, dt, pack, resting, bare, debug, boss, meeting, intro, fade, z };
+    if (!compose) return drawHud(hud);
+    const scene = S.ctx;
+    compose(scene, overlay => {
+      S.ctx = overlay;
+      try {
+        drawHud(hud);
+      } finally {
+        S.ctx = scene;
+      }
+    });
+  }
+
+  function drawHud({ duel, dt, pack, resting, bare, debug, boss, meeting, intro, fade, z }) {
     const place = labelLayout();
     // A pack's dead and living creatures carry their own thin bars.
     const panels = pack ? [] : namePanels();

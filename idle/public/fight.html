@@ -77,13 +77,27 @@
     </section>
     <section class="controls">
       <button id="play" class="primary">Begin duel</button>
-      <label id="pixel-control" hidden>Pixel size
-        <select id="pixel-size">
-          <option value="384">Fine</option>
-          <option value="256" selected>Medium</option>
-          <option value="192">Coarse</option>
-        </select>
-      </label>
+      <div id="pixel-control" hidden>
+        <div class="presets" role="group" aria-label="Pixel art presets">
+          <button data-preset="fine" aria-pressed="false">Fine</button>
+          <button data-preset="arcade" aria-pressed="true">Arcade</button>
+          <button data-preset="retro" aria-pressed="false">Retro</button>
+          <button data-preset="chunky" aria-pressed="false">Chunky</button>
+        </div>
+        <label class="pixel-size">Pixel size
+          <input id="pixel-size" type="range" min="1" max="8" step="0.25" value="2.5">
+          <output for="pixel-size" id="pixel-value">2.5 px</output>
+        </label>
+        <label>Algorithm
+          <select id="pixel-method">
+            <option value="average">Average</option>
+            <option value="nearest">Nearest</option>
+            <option value="dither">Dithered</option>
+          </select>
+        </label>
+        <label><input id="pixel-contrast" type="checkbox" checked> Contrast</label>
+        <label><input id="pixel-color" type="checkbox" checked> Saturation</label>
+      </div>
       <button id="generate">Swap sides</button>
       <button id="shuffle">Shuffle</button>
       <label id="mode-control">Mode <select id="mode"><option value="2v2">2 v 2</option><option value="1v1">1 v 1</option></select></label>
