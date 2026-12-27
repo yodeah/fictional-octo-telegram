@@ -4,7 +4,7 @@ status: open
 depends_on: [163]
 priority: 86
 tokens: 10k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: docs/arena-look-plan.md
 ---
 

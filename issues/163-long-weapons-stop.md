@@ -1,10 +1,10 @@
 ---
 title: Stop long weapons at the body
-status: in-progress
+status: done
 depends_on: []
 priority: 87
 tokens: 6k
-tags: [open-issue, in-progress]
+tags: [done]
 source: tasks.md
 ---
 
@@ -21,3 +21,11 @@ thrust eight playback frames before the 18-damage hit, at contact and through re
 before and after images at both sizes. Check the three ranges in the linked plan for all four weapons.
 
 Remove this idea's row from [fighting-ideas.md](../fighting-ideas.md) in the same commit.
+
+## Result
+
+`3f61018` uses the front opponent's distance to draw three grips and the struck fighter's distance at contact.
+Try Sun & Tide seed 36 with war maul versus spear in both slots. The first 18-damage thrust reaches the torso.
+All 701 tests passed in a tracked-files snapshot, with full coverage of changed lines. Checked the game at
+1280 × 800 and 375 × 812 in Chrome, including creating a shade, hunting and playing through the bout.
+The three distances for all four weapons were checked in the rig tests. Physical phones were not tested.

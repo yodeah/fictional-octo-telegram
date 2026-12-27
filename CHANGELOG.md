@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 13:23 +0100 · Spear thrust comparison
+
+You can see the new grip in the opening exchange of a seeded duel. As the maul rises, the spearman draws his point back and then drives it into the opponent’s torso.
+
+**Check:** Open Sun & Tide in Fight Sim and equip war maul and spear in both slots on their respective sides. Slow playback to 0.5× and watch the first hit for 18 damage.
+
 ### 2026-12-27 13:13 +0100 · Long weapons at close range
 
 Spearmen draw the shaft back through their hands as an opponent closes in. Tridents and tide lances follow the same motion, and a duelist lifts the rapier point to make room for a short jab. You can see the point come forward at contact and draw back as the fighter recovers.
