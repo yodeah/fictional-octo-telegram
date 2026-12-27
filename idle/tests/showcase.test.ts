@@ -27,18 +27,19 @@ function browser({ width = 1200, dots = 2, broken = '', search = '' } = {}) {
   ids['cards'] = new Element(4);
   for (const card of ids['cards'].children) card.children = [new Element(), new Element()];
   ids['tags'] = new Element(4);
+  const canvas = fakeCanvas(page.trace, 900, 470);
   const frames: ((now: number) => void)[] = [], fetched: string[] = [], bitmaps = { made: 0, closed: 0 }, on = { broken, blind: false };
   let now = 0;
   Object.assign(scope, {
     window: scope, URL, URLSearchParams, location: { search }, innerWidth: width, devicePixelRatio: dots, setTimeout, performance: { now: () => now },
     document: {
       currentScript: { src: new URL('engine/any.js', folder).href }, createElement: () => fakeCanvas(page.trace),
-      getElementById: (id: string) => id === 'arena' ? fakeCanvas(page.trace, 900, 470) : ids[id]
+      getElementById: (id: string) => id === 'arena' ? canvas : id === 'ground' ? { getContext: (): null => null } : ids[id]
     },
     fetch: (url: URL) => {
-      fetched.push(url.href.split('showcase/')[1]!);
+      fetched.push(url.href.split('sprites/')[1]!.replace('showcase/', ''));
       const ok = existsSync(url) && !(on.broken && url.href.includes(on.broken));
-      return Promise.resolve({ ok, json: () => Promise.resolve(JSON.parse(readFileSync(url, 'utf8'))), arrayBuffer: () => Promise.resolve(new Uint8Array(readFileSync(url)).buffer) });
+      return Promise.resolve({ ok, json: () => Promise.resolve(JSON.parse(readFileSync(url, 'utf8'))), blob: () => Promise.resolve({ parts: [readFileSync(url)] }), arrayBuffer: () => Promise.resolve(new Uint8Array(readFileSync(url)).buffer) });
     },
     Blob: class { parts: Uint8Array[]; constructor(parts: Uint8Array[]) { this.parts = parts; } },
     // A picture's size is in its first bytes: a real one says RIFF … WEBP.
@@ -54,10 +55,10 @@ function browser({ width = 1200, dots = 2, broken = '', search = '' } = {}) {
     const file = new URL(`engine/${name}.js`, folder);
     runInContext(readFileSync(file, 'utf8'), scope, { filename: file.href });
   };
-  run('showcase-cast');
+  for (const part of ['pace', 'ground', 'arena', 'cast']) run(`showcase-${part}`);
   run('showcase-moves');
   return {
-    scope, ids, fetched, bitmaps, on, run, trace: page.trace,
+    scope, ids, canvas, fetched, bitmaps, on, run, trace: page.trace,
     /** Lets the page draw frame by frame, unpacking sheets in between as a browser would. */
     async play(seconds: number, each: () => void = () => {}) {
       for (let i = 0; i < seconds * 30; i++) {
@@ -94,7 +95,7 @@ test('GIVEN a visitor on a computer WHEN the page opens THEN the bar fills, only
   assert.deepEqual([...new Set(pictures.map(name => `${name.split('/')[0]} ${name.split('-')[2]}`))].sort(), ['arbalest red.pack', 'flail red.pack', 'gladius blue.pack', 'maul blue.pack']);
   assert.deepEqual(plain(at.scope.HadesShowcase.duel.fighters.map((f: any) => `${f.team} ${f.name} ${f.weapon}`)), ['0 Cassius heavycrossbow', '0 Drusus flail', '1 Brutus maul', '1 Varro gladius']);
   await at.play(1.2);
-  assert.match(at.ids['fps']!.textContent, /^(29|30|31) fps · 0\.0 ms$/);
+  assert.match(at.ids['fps']!.textContent, /^(29|30|31) fps · 0\.0 ms · step 0$/);
   assert.ok(at.ids['tags']!.children.every(tag => !tag.hidden && /translate\(\d+px, \d+px\)/.test(tag.style['transform']!)), 'every name hangs at its owner');
 });
 
@@ -116,6 +117,43 @@ test('GIVEN a file that cannot be fetched WHEN the page opens THEN it says so an
   await at.show.ready;
   assert.equal(at.ids['gate']!.hidden, true);
   await at.play(.2);
+});
+
+test('GIVEN a file of a fighter that fails WHEN trying again THEN the arena is not fetched twice and the bar still fills', async () => {
+  const at = await open({ broken: 'maul/4-blows' }), arena = () => at.fetched.filter(name => name.startsWith('arena/')).length;
+  await settle();
+  const once = arena();
+  at.on.broken = '';
+  at.ids['retry']!.click();
+  await at.show.ready;
+  assert.deepEqual([once, arena()], [6, 6]);
+  assert.ok(Math.abs(at.ids['bar']!.value - 1) < 1e-9);
+});
+
+test('GIVEN the lava pit WHEN a bout begins THEN nothing stands in the middle and the pit is as large as the usual arena', async () => {
+  const { duel, arena } = (await open()).show;
+  assert.equal(arena.alive, false, 'here without a graphics chip, on its still picture');
+  assert.equal(duel.map, 'firepit');
+  assert.deepEqual(plain(duel.arena), { name: 'Fire pit', a: 10.2, b: 6.9, obstacles: [] });
+});
+
+test('GIVEN a browser held at 30 pictures a second WHEN the page tries doing less THEN it goes back to everything, with its canvas as sharp as before', async () => {
+  const at = await open(), wide = at.canvas.width, seen: number[] = [], widths = new Set<number>();
+  await at.play(8, () => {
+    if (at.show.pace.step !== seen.at(-1)) seen.push(at.show.pace.step);
+    widths.add(at.canvas.width);
+  });
+  assert.deepEqual(seen, [0, 5, 0]);
+  assert.deepEqual([...widths], [wide, Math.round(wide * .7)]);
+  assert.equal(at.canvas.width, wide);
+});
+
+test('GIVEN an address with a step WHEN the page opens THEN it stays at that step and says so', async () => {
+  const at = await open({ search: '?step=5' });
+  await at.play(5);
+  assert.equal(at.show.pace.step, 5);
+  assert.match(at.ids['fps']!.textContent, / · step 5$/);
+  assert.equal(at.canvas.width, Math.round(900 * 2 * .7));
 });
 
 test('GIVEN whole bouts WHEN they play THEN no fighter is ever painted by the game, blows are seen from the right distance and a new bout follows', async () => {
@@ -152,7 +190,7 @@ test('GIVEN whole bouts WHEN they play THEN no fighter is ever painted by the ga
 test('GIVEN a link that names the fighters WHEN it opens THEN only they are fetched and fight, and a senseless one shows the usual four', async () => {
   const at = await open({ search: '?bout=flail-flail' }), cards = at.ids['cards']!.children;
   assert.deepEqual(plain(at.show.duel.fighters.map((f: any) => `${f.team} ${f.name} ${f.weapon}`)), ['0 Drusus flail', '1 Cato flail']);
-  assert.ok(at.fetched.every(name => name.startsWith('flail/')));
+  assert.ok(at.fetched.every(name => name.startsWith('flail/') || name.startsWith('arena/')));
   assert.deepEqual(cards.map(card => [card.hidden, card.children[0]!.textContent]), [[false, 'Drusus'], [false, 'Cato'], [true, ''], [true, '']]);
   for (let i = 0; i < 40 && at.show.duel.winner === null; i++) await at.play(2);
   assert.equal(at.ids['verdict']!.textContent, 'stands over the fallen');

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 22:38 +0100 · The showcase moves to a lava arena
+
+The four gladiators of the showcase now fight in a round pit over flowing lava, with brass inlays, glowing grates, gates, broken pillars and fire bowls. The lava moves, and if a device can't keep up the page leaves out parts of the arena by itself, never the fighters.
+
+**Check:** open [the showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html) on a phone and a computer, watch a bout and look at the numbers beside the score: frames a second, work per frame and the step (0 is everything).
+
 ### 2026-12-27 21:33 +0100 · What comes next in the showcase
 
 The plan for the gladiator showcase is set: a fighting pit over flowing lava, two new fighters with axe and shield and with sword and dagger, and more kinds of attacks for the four who are there. Nothing has changed on the page yet.

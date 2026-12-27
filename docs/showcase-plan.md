@@ -9,7 +9,7 @@ In this order. The prompt at the end works through them by itself, and picks up 
 
 | # | Stage | Size | State | Commit |
 | --- | --- | --- | --- | --- |
-| 1 | Arena picture, with the fighters standing in it | L | open | |
+| 1 | Arena picture, with the fighters standing in it | L | done | with this line |
 | 2 | Arena alive: lava, fire, crowd, reactions | L | open | |
 | 3 | Astrid, and what every new fighter needs: a woman's body, a cloak, attack lists | L | open | |
 | 4 | Kalypso | M | open | |
@@ -50,6 +50,17 @@ rim, stands with the dead behind.
   orange. Check in grey, small, and at phone size.
 - Settle the new warm light in `cel_material` here, on one pose of each fighter. Until stages 5 and 6 bake it in, tint the old pictures on the page at most.
 - Extend the exception in `AGENTS.md` and [arena-look-plan.md](arena-look-plan.md) to this arena.
+
+**Files**, all in `idle/public/sprites/arena/`, written by `arena.py`. Screen units are the renderer's: x right, y down, floor depth times `K`, middle of the pit at 0, 0.
+
+| File | What it is |
+| --- | --- |
+| `floor.webp`, `floor-small.webp` | `bounds` (30 × 20) at 100 and 60 pixels a unit: everything that stands still, bowls without their flames, stands without the dead |
+| `beyond.webp` | `beyond` (30 × 40) at 25 pixels a unit, for tall phones; joins the floor picture without a seam |
+| `flow.webp` | lossless, 30 × 40 units at 16 pixels a unit, two halves side by side. Left: red and green are the flow direction (.5 is still), blue a random phase. Right: red is lava, green cracks and grates, blue the light that lava and bowls throw on stone |
+| `lava.webp` | 512 × 512, repeats on both axes: bright veins between dark crusts |
+| `pieces.webp`, `pieces-small.webp` | cut-outs of all that a fighter can walk behind |
+| `arena.json` | `pieces`: `[x, y, w, h, left, top, depth]` (pixels in the large atlas, then screen units, then floor y); `bowls`: `[x, y, size]` in screen units at the flame's foot with its floor depth; `seats`: `[x, y, size, turn]` for the dead; `cracks` and `grates`: `[x, y]` on the floor |
 
 **Done when** a bout runs in the new arena on the live page with a still picture. Save one picture for desktop and one for phone for the final report.
 
@@ -159,6 +170,21 @@ him gets a blade for close quarters in the same way.
 ## Handover
 
 What the next stage must know: names of new functions and files, decisions taken for the user, what is missing. Newest first, at most ten lines a stage.
+
+### Stage 1
+
+- Page: `Render.init(canvas, { stage })`, `showcase-arena.js`, `showcase-ground.js` (WebGL), `showcase-pace.js` (steps). Stage 2's lava, cracks, bowls and steps 3 to 5 are in already.
+- Art: `arena.py` with `arena_build.py`, `arena_paint.py`, `arena_noise.py`; 4 to 5 minutes for everything, `--only lava` 7 seconds, `--draft` for looks.
+- `arena.json`: a bowl is `[x, y, size, floor y]`; `atlas` is the size of the large sheet of cut-outs. `lava.webp` covers 10 floor units.
+- Work per frame, headless Chrome, same moment: phone 0.9 ms (1.3 before), desktop 1.4 ms. Not measured on an iPhone.
+- The Browser pane is throttled to 1 fps when the Claude window is covered. `work/drive.mjs` plays the page in headless Chrome instead (not in git).
+- Decided: only the front half of the rim has cut-outs, because nobody can stand behind what is at the back. The four stone blocks are gone.
+
+### The run
+
+- Started 2026-12-27 21:50 +0100, ends about 05:50. The Mac ran on battery at 10% (about 20 minutes left) and had 8.9 GB of free disk space at the start.
+- `git fetch` fails on this Mac: iCloud made copies of ref files with a " 2" in the name inside `.git/refs`. They were left alone; `git ls-remote origin main` shows
+  whether main has moved, and pushing works without a fetch.
 
 ## The prompt
 

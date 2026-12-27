@@ -172,6 +172,8 @@
     arena: maps.temple, mapKey: 'temple',
     canvas: undefined, ctx: undefined, width: 0, height: 0, unit: 40, dpr: 1,
     floor: undefined, apron: undefined, decals: undefined, decalCtx: undefined, brazierSprite: undefined, obstacleArt: [],
+    // A page's own surroundings instead of the map's painted ones (see init in render.js), or null in the game.
+    stage: null,
     // the map, dressing and resolution the floor was last painted at
     painted: '',
     // What a catacomb room has lying about: { kind, seed }, or null in an arena.

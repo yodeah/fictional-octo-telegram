@@ -13,10 +13,13 @@ made = {}
 
 def once(make):
     """Rigid pieces are the same in every pose, so they are modelled the first time only."""
+    # Two fighters may each have a helmet() of their own.
+    key = make.__module__, make.__name__
+
     def get():
-        if make.__name__ not in made:
-            made[make.__name__] = make()
-        return made[make.__name__]
+        if key not in made:
+            made[key] = make()
+        return made[key]
     return get
 
 

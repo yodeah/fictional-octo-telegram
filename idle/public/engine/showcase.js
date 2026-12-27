@@ -1,7 +1,9 @@
 // Two against two between the sculpted fighters, for someone who has never seen the game. The fight is the game's own;
 // only how far each weapon reaches is changed, and only on this page, to the distances the blows are drawn for.
 (function () {
-  const { HadesRender: Render, HadesSim: Sim, HadesData: { weapons }, HadesShowcaseCast: Cast, HadesShowcaseMoves: Moves } = window;
+  const {
+    HadesRender: Render, HadesSim: Sim, HadesData: { weapons }, HadesShowcaseArena: Arena, HadesShowcaseCast: Cast, HadesShowcaseMoves: Moves, HadesShowcasePace: Pace
+  } = window;
   const $ = id => document.getElementById(id);
   const STEP = 1 / 60, SLOW = .3, AFTER = 4.6;
 
@@ -15,7 +17,7 @@
   };
   // ?bout=flail-crossbow puts others in the ring: one or two men a side, by those names.
   const sidesOf = text => text?.split('-').map(side => side.split(',').filter(man => Object.hasOwn(men, man)).slice(0, 2));
-  const asked = sidesOf(new URLSearchParams(location.search).get('bout'));
+  const wishes = new URLSearchParams(location.search), asked = sidesOf(wishes.get('bout'));
   const sides = asked?.length === 2 && asked.every(side => side.length) ? asked : [['crossbow', 'flail'], ['hammer', 'sword']];
   const lineup = sides.flatMap((side, team) => side.map(man => ({ ...men[man], man, team, hp: side.length === 1 && men[man].alone || men[man].hp })));
   for (const [i, one] of lineup.entries()) one.name = one.names[lineup.slice(0, i).filter(other => other.man === one.man).length % 2];
@@ -31,10 +33,12 @@
   }
 
   const wins = [0, 0];
-  let cast, duel, stage, seed = 11, owed = 0, pause = 0, slow = 0, over = 0, slowed = false, last = 0, tags;
+  // ?step=3 leaves out as much of the arena as a slow phone would; without it the page finds its own step.
+  const pace = Pace.watch(Pace.asked(wishes.get('step')));
+  let cast, arena, duel, stage, seed = 11, owed = 0, pause = 0, slow = 0, over = 0, slowed = false, last = 0, tags;
 
   function begin() {
-    duel = Sim.createBattle(lineup.map(({ name, weapon, shield, team }) => ({ entry: { kit: 'murmillo', weapon, reserve: weapon, shield }, name, team })), seed++, 'temple');
+    duel = Sim.createBattle(lineup.map(({ name, weapon, shield, team }) => ({ entry: { kit: 'murmillo', weapon, reserve: weapon, shield }, name, team })), seed++, Arena.map);
     for (const [i, f] of duel.fighters.entries()) f.hp = f.maxHP = lineup[i].hp;
     stage = Moves.direct(duel, cast);
     owed = pause = slow = over = 0;
@@ -139,23 +143,30 @@
     }
   }
 
-  // How many pictures a second it really shows and how long it works on each, told twice a second.
+  function ease() {
+    arena.ease(pace.step);
+    Render.resize();
+  }
+
+  // How many pictures a second it really shows, how long it works on each and at which step it is, told twice a second.
   let counted = 0, since = 0, spent = 0;
   function count(now) {
     counted++;
     if (now - since < 500) return;
-    $('fps').textContent = `${Math.round(counted * 1000 / (now - since))} fps · ${(spent / counted).toFixed(1)} ms`;
+    $('fps').textContent = `${Math.round(counted * 1000 / (now - since))} fps · ${(spent / counted).toFixed(1)} ms · step ${pace.step}`;
     counted = spent = 0;
     since = now;
   }
 
   function frame(now) {
     count(now);
-    const real = Math.max(0, Math.min(.05, (now - last) / 1000)) * (slowed ? SLOW : 1);
+    const gap = now - last, real = Math.max(0, Math.min(.05, gap / 1000)) * (slowed ? SLOW : 1);
     last = now;
     const began = performance.now();
     draw(advance(real));
-    spent += performance.now() - began;
+    const work = performance.now() - began;
+    spent += work;
+    if (pace.tell(gap, work)) ease();
     requestAnimationFrame(frame);
   }
 
@@ -185,10 +196,13 @@
     try {
       // The small pictures do wherever the large ones would only be shrunk again.
       const wide = window.innerWidth, density = Math.min(wide, 1240) / 23.6 * 1.29 * Math.min(window.devicePixelRatio, 2);
-      const small = wide < 700 || density < 75, bar = $('bar');
-      cast = await Cast.load(lineup.map(man => ({ fighter: Moves.fighterOf(man), team: man.team ? 'blue' : 'red' })), {
-        small, budget: small ? 24 : 70, progress: part => { bar.value = part; }
-      });
+      const small = wide < 700 || density < 75, bar = $('bar'), parts = [arena ? .1 : 0, 0];
+      const progress = (i, share) => part => { parts[i] = part * share; bar.value = parts[0] + parts[1]; };
+      // Trying again, what came the first time is still there.
+      const floor = async () => { arena ??= await Arena.load($('ground'), { small, progress: progress(0, .1) }); };
+      [cast] = await Promise.all([Cast.load(lineup.map(man => ({ fighter: Moves.fighterOf(man), team: man.team ? 'blue' : 'red' })), {
+        small, budget: small ? 24 : 70, progress: progress(1, .9)
+      }), floor()]);
       // The sides they walk in on, so that nobody is missing from the first picture.
       await Promise.all(cast.flatMap((clips, i) => ['idle', 'run'].map(name => clips.ready(lineup[i].team ? 8 : 0, name))));
     } catch {
@@ -198,7 +212,8 @@
     }
     $('gate').hidden = true;
     $('again').disabled = $('slow').disabled = false;
-    Render.init($('arena'));
+    arena.ease(pace.step);
+    Render.init($('arena'), { stage: arena.stage });
     begin();
     last = since = performance.now();
     requestAnimationFrame(frame);
@@ -208,5 +223,5 @@
   $('again').addEventListener('click', begin);
   $('slow').addEventListener('click', toggle);
   $('retry').addEventListener('click', () => { window.HadesShowcase.ready = open(); });
-  window.HadesShowcase = { ready: open(), get duel() { return duel; }, get cast() { return cast; }, showing: i => stage.showing(i) };
+  window.HadesShowcase = { ready: open(), get duel() { return duel; }, get cast() { return cast; }, get arena() { return arena; }, pace, showing: i => stage.showing(i) };
 })();

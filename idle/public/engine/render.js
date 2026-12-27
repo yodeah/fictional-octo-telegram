@@ -16,8 +16,35 @@
   } = D;
 
   let sized = false;
+  // Painted once, for resize: the map's floor and, on a tall canvas, what lies beyond it.
+  function paintGround(layer) {
+    const [newFloor, floorCtx] = layer();
+    S.floor = newFloor;
+    paintFloor(floorCtx);
+    if (S.apron) S.apron.width = S.apron.height = 0;
+    S.apron = null;
+    if (isPortrait()) {
+      fadeEdges(floorCtx);
+      S.apron = makeCanvas(beyond.w * APRON_RES, beyond.h * APRON_RES);
+      const g = S.apron.getContext('2d');
+      g.setTransform(APRON_RES, 0, 0, APRON_RES, -beyond.x * APRON_RES, -beyond.y * APRON_RES);
+      paintApron(g);
+    }
+  }
+
+  function paintProps(res) {
+    S.brazierSprite = makeCanvas(2 * res, 2 * res);
+    const bg = S.brazierSprite.getContext('2d');
+    bg.setTransform(res, 0, 0, res, res, 1.6 * res);
+    paintBrazier(bg);
+    S.obstacleArt = paintObstacles(res);
+    if (!S.lavaArt) paintLava();
+  }
+
   function resize() {
-    S.dpr = Math.min(root.devicePixelRatio || 1, 2);
+    // A page's stage may ask for a coarser canvas; what is painted once stays as fine as it was.
+    const dots = Math.min(root.devicePixelRatio || 1, 2);
+    S.dpr = dots * (S.stage?.sharpness ?? 1);
     // A hidden tab or pane can load with no layout; wait until the canvas has a size.
     sized = S.canvas.clientWidth > 0 && S.canvas.clientHeight > 0;
     if (!sized) return;
@@ -28,8 +55,8 @@
     S.unit = Math.min(S.width / 23.6, S.height / 13);
     // Painted once, finer than the screen so zooming stays sharp. In portrait that matches the
     // sprites (2.5×), up to a memory cap; never coarser than the landscape 1.25×.
-    const coarse = S.unit * S.dpr * 1.25;
-    const res = isPortrait() ? Math.max(coarse, Math.min(S.unit * S.dpr * 2.5, Math.sqrt(MAX_SCENERY / (bounds.w * bounds.h)))) : coarse;
+    const coarse = S.unit * dots * 1.25;
+    const res = isPortrait() ? Math.max(coarse, Math.min(S.unit * dots * 2.5, Math.sqrt(MAX_SCENERY / (bounds.w * bounds.h)))) : coarse;
     // A phone's toolbar changes the height alone, which leaves the floor as it was.
     const key = S.mapKey + ':' + S.dressKey + ':' + res + ':' + isPortrait();
     if (key !== S.painted) {
@@ -40,35 +67,45 @@
         return [c, g];
       };
       const [old, oldFloor] = [S.decals, S.floor];
-      const [newFloor, floorCtx] = layer();
-      S.floor = newFloor;
-      paintFloor(floorCtx);
-      if (S.apron) S.apron.width = S.apron.height = 0;
-      S.apron = null;
-      if (isPortrait()) {
-        fadeEdges(floorCtx);
-        S.apron = makeCanvas(beyond.w * APRON_RES, beyond.h * APRON_RES);
-        const g = S.apron.getContext('2d');
-        g.setTransform(APRON_RES, 0, 0, APRON_RES, -beyond.x * APRON_RES, -beyond.y * APRON_RES);
-        paintApron(g);
-      }
+      if (!S.stage) paintGround(layer);
       [S.decals, S.decalCtx] = layer();
       // Keep the blood already spilled.
       if (old) S.decalCtx.drawImage(old, bounds.x, bounds.y, bounds.w, bounds.h);
       // Safari is slow to reclaim canvases, so give their memory back at once.
       for (const stale of [old, oldFloor]) if (stale) stale.width = stale.height = 0;
     }
-    S.brazierSprite = makeCanvas(2 * res, 2 * res);
-    const bg = S.brazierSprite.getContext('2d');
-    bg.setTransform(res, 0, 0, res, res, 1.6 * res);
-    paintBrazier(bg);
-    S.obstacleArt = paintObstacles(res);
-    if (!S.lavaArt) paintLava();
-    Sprites.setResolution(S.unit * S.dpr * (isPortrait() ? 2.5 : 1.25));
+    if (!S.stage) paintProps(res);
+    Sprites.setResolution(S.unit * dots * (isPortrait() ? 2.5 : 1.25));
+    if (S.stage) return;
     paintFrame();
     paintWeather();
     paintShades(res);
   }
+
+  // For a page's own stage, in screen units with the middle of the ring at 0, 0.
+  const seen = { x: 0, y: 0, scale: 0, width: 0, height: 0, dpr: 1, clock: 0 };
+  function onStage(paint) {
+    S.ctx.save();
+    S.ctx.scale(S.unit, S.unit);
+    paint(S.ctx, seen);
+    S.ctx.restore();
+  }
+
+  // Tall stone fades when someone stands behind it, and a column's fire with it. The flame is
+  // several layers on top of each other, so each has to go much fainter than the stone.
+  const standing = (piece, duel, dt, paint) => ({
+    y: piece.depth,
+    draw: () => {
+      const base = piece.depth - .2;
+      const hiding = piece.tall && duel.fighters.some(f => f.y < base && f.y > base - 3 && f.x > piece.x0 - 1.2 && f.x < piece.x1 + 1.2);
+      const aim = hiding ? 1 : 0;
+      piece.faded = clamp(aim, (piece.faded ?? aim) - dt * 5, (piece.faded ?? aim) + dt * 5);
+      S.ctx.globalAlpha = 1 - .5 * piece.faded;
+      paint();
+      S.ctx.globalAlpha = 1;
+      piece.live?.(1 - .8 * piece.faded);
+    }
+  });
 
   // walk: { dx, stride, speed } shows the first fighter walking in or out, dx units from where they stand.
   // intro: 0 to 1 through the boss's introduction. fade: how black the screen is.
@@ -103,8 +140,11 @@
     // when it starts.
     aimCamera(duel, dt, meeting && intro < .7 && boss, resting && way.doors.length ? way : null);
     S.ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
-    S.ctx.fillStyle = '#050f17';
-    S.ctx.fillRect(0, 0, S.width, S.height);
+    if (S.stage) S.ctx.clearRect(0, 0, S.width, S.height);
+    else {
+      S.ctx.fillStyle = '#050f17';
+      S.ctx.fillRect(0, 0, S.width, S.height);
+    }
     const z = pose?.zoom ?? Math.max(camera.zoom, near);
     // A paused frame or hit stop must keep the previous camera transform.
     if (dt > 0) {
@@ -116,11 +156,17 @@
     // tools/pack-camera.html plays thousands of rooms and only asks where the camera went.
     if (unseen) return;
     S.ctx.setTransform(S.dpr * z, 0, 0, S.dpr * z, S.dpr * (view.x + jx), S.dpr * (view.y + jy));
-    if (S.apron) S.ctx.drawImage(S.apron, beyond.x * S.unit, beyond.y * S.unit, beyond.w * S.unit, beyond.h * S.unit);
-    S.ctx.drawImage(S.floor, bounds.x * S.unit, bounds.y * S.unit, bounds.w * S.unit, bounds.h * S.unit);
+    const { stage } = S;
+    if (stage) {
+      Object.assign(seen, { x: view.x + jx, y: view.y + jy, scale: S.unit * z, width: S.width, height: S.height, dpr: S.dpr, clock: S.clock });
+      onStage(stage.back);
+    } else {
+      if (S.apron) S.ctx.drawImage(S.apron, beyond.x * S.unit, beyond.y * S.unit, beyond.w * S.unit, beyond.h * S.unit);
+      S.ctx.drawImage(S.floor, bounds.x * S.unit, bounds.y * S.unit, bounds.w * S.unit, bounds.h * S.unit);
+    }
     S.ctx.drawImage(S.decals, bounds.x * S.unit, bounds.y * S.unit, bounds.w * S.unit, bounds.h * S.unit);
-    const scenery = theme();
-    scenery.back(duel);
+    const scenery = stage ? null : theme();
+    scenery?.back(duel);
     if (pose) {
       // Keep the live projection and sprite scale, with a quiet floor behind the silhouettes.
       S.ctx.fillStyle = 'rgba(5, 15, 23, .65)';
@@ -135,10 +181,12 @@
       return;
     }
     // Screen-space framing, over the scenery and under everything that fights.
-    S.ctx.save();
-    S.ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
-    S.ctx.drawImage(S.vignette, 0, 0, S.width, S.height);
-    S.ctx.restore();
+    if (scenery) {
+      S.ctx.save();
+      S.ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+      S.ctx.drawImage(S.vignette, 0, 0, S.width, S.height);
+      S.ctx.restore();
+    }
     if (way) drawStair(way.stair, resting && doors.chosen === way.doors.length);
     // The boss raises its heads and howls while it is introduced.
     const howling = meeting && intro > .3 && intro < .9
@@ -175,24 +223,11 @@
       draw: () => drawDoor(at, doors.kinds[i], doors.open, resting && doors.chosen === i,
         !resting && duel.fighters.some(f => !f.dead && f.y < at.y && f.y > at.y - 4 && Math.abs(f.x - at.x) < 1.6), doors.boss)
     }));
-    for (const piece of S.obstacleArt) {
-      items.push({
-        y: piece.depth,
-        draw: () => {
-          // Tall stone fades when someone stands behind it, and a column's fire with it. The flame is
-          // several layers on top of each other, so each has to go much fainter than the stone.
-          const base = piece.depth - .2;
-          const hiding = piece.tall && duel.fighters.some(f => f.y < base && f.y > base - 3 && f.x > piece.x0 - 1.2 && f.x < piece.x1 + 1.2);
-          const aim = hiding ? 1 : 0;
-          piece.faded = clamp(aim, (piece.faded ?? aim) - dt * 5, (piece.faded ?? aim) + dt * 5);
-          S.ctx.globalAlpha = 1 - .5 * piece.faded;
-          S.ctx.drawImage(piece.canvas, sx(piece.x) + piece.left * S.unit, sy(piece.y) + piece.top * S.unit, piece.w * S.unit, piece.h * S.unit);
-          S.ctx.globalAlpha = 1;
-          piece.live?.(1 - .8 * piece.faded);
-        }
-      });
+    if (stage) for (const piece of stage.pieces) items.push(standing(piece, duel, dt, () => onStage(piece.draw)));
+    else for (const piece of S.obstacleArt) {
+      items.push(standing(piece, duel, dt, () => S.ctx.drawImage(piece.canvas, sx(piece.x) + piece.left * S.unit, sy(piece.y) + piece.top * S.unit, piece.w * S.unit, piece.h * S.unit)));
     }
-    for (const [bx, by, ...colors] of scenery.braziers) {
+    for (const [bx, by, ...colors] of scenery?.braziers ?? []) {
       // Braziers stand at the edge of the floor, however big it is.
       const x = bx * S.arena.a / 10.2, y = by * S.arena.b / 6.9;
       items.push({ y, draw: () => brazier(x, y, ...colors) });
@@ -220,12 +255,13 @@
     items.sort((a, b) => a.y - b.y).forEach(item => item.draw());
     if (covered && shown[0]) leaning(duel, hero, () => outline(shown[0], hero.x, hero.y));
 
-    scenery.front();
+    scenery?.front();
+    if (stage?.front) onStage(stage.front);
     drawTrails(duel);
     drawBites(duel);
     drawParticles(false);
     drawRings(false);
-    scenery.motes();
+    scenery?.motes();
 
     const place = labelLayout();
     // A pack's dead and living creatures carry their own thin bars.
@@ -317,8 +353,16 @@
     spilled.clear(); shoved.clear(); S.smears = []; S.dried = 0;
   }
 
-  function init(element) {
+  // stage: a page's own surroundings for as long as this canvas is used; nothing of the map is painted then and the
+  // canvas is clear wherever nothing is drawn on it. What it paints is in screen units, the middle of the ring at 0, 0:
+  //   back(ctx, view)   under everything. view: where the middle of the ring is on the canvas (x, y) and how many css
+  //                     pixels a unit has (scale), both with this frame's shake; width, height, dpr and the clock
+  //   pieces            [{ depth, x0, x1, tall, draw(ctx, view) }], sorted among the fighters by the floor's y
+  //   front(ctx, view)  optional, over the fighters and under the hits, sparks and names
+  //   sharpness         optional, a share of the usual canvas resolution. Call resize() after changing it.
+  function init(element, { stage = null } = {}) {
     S.canvas = element;
+    S.stage = stage;
     S.ctx = S.canvas.getContext('2d');
     resize();
     root.addEventListener('resize', resize);

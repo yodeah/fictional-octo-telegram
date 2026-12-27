@@ -17,7 +17,8 @@ if they are affected, and delete its row from [../fighting-ideas.md](../fighting
 | Bought or AI-made 3D models, Spine | New tools and licenses for something the rig already does. |
 
 **Exception, December 27, 2026.** The user likes the gladiators sculpted and animated in `tools/gladiator/` (gladius, maul, flail and
-heavy crossbow) and wants them kept and improved. They live in the [showcase](../idle/public/showcase.html), apart from the game. The game's own
+heavy crossbow) and wants them kept and improved. They live in the [showcase](../idle/public/showcase.html), apart from the game. The same goes for the lava arena
+they fight in there, made by `arena.py` ([plan](showcase-plan.md)). The game's own
 fighters stay painted by code, so the rest of this plan holds; how the sculpted ones are made is in [architecture.md](architecture.md).
 
 Don't reopen the rest in an issue. [024](../issues/024-artist-drawn-sprite-sheets.md) stays on hold unless the user asks for it.

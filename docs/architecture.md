@@ -226,6 +226,22 @@ public/fight.html ── <script> tags ─────────────�
      the feet of whoever strikes, throws a victim by the `impact` of the blow, and keeps shields whole, since no
      pictures exist without one.
 
+   They fight in a **lava arena** of their own, `HadesData.maps.firepit`, which only this page adds. The page hands it to the renderer as
+   `Render.init(canvas, { stage })` (its parts are described above `init` in `render.js`): the renderer then paints no floor, scenery,
+   bowls or stands, leaves its canvas clear where nothing is drawn, and sorts the page's cut-outs among the fighters. Without the option it draws
+   what it always drew; `render-stage.test.ts` and the pinned traces hold that.
+
+   - `showcase-arena.js` loads the pictures, adds the map and makes the stage: cut-outs a fighter can walk behind, and the fire in the bowls.
+   - `showcase-ground.js` draws the arena on a second canvas underneath, in one WebGL pass: two copies of the lava texture slide along a flow map and
+     fade into each other, cracks and grates pulse, and lava and bowls light the stone. Without WebGL, or after its context is lost, the still
+     picture is drawn in 2D.
+   - `showcase-pace.js` watches the frame times. Under 50 fps for two seconds it goes one step down: 1 no embers and smoke, 2 no moving crowd, 3 lava at half
+     the rate, 4 still lava, 5 canvases at 70%. A steady 30 fps with little work is the browser's own limit (an iPhone in Low Power Mode): it tries
+     the last step for a moment and goes back if nothing got faster. The step stands beside the frame rate; `?step=3` forces one.
+
+   `arena.py` models and paints that arena in Blender with the fighters' material and camera, and writes everything in
+   `idle/public/sprites/arena/`; the files are listed in [showcase-plan.md](showcase-plan.md).
+
    What they do is keyed in `tools/gladiator/`: `flail.cjs`, `arbalest.cjs`, `close.cjs` (shoves and guards of the other
    two) and `reactions.cjs` (dash, three ways of being hit, reel, kick, brace, stun and two deaths, as offsets from any
    fighter's guard). `chain.cjs` simulates the flail's chain and head from the keyed handle, and its drag goes back into

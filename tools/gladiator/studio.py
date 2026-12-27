@@ -142,7 +142,7 @@ class Studio:
 
 
 def cel_material():
-    """Three soft-edged tones from the key light, painted metal, and a cool light from the river below."""
+    """Three soft-edged tones from the key light, painted metal, and a warm light from the lava below."""
     mat = bpy.data.materials.new('Ash cel paint')
     mat.use_nodes = True
     tree = mat.node_tree
@@ -200,8 +200,8 @@ def cel_material():
     tone = math_('MULTIPLY', lit.outputs[0], math_('MULTIPLY_ADD', shut, .72, .28))
 
     # Skin, cloth, leather and wood.
-    shadow = mix(1, paint, rgb(.66, .50, .62), 'MULTIPLY')
-    deep = mix(1, paint, rgb(.40, .27, .42), 'MULTIPLY')
+    shadow = mix(1, paint, rgb(.69, .50, .57), 'MULTIPLY')
+    deep = mix(1, paint, rgb(.43, .27, .37), 'MULTIPLY')
     dark = mix(step(.18, .62, shut), deep, shadow)
     body = mix(step(.17, .25, tone), dark, paint)
     lift = mix(1, paint, (1.34, 1.24, 1.02, 1), 'MULTIPLY')
@@ -233,14 +233,15 @@ def cel_material():
     rich = mix(1, paint, paint, 'MULTIPLY')
     plate = mix(1, mix(step(.80, .30, shade), paint, mix(.55, paint, rich)), grey.outputs[0], 'MULTIPLY')
     plate = mix(math_('MULTIPLY', step(1.15, 1.5, shade), .75), plate, rgb(1, .97, .84))
-    plate = mix(math_('MULTIPLY', step(.42, .20, shade), .35), plate, rgb(.20, .10, .26))
+    plate = mix(math_('MULTIPLY', step(.42, .20, shade), .35), plate, rgb(.25, .10, .17))
     color = mix(metal, body, plate)
 
-    # The river's teal on edges turned down and away from the key.
+    # The lava's glow on edges turned down and away from the key: hot on metal and dark cloth, less so on skin, which is
+    # nearly its color already.
     facing = node('ShaderNodeLayerWeight')
     facing.inputs['Blend'].default_value = .35
     below = math_('MULTIPLY', step(.45, .80, facing.outputs['Facing']), step(.15, .75, math_('SUBTRACT', math_('MULTIPLY', axes.outputs[0], .85), math_('MULTIPLY', axes.outputs[1], .45))))
-    color = mix(math_('MULTIPLY', below, .42), color, rgb(.30, .62, .72))
+    color = mix(math_('MULTIPLY', below, .50), color, rgb(1, .43, .13))
     color = mix(glow, color, paint)
     emit = node('ShaderNodeEmission')
     link(color, emit.inputs[0])

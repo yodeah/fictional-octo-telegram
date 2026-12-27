@@ -62,7 +62,7 @@ Compare the same seed and moment before and after.
 
 - Fighters, creatures and arenas stay painted by code, and we improve that art. Don't propose Blender or other 3D models, painted sprite sheets or Spine for them.
   I decided this on 2026-12-25; [docs/arena-look-plan.md](docs/arena-look-plan.md) has the reasons and the order of work.
-- Exception, 2026-12-27: I like the sculpted gladiators of `tools/gladiator/` (gladius, maul, flail and heavy crossbow, shown in `idle/public/showcase.html`).
+- Exception, 2026-12-27: I like the sculpted gladiators of `tools/gladiator/` (gladius, maul, flail and heavy crossbow, shown in `idle/public/showcase.html`) and their lava arena.
   Keep them and iterate on them there. They are not in the game itself until I say so.
 - The arena leans gory: stylized blood at the point of impact, stains on the sand, occasional bloody weapon-specific finishes, and injuries readable at the normal
   camera distance. Severing is only for rare or signature executions. Keep violence brief, without anatomical close-ups or prolonged suffering.

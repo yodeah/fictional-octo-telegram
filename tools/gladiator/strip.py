@@ -52,14 +52,14 @@ for wanted in args.clips:
         shots.append((image, round(-box[0] * args.density), round(-box[2] * args.density)))
         print(f'STRIP {name} {i} sculpt {built - start:.1f}s shoot {time.time() - built:.1f}s', flush=True)
 
-# Every picture stands on the same line, on the arena's dark teal.
+# Every picture stands on the same line, on the arena's dark stone.
 left, up = max(s[1] for s in shots), max(s[2] for s in shots)
 wide, tall = left + max(s[0].shape[1] - s[1] for s in shots) + 4, up + max(s[0].shape[0] - s[2] for s in shots) + 4
 rows = math.ceil(len(shots) / args.across)
-page = np.zeros((rows * tall, min(len(shots), args.across) * wide, 3)) + np.array((38, 62, 72))
+page = np.zeros((rows * tall, min(len(shots), args.across) * wide, 3)) + np.array((46, 42, 48))
 for n, (image, fx, fy) in enumerate(shots):
     y, x = n // args.across * tall + up - fy, n % args.across * wide + left - fx
-    page[n // args.across * tall + up, n % args.across * wide:(n % args.across + 1) * wide - 4] = (90, 120, 125)
+    page[n // args.across * tall + up, n % args.across * wide:(n % args.across + 1) * wide - 4] = (112, 92, 70)
     h, w = image.shape[:2]
     alpha = image[:, :, 3:] / 255.
     page[y:y + h, x:x + w] = page[y:y + h, x:x + w] * (1 - alpha) + image[:, :, :3] * alpha
