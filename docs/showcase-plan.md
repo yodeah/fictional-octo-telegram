@@ -9,9 +9,9 @@ In this order. The prompt at the end works through them by itself, and picks up 
 
 | # | Stage | Size | State | Commit |
 | --- | --- | --- | --- | --- |
-| 1 | Arena picture, with the fighters standing in it | L | done | with this line |
-| 2 | Arena alive: lava, fire, crowd, reactions | L | open | |
-| 3 | Astrid, and what every new fighter needs: a woman's body, a cloak, attack lists | L | open | |
+| 1 | Arena picture, with the fighters standing in it | L | done | 8b4832e |
+| 2 | Arena alive: lava, fire, crowd, reactions | L | done | after 8b4832e |
+| 3 | Astrid, and what every new fighter needs: a woman's body, a cloak, attack lists | L | in progress | |
 | 4 | Kalypso | M | open | |
 | 5 | Varro and Brutus: fixes, new attacks, red | L | open | |
 | 6 | Drusus and Cassius: fixes, new attacks | L | open | |
@@ -102,6 +102,19 @@ Shared work, done here once:
   times in a row. The sim files stay unchanged.
 - **Wide stance:** feet clearly apart from every side, as in the reference.
 
+**The attack contract**, for `tools/gladiator/` and the page alike
+
+- A fighter is named by his folder: `gladius`, `maul`, `flail`, `arbalest`, `axe` (Astrid) and `blades` (Kalypso).
+- Clip names. `axe`: `cleave`, `backhand`, `hook`, `bash`, `kick`. `blades`: `lunge`, `cross`, `hook`, `leap`, `sweep`. New for `gladius`: `rising`, `chop`, `rim`. `maul`: `side`,
+  `up`, `jab`. `flail`: `smash`, `bash`, `whirl`. `arbalest`: `dagger`, `backslash`, `shove`, `kick`, `snap`.
+- Guards are `brace` (against blades) and, where a fighter has them, `brace:deflect` (thrusts, bolts), `brace:high` (hammers, overhead blows), `brace:spin` and `brace:duck`.
+- The clip sets the time: `contact` is the page's windup, `seconds` its end. A second blow in the same clip has its moment in `again` (seconds).
+- Being hit: `hurt:fold`, `hurt:turn`, `hurt:rock` as before, new for everyone `hurt:drag` (hauled forward, stumbling) and `hurt:knee` (driven down on one knee, up again).
+  A fighter baked without them shows `hurt:turn` and `hurt:fold`.
+- Packs: `stand` (idle, run, dash, every brace), `blows` (his three main attacks), `more` (his other attacks, loaded while the first bout runs, used once there), `struck`.
+- The page keeps the lists in `showcase-attacks.js`: for each attack the distance it is drawn for, from how near and far it is used, damage, stagger, what it does to the victim and
+  what it likes to follow.
+
 ## Stage 4 · Kalypso, blade and dagger
 
 Sword and wavy dagger, no shield (`sword`, `none`). White dreadlocks shaved at one side, tattooed arm, leather and teal top, sashes in red, orange and teal. The lightest and
@@ -170,6 +183,12 @@ him gets a blade for close quarters in the same way.
 ## Handover
 
 What the next stage must know: names of new functions and files, decisions taken for the user, what is missing. Newest first, at most ten lines a stage.
+
+### Stage 2
+
+- `showcase-life.js` (`wake`, `hear`) and `showcase-crowd.js` (`gather`, `stir`, `leap`, `cheer`); the dead come from `arena_dead.py` (`arena.py -- --only dead`, 20 seconds).
+- Work per frame, headless Chrome: phone 1.1 ms, desktop 1.5 ms. Every step was forced once.
+- The camera follows the fight closely, so the crowd is mostly seen at the edges and between bouts.
 
 ### Stage 1
 

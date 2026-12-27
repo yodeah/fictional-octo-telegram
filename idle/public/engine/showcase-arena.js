@@ -1,7 +1,7 @@
 // The showcase's own arena, a fighting pit over a lake of lava (tools/gladiator/arena.py): its files, its map for the
 // rules, and the stage the renderer sets its fighters on.
 (function () {
-  const { HadesData: { maps }, HadesShowcaseGround: Ground } = window;
+  const { HadesData: { maps }, HadesShowcaseGround: Ground, HadesShowcaseCrowd: Crowd, HadesShowcaseLife: Life } = window;
   const folder = new URL('../sprites/arena/', document.currentScript.src);
   const K = .64, MAP = 'firepit';
   // Pixels a unit in the pictures of what can be walked behind, and how much smaller the phone's are.
@@ -70,56 +70,81 @@
     };
   }
 
+  // Where there is lava, a place for every square unit of it, read from the map the ground flows by.
+  function poolsOf(flow) {
+    const [left, top, wide, high] = BEYOND, half = flow.width / 2;
+    const g = Object.assign(document.createElement('canvas'), { width: wide, height: high }).getContext('2d', { willReadFrequently: true });
+    g.drawImage(flow, half, 0, half, flow.height, 0, 0, wide, high);
+    const { data } = g.getImageData(0, 0, wide, high), pools = [];
+    for (let i = 0; i < wide * high; i++) if (data[i * 4] > 200) pools.push([left + i % wide + .5, top + Math.floor(i / wide) + .5]);
+    return pools;
+  }
+
   // ---- What it leaves out at each step (showcase-pace.js) ----
-  // Steps 1 and 2 are kept for embers and smoke, and for the crowd.
-  const levelsOf = step => ({ half: step >= 3, still: step >= 4, sharpness: step >= 5 ? .7 : 1 });
+  // First embers, smoke and steam. Then the dead sit still, which costs next to nothing.
+  const levelsOf = step => ({ airy: step < 1, lively: step < 2, half: step >= 3, still: step >= 4, sharpness: step >= 5 ? .7 : 1 });
 
   /** Downloads the arena, `small` for phones, and opens its ground on `canvas`. `progress` hears how much is there, 0 to 1. */
   async function load(canvas, { small = false, progress = () => {} } = {}) {
-    const size = small ? '-small' : '';
+    const size = small ? '-small' : '', dots = small ? SMALL : 1;
     const files = { layout: 'arena.json', floor: `floor${size}.webp`, beyond: 'beyond.webp', flow: 'flow.webp', lava: 'lava.webp', pieces: `pieces${size}.webp` };
     const packed = {};
     let done = 0;
-    await Promise.all(Object.entries(files).map(async ([name, file]) => {
+    async function bring(name, file) {
       const response = await fetch(new URL(file, folder));
       if (!response.ok) throw new Error(`The showcase could not load ${file}`);
       packed[name] = await (name === 'layout' ? response.json() : response.blob());
+    }
+    await Promise.all(Object.entries(files).map(async ([name, file]) => {
+      await bring(name, file);
+      // Only the layout tells whether anyone sits in the stands.
+      if (packed.layout?.dead && name === 'layout') await bring('dead', `dead${size}.webp`);
       progress(++done / Object.keys(files).length);
     }));
     // Kept as they came: the browser can take the graphics chip away at any time, and then they are needed again.
-    const read = name => createImageBitmap(packed[name]);
+    const read = name => createImageBitmap(packed[name], { premultiplyAlpha: 'premultiply' });
 
+    const { pieces, bowls, seats, dead } = packed.layout, crowd = dead ? Crowd.gather(seats, dead) : null;
     // The still picture, unpacked only where or while the ground can't be drawn.
     let still = null;
-    const stand = async () => { still = await Promise.all([read('floor'), read('beyond')]); };
-    const ground = await Ground.open(canvas, { read, lost: stand, sharpest: small ? 1.3 : 1.5 });
+    const stand = async () => { still = await Promise.all(['floor', 'beyond', ...crowd ? ['dead'] : []].map(read)); };
+    const ground = await Ground.open(canvas, { read, lost: stand, sharpest: small ? 1.3 : 1.5, shimmer: !small, crowd, dots });
     if (!ground.alive) await stand();
 
-    const { pieces, bowls } = packed.layout, atlas = await read('pieces'), fire = paintFire();
+    const atlas = await read('pieces'), fire = paintFire(), flow = await read('flow');
+    const life = Life.wake({ layout: packed.layout, lava: poolsOf(flow), crowd, small });
+    flow.close();
     let levels = levelsOf(0);
     const stage = {
       sharpness: 1,
-      pieces: [...pieces.map(piece => pieceOf(atlas, small ? SMALL : 1, piece)), ...bowls.map((bowl, i) => fireOf(fire, bowl, i))],
+      pieces: [...pieces.map(piece => pieceOf(atlas, dots, piece)), ...bowls.map((bowl, i) => fireOf(fire, bowl, i)), ...life.pieces],
       back(ctx, view) {
-        if (ground.draw(view, levels)) {
+        life.step(view);
+        if (ground.draw(view, levels, life.mood)) {
           for (const picture of still ?? []) picture.close();
           still = null;
         } else if (still) {
           ctx.drawImage(still[1], ...BEYOND);
           ctx.drawImage(still[0], ...BOUNDS);
+          if (levels.lively) crowd?.draw(ctx, still[2], dots);
         }
-      }
+        life.back(ctx);
+      },
+      front: life.front
     };
     return {
-      /** For the renderer. Embers and smoke go in a `front(ctx, view)` of it, the crowd into `back` or `pieces`. */
+      /** For the renderer. */
       stage,
-      /** What else the layout tells: seats for the crowd, cracks and grates that can answer to a blow. */
       layout: packed.layout,
       get alive() { return ground.alive; },
+      /** Something happened in the fight that the arena may answer to; `impact` is that of the blow, if it was one. */
+      hear: life.hear,
       /** Leaves out what is not wanted at this step. The renderer has to resize after it. */
       ease(step) {
         levels = levelsOf(step);
         stage.sharpness = levels.sharpness;
+        life.airy = levels.airy;
+        life.lively = levels.lively;
       }
     };
   }

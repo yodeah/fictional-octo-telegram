@@ -71,18 +71,18 @@
   }
 
   // The victim is thrown and reels by the weight and speed of the blow, not by the game's one figure for light weapons
-  // and one for heavy. The chain round his leg pulls him the other way. Says how long the hit hangs.
+  // and one for heavy. The chain round his leg pulls him the other way. Answers with the blow's impact, if it was one.
   function weigh(e) {
     const blow = stage.hit(e);
-    if (!blow) return .02;
-    const { push, stagger, freeze } = blow.impact, victim = duel.fighters[e.who], way = blow.name === 'wrap' ? -1 : 1;
+    if (!blow) return;
+    const { push, stagger } = blow.impact, victim = duel.fighters[e.who], way = blow.name === 'wrap' ? -1 : 1;
     victim.vx = e.dirX * push * way * 7;
     victim.vy = e.dirY * push * way * 7;
     if (stagger > .4 && !victim.dead) {
       victim.stunnedUntil = Math.max(victim.stunnedUntil, duel.time + stagger);
       victim.action = null;
     }
-    return freeze;
+    return blow.impact;
   }
 
   function step() {
@@ -97,7 +97,9 @@
     for (const e of duel.events) {
       // The blows have their own smear, where the game would paint its own weapon's over them.
       if (e.type !== 'swing') Render.onEvent(e, duel);
-      if (e.type === 'hit' && e.dirX !== undefined) pause = Math.max(pause, weigh(e));
+      const thrown = e.type === 'hit' && e.dirX !== undefined, impact = thrown ? weigh(e) : undefined;
+      if (thrown) pause = Math.max(pause, impact?.freeze ?? .02);
+      arena.hear(e, duel, impact);
       if (e.type === 'block') stage.guard(e.who);
       if (e.type === 'death') {
         $('cards').children[e.who].dataset.fallen = 'true';

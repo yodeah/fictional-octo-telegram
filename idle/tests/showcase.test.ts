@@ -55,7 +55,7 @@ function browser({ width = 1200, dots = 2, broken = '', search = '' } = {}) {
     const file = new URL(`engine/${name}.js`, folder);
     runInContext(readFileSync(file, 'utf8'), scope, { filename: file.href });
   };
-  for (const part of ['pace', 'ground', 'arena', 'cast']) run(`showcase-${part}`);
+  for (const part of ['pace', 'ground', 'crowd', 'life', 'arena', 'cast']) run(`showcase-${part}`);
   run('showcase-moves');
   return {
     scope, ids, canvas, fetched, bitmaps, on, run, trace: page.trace,
@@ -126,7 +126,9 @@ test('GIVEN a file of a fighter that fails WHEN trying again THEN the arena is n
   at.on.broken = '';
   at.ids['retry']!.click();
   await at.show.ready;
-  assert.deepEqual([once, arena()], [6, 6]);
+  // The dead come only once someone has painted them.
+  const files = 'dead' in at.show.arena.layout ? 7 : 6;
+  assert.deepEqual([once, arena()], [files, files]);
   assert.ok(Math.abs(at.ids['bar']!.value - 1) < 1e-9);
 });
 
@@ -373,4 +375,18 @@ test('GIVEN more poses than there is room for WHEN they are unpacked THEN the lo
   assert.equal(man.picture(0, 'idle', 0), undefined);
   await new Promise(done => setTimeout(done, 3100));
   assert.ok(old.gone && at.bitmaps.closed > 20);
+});
+
+test('GIVEN whole bouts WHEN the arena hears of them THEN every slam, wound and death reaches it, with the impact of the blow, and the fight goes as it would without it', async () => {
+  const played = async (step: string) => {
+    const at = await open({ search: `?step=${step}` }), { arena } = at.show, { hear } = arena, first = at.show.duel, heard: [string, number][] = [];
+    arena.hear = (e: any, duel: unknown, impact?: { push: number }) => { heard.push([e.type, impact?.push ?? 0]); hear(e, duel, impact); };
+    for (let i = 0; i < 60 && first.winner === null; i++) await at.play(1);
+    return { heard, end: plain(first.fighters.map(({ x, y, hp }: any) => [x, y, hp])) };
+  };
+  const [all, less] = [await played('0'), await played('2')];
+  assert.deepEqual(all.end, less.end);
+  const pushes = all.heard.filter(([type]) => type === 'hit').map(([, push]) => push);
+  assert.ok(Math.max(...pushes) > 1.7 && pushes.some(push => push < 1));
+  assert.ok(all.heard.some(([type]) => type === 'swing') && all.heard.filter(([type]) => type === 'death').length >= 2);
 });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
 import { test } from 'node:test';
+import { seeded } from './render-harness.ts';
 
 const folder = new URL('../public/', import.meta.url);
 
@@ -26,7 +27,10 @@ function fakeGl(calls: Call[], broken: { shaders?: boolean; lost?: boolean } = {
   });
 }
 
-function page({ gl = true, broken = {}, missing = '' }: { gl?: boolean; broken?: { shaders?: boolean; lost?: boolean }; missing?: string } = {}) {
+/** Two kinds of dead with their three poses. */
+const dead = [0, 1].map(kind => [0, 1, 2].map(pose => [pose * 100, kind * 200, 80, 130, 40, 120]));
+
+function page({ gl = true, broken = {}, missing = '', crowd = false }: { gl?: boolean; broken?: { shaders?: boolean; lost?: boolean }; missing?: string; crowd?: boolean } = {}) {
   const calls: Call[] = [], pictures: Picture[] = [], fetched: string[] = [], warned: unknown[] = [], heard: Record<string, (event: object) => unknown> = {};
   const canvas = {
     width: 300, height: 150, style: {} as Record<string, string>, asked: [] as unknown[],
@@ -34,10 +38,13 @@ function page({ gl = true, broken = {}, missing = '' }: { gl?: boolean; broken?:
     addEventListener(name: string, listener: (event: object) => unknown) { heard[name] = listener; }
   };
   const context = fakeGl(calls, broken), painted: Call[] = [];
-  const brush = () => new Proxy({} as Record<string, unknown>, {
+  // On the map there is one square of lava, at the bottom left.
+  const getImageData = (_x: number, _y: number, wide: number, high: number) => ({ data: Uint8Array.from({ length: wide * high * 4 }, (_, i) => i === wide * (high - 1) * 4 ? 255 : 0) });
+  const brush = () => new Proxy({ getImageData } as Record<string, unknown>, {
     get: (target, key: string) => target[key] ?? ((...args: any[]) => { painted.push([key, ...args]); return { addColorStop() {} }; })
   });
   const scope: any = createContext({
+    Math: Object.assign(Object.create(Math), { random: seeded(6) }),
     URL, console: { warn: (error: unknown) => warned.push(error) }, HadesData: { maps: {} },
     document: { currentScript: { src: new URL('engine/any.js', folder).href }, createElement: () => ({ getContext: brush }) },
     fetch: (url: URL) => {
@@ -45,7 +52,7 @@ function page({ gl = true, broken = {}, missing = '' }: { gl?: boolean; broken?:
       fetched.push(name);
       return Promise.resolve({
         ok: name !== missing, blob: () => Promise.resolve({ name }),
-        json: () => Promise.resolve({ pieces: [[10, 20, 100, 300, -4, -5, -3], [200, 0, 300, 50, 2, 3, 6]], bowls: [[-9, -4, .5], [9, 3, .8, 7]], seats: [[0, -9, 1, 0]], cracks: [], grates: [[1, 2]] })
+        json: () => Promise.resolve({ pieces: [[10, 20, 100, 300, -4, -5, -3], [200, 0, 300, 50, 2, 3, 6]], bowls: [[-9, -4, .5], [9, 3, .8, 7]], seats: [[0, -9, 1, 0]], cracks: [], grates: [[1, 2]], ...crowd && { seats: [[-9, -9, 1.3, .5], [9, -9, 1.3, -.5]], dead } })
       });
     },
     createImageBitmap: ({ name }: { name: string }) => {
@@ -55,7 +62,7 @@ function page({ gl = true, broken = {}, missing = '' }: { gl?: boolean; broken?:
     }
   });
   scope.window = scope;
-  for (const part of ['pace', 'ground', 'arena']) {
+  for (const part of ['pace', 'ground', 'crowd', 'life', 'arena']) {
     const file = new URL(`engine/showcase-${part}.js`, folder);
     runInContext(readFileSync(file, 'utf8'), scope, { filename: file.href });
   }
@@ -65,6 +72,8 @@ function page({ gl = true, broken = {}, missing = '' }: { gl?: boolean; broken?:
 
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const viewed = (change: Partial<View> = {}): View => ({ x: 400, y: 250, scale: 40, width: 800, height: 450, dpr: 2, clock: 3, ...change });
+/** What was drawn of the files, without smoke. */
+const painted = ({ drawn }: { drawn: any[][] }) => drawn.filter(([picture]) => picture.name);
 const draws = (calls: Call[]) => calls.filter(([name]) => name === 'drawArrays').length;
 const last = (calls: Call[], uniform: string) => calls.filter(([name, at]) => name.startsWith('uniform') && at === uniform).at(-1)!.slice(2);
 
@@ -144,7 +153,7 @@ test('GIVEN a file that is not there WHEN the arena loads THEN it says which', a
 test('GIVEN the layout WHEN pieces and fires are drawn THEN each is cut from its picture, stands at its depth and only high ones hide someone', async () => {
   for (const small of [false, true]) {
     const at = page(), { stage } = await at.load({ small }), dots = small ? .6 : 1;
-    assert.deepEqual(plain(stage.pieces.map(({ depth, x0, x1, tall }: any) => ({ depth, x0, x1, tall }))), [
+    assert.deepEqual(plain(stage.pieces.slice(0, 4).map(({ depth, x0, x1, tall }: any) => ({ depth, x0, x1, tall }))), [
       { depth: -3, x0: -4, x1: -3, tall: true }, { depth: 6, x0: 2, x1: 5, tall: false },
       { depth: -4 / .64 + 1.01, x0: -9, x1: -9, tall: false }, { depth: 7.01, x0: 9, x1: 9, tall: false }
     ]);
@@ -172,7 +181,7 @@ test('GIVEN a graphics chip WHEN the arena is drawn THEN one triangle covers the
   assert.deepEqual(last(at.calls, 'from'), [-10, -6.25]);
   assert.deepEqual(last(at.calls, 'span'), [20, 11.25]);
   assert.deepEqual(last(at.calls, 'time'), [3]);
-  assert.deepEqual(at.ctx.drawn, []);
+  assert.deepEqual(painted(at.ctx), []);
   arena.stage.back(at.ctx, viewed({ dpr: 1 }));
   assert.equal(at.canvas.width, 800, 'never finer than the screen');
 });
@@ -225,7 +234,7 @@ test('GIVEN no graphics chip, or one that cannot do it WHEN the arena is drawn T
     const at = page(options), arena = await at.load();
     assert.equal(arena.alive, false);
     arena.stage.back(at.ctx, viewed());
-    assert.deepEqual(at.ctx.drawn.map(([picture, ...where]: any[]) => [picture.name, ...where]), [['beyond.webp', -15, -20, 30, 40], ['floor.webp', -15, -10, 30, 20]]);
+    assert.deepEqual(painted(at.ctx).map(([picture, ...where]) => [picture.name, ...where]), [['beyond.webp', -15, -20, 30, 40], ['floor.webp', -15, -10, 30, 20]]);
     assert.equal(at.warned.length, 'shaders' in (options.broken ?? {}) ? 1 : 0);
     assert.equal(draws(at.calls), 0);
   }
@@ -237,15 +246,86 @@ test('GIVEN a phone that takes the graphics chip away WHEN it is given back THEN
   at.heard['webglcontextlost']!({ preventDefault: () => { prevented = true; } });
   arena.stage.back(at.ctx, viewed());
   assert.ok(prevented);
-  assert.equal(at.ctx.drawn.length, 0, 'the picture is not unpacked yet');
+  assert.equal(painted(at.ctx).length, 0, 'the picture is not unpacked yet');
   await new Promise(setImmediate);
   arena.stage.back(at.ctx, viewed());
-  assert.equal(at.ctx.drawn.length, 2);
-  const [bridge] = at.ctx.drawn[0] as [Picture];
+  assert.equal(painted(at.ctx).length, 2);
+  const [bridge] = painted(at.ctx)[0] as [Picture];
   await at.heard['webglcontextrestored']!({});
   arena.stage.back(at.ctx, viewed());
   assert.equal(arena.alive, true);
-  assert.equal(at.ctx.drawn.length, 2);
+  assert.equal(painted(at.ctx).length, 2);
   assert.ok(bridge.closed);
   assert.equal(draws(at.calls), 1);
+});
+
+// ---- What lives in it ----
+
+const sent = (calls: Call[]) => calls.filter(([name]) => name === 'bufferSubData').length;
+
+test('GIVEN someone in the stands WHEN the arena is drawn THEN all of them take one call, and nothing is sent while they sit still', async () => {
+  const at = page({ crowd: true }), arena = await at.load({ small: true });
+  assert.ok(at.fetched.includes('dead-small.webp'));
+  assert.deepEqual(at.calls.filter(([name]) => name === 'texImage2D').map(([, , , format]) => format), ['RGB', 'RGB', 'RGB', 'RGB', 'RGBA']);
+  arena.stage.back(at.ctx, viewed());
+  assert.deepEqual(at.calls.filter(([name]) => name === 'drawArrays').map(call => call.slice(1)), [['TRIANGLES', 0, 3], ['TRIANGLES', 0, 12]]);
+  assert.deepEqual(last(at.calls, 'sheet'), [.6 / 512, .6 / 512]);
+  assert.deepEqual(last(at.calls, 'from'), [-10, -6.25]);
+  assert.equal(sent(at.calls), 1);
+  arena.stage.back(at.ctx, viewed());
+  assert.equal(sent(at.calls), 1);
+  arena.hear({ type: 'death', who: 0 }, { fighters: [{ x: 0, y: 0 }], winner: null });
+  const later = (from: number) => { for (let i = 1; i <= 90; i++) arena.stage.back(at.ctx, viewed({ clock: from + i / 60 })); };
+  later(3);
+  assert.ok(sent(at.calls) > 20, 'now they leap');
+  arena.ease(2);
+  const before = sent(at.calls), drawn = draws(at.calls);
+  later(5);
+  assert.deepEqual([sent(at.calls), draws(at.calls)], [before, drawn + 180], 'at the second step they stay, but keep still');
+  arena.ease(4);
+  arena.stage.back(at.ctx, viewed({ clock: 9 }));
+  assert.deepEqual(last(at.calls, 'heat'), [0]);
+});
+
+test('GIVEN no graphics chip WHEN the arena is drawn THEN the dead stand on the still picture until the second step leaves them out', async () => {
+  const at = page({ crowd: true, gl: false }), arena = await at.load();
+  Object.assign(at.ctx, { scale() {} });
+  const names = () => { at.ctx.drawn.length = 0; arena.stage.back(at.ctx, viewed()); return painted(at.ctx).map(([{ name }]) => name); };
+  assert.deepEqual(names(), ['beyond.webp', 'floor.webp', 'dead.webp', 'dead.webp']);
+  arena.ease(2);
+  assert.deepEqual(names(), ['beyond.webp', 'floor.webp']);
+});
+
+test('GIVEN a death and a slam WHEN the ground is drawn THEN the lava is hotter and its clock ahead, and the grate flares where it is', async () => {
+  const at = page(), arena = await at.load(), duel = { fighters: [{ x: 0, y: 0 }], winner: null };
+  arena.stage.back(at.ctx, viewed());
+  assert.deepEqual([last(at.calls, 'heat'), last(at.calls, 'time')], [[0], [3]]);
+  arena.hear({ type: 'death', who: 0 }, duel);
+  arena.hear({ type: 'swing', who: 0, shape: 'slam', angle: 0, reach: 1 }, duel);
+  for (let i = 1; i <= 30; i++) arena.stage.back(at.ctx, viewed({ clock: 3 + i / 60 }));
+  assert.deepEqual(last(at.calls, 'heat'), [1]);
+  assert.ok(last(at.calls, 'time')[0] > 4);
+  const [flares] = last(at.calls, 'flares');
+  assert.ok(flares[0] === 1 && Math.abs(flares[1] - 1.28) < 1e-6 && flares[2] > .9);
+});
+
+test('GIVEN a map with lava far below WHEN the camera shows it THEN embers and smoke come from there, and none are left after the first step', async () => {
+  const at = page(), arena = await at.load(), view = viewed({ x: 900, y: -500 });
+  for (let i = 1; i <= 60; i++) arena.stage.back(at.ctx, { ...view, clock: 3 + i / 60 });
+  at.ctx.drawn.length = 0;
+  const all = () => { arena.stage.back(at.ctx, view); arena.stage.front(at.ctx, view); return at.ctx.drawn.splice(0) as any[][]; };
+  const places = all().map(([, , , , , x, y, wide]) => [x + wide / 2, y + wide / 2]);
+  assert.ok(places.length > 40);
+  assert.ok(places.every(([x, y]) => Math.abs(x + 14.5) < 2 && y > 14 && y < 20.5), 'around its square');
+  arena.ease(1);
+  assert.deepEqual(all(), []);
+});
+
+test('GIVEN a computer or a phone WHEN the ground is made ready THEN only on the computer does the air tremble', async () => {
+  const sources = async (small: boolean) => {
+    const at = page();
+    await at.load({ small });
+    return at.calls.filter(([name]) => name === 'shaderSource').map(([, , source]) => String(source)).join().includes('air = hot');
+  };
+  assert.deepEqual([await sources(false), await sources(true)], [true, false]);
 });

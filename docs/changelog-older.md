@@ -1,0 +1,129 @@
+# Ash & Obol update log, up to 2026-12-22
+
+The start screen shows only [CHANGELOG.md](../CHANGELOG.md).
+
+## 2026-12-22
+
+- The Catacombs are open in **Lanternfall**. A new **Catacombs** tab sends your own shade down for XP and obols: a run costs 2 Energy (the same Energy the Gloam spends), the Flooded Stair opens at level 5 and each clear opens the next dungeon. You fight with the gear you walked in with while your hunt carries on. Cleared rooms bank their pay, walking out keeps it, a fall halves the obols, and a run left mid-fight is fought to its end. A clear pays 2, 3 or 4% of a level by dungeon. The tab shows Energy, locks, your best depth and Resume, and gets a "!" when Energy is full.
+- The Catacombs' second and third dungeons have their own bosses. The **Bellows Keeper** waits below the Furnace Galleries with a forge hammer: he lobs iron that leaves burning pools, stokes a lane of fire and drags your champion in with a hot chain, then wakes the flame vents and throws three pools at once. The **Pale Warden** waits at the foot of the Pale Descent with a lantern staff: soul lights that follow, pillars of light on marked circles and a cold gaze that roots, then he calls wisps and vanishes when rushed. Each has its own look, introduction, door sign and Sprite Preview entry.
+- The Catacombs have traps, from the second room on. **Spike plates** sink, glow and fire when stepped on, **masonry** drops on the Flooded Stair, **flame vents** and the **forge pit** burn in the Furnace Galleries, and **bolt launchers** shoot down a marked line in the Pale Descent. They hurt creatures harder than your champion, who usually sees the amber mark and gets out. The boss room has none.
+- You choose your way through the Catacombs on the floor itself. When a room is cleared (and a boon taken) the grates in the far wall grind up, each with a sign: blades for a fight, a crown for an elite, a basin for a font, coins for a hoard and three heads for the Gate Hound. Tap a door to see what is behind it, tap again and your champion walks over and through. The stair on the near side walks out, also on the second tap. A run starts on a bare landing at the foot of the stair, and a font is now a room you walk into. The card screen is gone.
+- Catacomb rooms no longer all look alike. Each dungeon shuffles seven floors (the arena itself, open floor, a central wall, a colonnade, a narrow hall, a ring around a pit or pool, and a split floor), sometimes mirrored, and never the same one twice running. Bones, broken blades, coffins, candles and chains lie about, elite rooms have a ring of skulls, hoards are heaped with coin, and the Gate Hound waits before a barred gate with daylight behind it. The doors still show as cards.
+- The Gate Hound casts spells now. **Dread Howl** rings the floor and sends your champion running if it catches them, **Three-Head Fire** throws three fireballs down marked lanes, and **Gate Leap** drops the hound on a marked circle. Every spell is drawn on the floor first, and your champion usually gets clear. The boss fight is longer for it. The dog’s bite is lighter, and the champion of `fight.html?preset=pack` has more life.
+- Catacomb fights are a show now. Creatures burst out of the floor, the champion walks in and out through black, and the Gate Hound gets an introduction, a wide life bar, a howl you can see, chains that snap when it breaks loose and a long death. Creatures carry a thin bar only once hurt, and your champion is outlined when one covers them. Each kill lands with a short pause and a jump of the counter, and every boon that acts in a fight has its own effect. Watch at 1×, 1.5× or 2×, or Skip.
+- The Catacombs are playable. Tap **Catacombs** on the start screen, pick Varro, Cassian, Livia or your own shade, a level and one of three dungeons, and Descend. Your champion fights each room alone while you choose the doors (fights, elites, fonts and hoards), take one of three boons, or walk out. The Gate Hound waits in the last room, and the result says how close you came. It is practice only: nothing is spent, paid or saved. There are no entrance effects, speed control or Skip yet.
+- The Catacombs’ run rules are written and balanced: three dungeons, rooms behind a choice of doors, twelve boons and a boss. There is nothing new to play yet; the practice mode comes next.
+- Fight Sim has a first catacomb bout at `fight.html?preset=pack`: one champion (Cassian, or Varro with `&a=murmillo`) with extra life and two blessings faces Ash Hounds, Grave Wisps, an elite Tomb Brute and the Gate Hound. Creatures climb out of the floor as the pack thins, and the boss calls two whelps at 60% life and speeds up at 30%. It has no menu link and no entrance effects yet.
+- Sprite Preview shows the first catacomb creatures beside the murmillo: the Ash Hound, the Grave Wisp, the Tomb Brute and the three-headed Gate Hound. Pick one under Show, turn it, step through ten poses or press Play, and tick Elite for the larger, gold-rimmed form with a burning crown. They are not in any fight yet.
+- Braziers in the Elysian Garden and Drowned Temple burn with a colored outer flame and a hot core. The garden’s casts a warm pool of light on its pale stone, and the temple’s stays cool blue-green.
+- On a phone held upright, a 2v2 bout no longer shows flat dark bands: the cave roof, night sky and water carry on past the arena.
+- On a phone held upright, the arena floor, blood, obstacles and braziers are as sharp as the fighters instead of blurring when the camera closes in.
+- On desktop, Fight Sim puts a dark plate behind each fighter’s name, gauges and gear, so they read over every map, the pale Elysian Garden included.
+
+## 2026-12-12
+
+- Pausing Fight Sim on impact holds the camera steady. Playback and loadout controls have larger touch targets on phones and tablets.
+- Damage numbers and status messages stack above health bars, with smaller text for long calls. Overlapping fighters keep separate health bars.
+- Dashes now build into a stride and settle on landing. Rolls dip lower with a short dust trail, and lighter afterimages keep the fighters visible as they cross.
+- Arena fighters plant alternating feet as they advance, backpedal and circle, with steps paced to the distance travelled.
+- Fighters now lean with the blow, bend their knees and take a recovery step after a hit. Heavy hits and kicks push them further off balance.
+- Arena kicks, thrusts, bashes and swings reach their contact pose as the hit flashes, then follow through.
+- Play Sun & Tide in Fight Sim to see the Sun khopesh hook a rival in and the Tide lance sweep them back out. Buy or forge both blades, the light Sunscale harness and the spell-resistant Tideguard coat. All four have matching Pack art and arena models.
+
+## 2026-12-11
+
+- Seven uniques have new three-quarter inventory paintings in the Pack, Hunt drops and item pages. The Maul of the Broken Stair shows its marble steps, the Augur’s coral mitre has raised coral branches, and the Smoke-hunter’s hood and Thunder veil have distinct silhouettes. The Discharge tablet, Kiln brick shard and Champion’s wrist-wrap show the depth of their bronze, fired clay and linen.
+- New uniques read better in the arena. Weapon heads that turned edge-on now face the camera, and eighteen arena drawings are clearer at fighting distance. The Flotsam cudgel is a fat, rope-bound spar. The Barnacle hammer is crusted with shells, and the Scourge of the Drowned has a spiked green ball. The Chain-hook ends in a real hook, the Turnkey’s flail swings a ring of keys and the Kiln axe shows a bright edge with an ember in its eye. The Anvil-tongue glows along its edge and the Smoke-wisp rapier trails smoke. The Soot-fletched and Squall longbows are recoloured with ember tips and wind ribbons. The Optio’s helm wears a red-and-white crest, the Coral mitre sprouts coral, and the Barnacled galea has shells instead of spots. The Warden’s hood is visible mail, the Executioner’s hood is a peaked black hood and the Ring helm is banded with iron rings. The Thunder veil hangs over the face as storm cloud, and the Smoke-hunter’s hood trails thin smoke.
+- A hundred new named uniques drop across the Drowned Temple, the Molten Forge and the Elysian Garden: 40 relics, 30 helms and 30 weapons, five or six for every enemy from the first Restless Shade to the Pit Champions. Each has its own painting, lore and Rare, Epic or Legendary frame. The helms show on your shade in the arena, and every new weapon swings like its base weapon with its own arena look and signature, from the Flotsam cudgel’s shipwreck chain to the Dawnstring’s string of morning light. Each enemy’s Hunt row lists its drops and odds.
+- Defence pays on hunts: every point of Defence heals your shade 2% faster between kills, and the Hunt rows show the shorter rests. Resting without Defence is a little slower than before, so a Blade or Tank shade now earns as much XP on safe hunts as a build with no Defence.
+- Story goals count shards, slivers and flakes in the plural: The Open Gate now asks for “10 Obsidian shards” on Hunt and in the Encyclopedia.
+
+## 2026-12-05
+
+- The Pack is a paper doll: your shade stands between what it wears (head, armor, charm) and what it holds (weapon, secondary, offhand). Tap Try on under any item to see your shade wearing it, with the slot it replaces highlighted and the change to your hunt’s kills per hour, then Wear it or go Back. Dragging an item shows it on your shade before you drop it.
+- The story goes on past The Last Crossing. In the Molten Forge, The Last Ember now has three steps: stoke the brazier with ten kills, bring the Iron Widow ten Grave-steel scrap, and beat the Slag Marshal in a watched duel. Lighting the brazier opens the Elysian Garden and shows a second glimpse of the living world.
+- A new chapter in the Elysian Garden, The Open Gate: clear the terraces, bring ten Obsidian shards for the gate’s hinges, and beat the Gatekeeper. It ends with a third glimpse, closer than any before. Each step pays obols, the current step always shows on Hunt, and a lost boss duel can be fought again. Reread every glimpse in the Encyclopedia.
+
+## 2026-12-04
+
+- Boons: before every Gloam attack, raid and Cinder Pit bout, each side draws a blessing for that fight: Ember Stride, Storm Chain, Blood Thirst, Ash Ward, Red Fury or Swift Shade. The boon is named over each fighter as the bout opens and under the arena while you watch. Pit cards show both fighters’ boons before you bet, and the odds count them. The Encyclopedia has a Boons page.
+- Blades without a shield can parry. A rapier, sword, gladius, sica, katar or greatsword sometimes turns a light blow aside in a burst of steel sparks, throws the attacker off and answers with a quick, hard Riposte. Heavy blows, kicks, bashes and shots can't be parried.
+- Blocks read better: the shield’s rim flashes toward the blow and the blocker braces into it, with a brighter flash on a perfect block.
+- Archers and casters no longer stand still when a blade pins them against the arena wall with no dash left. They slide along the wall away from the blade, fire a quick Wall shot or Wall cast, or plant a Shove kick that drives the attacker back further than a normal kick.
+
+## 2026-12-03
+
+- Every unique weapon now has a signature of its own, in hunts and in the arena. The Reaver’s bonesaw makes foes bleed, the Slagborn maul and the Lanternbearer’s greatsword set them burning, the Tidecaller harpoon drags them off balance, the Pyre-priest’s censer blinds them with smoke, the Rimeheart staff chills them, the Stormcaller’s rod throws chain lightning, the Reaper’s Last Harvest heals you, the Headsman’s crescent finishes a foe left under 20% life, and Charon’s Due moors foes in place and pays more obols on hunts. Open a unique weapon’s item page to read its signature and watch it in a looping arena clip.
+- Thirty named uniques to hunt, craft and earn, each with its own painting, lore and look in the arena. Items now show their rarity as a colored frame: blue for Rare, purple for Epic, gold for Legendary.
+- Eighteen drop from particular enemies, and their odds show on the Hunt rows: the Reaver’s bonesaw, the Ribcage bow, the Tidecaller harpoon, the Eagle of the Drowned Legion, the Pyre-priest’s censer, the Slagborn maul, the Hollow needle, the Slag-sight crossbow, the Rimeheart staff, the Headsman’s crescent and the legendary Reaper’s Last Harvest; the Drowned centurion’s crest, the Banshee’s veil, the Gaoler’s cage helm and the legendary Victor’s laurel from the Pit Champions; and three relics. A unique that drops into a full Pack is kept.
+- Relics are new charms that raise several stats at once, from the Grave obol (+1 to everything) to the Shard of the living sky (+3 to everything).
+- Make masterworks at the Workshop smithy: the Eelskin cord, the Foundry mask, the Bellows crossbow and, at Smithing 8, the Lanternbearer’s greatsword.
+- Six hunters’ quests in the Quest Journal ask for a level and spoils of the hunt: The Unpaid Toll, The Last Roll Call, The Ferryman’s Wages, The Storm Above the Garden, Charon’s Due and A Glimpse of the Living Sky, where your shade sees the sky over the arena where they died.
+- The Gaoler also sells the Hawk-eye visor at Slayer 10 and the Broken chain link at Slayer 14. The Encyclopedia lists every unique and where it comes from.
+
+- Tap any technique under Shade → Techniques to watch it: your shade, in your own looks, uses it on an opponent in a looping arena clip, slowed at the moment it fires.
+- Open an enemy's name or portrait on Hunt to see a larger image and some of its drops, with the odds for each item.
+- Earn one stat point per level. Browse illustrated unlocks under Shade → Techniques, starting with Dash at 10 Attack, Ranged or Magic and Shield Bash at 10 Strength and 10 Defence. Specialize for late techniques like Earthshaker, Echo and Last Stand.
+- Existing shades keep their gear and quest progress and can rebuild their training for free once. Higher gear requirements and enemy stats were adjusted for the new point budget.
+- Turn your shade left or right in the Pack to inspect equipped gear from all sides, or choose Walk to see it in motion.
+- The start screen illustrates every shortcut, including Pack, Sutler, Ranks and the optional tutorial.
+- The ten new armors and all nineteen hats and helms have paintings based on what your shade wears. Browse the headwear in the Encyclopedia. The Tower shield and Scutum show their painted wings and lightning bolts, and the Robes and Wolf pelt show the garment on its own.
+
+- Sixteen more hats at every sutler, each with its own look in the arena. Gladiator helms: the Murmillo fish helm, the Thraex griffin helm and the smooth Secutor helm. Northern helms: the Horned spangenhelm, the Raider’s spectacle helm, the Jarl’s fur-trimmed helm with great curling horns and the Valkyrie winged helm. Knights’ helms: the Crusader great helm, the snouted Hounskull bascinet and the Kettle hat. For shooters, the Outlaw’s feathered hat and the Ferry-hand’s straw hat; for casters, the Starry wizard hat, the Ember witch’s hat, the Seer’s crescent hat and the Ossuary skull mask. Heavy helms guard more and dodge less, and light hats give the most to their style.
+- Robes hang loose: wide sleeves that flare past the elbow, soft shoulders with no leather plates, and a fuller skirt that falls past the knee.
+- Hats are no longer part of the armor. Your gladiator has a Head slot in the Pack, beside Armor, and every sutler sells three to put in it: the Crested galea for blades, the Feathered leather cap for shooters and the Ashen cowl for casters. Each adds a little armor and evasion and a small bonus to its style, and your gladiator wears it in the arena over their own face and hair, with any armor. Filter the Pack or the Sutler by Head to find them; the Encyclopedia has a Hats and helms page.
+- Ten new armors and robes at every sutler, each with its own look in the arena. For blades: the Grave-mail hauberk (turns arrows too), the light Linen linothorax and the heavy Ossuary lamellar (+9% melee power). For shooters: the tough Boar-hide jerkin, the Ashen cloak (+11% ranged power and the best dodge, almost no armor) and the Quilted gambeson that swallows arrows. For casters: the Burial shroud, Ember vestments (+16% spell power, the softest target), the Rime-woven robe (takes 15% less from magic) and the Ferryman’s habit, a caster’s robe built to be hit. The Encyclopedia’s Armor and robes page lists every piece, and the Fight Sim can dress champions in them.
+- A spear, trident, rapier or sword Lunge stab now matches the distance: a full stab at the end of its reach, a shorter one at middle range, and up close a spearman chokes up on the shaft while a fencer jabs short and angled, so a close stab no longer runs the whole weapon through the body. The stab’s streak stops at the target.
+- Rapiers, spears, tridents and the sword’s Lunge step forward as they stab, so a thrust reaches well past a sword cut and lands with the tip far more often. Fencers stand off by that step before they strike.
+- In the Fight Sim, archers and crossbowmen now win about half their duels against blades instead of about a third: the champions sidestep seven shots in ten rather than every one. Two archers facing each other finish in about 30 seconds instead of dragging on.
+- Bows, crossbows, slings and the pilum are worth carrying into the arena. Fighters used to sidestep nearly every arrow; now they read about two shots in five, and shots hit harder (a longbow arrow 30, a crossbow bolt 30, a pilum 34). Archer fights are about half as long, and at equal level every weapon and spellbook wins between about a third and two thirds of its bouts. Pack and hunt numbers are unchanged.
+- Arena weapons are rebalanced. Mauls, greatswords, glaives, falxes and axes hit much harder in watched fights, so giving up a shield for a two-hander now pays; the katar and rapier hit softer and no longer win almost every duel. At equal stats every blade now wins between about a third and two thirds of its fights. A heavy swing can no longer be knocked aside by a quick jab or riposte, only by a kick, a shield bash or another heavy blow. Pack and hunt numbers are unchanged.
+- Every gladiator starts with one dash, roll or blink. Twenty points in Ranged earn a second charge and twenty in Magic another, so a hybrid can dash three times but hits softer with a blade. Archers and casters in the Pit have two from level 30.
+- Weapons have a best distance. Spears, tridents, rapiers, glaives and other long weapons hit up to 20% harder with the tip and weaker with the shaft up close (a trident’s slow fails there), and back away to keep the tip on you. The gladius, sica and katar are stronger inside your reach. The combat log notes shaft hits, and the rapier reaches further.
+- Open quests show the danger or problem you arrive to face. The Gaoler’s Supper begins with a scorched pan, the Seventh Seam keeps its hammer hidden, and the Last Ember’s brazier glows after you light it.
+- The Tollkeeper and the four Slayer quarry have distinct arena looks, and quest and Slayer weapons resemble their Pack illustrations when drawn.
+- Gear shows its metal in item previews. Scrap and gems have their own paintings, and Mining, Fishing and Enchanting have wide Workshop scenes.
+
+## 2026-12-02
+
+- Forging now takes time. Pick a metal, a pattern and how many (up to 10), then Start forging: the scrap is paid at once and each piece lands in your Pack when its time is up (18 seconds for a bronze sword), even while you hunt or are away. A progress bar, the time to the next piece and the time for the whole order show at the anvil, and Cancel gives back the scrap for what is not yet made. A full Pack pauses the anvil and marks the Workshop with a !.
+- After your second day the smith offers The Second Anvil in Quests. Finish it and the anvil holds two orders, the second starting as soon as the first is done, so you can queue ten swords, then ten bucklers, and go hunt.
+- Copy a save code on the Shade tab and paste it into Import on another device to move your gladiator between a phone and a laptop.
+- Raw scrap now sells for 5% of its price instead of 40%, so mining for obols pays about what hunting does. Forged gear still sells at 40%.
+- The Sutler lists the gear that suits your build first: weapons of your main style and gear within reach of your stats. Tick Show all to see everything. Each row shows its damage or armor and, when it would speed up your hunt, the +N% kills/hr.
+- Cinder Pit pairs are drawn to be closer matches: about a quarter of cards are now lopsided, down from about six in ten, so the odds are worth reading.
+- Watched bouts fill a phone held sideways, with only the title and tools above the arena; held upright they suggest turning the phone.
+- A ? button beside your name on every screen opens the Encyclopedia entry that explains it.
+- Buy the Ferryman's Lantern on the Sutler tab (25,000 obols, from level 15) and your hunts keep going for 48 hours while you are away instead of 24.
+- The Gloam's Ladder says where you stand by combat level and how far the lowest rung is above you, and flags rungs that are far above your level.
+- Your first visit to the Gloam each day adds 2 Energy, even above the cap of 6 until you spend it.
+- Highscores has a Pit tab ranking net Cinder Pit winnings, with each shade's biggest single win beneath.
+- The Lanternfall news now says "Drowned Legionaries" instead of "Drowned Legionarys".
+- Rare weapons drop from hunts with a gem socket, and very rarely three. Buy Ruby, Sapphire and Onyx gems at the new Grand Exchange on the Sutler tab (from level 10) and set them at the Workshop's Smithing station. A socketed weapon can never be sold. See which hunts drop them in the row's drops.
+- The Gloam shows a small render of your gladiator with the gear rivals can read: primary weapon, shield and armor.
+- Gloam targets show their primary weapon, shield and armor with stats, so you can weigh a fight before you pay Energy.
+- Choose one food and your gladiator eats a single piece when a hunt starts; it eases every kill of that hunt instead of draining your stack.
+- No hunt is locked for being too dangerous any more. Hard ones are marked Risky, or Deadly when a fall is likely, and you decide.
+- Each hunt row shows some of what its enemy drops, with the odds.
+- The Gloam runs on Energy: each attack costs 1, a point returns every 3 hours and it stops at 6, so log in to spend it. You can only attack shades at your level or higher, and a win pays about 30% of a level, up to 45% against stronger shades. Bots raid you by the same rule.
+- Open the Workshop from the title screen or game menu to find illustrated stations for Smithing, Mining, Fishing, Cooking and Enchanting. See what unlocks each trade, whether mining or fishing is paused, and how much of your catch cooked or burned.
+
+## 2026-12-01
+
+- Turn on Put on upgrades for my hunt in the Pack and your gladiator wears better loot as it drops, even while you’re away. The away report lists what it put on.
+- The away report leads with the closest raid, with how much life the winner had left and a button to watch it.
+- A second short absence before you close the away report now adds to it instead of replacing it.
+- Every item has a painted illustration in the Pack, at the sutler and on its detail page. See the brazier in The Last Ember and the living arena in the glimpse after The Last Crossing.
+- Live hunts draw reliably when the arena opens mid-fight.
+- Identical items now share one Pack slot. An optional salvage setting turns spare gear into scrap, and a button clears the spares you already hold.
+- Gloam targets show how many practice bouts you won against them before you spend a grudge.
+- Turn on Move to a better safe hunt on Hunt and your gladiator steps up as it levels, even while you’re away. A new gladiator’s first Spend all as choice now carries on to later points.
+- The start screen shows what is waiting: quests and chapters to claim, Pack news and unspent stat points.
+- Hunt has a What next card: a better-paying safe hunt or the next enemy to work toward, the next weapon metal, and the quest to turn in or work on.
+- Hunt rows now show the fight and the rest after it separately, so they add up to the kill time in the live panel.
+- Fight Sim no longer shows the art-comparison links to players. Open `fight.html?dev` to get them back.
+- A new gladiator’s first 10 Restless Shade kills take about 8 seconds each, so the first level-up comes within a minute. The very first kill drops a bronze sword to equip from the Pack.
+- Claim the Ferry Bell to see your first glimpse of the living world. It stays in the Encyclopedia to read again.
+- Travel between the Drowned Temple, Molten Forge and Elysian Garden from Hunt. Finish The Last Crossing to open the Forge, then light the brazier in The Last Ember to reach the Garden. Travel changes your local hunts and sutler.
+- Trade with three sutlers, each with a portrait, a specialty and a separate restock time. The arrival paintings and colors change as you descend.
+- Start mining or fishing once and your shade will put materials and skill XP straight into your Pack while you play or while you’re away. Gathering pauses when the Pack is full and resumes when there’s room.

@@ -235,6 +235,9 @@ public/fight.html ── <script> tags ─────────────�
    - `showcase-ground.js` draws the arena on a second canvas underneath, in one WebGL pass: two copies of the lava texture slide along a flow map and
      fade into each other, cracks and grates pulse, and lava and bowls light the stone. Without WebGL, or after its context is lost, the still
      picture is drawn in 2D.
+   - `showcase-life.js` moves embers, smoke and steam (at most 60 and 10, on phones 24 and 5) and turns what happens in the bout into flares of the cracks
+     and a surge of the lava. `showcase-crowd.js` seats the dead (`dead` and `seats` in `arena.json`) and lets them stir, leap and cheer; the graphics chip
+     draws them all in one call. Both hear of a blow through `arena.hear` and never touch the bout: no dice of the sim's, no damage.
    - `showcase-pace.js` watches the frame times. Under 50 fps for two seconds it goes one step down: 1 no embers and smoke, 2 no moving crowd, 3 lava at half
      the rate, 4 still lava, 5 canvases at 70%. A steady 30 fps with little work is the browser's own limit (an iPhone in Low Power Mode): it tries
      the last step for a moment and goes back if nothing got faster. The step stands beside the frame rate; `?step=3` forces one.
@@ -680,7 +683,8 @@ node tools/fight-capture.ts --help
   The worker registers only in production builds.
 - The start screen's changelog comes from the repository's `CHANGELOG.md`: a plugin in `vite.config.ts`
   reads it at build time (`virtual:changelog`, parsed by `rules/changelog.ts`), so only entries with a
-  timestamped `###` heading are shown.
+  timestamped `###` heading are shown. Its oldest notes, never shown, are in [changelog-older.md](changelog-older.md),
+  so that it stays under the limit of 1,000 lines.
 - Tests are `node --test` on the TypeScript directly, so imports keep their `.ts` extension and
   TypeScript syntax must be erasable (no enums or parameter properties).
   Local installs enable the [pre-commit hook](../.githooks/pre-commit). It checks staged line
