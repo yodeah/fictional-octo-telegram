@@ -1,14 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { importCode } from '../src/rules/saveCode.ts';
 import { decodeShade, readBackup, readShade, saveState } from '../src/rules/saveSafe.ts';
-import { newShade, type Shade } from '../src/rules/shade.ts';
+import { choosePreset, newShade, type Shade } from '../src/rules/shade.ts';
+import { catchUpWithRaids } from '../src/rules/raid.ts';
+import { makeBots } from '../src/rules/bots.ts';
+import type { SimApi } from '../src/rules/arena/index.ts';
 import { beginDelve } from '../src/rules/delve.ts';
 import { leave } from '../src/rules/catacombs.ts';
 import { restock } from '../src/rules/shop.ts';
 
 const current: Shade = JSON.parse(readFileSync(new URL('./fixtures/saves/v1-current.json', import.meta.url), 'utf8'));
+const Sim = createRequire(import.meta.url)('../public/engine/sim.js') as SimApi;
 const code = (raw: string) => 'AO1.' + Buffer.from(raw).toString('base64url');
 const backup = (raw: string) => `{"at":100,"save":${raw}}`;
 
@@ -135,4 +140,24 @@ test('GIVEN a Gloam record and a raid WHEN restored THEN the replay is kept and 
     { catacombs: { ...current.catacombs, best: [] } }, { seen: { ...current.seen, errands: 1 } },
     { delve: { ...current.delve, paid: true } }, { lastSeen: Number.MAX_SAFE_INTEGER }
   ]) reject(JSON.stringify({ ...shade, ...fields }));
+});
+
+test('GIVEN a shade raided while away WHEN the save is read again after each visit THEN it is never called damaged', () => {
+  const HOUR = 3600e3, start = 1782000000000, shade = newShade('Nyx', 'blade', start - 240 * HOUR, 3);
+  Object.assign(shade, { level: 30, unspent: 37, purse: 5000, lastSeen: start });
+  choosePreset(shade, 'blade');
+  restock(shade, start);
+  const bots = makeBots(shade.seed, shade.created);
+  let raids = 0;
+  for (let visit = 1; visit <= 12; visit++) {
+    raids += catchUpWithRaids(shade, bots, start + visit * 8 * HOUR, Sim).raids.length;
+    const raw = JSON.stringify(shade);
+    assert.deepEqual(readShade(raw), JSON.parse(raw), `visit ${visit} after ${raids} raids`);
+  }
+  assert.ok(raids > 0, 'somebody raided him');
+  assert.ok(shade.raids!.some(raid => !Number.isInteger(raid.at)), 'a raid falls between two milliseconds');
+});
+
+test('GIVEN a save with a time that no clock can show WHEN it is read THEN it is refused', () => {
+  for (const time of [-1, 8640000000000001, '1782000000000', null]) reject(JSON.stringify({ ...current, lastSeen: time }));
 });

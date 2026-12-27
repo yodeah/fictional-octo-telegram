@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 23:52 +0100 · Good saves are no longer called damaged
+
+A shade that others may raid could come back after some hours to "Your save could not be read", although nothing was wrong with it. Such saves now open as usual. If you still see that screen and have not started over, reload the page: your shade is there again.
+
+**Check:** open the game with a shade above level 10 after some hours away, or reload it twice.
+
 ### 2026-12-27 23:29 +0100 · Showcase fighters choose their blows
 
 Each showcase gladiator now picks his attack by distance, by what his rival is doing and by what he did last, so the same blow no longer comes again and again. Friends keep out of each other's way and fewer words cover the fight. More kinds of attacks and two new fighters will join as they are finished.

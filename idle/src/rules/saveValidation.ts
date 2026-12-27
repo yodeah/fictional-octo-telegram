@@ -22,8 +22,9 @@ function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
 
+/** A moment in milliseconds. Raids fall between two of them, and energy counts on from there, so it need not be whole. */
 function clock(value: unknown): boolean {
-  return whole(value, 0, 8640000000000000);
+  return finite(value) && value <= 8640000000000000;
 }
 
 function named(value: unknown, catalog: object): value is string {
