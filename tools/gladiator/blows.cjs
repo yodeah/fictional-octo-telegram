@@ -4,6 +4,7 @@
 
 const { bear, impact, held, worn, STEP } = require('./weights.cjs');
 const { falling } = require('./chain.cjs');
+const { laid } = require('./lying.cjs');
 
 const UPPER = .51, FORE = .48, THIGH = .70, SHIN = .70, ANKLE = .11;
 const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
@@ -209,7 +210,9 @@ function skeleton(c, y = 0) {
   }
   const [elbowR, handR] = limb(shoulderR, right, UPPER, FORE, [-.35, .55, -.55]);
   const [elbowL, handL] = limb(shoulderL, left, UPPER, FORE, [-.35, -.45, -.75]);
-  const legs = [[hipL, [c.leadX, c.leadY ?? -(c.stance ?? .47), c.leadZ], [.8, -.12, .2]], [hipR, [c.rearX, c.stance ?? .52, c.rearZ], [.8, .28, .2]]].map(([hip, foot, hint]) => {
+  // `open` turns the knees out over the feet, for those who stand wide.
+  const open = c.open ?? 0;
+  const legs = [[hipL, [c.leadX, c.leadY ?? -(c.stance ?? .47), c.leadZ], [.8, -.12 - open, .2]], [hipR, [c.rearX, c.stance ?? .52, c.rearZ], [.8, .28 + open, .2]]].map(([hip, foot, hint]) => {
     const [knee, ankle] = limb(hip, add(foot, [0, 0, ANKLE]), THIGH, SHIN, hint);
     return { knee, foot: add(ankle, [0, 0, -ANKLE]) };
   });
@@ -236,6 +239,7 @@ function onBow(c, { at, aim, side, draw }, hips) {
 
 // What a man holds, how he stands with it and what it weighs in which place. `length` is how far along the weapon
 // the smear reaches, and `smear` the speed from which it leaves one.
+// `face` is the way a weapon's edge looks at rest, and `drape` what cloth and hair do behind a whole clip (cloth.cjs).
 const flat = [-1.17, -.46, .58];
 const kits = {
   gladius: { guard, clothes: worn, length: .9, smear: 40, loads: j => [[held.gladius, add(j.handR, j.aim, .5)], [held.scutum, j.handL]] },
@@ -300,11 +304,12 @@ function animate(name) {
   // What the maul's face looks toward, always along its circle; a blade turns its edge into the cut.
   function facing(time, aim, c) {
     if (heavy) return unit(sub(circle(c.plane, c.heft - .05), circle(c.plane, c.heft + .05)));
-    const rest = unit(add(flat, aim, -dot(flat, aim)));
+    const looks = blow.face ?? kit.face ?? flat, rest = unit(add(looks, aim, -dot(looks, aim)));
     // A trace of the guard's own side, so that a blade standing still has one too.
     const path = add(sub(tip(time + .004), tip(time - .004)), rest, 1e-6);
     const edge = unit(add(path, aim, -dot(path, aim)));
-    return unit(add(rest.map(v => v * (1 - c.edge)), edge, c.edge * (dot(edge, rest) < 0 ? -1 : 1)));
+    // Two edges cut either way; an axe has one, and it always leads.
+    return unit(add(rest.map(v => v * (1 - c.edge)), edge, c.edge * (!(blow.face ?? kit.face) && dot(edge, rest) < 0 ? -1 : 1)));
   }
 
   // Let go of, the weapon falls by itself and lies where it lands.
@@ -323,8 +328,13 @@ function animate(name) {
     });
   };
 
+  // Down on the sand, every limb lies on it.
+  const falls = fall && curve(fall), lies = time => falls ? laid(joints(time), falls(time), blow.pivot) : { joints: joints(time), limp: 0 };
+  let draped;
+  const cloth = time => (draped ??= kit.drape(Array.from({ length: steps }, (_, i) => ({ j: lies(i * STEP).joints, turn: falls?.(i * STEP), pivot: blow.pivot })), blow))[at(time)];
+
   return time => {
-    const c = channels(time), j = joints(time);
+    const c = channels(time), { joints: j, limp } = lies(time);
     // Where the weapon was over the last instants, for the smear.
     const wake = wakeOf(time), quick = hung ? wakeOf(time - .016)[0][1] : tip(Math.max(0, time - .016));
     const speed = size(sub(hung ? wake[0][1] : tip(time), quick)) / .016;
@@ -337,7 +347,8 @@ function animate(name) {
       board: both ? [0, 0] : [c.shieldTurn, c.shieldTilt], wake: strikes && strikes !== 'thrust' && clean && speed > kit.smear ? wake : null,
       ...hung && { chain: hung[at(time)].points }, ...dropped && { placed: { at: dropped.handR, aim: unit(dropped.aim), side: dropped.side } },
       ...j.bow && { bow: { ...j.bow, bolt: !!blow.bolts && time >= blow.bolts[0] && time < blow.bolts[1], span: c.span } },
-      ...fall && { tumble: { turn: curve(fall)(time), pivot: blow.pivot ?? 0 } }
+      ...fall && { tumble: { turn: falls(time), pivot: blow.pivot ?? 0, limp } },
+      ...kit.drape && { cloth: cloth(time) }
     };
   };
 }

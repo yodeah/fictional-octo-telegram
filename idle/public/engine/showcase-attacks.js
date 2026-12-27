@@ -55,9 +55,9 @@
     axe: {
       cleave: { room: 2.6, damage: 31, stance: 50, heavy: true, hurt: 'rock', falls: 'back', guard: 'high', likes: { reeling: 3, far: 1.3 }, after: ['hook'] },
       backhand: { room: 2.3, damage: 16, stance: 28, hurt: 'turn', falls: 'knees', likes: { winding: 1.5 }, after: ['cleave', 'bash'] },
-      hook: { room: 2.2, damage: 8, stance: 24, unblockable: true, pull: true, opens: 1.1, hurt: 'drag', falls: 'knees', likes: { guarding: 2 } },
-      bash: { room: 1.7, leap: .7, damage: 10, stance: 42, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, winding: 2 } },
-      kick: { room: 1.6, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, guarding: 1.5 } }
+      hook: { room: 2.6, damage: 8, stance: 24, unblockable: true, pull: true, opens: 1.1, hurt: 'drag', falls: 'knees', likes: { guarding: 2 } },
+      bash: { room: 2.2, leap: .5, damage: 10, stance: 42, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, winding: 2 } },
+      kick: { room: 2.1, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, guarding: 1.5 } }
     },
     blades: {
       lunge: { room: 2.9, leap: .4, damage: 13, stance: 22, hurt: 'fold', then: { damage: 9, hurt: 'turn' }, falls: 'knees', kind: 'point', guard: 'deflect', likes: { far: 2 } },

@@ -10,7 +10,7 @@ UP = vec(0, 0, 1)
 class Skeleton:
     """The rig's joints in Blender axes (x forward, y to the left, z up), plus a frame for each bone."""
 
-    def __init__(self, joints, board=(0, 0), both=False):
+    def __init__(self, joints, board=(0, 0), both=False, chin=.16):
         j = {k: vec(v[0], -v[1], v[2]) for k, v in joints.items()}
         self.j = j
         self.feet, self.shins = {}, {}
@@ -31,7 +31,7 @@ class Skeleton:
         fwd = unit(self.chest[:, 0] * .35 + vec(1, 0, 0))
         self.head = np.stack([unit(fwd - look * float(fwd @ look) * .55), vec(0, 0, 0), vec(0, 0, 0)], axis=1)
         # Chin up: he looks at the other man, not at the sand.
-        self.head[:, 0] = unit(self.head[:, 0] + vec(0, 0, .16))
+        self.head[:, 0] = unit(self.head[:, 0] + vec(0, 0, chin))
         self.head[:, 1] = unit(np.cross(UP, self.head[:, 0]))
         self.head[:, 2] = np.cross(self.head[:, 0], self.head[:, 1])
         self.aim = unit(j['aim'])
@@ -42,6 +42,8 @@ class Skeleton:
         # With both hands on one haft there is no shield for the arm to keep behind.
         self.both = both
         self.grip = None
+        # How far his feet have gone limp, and whether he lies on his back (1) or his face (-1).
+        self.limp = (0, 1)
         if not both:
             self.clear_shield()
 
@@ -245,6 +247,14 @@ def foot_frame(s, side, F, A, low):
     lifted = float(smoothstep(.03, .22, F[2])) * .85
     ahead = unit(flat * (1 - lifted) + low[:, 0] * lifted)
     up = unit(UP - ahead * float(UP @ ahead))
+    share, back = s.limp
+    if share:
+        # On his back they fall open; on his face the instep lies on the sand.
+        out = s.pelvis[:, 1] * side
+        want = unit(vec(.60, 0, -.30) + out * .75) if back > 0 else unit(low[:, 2] + out * .30 + vec(.12, 0, 0))
+        ahead = unit(ahead * (1 - share) + want * share)
+        up = unit(up * (1 - share) + (UP if back > 0 else vec(1, 0, 0)) * share)
+        up = unit(up - ahead * float(up @ ahead))
     return np.stack([ahead, np.cross(up, ahead), up], axis=1)
 
 

@@ -1,4 +1,4 @@
-"""The other body: a man made with MPFB (human.py), bent into the same poses for the same armor to grow on."""
+"""The other body: a man or a woman made with MPFB (human.py), bent into the same poses for the same armor to grow on."""
 
 from pathlib import Path
 
@@ -10,17 +10,21 @@ import body
 from armor import grain, mix
 from sdf import Field, Part, cavity, cone, ellipsoid, smax, smin, smoothstep, solid, tube, unit, vec
 
-DATA = Path(__file__).with_name('human.npz')
+HERE = Path(__file__).resolve().parent
 # How much bigger than life each part is drawn, across the bone. Along it, the rig decides.
 BUILD = GIRTH = {'trunk': 1.55, 'arm': 1.42, 'leg': 1.20, 'head': 1.98, 'foot': 1.55}
 LIP, BROW, STUBBLE = np.array((.66, .34, .27)), np.array((.20, .11, .08)), np.array((.62, .43, .34))
+# How each body is colored: skin against the men's, brow and its thickness, lips, how much beard, iris, and how large the eyes are.
+FACES = {'human': {'skin': 1, 'brow': (BROW, .011), 'lips': LIP, 'beard': 1., 'iris': (.20, .13, .09), 'eye': 1., 'chin': .16, 'shade': body.CREASE * .75},
+         'woman': {'skin': np.array((1.07, 1.12, 1.18)), 'brow': (np.array((.30, .15, .08)), .0125), 'lips': np.array((.74, .30, .27)), 'beard': 0., 'iris': (.10, .36, .42), 'eye': 1.32, 'chin': .34,
+                   'shade': np.array((.56, .27, .21))}}
 
 
 class Man:
-    """The man at rest, in the sculpture's axes: x forward, y to his left, z up."""
+    """One body at rest, in the sculpture's axes: x forward, y to the left, z up."""
 
-    def __init__(self):
-        with np.load(DATA) as d:
+    def __init__(self, name='human'):
+        with np.load(HERE / f'{name}.npz') as d:
             turn = lambda p: np.stack([-p[:, 1], p[:, 0], p[:, 2]], axis=1).astype(np.float32)
             self.verts, self.faces, self.eyes = turn(d['verts']), d['faces'], turn(d['eyes'])
             self.names = {str(n): i for i, n in enumerate(d['bones'])}
@@ -46,7 +50,7 @@ class Man:
         return sum(self.weights[:, self.names[b]] for b in bones)
 
 
-man = None
+man, known = None, {}
 FINGERS = [f'{finger}_0{i}' for finger in ('index', 'middle', 'ring', 'pinky', 'thumb') for i in (1, 2, 3)]
 
 
@@ -81,7 +85,7 @@ def posed(s):
     out = core * man.weight('Root', 'pelvis', 'spine_01', 'spine_02', 'spine_03')[:, None]
 
     skull = s.j['head'] - s.head[:, 2] * .055
-    source = vec(-.0, 0, 1.752) + vec(man.eyes[:, 0].mean() - .095, 0, 0)
+    source = vec(0, 0, man.eyes[:, 2].mean() - .0013) + vec(man.eyes[:, 0].mean() - .095, 0, 0)
     face = lambda points: skull + ((points - source) * G['head']) @ s.head.T
     out += face(v) * man.weight('head')[:, None]
     # The neck runs from one to the other.
@@ -115,6 +119,8 @@ def posed(s):
         calf = body.limb_axes(K, A, thigh[:, 0])
         out += limb(v, (k0, a0, body.limb_axes(k0, a0, ahead)), (K, A, calf), G['leg']) * man.weight('calf_' + t)[:, None]
         m = body.foot_frame(s, side, F, A, calf)
+        # A foot that hangs loose turns about its ankle, not about the sand under it.
+        F = A - m[:, 2] * .115 if s.limp[0] else F
         s.feet[side], s.shins[side] = (F, m), calf
         toes = unit((man.tails[man.names['ball_' + t]] - a0) * vec(1, 1, 0))
         flat = np.stack([toes, np.cross(body.UP, toes), body.UP], axis=1)
@@ -153,13 +159,14 @@ def field_of(verts, faces, low, high, step):
     return f
 
 
-def stand(joints, board=(0, 0), both=False, girth=None, grip=None):
-    """The man bent into a pose. The only part of a sculpture that needs Blender's own scene, so it stays on its main thread."""
+def stand(joints, board=(0, 0), both=False, girth=None, grip=None, limp=(0, 1)):
+    """The body bent into a pose. `girth` is an outfit's build, and says whose body it is. The only part of a sculpture that needs Blender's own scene, so it stays on its main thread."""
     global man, GIRTH
     GIRTH = {**BUILD, **(girth or {})}
-    man = man or Man()
-    s = body.Skeleton(joints, board, both)
-    s.grip = grip
+    who = GIRTH.get('body', 'human')
+    man = known[who] = known.get(who) or Man(who)
+    s = body.Skeleton(joints, board, both, FACES[who]['chin'])
+    s.grip, s.limp, s.face, s.legs = grip, limp, FACES[who], GIRTH['leg']
     verts, s.eyes = posed(s)
     s.man = rounded(verts, man.faces)
     return s
@@ -178,13 +185,13 @@ def sculpt(s, step=.012):
         return shape[2](x, y, z)
 
     # Armor for one limb must not find another: each region is the man inside a generous sleeve.
-    sleeves = {}
+    sleeves, thick = {}, max(1, s.legs / 1.24)
     for tag in 'LR':
         S, E, H = (s.j[k + tag] for k in ('shoulder', 'elbow', 'hand'))
         T, K, F = (s.j[k + tag] for k in ('hip', 'knee', 'foot'))
         sleeves['arm' + tag] = near(tube([S + unit(S - E) * .02, E, H], [.21, .17, .13]))
-        toe = F + s.feet[1 if tag == 'L' else -1][1] @ vec(.24, 0, .05)
-        sleeves['leg' + tag] = np.minimum(near(tube([T, K, F + vec(0, 0, .10)], [.25, .19, .17])), near(cone(F + vec(0, 0, .08), toe, .17, .15)))
+        toe = s.feet[1 if tag == 'L' else -1][0] + s.feet[1 if tag == 'L' else -1][1] @ vec(.24, 0, .05)
+        sleeves['leg' + tag] = np.minimum(near(tube([T, K, F + vec(0, 0, .10)], [.25 * thick, .19 * thick, .17 * thick])), near(cone(F + vec(0, 0, .08), toe, .17, .15)))
     for name, sleeve in sleeves.items():
         fields[name] = whole.copy()
         fields[name].d = smax(whole.d, sleeve.astype(np.float32), .02)
@@ -207,7 +214,7 @@ def sculpt(s, step=.012):
 
 def skin(s, fields, clad=None):
     """The man's own surface, not a remeshed one, so the face keeps its features. `clad` is the cloth that covers all of him but
-    head and hands, for one so armored that no skin should show in the gaps."""
+    head and hands, for one so armored that no skin should show in the gaps, or a function that colors what is covered."""
     verts, normals, faces = s.man
     whole = fields['body']
     head = (verts - s.j['head']) @ s.head
@@ -216,36 +223,38 @@ def skin(s, fields, clad=None):
     eyes = (s.eyes - s.j['head']) @ s.head
 
     def paint(v, n, open_, face=False):
-        color = body.flesh(s, v, n, open_)
+        color = np.clip(body.flesh(s, v, n, open_) * s.face['skin'], 0, 1)
         if not face:
             return color
-        if clad is not None:
+        if callable(clad):
+            color = clad(s, fields, v, color)
+        elif clad is not None:
             color = np.where((on_head & (head[:, 2] > -.24) & (head[:, 0] > -.02))[:, None], color, mix(np.asarray(clad) * .55, clad, smoothstep(.2, .8, open_)))
         q = head
         front = smoothstep(.05, .14, q[:, 0]) * on_head
         low = eyes[0, 2]
         # Brows, the shade round the eyes, stubble on the jaw and a mouth.
         for eye in eyes:
-            d = np.hypot((q[:, 1] - eye[1]) / .040, (q[:, 2] - low - .042 - np.abs(q[:, 1]) * .22) / .011)
-            color = mix(color, BROW, smoothstep(1.15, .75, d) * front)
+            d = np.hypot((q[:, 1] - eye[1]) / .040, (q[:, 2] - low - .042 - np.abs(q[:, 1]) * .22) / s.face['brow'][1])
+            color = mix(color, s.face['brow'][0], smoothstep(1.15, .75, d) * front)
             d = np.hypot((q[:, 1] - eye[1]) / .058, (q[:, 2] - low) / .034)
-            color = mix(color, body.CREASE * .75, smoothstep(1.25, .6, d) * front * .75)
+            color = mix(color, s.face['shade'], smoothstep(1.25, .6, d) * front * .75)
         jaw = smoothstep(low - .075, low - .125, q[:, 2]) * on_head * smoothstep(-.10, .02, q[:, 0])
-        color = mix(color, STUBBLE, jaw * (.55 + .15 * grain(v, 60)))
+        color = mix(color, STUBBLE, jaw * (.55 + .15 * grain(v, 60)) * s.face['beard'])
         lips = np.hypot(q[:, 1] / .048, (q[:, 2] - low + .132) / .014)
-        return mix(color, LIP, smoothstep(1.2, .7, lips) * front * .85)
+        return mix(color, s.face['lips'], smoothstep(1.2, .7, lips) * front * .85)
 
     open_ = np.clip(1 - (1 - cavity(whole, verts, normals, .05)) * 1.7, 0, 1)
     parts = [Part('Body', verts, faces, normals, paint(verts, normals, open_, True), 0, open_),
              solid('Hands', fields['fists'], lambda v, n, o: paint(v, n, o), 0, .05)]
     for eye in s.eyes:
-        ball = Field(eye - .05, eye + .05, .005)
-        ball.add(ellipsoid(eye - s.head[:, 0] * .004, (.0235, .0235, .0235)))
+        ball, big = Field(eye - .05, eye + .05, .005), .0235 * s.face['eye']
+        ball.add(ellipsoid(eye - s.head[:, 0] * .004, (big, big, big)))
 
         def white(v, n, o, eye=eye):
             q = (v - eye) @ s.head
             r = np.hypot(q[:, 1], q[:, 2] + .001)
-            color = np.where((r < .0125)[:, None], (.20, .13, .09), np.tile((.95, .92, .86), (len(v), 1)))
+            color = np.where((r < .0125 * s.face['eye'] ** .5)[:, None], s.face['iris'], np.tile((.95, .92, .86), (len(v), 1)))
             return color
 
         parts.append(solid('Eyeball', ball, white, 0, .05, line=.4))

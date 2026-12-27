@@ -6,11 +6,14 @@ const worn = { helmet: 5, pauldron: 4, manica: 3, baldric: 2, belt: 6, greave: 3
 const wardrobe = {
   murmillo: worn,
   flail: { helmet: 6, mantle: 7, harness: 3, manica: 4, belt: 5, greave: 3 },
-  arbalest: { helmet: 6, coat: 15, spaulder: 7, quiver: 5, belt: 4, greave: 4 }
+  arbalest: { helmet: 6, coat: 15, spaulder: 7, quiver: 5, belt: 4, greave: 4 },
+  axe: { mail: 10, collar: 4, spaulder: 4, harness: 2, belt: 5, greave: 3 }
 };
+// What hangs loose (cloth.cjs), in kilograms: the lighter, the more the air holds it back.
+const cloth = { cloak: 3, braid: .8, skirt: 1.6 };
 // The round shield is a third of the tower shield, the buckler half of that again. `ball` is the flail's head, which
 // hangs on the chain apart from its handle.
-const held = { gladius: 1.4, scutum: 11, maul: 13, flail: 1.6, ball: 4.2, round: 4.5, buckler: 2, arbalest: 12, bolt: .4 };
+const held = { gladius: 1.4, scutum: 11, maul: 13, flail: 1.6, ball: 4.2, round: 4.5, buckler: 2, arbalest: 12, bolt: .4, axe: 3 };
 const weigh = clothes => Object.values(clothes).reduce((sum, kilos) => sum + kilos, BODY);
 const total = weigh(worn);
 
@@ -71,7 +74,7 @@ function bear(at, seconds, clothes = worn, eases = .08) {
 // Behind a blade is little more than the arm; behind the shield, the shoulder; the maul brings its own. The flail's
 // head flies free of the arm, so only the chain's pull comes with it. A bolt has nobody behind it at all, but it stops
 // dead in him and leaves everything it had: `bite` counts for that.
-const behind = { gladius: 1.2, scutum: 12, maul: 7, ball: 4.4, flail: 6, round: 9, arbalest: 14, bolt: 0, foot: 16 };
+const behind = { gladius: 1.2, scutum: 12, maul: 7, ball: 4.4, flail: 6, round: 9, arbalest: 14, bolt: 0, foot: 16, axe: 3.4 };
 const bite = { bolt: 22 };
 function impact(striker, speed, victim = ['gladius', 'scutum'], clothes = worn) {
   const mass = victim.reduce((sum, item) => sum + held[item], weigh(clothes));
@@ -82,4 +85,4 @@ function impact(striker, speed, victim = ['gladius', 'scutum'], clothes = worn) 
   };
 }
 
-module.exports = { bear, impact, worn, wardrobe, held, follower, STEP, GRAVITY };
+module.exports = { bear, impact, worn, wardrobe, cloth, held, follower, STEP, GRAVITY };

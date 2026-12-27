@@ -42,7 +42,7 @@ def locks(name, roots, ways, lengths, width=.05, droop=(0, 0, -.6), tones=(FUR_D
 
 
 def boot(s, fields, tag, top=.16, fur=False):
-    """Hard leather to under the knee, strapped across, on a thick sole."""
+    """Hard leather to under the knee, strapped across, on a thick sole. `fur` round its top, in tones of its own if it names them."""
     K, F = s.j['knee' + tag], s.j['foot' + tag]
     A = F + vec(0, 0, .115)
     side = 1 if tag == 'L' else -1
@@ -61,7 +61,7 @@ def boot(s, fields, tag, top=.16, fur=False):
     if fur:
         ring = np.linspace(0, 2 * np.pi, 19)[:-1]
         out = [m[:, 0] * np.cos(a) + m[:, 1] * np.sin(a) for a in ring]
-        parts.append(locks('Boot fur', [K + m[:, 2] * (top + .02) + o * .115 for o in out], [o * .55 + m[:, 2] * .9 for o in out], [.17] * len(out), .042, (0, 0, -.2), seed=5 + side))
+        parts.append(locks('Boot fur', [K + m[:, 2] * (top + .02) + o * .115 for o in out], [o * .55 + m[:, 2] * .9 for o in out], [.17] * len(out), .042 if fur is True else .056, (0, 0, -.2), (FUR_DEEP, FUR, FUR_LIGHT) if fur is True else fur, seed=5 + side))
     return parts
 
 

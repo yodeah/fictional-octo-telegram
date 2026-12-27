@@ -1,9 +1,9 @@
-"""Take one man out of MPFB, the MakeHuman add-on, as plain arrays the gladiator can be built on.
+"""Take a man or a woman out of MPFB, the MakeHuman add-on, as plain arrays the gladiators can be built on.
 
   BLENDER_USER_RESOURCES=$(mktemp -d) /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup \\
-    --python-exit-code 1 --python tools/gladiator/human.py -- FOLDER_HOLDING_MPFB
+    --python-exit-code 1 --python tools/gladiator/human.py -- FOLDER_HOLDING_MPFB [woman]
 
-Writes tools/gladiator/human.npz: his mesh at rest, the bones of MPFB's game rig and how each moves the skin.
+Writes tools/gladiator/human.npz, or woman.npz: the mesh at rest, the bones of MPFB's game rig and how each moves the skin.
 MPFB is only needed for this step. It is loaded from its folder, not installed.
 """
 
@@ -26,6 +26,19 @@ SHAPES = {
     **{f'legs/{side}-{part}-incr': 1.2 for side in 'lr' for part in ('upperleg-muscle', 'lowerleg-muscle')},
     'chin/chin-width-incr': .7, 'chin/chin-prominent-incr': .4, 'head/head-square': .6, 'eyebrows/eyebrows-angle-down': .8, 'eyebrows/eyebrows-trans-down': .5
 }
+
+# A shieldmaiden as strong as they are: broad in the shoulder, solid in the leg, a jaw and a brow that read from far off.
+SHE = {'gender': 0., 'age': .50, 'muscle': 1.0, 'weight': .46, 'proportions': .85, 'height': .60, 'cupsize': .34, 'firmness': .9,
+       'race': {'asian': 0., 'caucasian': 1., 'african': 0.}}
+HERS = {
+    'torso/torso-muscle-dorsi-incr': .9, 'torso/torso-vshape-incr': .7, 'torso/measure-shoulder-dist-incr': .8, 'stomach/stomach-tone-incr': 1.2,
+    **{f'arms/{side}-{part}-incr': amount for side in 'lr' for part, amount in (
+        ('upperarm-muscle', 1.1), ('upperarm-shoulder-muscle', 1.1), ('lowerarm-muscle', 1.1))},
+    **{f'legs/{side}-{part}-incr': 1.1 for side in 'lr' for part in ('upperleg-muscle', 'lowerleg-muscle')},
+    **{f'eyes/{side}-eye-scale-incr': .7 for side in 'lr'}, **{f'cheek/{side}-cheek-bones-incr': .7 for side in 'lr'},
+    'chin/chin-width-incr': .35, 'chin/chin-bones-incr': .5, 'eyebrows/eyebrows-angle-down': .7, 'mouth/mouth-lowerlip-volume-incr': .5
+}
+PEOPLE = {'human': (BUILD, SHAPES), 'woman': (SHE, HERS)}
 
 
 def load(folder):
@@ -52,10 +65,11 @@ def load(folder):
     return HumanService, TargetService
 
 
-def extract(folder):
+def extract(folder, who='human'):
+    build, shapes = PEOPLE[who]
     humans, targets = load(folder)
-    man = humans.create_human(macro_detail_dict=BUILD, scale=.1)
-    for name, amount in SHAPES.items():
+    man = humans.create_human(macro_detail_dict=build, scale=.1)
+    for name, amount in shapes.items():
         key = targets.load_target(man, str(Path(folder) / 'mpfb/data/targets' / f'{name}.target.gz'), weight=0)
         key.slider_max = 2
         key.value = amount
@@ -90,9 +104,9 @@ def extract(folder):
         eyes.append(verts[marks].mean(0))
     print('HUMAN', len(keep), 'vertices', len(faces), 'faces', verts[keep].min(0), verts[keep].max(0), 'unweighted', int((total[:, 0] < .01).sum()))
     print('BONES', [b.name for b in bones])
-    np.savez_compressed(HERE / 'human.npz', verts=verts[keep], faces=place[faces], weights=weights[keep] / np.maximum(total, 1e-6),
+    np.savez_compressed(HERE / f'{who}.npz', verts=verts[keep], faces=place[faces], weights=weights[keep] / np.maximum(total, 1e-6),
                         eyes=np.array(eyes, np.float32), bones=np.array([b.name for b in bones]), heads=np.array([b.head_local for b in bones], np.float32), tails=np.array([b.tail_local for b in bones], np.float32))
 
 
 if __name__ == '__main__':
-    extract(sys.argv[sys.argv.index('--') + 1])
+    extract(*sys.argv[sys.argv.index('--') + 1:])

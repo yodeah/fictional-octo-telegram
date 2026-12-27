@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 00:41 +0100 · Astrid the shieldmaiden enters the showcase
+
+A fifth fighter joins the showcase: Astrid, with axe, round shield, a blond braid and a torn cloak that swings after her. She cleaves from far behind her head, chops back up across the hip, hooks a shield aside with the axe's beard, bashes and kicks, and lifts her shield against whatever comes. Bouts now change their fighters by themselves.
+
+**Check:** open [Astrid against Varro](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=axe-sword) and watch her cloak, her hook and how she meets a high blow; then open the page without the address part and see who comes next.
+
 ### 2026-12-28 00:19 +0100 · Ten small wrongs put right
 
 A won story duel counts even if you close it right after the killing blow, and Watch a kill stays open when your hunt ends. The Pit works out new odds after a level-up and pays winning stakes in full, and the daily Energy bonus no longer restarts the wait for your next point. Cancelling a forge order never takes back another one, reinforcing with a full Pack is refused before you pay, the journal no longer says you found what you forged, and long names and the Sutler's checkbox sit where they belong.

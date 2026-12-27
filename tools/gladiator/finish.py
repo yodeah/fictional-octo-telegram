@@ -30,15 +30,10 @@ def spread(mask, radius):
     return out
 
 
-def sprite(passes, density, scale=2, line=1., blue=False):
-    """`density` is pixels per unit in the passes; the picture comes back `scale` times smaller, as sRGB with alpha."""
-    rim = (.42, .74, 1) if blue else (1, .604, .353)
+def inked(passes, density, line=1.):
+    """What a picture has whatever the team: its cover, ink, shaded and lit edges. Most of the work, so do it once for both."""
     color, depth, normal, tag = passes['color'], passes['depth'], passes['normal'], passes['ink']
     alpha = np.clip(color[:, :, 3], 0, 1)
-    paint = srgb(color[:, :, :3] / np.maximum(alpha, 1e-4)[:, :, None])
-    if blue:
-        r, g, b = np.moveaxis(paint, 2, 0)
-        paint = paint + (np.dstack([b * .7, g + (r - g) * .38, r]) - paint) * np.clip(tag[:, :, 2:3], 0, 1)
     solid = alpha > .5
     depth = np.where(solid, depth, 40)
 
@@ -55,19 +50,29 @@ def sprite(passes, density, scale=2, line=1., blue=False):
         lines = np.maximum(lines, np.clip((.35 - turn) / .5, 0, 1) * .6 * solid)
     lines *= np.clip(tag[:, :, 1], 0, 1)
     lines = spread(lines, density * .0055 * line) * solid
+    d = max(1, round(density * .030))
+    edge = np.clip(alpha - shift(alpha, d, round(d * .55)), 0, 1) * solid
+    d = max(1, round(density * .06))
+    away = np.clip(alpha - shift(alpha, -d, -d), 0, 1) * solid
+    paint = srgb(color[:, :, :3] / np.maximum(alpha, 1e-4)[:, :, None])
+    return paint, alpha, lines, edge, away, spread(alpha, density * .028)
+
+
+def sprite(passes, density, scale=2, line=1., blue=False, drawn=None):
+    """`density` is pixels per unit in the passes; the picture comes back `scale` times smaller, as sRGB with alpha.
+    `drawn` is what inked() gave for the same passes, for whoever needs both teams."""
+    rim = (.42, .74, 1) if blue else (1, .604, .353)
+    paint, alpha, lines, edge, away, around = drawn or inked(passes, density, line)
+    if blue:
+        r, g, b = np.moveaxis(paint, 2, 0)
+        paint = paint + (np.dstack([b * .7, g + (r - g) * .38, r]) - paint) * np.clip(passes['ink'][:, :, 2:3], 0, 1)
     paint = paint * (1 - lines[:, :, None]) + INK * lines[:, :, None]
 
     # Heavy shade on the lower right, a hot rim on the lit edge, as the painted fighters have.
-    body = alpha
-    d = max(1, round(density * .030))
-    edge = np.clip(body - shift(body, d, round(d * .55)), 0, 1) * solid
     lum = .55 + .45 * paint.max(2)
     paint = paint * (1 - .80 * edge[:, :, None]) + np.array(rim) * lum[:, :, None] * .80 * edge[:, :, None]
-    d = max(1, round(density * .06))
-    away = np.clip(body - shift(body, -d, -d), 0, 1) * solid
     paint = paint * (1 - away[:, :, None] * np.array((.42, .50, .34)))
 
-    around = spread(alpha, density * .028)
     out = np.dstack([paint * alpha[:, :, None] + INK * (around - alpha).clip(0)[:, :, None], np.maximum(alpha, around)])
     # A glow spills over the ink round it.
     h, w = (n // scale * scale for n in out.shape[:2])

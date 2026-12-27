@@ -263,7 +263,13 @@ public/fight.html ── <script> tags ─────────────�
    python3 tools/gladiator/cast.py flail --teams red blue
    ```
 
-   `cast.py` bakes one fighter (15 to 25 minutes on an M1, one at a time on 8 GB) to `idle/public/sprites/showcase/`.
+   Astrid (`axe`) is the first with a woman's body: `human.py` takes it from MPFB into `woman.npz`, and an outfit in `figure.py` names the body it wears.
+   `shieldmaiden.py` has what she wears and carries, `axe.cjs` her guard, attacks, guards and how she takes a hit. Cloak, braid and skirt need no keys:
+   `cloth.cjs` lets a few points hang from the keyed body over the whole clip, late to start and late to stop, and `hanging.py` shapes cloth, braids and
+   rags from them. `lying.cjs` lays the dead, their shields and weapons flat on the sand. `unbaked` in `clips.cjs` names the fighters whose pictures are older
+   than the newest shared clips; strike a name off when he is baked.
+
+   `cast.py` bakes one fighter (about 25 minutes on an M1, one at a time on 8 GB) to `idle/public/sprites/showcase/`.
    A `.pack` holds one of 8 sides, one kind of clip (`stand`, `blows`, `struck`, and `more`, which loads behind the first bout) and one team's cloth: the number of
    pictures and the length of each as little-endian 32-bit numbers, then the WebP pictures, clips by name. One
    `index.json` has their sizes and where the foot is in each. Finished poses stay in `work/stage/`, so a stopped bake goes on, `--clips NAME` redoes one

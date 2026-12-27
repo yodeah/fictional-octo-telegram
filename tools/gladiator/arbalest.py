@@ -9,7 +9,7 @@ from pieces import BONE, IRON, IRON_DEEP, IRON_LIGHT, boot, locks, rusted
 from sdf import Field, box, cone, ellipsoid, smax, smin, smoothstep, solid, tube, unit, vec
 
 # Broad and heavy: the widest trunk of the four on the thickest legs.
-BUILD = {'trunk': 1.72, 'arm': 1.46, 'leg': 1.30}
+BUILD = {'trunk': 1.72, 'arm': 1.46, 'leg': 1.34}
 WOOL = np.array((.36, .30, .37))
 WOOD, WOOD_DEEP = np.array((.46, .26, .15)), np.array((.24, .12, .08))
 

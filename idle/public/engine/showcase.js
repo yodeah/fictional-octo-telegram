@@ -66,7 +66,12 @@
     await hall.rest(castOf(line));
     turn ??= Lineup.lineOf(roster.next());
     if (!coming && turn.map(one => one.man).join() !== line.map(one => one.man).join()) {
-      const load = async () => ({ line: turn, cast: await hall.load(castOf(turn)) });
+      // Ready to walk in, so that a new bout starts the moment it is asked for.
+      const load = async () => {
+        const four = { line: turn, cast: await hall.load(castOf(turn)) };
+        await dress(four);
+        return four;
+      };
       coming = await load().catch(load).catch(() => undefined);
     } else if (!coming) turn = undefined;
     fetching = false;

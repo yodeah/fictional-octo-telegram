@@ -139,7 +139,7 @@ def baldric(s, fields):
 
 # ---- Cloth ----
 
-def drape(s, fields, angles, lengths, offset, rows_=26, pleat=0., pleats=9, sway=(0., 0., 0.), top=.055, flare=.0):
+def drape(s, fields, angles, lengths, offset, rows_=26, pleat=0., pleats=9, sway=(0., 0., 0.), top=.055, flare=.0, taut=5):
     """Hang cloth from the belt: it falls straight, pushed out wherever the thighs are in its way."""
     c, m = s.trunk(top), s.pelvis
     low = np.minimum(np.minimum(fields['legL'].d, fields['legR'].d), fields['trunk'].d)
@@ -157,7 +157,8 @@ def drape(s, fields, angles, lengths, offset, rows_=26, pleat=0., pleats=9, sway
         touch[i] = np.maximum(touch[i], touch[i - 1] - .35 / rows_ * lengths)
     kernel = np.array((.25, .5, .25))
     pad = lambda a, axis: np.pad(a, [(1, 1) if k == axis else (0, 0) for k in range(2)], mode='edge')
-    for _ in range(5):
+    # The stiffer the cloth, the wider it spans the gap between the legs.
+    for _ in range(taut):
         if len(angles) > 4:
             wide = pad(touch, 1)
             touch = np.maximum(touch, wide[:, :-2] * kernel[0] + wide[:, 1:-1] * kernel[1] + wide[:, 2:] * kernel[2])

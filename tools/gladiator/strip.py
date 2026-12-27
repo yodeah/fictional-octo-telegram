@@ -2,7 +2,7 @@
 
   /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 \\
     --python tools/gladiator/strip.py -- OUT.png flail:strike flail:run@2 [--facing 0] [--every 2] [--density 60] [--across 10] [--draft]
-A clip may name its own facing (sixteenths of a turn) after an @. --draft sculpts coarser, about twice as fast.
+A clip may name its own facing (sixteenths of a turn) after an @, and after a # its own frames: flail:dead@2#3,11. --draft sculpts coarser, about twice as fast.
 """
 
 import argparse
@@ -31,6 +31,7 @@ p.add_argument('--frames', nargs='+', type=int)
 p.add_argument('--density', type=int, default=60)
 p.add_argument('--across', type=int, default=10)
 p.add_argument('--blue', action='store_true')
+p.add_argument('--both', action='store_true', help='every picture in red and then in blue')
 p.add_argument('--draft', action='store_true')
 args = p.parse_args(sys.argv[sys.argv.index('--') + 1:])
 
@@ -38,18 +39,21 @@ clips = {c['name']: c for c in json.loads(subprocess.check_output(['node', '-p',
 studio = Studio(samples=4)
 shots = []
 for wanted in args.clips:
+    wanted, _, only = wanted.partition('#')
     name, _, at = wanted.partition('@')
     facing = int(at) if at else args.facing
     poses = clips[name]['poses']
-    for i in args.frames or range(0, len(poses), args.every):
+    for i in [int(n) for n in only.split(',')] if only else args.frames or range(0, len(poses), args.every):
         start = time.time()
         parts = figure.build(poses[i], *([.018] if args.draft else []), who='human')
         built = time.time()
         studio.place(parts)
         angle = facing * math.tau / 16
         box = figure.frame_of(parts, angle)
-        image = finish.sprite(studio.shoot(angle, box, args.density * 2), args.density * 2, blue=args.blue)
-        shots.append((image, round(-box[0] * args.density), round(-box[2] * args.density)))
+        passes = studio.shoot(angle, box, args.density * 2)
+        for blue in (False, True) if args.both else (args.blue,):
+            image = finish.sprite(passes, args.density * 2, blue=blue)
+            shots.append((image, round(-box[0] * args.density), round(-box[2] * args.density)))
         print(f'STRIP {name} {i} sculpt {built - start:.1f}s shoot {time.time() - built:.1f}s', flush=True)
 
 # Every picture stands on the same line, on the arena's dark stone.

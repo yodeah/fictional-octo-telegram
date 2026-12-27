@@ -1,4 +1,4 @@
-"""Bake the showcase's fighters: gladius, maul, flail and arbalest, each in a folder of his own.
+"""Bake the showcase's fighters: gladius, maul, flail, arbalest, axe and blades, each in a folder of his own.
 
 Run from the repository root, one at a time on an 8 GB machine (15 to 25 minutes a fighter on an M1):
   python3 tools/gladiator/cast.py flail --teams red blue
@@ -32,7 +32,7 @@ DENSITY, SMALL, DIRECTIONS, STEP, QUALITY = 100, .6, 16, 2, 50
 
 def options(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('fighter', choices=['gladius', 'maul', 'flail', 'arbalest'])
+    p.add_argument('fighter', choices=['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades'])
     p.add_argument('--teams', nargs='+', choices=['red', 'blue'], default=['red', 'blue'])
     p.add_argument('--clips', nargs='+', default=[])
     p.add_argument('--stage', type=Path, default=ROOT / 'work/stage')
@@ -45,15 +45,12 @@ def picture(args, team, facing, clip, index):
     return args.stage / args.fighter / team / f'{facing}~{clip["name"].replace(":", "+")}~{index}.npz'
 
 
-def bake(args, clips):
-    """Inside Blender: sculpt each pose once and photograph it from every side, for every team."""
-    import figure
+def develop(passes, box, wanted):
+    """The finished pictures of one render, one a team: `wanted` are (path, blue)."""
     import finish
-    from studio import Studio
-    studio = Studio(samples=4)
-
-    def keep(passes, box, path, blue):
-        image = finish.sprite(passes, DENSITY * 2, blue=blue)
+    drawn = finish.inked(passes, DENSITY * 2)
+    for path, blue in wanted:
+        image = finish.sprite(passes, DENSITY * 2, blue=blue, drawn=drawn)
         ys, xs = np.nonzero(image[:, :, 3])
         x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
         anchor = [round(-box[0] * DENSITY) - int(x0), round(-box[2] * DENSITY) - int(y0)]
@@ -61,6 +58,19 @@ def bake(args, clips):
         part = path.with_suffix('.part.npz')
         np.savez(part, image=image[y0:y1, x0:x1], anchor=anchor)
         part.replace(path)
+
+
+def helpers(count):
+    """More of Blender's own Pythons: finishing and writing pictures would keep one core busy and leave the others idle."""
+    multiprocessing.set_executable(str(next(Path(sys.prefix, 'bin').glob('python3.*'))))
+    return ProcessPoolExecutor(count, multiprocessing.get_context('spawn'))
+
+
+def bake(args, clips):
+    """Inside Blender: sculpt each pose once and photograph it from every side, for every team."""
+    import figure
+    from studio import Studio
+    studio = Studio(samples=4)
 
     for team in args.teams:
         (args.stage / args.fighter / team).mkdir(parents=True, exist_ok=True)
@@ -71,10 +81,10 @@ def bake(args, clips):
                       if clip['name'] in args.clips or not picture(args, team, facing, clip, index).exists()]
             if wanted:
                 todo.append((clip, index, pose, wanted))
-    # The next pose is sculpted while this one is photographed.
-    with ThreadPoolExecutor(3) as pool, ThreadPoolExecutor(1) as ahead:
+    # The next pose is sculpted while this one is photographed and the one before is finished.
+    with helpers(3) as pool, ThreadPoolExecutor(1) as ahead:
         begin = lambda n: ahead.submit(figure.build, todo[n][2], who='human', standing=figure.stand(todo[n][2])) if n < len(todo) else None
-        coming = begin(0)
+        coming, before = begin(0), ([], '')
         for n, (clip, index, _, wanted) in enumerate(todo):
             parts, coming = coming.result(), begin(n + 1)
             studio.place(parts)
@@ -83,10 +93,18 @@ def bake(args, clips):
                 angle = facing * math.tau / DIRECTIONS
                 box = figure.frame_of(parts, angle)
                 passes = studio.shoot(angle, box, DENSITY * 2)
-                jobs += [pool.submit(keep, passes, box, picture(args, team, facing, clip, index), team == 'blue') for f, team in wanted if f == facing]
-            for job in jobs:
-                job.result()
-            print('BAKED', clip['name'], index, flush=True)
+                jobs.append(pool.submit(develop, passes, box, [(picture(args, team, facing, clip, index), team == 'blue') for f, team in wanted if f == facing]))
+            settle(*before)
+            before = jobs, f'{clip["name"]} {index}'
+        settle(*before)
+
+
+def settle(jobs, name):
+    """Waits for one pose's pictures, so that never more than two poses are in memory."""
+    for job in jobs:
+        job.result()
+    if jobs:
+        print('BAKED', name, flush=True)
 
 
 def write(args, facing, kind, team, shots, small):
@@ -123,8 +141,7 @@ def pack(args, clips):
     (args.output / args.fighter).mkdir(parents=True, exist_ok=True)
     sheets, jobs = {}, []
     # The image writer is slow and runs on one core, so four of Blender's own Pythons share the work.
-    multiprocessing.set_executable(str(next(Path(sys.prefix, 'bin').glob('python3.*'))))
-    pool = ProcessPoolExecutor(4, multiprocessing.get_context('spawn'))
+    pool = helpers(4)
     for facing in range(0, DIRECTIONS, STEP):
         for kind in sorted({clip['sheet'] for clip in clips}):
             shots, frames = [], {}
@@ -139,7 +156,7 @@ def pack(args, clips):
     for job in jobs:
         job.result()
     pool.shutdown()
-    blows = {clip['name']: {key: clip[key] for key in ('times', 'contact', 'seconds', 'impact') if key in clip} for clip in clips if 'times' in clip}
+    blows = {clip['name']: {key: clip[key] for key in ('times', 'contact', 'again', 'seconds', 'impact') if key in clip} for clip in clips if 'times' in clip}
     index = {'pixelsPerUnit': DENSITY, 'directions': DIRECTIONS, 'step': STEP, 'teams': args.teams,
              'loops': [clip['name'] for clip in clips if clip['loop']], 'blows': blows, 'marks': {clip['name']: clip['marks'] for clip in clips}, 'sheets': sheets}
     (args.output / args.fighter / 'index.json').write_text(json.dumps(index, separators=(',', ':')) + '\n')

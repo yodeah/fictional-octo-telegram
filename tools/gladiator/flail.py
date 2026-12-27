@@ -9,7 +9,7 @@ from pieces import BONE, BONE_DEEP, FUR, FUR_DEEP, IRON, IRON_DEEP, IRON_LIGHT, 
 from sdf import Field, Part, box, cone, ellipsoid, smoothstep, solid, tube, unit, vec
 
 # Long arms and a thick neck, lighter in the leg than the others.
-BUILD = {'trunk': 1.60, 'arm': 1.54, 'leg': 1.20}
+BUILD = {'trunk': 1.60, 'arm': 1.54, 'leg': 1.34}
 RADIUS, DISH = .52, .13
 HANDLE, BALL = .60, .15
 

@@ -10,9 +10,9 @@ In this order. The prompt at the end works through them by itself, and picks up 
 | # | Stage | Size | State | Commit |
 | --- | --- | --- | --- | --- |
 | 1 | Arena picture, with the fighters standing in it | L | done | 8b4832e |
-| 2 | Arena alive: lava, fire, crowd, reactions | L | done | after 8b4832e |
-| 3 | Astrid, and what every new fighter needs: a woman's body, a cloak, attack lists | L | in progress | |
-| 4 | Kalypso | M | open | |
+| 2 | Arena alive: lava, fire, crowd, reactions | L | done | 5e33d5c |
+| 3 | Astrid, and what every new fighter needs: a woman's body, a cloak, attack lists | L | done | 8e7e0ea and after ca59737 |
+| 4 | Kalypso | M | in progress | |
 | 5 | Varro and Brutus: fixes, new attacks, red | L | open | |
 | 6 | Drusus and Cassius: fixes, new attacks | L | open | |
 | 7 | Changing line-ups, balance, download size, phone | M | open | |
@@ -184,6 +184,14 @@ him gets a blade for close quarters in the same way.
 
 What the next stage must know: names of new functions and files, decisions taken for the user, what is missing. Newest first, at most ten lines a stage.
 
+### Stage 3
+
+- Page: `showcase-attacks.js` (`lists`, `wits`), `showcase-lineup.js` (`men`, `roster`), `sprites/showcase/cast.json` (add a fighter here once baked). Stage 7's changing line-ups are in.
+- Blender side: `axe.cjs`, `shieldmaiden.py`, `cloth.cjs`, `hanging.py`, `lying.cjs`. Feet on a line about 19 degrees off his own direction stay apart from every side; 45 degrees hides one leg.
+- `cast.py` now finishes pictures in three more processes and draws the ink once for both teams: nine poses a minute instead of three to seven, the same pictures.
+- The four old fighters show `hurt:turn` and `hurt:fold` where Astrid has `hurt:drag` and `hurt:knee`, until they are baked again.
+- Weak: in her backhand's windup the axe is hidden from side 0; the hook is hard to see from the front.
+
 ### Stage 2
 
 - `showcase-life.js` (`wake`, `hear`) and `showcase-crowd.js` (`gather`, `stir`, `leap`, `cheer`); the dead come from `arena_dead.py` (`arena.py -- --only dead`, 20 seconds).
@@ -198,6 +206,11 @@ What the next stage must know: names of new functions and files, decisions taken
 - Work per frame, headless Chrome, same moment: phone 0.9 ms (1.3 before), desktop 1.4 ms. Not measured on an iPhone.
 - The Browser pane is throttled to 1 fps when the Claude window is covered. `work/drive.mjs` plays the page in headless Chrome instead (not in git).
 - Decided: only the front half of the rim has cut-outs, because nobody can stand behind what is at the back. The four stone blocks are gone.
+
+### Outside the plan
+
+- While others worked, the game was searched for bugs and eleven were fixed (7b15855, ca59737). The worst one: good saves of shades that could be raided were refused as damaged.
+- `CHANGELOG.md` had reached 1,000 lines, so its oldest notes, never shown in the game, moved to `docs/changelog-older.md`.
 
 ### The run
 
