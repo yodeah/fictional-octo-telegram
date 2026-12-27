@@ -2,7 +2,7 @@
 title: Fall differently by weapon
 status: open
 depends_on: []
-priority: 80
+priority: 79
 tokens: 9k
 tags: [open-issue, ready]
 source: docs/arena-look-plan.md

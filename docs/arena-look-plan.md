@@ -183,10 +183,14 @@ The queue follows `priority`. Fight work goes first by the user's decision; the 
 | 0 · Poses and looks | 101–112 | 198, 152, 199, 200, 201, 182, 203, 178, 153, 181, 202, 204 | Whole bodies, readable blows, dressed enemies |
 | 1 · Foundation | 89–99 | 074, 190, 154, 179, 188, 189, 083, 184, 191 | Solid fighters in a real arena |
 | Check | 88 | 009 | Smooth on a real phone before more is added |
-| 2 · Weight | 78–84 | 159, 185, 080, 183, 017, 163, 160 | Every blow and death reads at a glance |
+| 2 · Weight | 78–87 | 163, 260, 080, 226, 085, 261, 183, 185, 017, 160 | Contact, reaction, footwork and recovery read at a glance |
 | 3 · Character | 69–77 | 186, 078, 192, 193, 194, 195, 079, 082, 155 | Finishers, and three different places |
-| 4 · Life | 61–68 | 161, 162, 187, 196, 197, 085, 023 | Better framing, an arena that reacts |
+| 4 · Life | 61–68 | 161, 162, 187, 196, 197, 023 | Better framing, an arena that reacts |
 | Rest | 50 + score | Every other fight issue | |
+
+**Fight animation review, December 27.** Work through 163, 260, 080, 226, 085, 261 and 183 in that order.
+Use one worker per issue. Compare identical moments at 1280 × 800 and 375 × 812 before moving on.
+The pivot check comes before recovery. If sharp turns are too rare, record the measurement and proceed.
 
 **After each wave, stop and look.** Play a hunt and three bouts on a phone, compare with the pictures here, and let the user steer before the next wave.
 Refine what a wave showed before starting new work: the first prototype of the crowd was wrong, and the second was right.

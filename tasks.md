@@ -452,7 +452,7 @@ Impact 4 of 5, about 12k tokens, score 3.3.
 
 Impact 3 of 5, about 6k tokens, score 5.0.
 
-**Prompt.** `animation()` in `public/engine/render.js` picks the shortened thrust from `thrustReach` only once the blow is released, so idle, run and windup still draw the full shaft. Choose the grip from the distance to the nearest enemy in front for those poses too: slide spear, trident and tide lance back through the hands, and raise a rapier’s point past the shoulder. Use two or three steps with a little delay between them, so the grip does not flicker and the sprite cache stays small.
+**Prompt.** `animation()` in `public/engine/render-fighters.js` picks the shortened thrust near release, so idle, run and windup still draw the full shaft. Choose the grip from the distance to the nearest enemy in front for those poses too. Slide spear, trident and tide lance back through the hands, and raise a rapier’s point past the shoulder. Use two or three steps with a little delay between them, so the grip does not flicker and the sprite cache stays small.
 
 **Check.** Pose two fighters at 0.4, 0.7 and 1.0 of reach with every long weapon. The shaft never comes out of the target’s back. Watch a spear mirror at half speed, and compare the number of baked sprites.
 

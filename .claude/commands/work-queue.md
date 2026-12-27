@@ -19,6 +19,8 @@ the numbers from the script's `Progress:` line and don't paste its full list.
 - When starting a worker: the issue number, title and priority, and its place in the run (2 of 3).
 - When it finishes: done or failed, the commit hash, what to try, what was left unchecked, the new
   progress line and what is next.
+- For each visual change, display the worker's matched before and after images directly in the thread
+  before starting the next worker. Include both viewport sizes and identify the action and seed.
 - At the end: a table of this run's issues with result and commit, the progress line, and the failed
   and on-hold issues with their reasons.
 

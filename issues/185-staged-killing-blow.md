@@ -2,7 +2,7 @@
 title: Stage the killing blow
 status: open
 depends_on: [159]
-priority: 83
+priority: 80
 tokens: 7k
 tags: [open-issue, ready]
 source: docs/arena-look-plan.md

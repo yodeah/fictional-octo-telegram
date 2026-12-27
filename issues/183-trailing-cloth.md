@@ -1,10 +1,10 @@
 ---
 title: Let plumes, cloaks and straps trail the body
 status: open
-depends_on: [152]
+depends_on: [152, 261]
 priority: 81
 tokens: 8k
-tags: [open-issue, ready]
+tags: [open-issue, blocked]
 source: docs/arena-look-plan.md
 ---
 
@@ -29,6 +29,7 @@ Cloth follows one number, `p.sway`, set by the pose in the same frame. Crest, lo
 ## Done when
 
 - At half speed, a slash, a dash and a stop each show the cloth arriving after the body, with no jump between animations.
+- Show matched before and after images at both sizes, including the moment the body stops and the cloth catches up.
 
 ## Checks
 

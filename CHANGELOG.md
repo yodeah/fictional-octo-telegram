@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 13:03 +0100 · Fight animation review
+
+The next animation pass starts with where each weapon meets its target. The plan then covers how fighters react, plant their feet and return to guard, with side-by-side pictures for each change.
+
+**Check:** In Fight Sim, open Sun & Tide and give the first fighter a war maul and the second a spear in both weapon slots. Watch the first thrust at 0.5× for the starting comparison.
+
 ### 2026-12-26 13:55 +0100 · Dust and rings stay on the floor
 
 When a maul lands, the bright ring, dust and flying chips spread beneath the fighters so you can see the struck gladiator’s legs. The rings from a Dash-strike, a blink, a boon or a boss’s howl also stay on the floor. Sparks from a block still flash at chest height.

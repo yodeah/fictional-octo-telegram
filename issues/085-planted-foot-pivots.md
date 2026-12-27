@@ -1,10 +1,10 @@
 ---
 title: Planted-foot pivots
 status: open
-depends_on: []
-priority: 62
+depends_on: [226]
+priority: 83
 tokens: 10k
-tags: [open-issue, ready]
+tags: [open-issue, blocked]
 source: fighting-ideas.md
 ---
 **Goal:** a running fighter plants a foot and pivots when they change direction sharply, instead of snapping round.
@@ -32,6 +32,8 @@ sector jumps in one frame and the legs swap. The sim turns bodies freely, so thi
 ## Done when
 
 - At 0.5× in the Fight Sim, direction changes show a planted foot and no leg swap, with no added delay in the fight.
+- Show the same turn before and after at both sizes. If the measurement puts this issue on hold, record
+  the count and show the original turn. The recovery work can then proceed.
 
 ## Checks
 
