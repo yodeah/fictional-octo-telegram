@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "allowJs": true,
     "target": "ES2022",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
@@ -19,5 +20,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "tests", "tools/checks", "tools/capture", "tools/fight-capture.ts", "tools/lint-lines.ts", "vite.config.ts"]
+  "include": ["src", "tests", "tools/checks", "tools/capture", "tools/fight-capture.ts", "tools/lint-lines.ts", "vite.config.ts", "public/engine/pixel-view.js"]
 }

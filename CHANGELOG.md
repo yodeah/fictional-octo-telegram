@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 08:05 +0100 · Pixel art comparison
+
+Watch the Sun & Tide duel in two styles side by side. Both arenas show the same strikes, dodges and blood spatters, and you can change the pixel size while the fight is paused.
+
+**Check:** Open Fight Sim and choose Pixel art comparison. Begin the duel, pause during a swing and try Fine, Medium and Coarse.
+
 ### 2026-12-26 13:55 +0100 · Dust and rings stay on the floor
 
 When a maul lands, the bright ring, dust and flying chips spread beneath the fighters so you can see the struck gladiator’s legs. The rings from a Dash-strike, a blink, a boon or a boss’s howl also stay on the floor. Sparks from a block still flash at chest height.

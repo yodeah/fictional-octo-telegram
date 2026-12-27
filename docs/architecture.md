@@ -103,6 +103,11 @@ public/fight.html ── <script> tags ─────────────�
   canvas is shared; the view mounted last has it (`claimArena` in `fight/FightView.tsx`).
 - **`public/sprite-preview.html`** uses the same engine scripts to inspect champion poses over
   the Drowned Temple at phone size. It sets a pose for the renderer without stepping combat.
+- **Fight Sim's [pixel art comparison](../idle/public/fight.html?pixels&preset=sun-tide&seed=36)**
+  uses the usual bout and camera. After each draw, `pixel-view.js` copies the arena into a second
+  canvas 384, 256 or 192 pixels wide, matching its aspect ratio. The copy gets a little more
+  contrast and saturation. CSS enlarges it with visible pixel edges. The two views share the
+  controls and health bars. Pause to compare pixel sizes at the same instant.
 - **Back button:** each screen is its own history entry (`selectTab` in `ui/Grind.tsx`). Anything that opens on
   top of a screen calls `useBackCloses` (`ui/useBackCloses.ts`), which holds one extra entry with the same address
   while it is open, so Back closes it first. A new overlay should use the hook.

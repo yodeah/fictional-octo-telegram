@@ -51,6 +51,7 @@
   <script src="./engine/render-camera.js" defer></script>
   <script src="./engine/render.js" defer></script>
   <script src="./engine/varro-frames.js" defer></script>
+  <script src="./engine/pixel-view.js" defer></script>
   <script src="./engine/main.js" defer></script>
 </head>
 <body>
@@ -62,15 +63,27 @@
     <section class="fight-stage" aria-label="Bout">
       <div class="hud left" id="hud0"></div>
       <div class="hud right" id="hud1"></div>
+      <h2 class="original-label" hidden>Original</h2>
       <div class="stage">
         <canvas id="arena" aria-label="Gladiators fighting in an arena seen from above at an angle"></canvas>
         <div class="banner" id="banner" hidden></div>
         <pre class="fps" id="fps" hidden></pre>
         <div class="result" id="result" hidden><span>VICTORY</span><strong id="winner"></strong></div>
       </div>
+      <h2 class="pixel-label" hidden>Pixel art</h2>
+      <div class="stage pixel-stage" hidden>
+        <canvas id="pixels" aria-label="Pixel art version of the same arena fight"></canvas>
+      </div>
     </section>
     <section class="controls">
       <button id="play" class="primary">Begin duel</button>
+      <label id="pixel-control" hidden>Pixel size
+        <select id="pixel-size">
+          <option value="384">Fine</option>
+          <option value="256" selected>Medium</option>
+          <option value="192">Coarse</option>
+        </select>
+      </label>
       <button id="generate">Swap sides</button>
       <button id="shuffle">Shuffle</button>
       <label id="mode-control">Mode <select id="mode"><option value="2v2">2 v 2</option><option value="1v1">1 v 1</option></select></label>
@@ -80,7 +93,9 @@
     </section>
     <p id="blender-bout-note" role="status" hidden></p>
     <nav class="comparison-links" aria-label="More bouts">
-      <a href="?preset=sun-tide&amp;seed=36">Sun &amp; Tide · 1v1</a>
+      <a class="pixel-link" href="?pixels&amp;preset=sun-tide&amp;seed=36">Pixel art comparison</a>
+      <a class="regular-fight" href="?preset=sun-tide&amp;seed=36" hidden>Single arena</a>
+      <a class="sun-tide" href="?preset=sun-tide&amp;seed=36">Sun &amp; Tide · 1v1</a>
       <a href="?preset=armory&amp;seed=7">Armory exhibition · 2v2</a>
       <a data-dev hidden href="?preset=varro-team&amp;seed=7">Varro comparison · 2v2</a>
       <a data-dev hidden href="?preset=varro-mirror&amp;seed=7">Varro mirror · 1v1</a>
