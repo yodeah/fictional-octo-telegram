@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 20:05 +0100 · The crossbow man
+
+A second new gladiator is painted, still apart from the game: spiked helmet, mail and scales, and a crossbow as heavy as a tower shield. He braces to shoot, is thrown back by the shot, then puts his foot in the stirrup and draws the string with his whole back. When someone gets too close he swings the butt at them.
+
+**Check:** nothing to play yet. In the repository, look at the pictures in `idle/public/sprites/showcase/arbalest/`.
+
 ### 2026-12-27 19:35 +0100 · The flail man
 
 A new gladiator is in the making, apart from the game for now: horned helmet, fur, a small round shield and a spiked ball on a chain. The ball swings by its own weight, so it trails behind his arm, whips past his target and drags him after it. He will soon fight in a showcase you can open and share.

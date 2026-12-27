@@ -107,7 +107,7 @@ test('GIVEN a killing blow WHEN he falls THEN he lies on the sand at the end and
 });
 
 const sheets = new URL('../public/sprites/showcase/', import.meta.url);
-const baked: Record<string, string[]> = { flail: ['red', 'blue'] };
+const baked: Record<string, string[]> = { arbalest: ['red', 'blue'], flail: ['red', 'blue'] };
 for (const [fighter, teams] of Object.entries(baked)) test(`GIVEN the baked ${fighter} WHEN his sheets are held against his moves THEN every pose is there from every side`, () => {
   const index = JSON.parse(readFileSync(new URL(`${fighter}/index.json`, sheets), 'utf8'));
   assert.deepEqual([index.directions / index.step, index.teams], [8, teams]);
