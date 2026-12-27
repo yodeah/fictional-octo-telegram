@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 17:53 +0100 · A smaller download
+
+The game saves itself on your device so you can play offline. It now leaves out the pictures and pages of our art experiments, which would have added tens of megabytes. Everything you can play still works without a connection.
+
+**Check:** open the game once, switch your connection off and reload. The hunt and the Fight Sim still start.
+
 ### 2026-12-27 17:36 +0100 · Blows with weight behind them
 
 A new experiment beside the game shows a slash, a shield slam and a two-handed hammer animated from the legs up, next to today's versions, and a two against two bout where one side fights each way. Everything he carries and wears now weighs something: his body shifts to balance it, the armor gives on its straps, and the hammer has to be heaved up by the whole man. The weight and speed of the blow also decide how far the other man is thrown and how long he reels.

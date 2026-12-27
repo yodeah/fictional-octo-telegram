@@ -620,7 +620,10 @@ node tools/fight-capture.ts --help
 ## Build, offline and deploy
 
 - `npm run build` writes `dist/`. A plugin in `vite.config.ts` generates `sw.js`, which precaches
-  every built and `public/` file. Hashed assets are cache-first; everything else is network-first.
+  every built and `public/` file of the game. Hashed assets are cache-first; everything else is network-first.
+  The Blender experiments (`sprites/`, their pages and the scripts only they load; `EXPERIMENT` in that file) stay
+  out of it, so no player downloads them, and the worker does not touch their requests. `tests/offline.test.ts`
+  fails when a page is on neither side.
   The worker registers only in production builds.
 - The start screen's changelog comes from the repository's `CHANGELOG.md`: a plugin in `vite.config.ts`
   reads it at build time (`virtual:changelog`, parsed by `rules/changelog.ts`), so only entries with a
