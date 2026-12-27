@@ -177,6 +177,36 @@ public/fight.html ── <script> tags ─────────────�
    clip's frames as `[x, y, width, height, foot x, foot y]`. `sculpted-frames.js` loads them and hands
    the renderer a picture through `fighterSprite`. The set covers gladius and scutum in the red
    team's colors only. `tools/gladiator/closeup.py` renders the large picture under the stage.
+
+   **The new blows** are the next step of that experiment and are not in the game either. Open
+   [Blow comparison](http://localhost:8164/blow-compare.html) to see a slash, a shield slam and a war maul
+   with today's animation and with a new one, in turn, on a real hit. `tools/gladiator/blows.cjs` animates them
+   by hand: every channel (hips, ribs, hand, blade, shield, each foot) has its own keys in seconds, so the body
+   leads and the weapon drags, and two-bone limbs keep their length. `weights.cjs` then loads the pose with what
+   he carries. Every weapon, the shield and each worn piece has a mass: the hips shift to keep the whole of it
+   over his feet, heaving it presses his knees down, footfalls jar him, and worn pieces give on their straps.
+   The same masses decide what a hit does. The weight behind the blow times its speed, over everything the
+   victim weighs, gives how far he is thrown, how long he reels, whether he leaves the sand and how long the hit
+   hangs. The bake writes those numbers to the manifest beside each picture's time, and `sculpted-frames.js`
+   plays the pictures with `blow(facing, name, seconds)`. The game's rules do not use any of this: they push
+   every light weapon's victim the same and every heavy one's the same (`strike` in `sim-damage.js`), and
+   land hits closer than these lunges reach, about 1.2 units apart instead of 2.3 to 2.95.
+
+   [Two against two](http://localhost:8164/team-fight.html) puts them in a real bout, a gladius and a maul on
+   each side, and switches between new and today at any moment. `moves.cjs` adds what a bout needs besides:
+   running under each load, a stab, and today's own poses for dodging, reeling, kicking and falling. The sim is
+   the game's; the page itself draws a man back in his windup when he stands too close for his lunge, adds the
+   throw and the stagger of a new blow, and keeps shields whole, since there are no pictures without one. The
+   sheets are red; `sculpted-frames.js` dyes the cloth blue for the other side, and loads them smaller on phones.
+
+   The fighter there is a man made with MPFB, the MakeHuman add-on, instead of the sculpted muscles.
+   `human.py` takes his mesh and bone weights out of it into `human.npz` (MPFB is only needed for that), and
+   `person.py` bends him into a pose and measures him, so the same armor grows on him. Rebake with
+
+   ```bash
+   python3 tools/gladiator/bake.py --who human --blows --facings 0 2 4 6 8 10 12 14 --gears scutum --output idle/public/sprites/weighty-varro
+   python3 tools/gladiator/bake.py --who human --moves --facings 0 2 4 6 8 10 12 14 --gears scutum --output idle/public/sprites/weighty-moves
+   ```
 3. Edit shapes and materials in the `sprites-*.js` files (listed under the engine above). Start with
    `championFigure` in [`sprites-body.js`](../idle/public/engine/sprites-body.js), `murmilloHead` and `archerHead`
    in `sprites-heads.js` for the body and helmet, and `posture` in `sprites-poses.js` for visual poses. Keep armor and weapon art attached to the rig's joints so it follows each

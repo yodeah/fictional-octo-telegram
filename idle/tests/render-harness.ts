@@ -92,6 +92,7 @@ function fakeContext(trace: Trace, name: string) {
         if (key === 'setTransform') { const [a, , , , e, f] = args; target['matrix'] = { a, e, f }; }
         if (key === 'getTransform') return target['matrix'];
         if (key === 'createImageData') return { data: new Uint8ClampedArray(Number(args[0]) * Number(args[1]) * 4) };
+        if (key === 'getImageData') return { data: new Uint8ClampedArray(Number(args[2]) * Number(args[3]) * 4) };
         // Text is half as wide as its size, a character.
         if (key === 'measureText') return { width: String(args[0]).length * .5 * Number(/(\d+(\.\d+)?)px/.exec(String(target['font']))?.[1] ?? 10) };
         return undefined;

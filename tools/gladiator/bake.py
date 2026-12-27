@@ -4,6 +4,10 @@ Run from the repository root (about 15 minutes on an M1; a second worker only he
   python3 tools/gladiator/bake.py
 Options: --clips idle run, --facings 0 2, --output DIR, --workers N, --density PIXELS_PER_UNIT.
 Poses come from tools/gladiator/poses.cjs, which reads them out of the game's own rig.
+
+The hand-animated blows (tools/gladiator/blows.cjs), on the man MPFB made (about 8 minutes):
+  python3 tools/gladiator/bake.py --who human --blows --facings 0 2 4 6 8 10 12 14 --gears scutum --output idle/public/sprites/weighty-varro
+and with --moves instead of --blows, into weighty-moves, what a whole bout needs besides (about 18 minutes).
 """
 
 import argparse
@@ -27,6 +31,9 @@ def options(argv):
     p.add_argument('--workers', type=int, default=1)
     p.add_argument('--density', type=int, default=100)
     p.add_argument('--gears', nargs='+', default=['scutum', 'bare'])
+    p.add_argument('--who', choices=['sculpted', 'human'], default='sculpted')
+    p.add_argument('--blows', action='store_true')
+    p.add_argument('--moves', action='store_true')
     p.add_argument('--stage', type=Path)
     p.add_argument('--share', type=int)
     p.add_argument('--pack', action='store_true')
@@ -50,7 +57,7 @@ def work(args):
     for number, (clip, index, pose) in enumerate(jobs['poses']):
         if number % args.workers != args.share:
             continue
-        parts = figure.build(pose)
+        parts = figure.build(pose, who=args.who)
         for gear in args.gears:
             held = parts if gear == 'scutum' else figure.bare(parts)
             studio.place(held)
@@ -93,20 +100,28 @@ def pack(args):
             finish.save(args.output / f'{facing}-{gear}.webp', sheet, 76)
             ordered = {clip: [frames[i] for i in sorted(frames)] for clip, frames in sorted(clips.items())}
             (args.output / f'{facing}-{gear}.json').write_text(json.dumps(ordered, separators=(',', ':')) + '\n')
-    manifest = {'pixelsPerUnit': args.density, 'directions': jobs['directions'], 'loops': jobs['loops']}
+    step = jobs['directions'] // len(jobs['facings'])
+    manifest = {'pixelsPerUnit': args.density, 'directions': jobs['directions'], 'step': step, 'gears': args.gears, 'loops': jobs['loops'], **({'blows': jobs['blows']} if jobs['blows'] else {})}
     (args.output / 'manifest.json').write_text(json.dumps(manifest) + '\n')
 
 
 def main(args):
     data = json.loads(subprocess.check_output(['node', '-p', 'JSON.stringify(require(process.argv[1]).samples())', str(HERE / 'poses.cjs')]))
-    clips = [c for c in data['clips'] if not args.clips or c['name'] in args.clips]
+    clips, blows = data['clips'], []
+    if args.blows:
+        blows = json.loads(subprocess.check_output(['node', '-p', 'JSON.stringify(require(process.argv[1]).samples())', str(HERE / 'blows.cjs')]))
+        clips = [c for c in clips if c['name'] == 'idle'] + blows
+    if args.moves:
+        clips = blows = json.loads(subprocess.check_output(['node', '-p', 'JSON.stringify(require(process.argv[1]).samples())', str(HERE / 'moves.cjs')]))
+    clips = [c for c in clips if not args.clips or c['name'] in args.clips]
     with tempfile.TemporaryDirectory(prefix='ash-gladiator-') as stage:
         jobs = {'directions': data['directions'], 'facings': args.facings or list(range(data['directions'])),
                 'loops': [c['name'] for c in clips if c['loop']],
+                'blows': {c['name']: {key: c[key] for key in ('times', 'contact', 'seconds', 'impact')} for c in blows if 'times' in c},
                 'poses': [[c['name'], i, pose] for c in clips for i, pose in enumerate(c['poses'])]}
         (Path(stage) / 'jobs.json').write_text(json.dumps(jobs))
         base = [BLENDER, '--background', '--factory-startup', '--python-exit-code', '1', '--python', __file__, '--',
-                '--stage', stage, '--workers', str(args.workers), '--density', str(args.density), '--output', str(args.output.resolve()), '--gears', *args.gears]
+                '--stage', stage, '--workers', str(args.workers), '--density', str(args.density), '--output', str(args.output.resolve()), '--who', args.who, '--gears', *args.gears]
         workers = [subprocess.Popen([*base, '--share', str(i)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for i in range(args.workers)]
         # Read every worker as it goes, so none stalls on a full pipe.
         import threading

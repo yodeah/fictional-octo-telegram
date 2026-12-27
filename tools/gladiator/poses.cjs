@@ -26,9 +26,10 @@ const clips = [
 // The fall is the staggered body tipped over backward: how far, picture by picture.
 const falls = [.06, .22, .46, .72, 1, .96, 1];
 
-function samples() {
+// The champion's usual clips, or others for what he is holding.
+function samples(wanted = clips, holding = { weapon: 'gladius', shield: 'scutum' }) {
   const { rig, DIRECTIONS } = loadSprites();
-  const spec = { team: 0, kit: 'murmillo', rig: 'original', weapon: 'gladius', shield: 'scutum', cracks: 0 };
+  const spec = { team: 0, kit: 'murmillo', rig: 'original', cracks: 0, ...holding };
   const struck = rig(spec, 0, 'hurt', null, .3);
   const dead = { name: 'dead', loop: false, poses: falls.map(fall => ({
     // The sword arm opens as he goes down, so the blade ends flat on the sand.
@@ -37,7 +38,7 @@ function samples() {
   })) };
   return {
     directions: DIRECTIONS,
-    clips: [...clips.map(([anim, shape, count]) => ({
+    clips: [...wanted.map(([anim, shape, count]) => ({
       name: shape ? `${anim}:${shape}` : anim,
       loop: loops.includes(anim),
       poses: Array.from({ length: count }, (_, i) => {
@@ -48,4 +49,4 @@ function samples() {
   };
 }
 
-module.exports = { samples, clips };
+module.exports = { samples, clips, loadSprites };

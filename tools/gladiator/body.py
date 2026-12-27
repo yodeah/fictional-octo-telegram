@@ -10,7 +10,7 @@ UP = vec(0, 0, 1)
 class Skeleton:
     """The rig's joints in Blender axes (x forward, y to the left, z up), plus a frame for each bone."""
 
-    def __init__(self, joints):
+    def __init__(self, joints, board=(0, 0), both=False):
         j = {k: vec(v[0], -v[1], v[2]) for k, v in joints.items()}
         self.j = j
         self.feet, self.shins = {}, {}
@@ -37,7 +37,12 @@ class Skeleton:
         self.aim = unit(j['aim'])
         # The shield's normal, its left and its upright, turned as the painted board is.
         self.board = np.array([[.924, -.382, 0], [.382, .924, 0], [0, 0, 1]], dtype=np.float32)
-        self.clear_shield()
+        # An animated blow also swings and tips it.
+        self.board = turned(self.board, *board)
+        # With both hands on one haft there is no shield for the arm to keep behind.
+        self.both = both
+        if not both:
+            self.clear_shield()
 
     def clear_shield(self):
         """The painter draws the shield over the arm behind it. In the round the arm has to be behind it."""
@@ -173,7 +178,7 @@ def fist(field, s, side):
     """Fingers closed around a grip: the sword's for the right hand, the shield's bar for the left."""
     tag = 'L' if side > 0 else 'R'
     E, H = s.j['elbow' + tag], s.j['hand' + tag]
-    grip = s.aim if side < 0 else s.board[:, 1]
+    grip = s.aim if side < 0 or s.both else s.board[:, 1]
     back = H - E
     back = back - grip * float(back @ grip)
     back = unit(back) if np.linalg.norm(back) > .05 else frame(grip, UP)[:, 2]
@@ -262,9 +267,9 @@ def foot(field, s, side, F, A, low):
                        [.022, .023 if i else .029, .019 if i else .025]), .008)
 
 
-def sculpt(joints, step=.013):
+def sculpt(joints, step=.013, board=(0, 0), both=False):
     """Returns the skeleton, the whole body's field and one of each region for the armour to follow."""
-    s = Skeleton(joints)
+    s = Skeleton(joints, board, both)
     points = np.array(list(k for name, k in s.j.items() if name not in ('aim', 'side')))
     low, high = points.min(0) - .36, points.max(0) + .36
     low[2] = min(low[2], -.05)
@@ -292,27 +297,28 @@ def sculpt(joints, step=.013):
     return s, fields
 
 
+def flesh(s, v, n, open_):
+    """Warm flesh: red in the folds and at the joints, pale where the light has worn it, scars across it."""
+    t = smoothstep(.30, .92, open_)[:, None]
+    color = CREASE * (1 - t) + SKIN * t
+    for joint in ('elbowL', 'elbowR', 'kneeL', 'kneeR', 'handL', 'handR', 'footL', 'footR', 'shoulderL', 'shoulderR'):
+        near = np.exp(-((np.linalg.norm(v - s.j[joint], axis=1) / .12) ** 2))[:, None] * .38
+        color = color * (1 - near) + FLUSH * t * near + CREASE * (1 - t) * near
+    high = (smoothstep(.90, 1.0, open_) * smoothstep(.1, .8, n[:, 2]))[:, None] * .35
+    color = color * (1 - high) + PALE * high
+    for a, b, width in scars(s):
+        a, b = vec(a), vec(b)
+        along = np.clip((v - a) @ (b - a) / float((b - a) @ (b - a)), 0, 1)
+        far = np.linalg.norm(v - (a + along[:, None] * (b - a)), axis=1)
+        mark = (1 - smoothstep(width * .5, width, far))[:, None]
+        color = color * (1 - mark * .75) + np.array((1, .80, .68)) * mark * .75
+    return color * (.93 + .07 * smoothstep(0, 1.6, v[:, 2]))[:, None]
+
+
 def skin(s, fields):
-    def paint(v, n, open_):
-        """Warm flesh: red in the folds and at the joints, pale where the light has worn it, scars across it."""
-        t = smoothstep(.30, .92, open_)[:, None]
-        color = CREASE * (1 - t) + SKIN * t
-        for joint in ('elbowL', 'elbowR', 'kneeL', 'kneeR', 'handL', 'handR', 'footL', 'footR', 'shoulderL', 'shoulderR'):
-            near = np.exp(-((np.linalg.norm(v - s.j[joint], axis=1) / .12) ** 2))[:, None] * .38
-            color = color * (1 - near) + FLUSH * t * near + CREASE * (1 - t) * near
-        high = (smoothstep(.90, 1.0, open_) * smoothstep(.1, .8, n[:, 2]))[:, None] * .35
-        color = color * (1 - high) + PALE * high
-        for a, b, width in SCARS(s):
-            a, b = vec(a), vec(b)
-            along = np.clip((v - a) @ (b - a) / float((b - a) @ (b - a)), 0, 1)
-            far = np.linalg.norm(v - (a + along[:, None] * (b - a)), axis=1)
-            mark = (1 - smoothstep(width * .5, width, far))[:, None]
-            color = color * (1 - mark * .75) + np.array((1, .80, .68)) * mark * .75
-        return color * (.93 + .07 * smoothstep(0, 1.6, v[:, 2]))[:, None]
-
-    return solid('Body', fields['body'], paint, 0, .065)
+    return solid('Body', fields['body'], lambda v, n, open_: flesh(s, v, n, open_), 0, .065)
 
 
-def SCARS(s):
+def scars(s):
     return [(s.trunk(.80, .24, .06), s.trunk(.60, .27, .25), .012), (s.trunk(.34, .25, -.14), s.trunk(.26, .26, -.02), .010),
             (s.trunk(.72, -.21, .20), s.trunk(.46, -.23, -.02), .013), (s.trunk(.62, -.24, -.05), s.trunk(.52, -.22, -.21), .010)]

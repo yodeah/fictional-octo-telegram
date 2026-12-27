@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06141c">
+  <title>Two against two · Ash &amp; Obol</title>
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./engine/style.css">
+  <script src="./engine/data.js" defer></script>
+  <script src="./engine/sim-core.js" defer></script>
+  <script src="./engine/sim-fighter.js" defer></script>
+  <script src="./engine/sim-damage.js" defer></script>
+  <script src="./engine/sim-hazards.js" defer></script>
+  <script src="./engine/sim-actions.js" defer></script>
+  <script src="./engine/sim-decisions.js" defer></script>
+  <script src="./engine/sim.js" defer></script>
+  <script src="./engine/sprites-kit.js" defer></script>
+  <script src="./engine/sprites-effects.js" defer></script>
+  <script src="./engine/sprites-shots.js" defer></script>
+  <script src="./engine/sprites-poses.js" defer></script>
+  <script src="./engine/sprites-limbs.js" defer></script>
+  <script src="./engine/sprites-gear.js" defer></script>
+  <script src="./engine/sprites-weapons.js" defer></script>
+  <script src="./engine/sprites-rig.js" defer></script>
+  <script src="./engine/sprites-shields.js" defer></script>
+  <script src="./engine/sprites-heads.js" defer></script>
+  <script src="./engine/sprites-hats.js" defer></script>
+  <script src="./engine/sprites-armor.js" defer></script>
+  <script src="./engine/sprites-body.js" defer></script>
+  <script src="./engine/sprites.js" defer></script>
+  <script src="./engine/monsters.js" defer></script>
+  <script src="./engine/render-kit.js" defer></script>
+  <script src="./engine/render-blows.js" defer></script>
+  <script src="./engine/render-floor.js" defer></script>
+  <script src="./engine/render-scenery.js" defer></script>
+  <script src="./engine/render-stands.js" defer></script>
+  <script src="./engine/render-ambient.js" defer></script>
+  <script src="./engine/render-themes.js" defer></script>
+  <script src="./engine/render-obstacles.js" defer></script>
+  <script src="./engine/render-fighters.js" defer></script>
+  <script src="./engine/render-ground.js" defer></script>
+  <script src="./engine/render-effects.js" defer></script>
+  <script src="./engine/render-trails.js" defer></script>
+  <script src="./engine/render-hud.js" defer></script>
+  <script src="./engine/render-doors.js" defer></script>
+  <script src="./engine/render-camera.js" defer></script>
+  <script src="./engine/render.js" defer></script>
+  <script src="./engine/sculpted-frames.js" defer></script>
+  <script src="./engine/team-fight.js" defer></script>
+</head>
+<body>
+  <main class="varro-compare">
+    <header>
+      <h1>Two against two <small>Ash &amp; Obol</small></h1>
+      <button id="again" type="button" class="primary">New bout</button>
+    </header>
+    <div class="stage">
+      <canvas id="arena" aria-label="Two gladiators fight two others on the Drowned Temple arena floor: a sword and shield and a two-handed hammer on each side"></canvas>
+    </div>
+    <div class="versus"><span id="red">Red</span><span id="blue">Blue</span></div>
+    <div class="preview-controls">
+      <div class="pose-options" id="looks" role="group" aria-label="Who moves the new way">
+        <button type="button" data-value="mixed" aria-pressed="true">New vs today</button>
+        <button type="button" data-value="new" aria-pressed="false">All new</button>
+        <button type="button" data-value="today" aria-pressed="false">All today</button>
+      </div>
+      <div class="preview-fields">
+        <label>Speed <input id="pace" type="range" min="0.2" max="1" step="0.1" value="1"></label>
+      </div>
+      <p id="status" role="status"></p>
+    </div>
+  </main>
+</body>
+</html>

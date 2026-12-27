@@ -139,7 +139,7 @@ def baldric(s, fields):
 
 # ---- Cloth ----
 
-def drape(s, fields, angles, lengths, offset, rows_=26, pleat=0., pleats=9, sway=0., top=.055, flare=.0):
+def drape(s, fields, angles, lengths, offset, rows_=26, pleat=0., pleats=9, sway=(0., 0., 0.), top=.055, flare=.0):
     """Hang cloth from the belt: it falls straight, pushed out wherever the thighs are in its way."""
     c, m = s.trunk(top), s.pelvis
     low = np.minimum(np.minimum(fields['legL'].d, fields['legR'].d), fields['trunk'].d)
@@ -166,12 +166,18 @@ def drape(s, fields, angles, lengths, offset, rows_=26, pleat=0., pleats=9, sway
     fold = np.sin(angles[None] * pleats + np.sin(v[:, None] * 3) * .5) * pleat * (.25 + v[:, None])
     radius = touch + fold + flare * v[:, None] ** 1.5
     points = c + ways[None] * radius[:, :, None] - vec(0, 0, 1) * (v[:, None] * lengths[None])[:, :, None]
-    points = points - s.pelvis[:, 0] * (sway * .16 * v[:, None, None] ** 2)
+    # It trails the hips: behind him, to the side, and round him when he turns.
+    back, aside, swirl = sway
+    slack = v[:, None] ** 2
+    points = points - (s.pelvis[:, 0] * back + s.pelvis[:, 1] * aside) * (.16 * slack[:, :, None])
+    a = swirl * slack
+    rel = points - c
+    points = c + np.stack([rel[:, :, 0] * np.cos(a) - rel[:, :, 1] * np.sin(a), rel[:, :, 0] * np.sin(a) + rel[:, :, 1] * np.cos(a), rel[:, :, 2]], axis=2)
     points[:, :, 2] = np.maximum(points[:, :, 2], .03)
     return points.astype(np.float32), v, fold
 
 
-def skirt(s, fields, sway=0.):
+def skirt(s, fields, sway):
     parts = []
     # A crimson cloth, long before and behind, cut high at the hips.
     angles = np.linspace(-np.pi, np.pi, 145)[:-1]
@@ -192,7 +198,7 @@ def skirt(s, fields, sway=0.):
         if abs(middle) < .4:
             continue
         a = middle + np.linspace(-.185, .185, 7)
-        points, v, _ = drape(s, fields, a, np.full(7, .30), .040, rows_=22, sway=sway * .5, flare=.035)
+        points, v, _ = drape(s, fields, a, np.full(7, .30), .040, rows_=22, sway=[x * .6 for x in sway], flare=.035)
         # Square to its own face, with a rounded end.
         across = np.linspace(-1, 1, 7)
         points[-1, :, 2] += .035 * across ** 2

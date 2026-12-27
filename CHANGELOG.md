@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 17:36 +0100 · Blows with weight behind them
+
+A new experiment beside the game shows a slash, a shield slam and a two-handed hammer animated from the legs up, next to today's versions, and a two against two bout where one side fights each way. Everything he carries and wears now weighs something: his body shifts to balance it, the armor gives on its straps, and the hammer has to be heaved up by the whole man. The weight and speed of the blow also decide how far the other man is thrown and how long he reels.
+
+**Check:** Open `team-fight.html` and switch between New vs today, All new and All today. For a closer look, open `blow-compare.html`, press Hammer and lower Speed.
+
 ### 2026-12-27 16:28 +0100 · Varro, sculpted
 
 An experiment stands beside the game: Varro sculpted anew, with a crested helmet, eyes that burn behind the grille, a gilded tower shield and a gladius. He makes the same moves as the Varro you know, so you can put the two side by side, turn them round and slow them down. Or let them fight.

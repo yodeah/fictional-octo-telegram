@@ -5,78 +5,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { runInContext } from 'node:vm';
-import { fakeCanvas, renderPage } from './render-harness.ts';
+import { browser, folder as publicFolder, type Rect } from './compare-harness.ts';
 
-type Rect = [number, number, number, number, number, number];
 type Clips = Record<string, Rect[]>;
-interface Picture { image: { width: number; height: number }; x: number; y: number; w: number; h: number }
-interface Frames {
-  prepare: (facing: number, shield?: boolean) => Promise<void>;
-  prepareAll: () => Promise<unknown>;
-  sprite: (facing: number, shield: boolean, anim: string, shape: string | number | null, progress: number) => Picture | undefined;
-}
 interface Poses { directions: number; clips: { name: string; loop: boolean; poses: { joints: Record<string, number[]> }[] }[] }
 
-const publicFolder = new URL('../public/', import.meta.url);
 const folder = new URL('sprites/sculpted-varro/', publicFolder);
 const { samples } = createRequire(import.meta.url)('../../tools/gladiator/poses.cjs') as { samples: () => Poses };
 const TURN = Math.PI / 8;
-
-/** Something on the page: a control with a value, and buttons inside it. */
-class Element {
-  value = ''; checked = false; hidden = false; textContent = '';
-  dataset: { move?: string } = {}; children: Element[] = [];
-  attributes = new Map<string, string>();
-  private listeners = new Map<string, () => void>();
-  constructor(value = '', checked = false) { this.value = value; this.checked = checked; }
-  setAttribute(name: string, value: string) { this.attributes.set(name, value); }
-  addEventListener(name: string, listener: () => void) { this.listeners.set(name, listener); }
-  fire(name: string) { this.listeners.get(name)!(); }
-}
-
-function browser(missing = '') {
-  const page = renderPage();
-  const elements: Record<string, Element> = {
-    facing: new Element('2'), zoom: new Element('2'), pace: new Element('1'), turn: new Element(), play: new Element('', true),
-    older: new Element('painted'), 'older-name': new Element(), 'newer-name': new Element(), fight: new Element(), poses: new Element(), dials: new Element(), status: new Element()
-  };
-  elements['poses']!.children = ['guard', 'run', 'slash', 'fall'].map(move => Object.assign(new Element(), { dataset: { move } }));
-  const frames: ((now: number) => void)[] = [];
-  let now = 0;
-  Object.assign(page.scope, {
-    window: page.scope, URL, performance: { now: () => now },
-    document: {
-      currentScript: { src: new URL('engine/any.js', publicFolder).href },
-      createElement: () => fakeCanvas(page.trace),
-      getElementById: (id: string) => id === 'arena' ? fakeCanvas(page.trace, 900, 470) : elements[id]
-    },
-    Image: class { src = ''; naturalWidth = 384; naturalHeight = 384; decode() { return Promise.resolve(); } },
-    fetch: (url: URL) => {
-      const ok = existsSync(url) && !(missing && url.href.includes(missing));
-      return Promise.resolve({ ok, json: () => Promise.resolve(ok ? JSON.parse(readFileSync(url, 'utf8')) : null), blob: () => Promise.resolve(url) });
-    },
-    createImageBitmap: () => Promise.resolve(fakeCanvas(page.trace)),
-    requestAnimationFrame: (callback: (now: number) => void) => { frames.push(callback); }
-  });
-  const run = (name: string) => {
-    const file = new URL(`engine/${name}.js`, publicFolder);
-    runInContext(readFileSync(file, 'utf8'), page.scope as any, { filename: file.href });
-  };
-  run('varro-frames');
-  run('sculpted-frames');
-  return {
-    page, elements, run,
-    load: (): Promise<Frames> => (page.scope as any).HadesSculptedFrames.load(),
-    /** Lets the page draw for a while and returns the calls it made. */
-    play(seconds: number) {
-      page.trace.log = [];
-      for (let i = 0; i < seconds * 25; i++) { now += 40; frames.shift()!(now); }
-      return page.trace.log;
-    },
-    pick(move: string) { elements['poses']!.children.find(b => b.dataset.move === move)!.fire('click'); }
-  };
-}
 
 const sheet = (name: string): Clips => JSON.parse(readFileSync(new URL(name, folder), 'utf8'));
 

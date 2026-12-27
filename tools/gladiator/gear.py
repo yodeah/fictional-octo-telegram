@@ -136,7 +136,7 @@ def helmet():
     return parts
 
 
-def plume(sway):
+def plume(sway, drift=0.):
     """Horsehair standing in the crest box: rows of tapering locks that trail when he moves."""
     rng = np.random.default_rng(7)
     locks = []
@@ -146,8 +146,8 @@ def plume(sway):
         for side in (-1, 0, 1):
             root = vec(-.015, side * .016, .085) + vec(np.cos(rise), 0, np.sin(rise)) * (.330 + .018 * np.sin(min(rise, 3.4) * .9))
             long = (.205 + .055 * np.sin(u * np.pi) + .10 * u ** 2) * (1 - .10 * abs(side)) * rng.uniform(.90, 1.08)
-            way = unit(vec(np.cos(rise) - .30 - .35 * sway, side * .20 + rng.uniform(-.04, .04), np.sin(rise)))
-            droop = vec(-.42 - 1.0 * sway - .25 * u, 0, -.30 * u - .10)
+            way = unit(vec(np.cos(rise) - .30 - .35 * sway, side * .20 - .5 * drift + rng.uniform(-.04, .04), np.sin(rise)))
+            droop = vec(-.42 - 1.0 * sway - .25 * u, -1.2 * drift, -.30 * u - .10)
             t = np.linspace(0, 1, 9)[:, None]
             path = root + way * long * t + droop * long * t ** 2 * .75
             width = (.052 * np.sin(np.pi * np.clip(t[:, 0] * .72 + .24, 0, 1)) ** .8) * (1 - t[:, 0] ** 5)
@@ -365,13 +365,74 @@ def gladius():
     return [blade, hilt, grip]
 
 
+@once
+def maul():
+    """The two-handed war maul: a hickory haft, and a forged block as big as his head. x along the haft, y to a face."""
+    f = Field((-.52, -.11, -.11), (1.80, .11, .11), .011)
+    f.add(tube([vec(-.47, 0, 0), vec(.5, 0, 0), vec(1.72, 0, 0)], [.048, .043, .047]))
+    f.add(ellipsoid((-.49, 0, 0), (.055, .066, .066)), .01)
+
+    def wood(v, n, open_):
+        streak = .5 + .5 * np.sin(v[:, 0] * 3 + 9 * np.arctan2(v[:, 2], v[:, 1]))
+        color = mix((.50, .29, .16), (.33, .17, .09), streak * .8)
+        wrap = (v[:, 0] > -.40) & (v[:, 0] < .92)
+        winding = np.abs(((v[:, 0] * 11 + np.arctan2(v[:, 2], v[:, 1]) / (2 * np.pi)) % 1) - .5)
+        color = np.where(wrap[:, None], mix(LEATHER, LEATHER_DEEP, smoothstep(.36, .5, winding)), color)
+        band = (v[:, 0] > .94) & (v[:, 0] < 1.08)
+        return np.where(band[:, None], RED, np.where((v[:, 0] < -.44)[:, None], IRON_DEEP, color))
+
+    haft = solid('Haft', f, wood, 0, .03)
+    h = Field((1.26, -.50, -.27), (1.92, .50, .27), .013)
+    h.add(box((1.573, 0, 0), (.165, .30, .165), None, .03))
+    for side in (-1, 1):
+        # Striking faces flare out past the block.
+        h.add(box((1.573, side * .345, 0), (.215, .062, .215), None, .025), .03)
+        h.cut(ellipsoid((1.573, side * .455, 0), (.17, .060, .17)), .01)
+    h.add(box((1.573, 0, 0), (.200, .075, .200), None, .02), .01)
+    h.add(cone(vec(1.76, 0, 0), vec(1.87, 0, 0), .055, .016), .02)
+    for a in (-1, 1):
+        for b in (-1, 1):
+            h.add(ellipsoid((1.573 + a * .10, b * .19, .165), (.022, .022, .018)), .004)
+            h.add(ellipsoid((1.573 + a * .10, b * .19, -.165), (.022, .022, .018)), .004)
+
+    def iron(v, n, open_):
+        y = np.abs(v[:, 1])
+        color = mix(IRON_DEEP, STEEL, .30 + .22 * grain(v, 6, 2))
+        color = np.where((y > .285)[:, None], mix(STEEL, IRON_DEEP, .15 + .25 * grain(v, 8, 5)), color)
+        # Old blood on the faces that no scrubbing gets out.
+        color = mix(color, (.42, .05, .07), smoothstep(.36, .41, y) * smoothstep(-.1, .5, grain(v, 7, 9)) * .7)
+        return np.where((y < .082)[:, None], mix(GOLD, GOLD_DEEP, smoothstep(.8, .3, open_) * .8), color)
+
+    return [haft, solid('Maul head', h, iron, 1, .05)]
+
+
+def wake(path):
+    """The smear a fast blade leaves: a crescent from where it is back to where it was, thinning to the tip's own path."""
+    grips, tips = (np.array([[p[0], -p[1], p[2]] for p in side], np.float32) for side in zip(*path))
+    t = np.linspace(0, 1, 40)
+    old = np.linspace(0, 1, len(grips))
+    grips, tips = (np.stack([np.interp(t, old, side[:, i]) for i in range(3)], 1) for side in (grips, tips))
+    u = np.linspace(0, 1, 9)
+    inner = .42 + .55 * t ** .7
+    # Behind a hammer only the head leaves a mark; it is heavy, so the mark is wide.
+    along_ = inner[:, None] + (1.02 - inner[:, None]) * u
+    points = grips[:, None] + (tips - grips)[:, None] * along_[:, :, None]
+    verts, faces = grid(points.astype(np.float32))
+    age, out = np.repeat(t, 9), np.tile(u, 40)
+    color = mix(mix(np.tile((1, .97, .88), (len(verts), 1)), (1, .74, .42), smoothstep(.1, .7, age)), (.86, .30, .18), smoothstep(.55, 1, age - .25 * out))
+    return Part('Wake', verts, faces, None, color, 0, 1, .55, 0)
+
+
 def carry(s, pose):
     """Put everything in his hands and on his head."""
     j = s.j
     # Set low on the neck, as the painted helmet is.
-    parts = [p.moved(s.head, j['head'] - vec(0, 0, .02)) for p in [*helmet(), plume(pose['sway'])]]
+    parts = [p.moved(s.head, j['head'] - vec(0, 0, .02)) for p in [*helmet(), plume(min(pose['sway'], 1.1), pose.get('drift', 0))]]
     across = unit(j['side'] - s.aim * float(j['side'] @ s.aim))
     sword = np.stack([s.aim, across, np.cross(s.aim, across)], axis=1)
-    parts += [p.moved(sword, j['handR']) for p in gladius()]
-    parts += [p.moved(s.board, j['handL'] - s.board[:, 0] * .05) for p in scutum()]
+    parts += [p.moved(sword, j['handR']) for p in (maul if s.both else gladius)()]
+    if not s.both:
+        parts += [p.moved(s.board, j['handL'] - s.board[:, 0] * .05) for p in scutum()]
+    if pose.get('wake'):
+        parts.append(wake(pose['wake']))
     return parts

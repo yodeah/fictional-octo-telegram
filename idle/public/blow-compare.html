@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06141c">
+  <title>Blow comparison · Ash &amp; Obol</title>
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./engine/style.css">
+  <script src="./engine/data.js" defer></script>
+  <script src="./engine/sim-core.js" defer></script>
+  <script src="./engine/sim-fighter.js" defer></script>
+  <script src="./engine/sim-damage.js" defer></script>
+  <script src="./engine/sim-hazards.js" defer></script>
+  <script src="./engine/sim-actions.js" defer></script>
+  <script src="./engine/sim-decisions.js" defer></script>
+  <script src="./engine/sim.js" defer></script>
+  <script src="./engine/sprites-kit.js" defer></script>
+  <script src="./engine/sprites-effects.js" defer></script>
+  <script src="./engine/sprites-shots.js" defer></script>
+  <script src="./engine/sprites-poses.js" defer></script>
+  <script src="./engine/sprites-limbs.js" defer></script>
+  <script src="./engine/sprites-gear.js" defer></script>
+  <script src="./engine/sprites-weapons.js" defer></script>
+  <script src="./engine/sprites-rig.js" defer></script>
+  <script src="./engine/sprites-shields.js" defer></script>
+  <script src="./engine/sprites-heads.js" defer></script>
+  <script src="./engine/sprites-hats.js" defer></script>
+  <script src="./engine/sprites-armor.js" defer></script>
+  <script src="./engine/sprites-body.js" defer></script>
+  <script src="./engine/sprites.js" defer></script>
+  <script src="./engine/monsters.js" defer></script>
+  <script src="./engine/render-kit.js" defer></script>
+  <script src="./engine/render-blows.js" defer></script>
+  <script src="./engine/render-floor.js" defer></script>
+  <script src="./engine/render-scenery.js" defer></script>
+  <script src="./engine/render-stands.js" defer></script>
+  <script src="./engine/render-ambient.js" defer></script>
+  <script src="./engine/render-themes.js" defer></script>
+  <script src="./engine/render-obstacles.js" defer></script>
+  <script src="./engine/render-fighters.js" defer></script>
+  <script src="./engine/render-ground.js" defer></script>
+  <script src="./engine/render-effects.js" defer></script>
+  <script src="./engine/render-trails.js" defer></script>
+  <script src="./engine/render-hud.js" defer></script>
+  <script src="./engine/render-doors.js" defer></script>
+  <script src="./engine/render-camera.js" defer></script>
+  <script src="./engine/render.js" defer></script>
+  <script src="./engine/sculpted-frames.js" defer></script>
+  <script src="./engine/blow-compare.js" defer></script>
+</head>
+<body>
+  <main class="varro-compare">
+    <header>
+      <h1>Blows, today and new <small>Ash &amp; Obol</small></h1>
+    </header>
+    <div class="stage">
+      <canvas id="arena" aria-label="One Varro strikes another on the Drowned Temple arena floor, with today's animation and the new one in turn"></canvas>
+    </div>
+    <div class="versus"><span id="showing" role="status">Loading the new blows…</span></div>
+    <div class="preview-controls">
+      <div class="pose-options" id="blows" role="group" aria-label="Blow">
+        <button type="button" data-value="slash" aria-pressed="true">Slash</button>
+        <button type="button" data-value="slam" aria-pressed="false">Shield slam</button>
+        <button type="button" data-value="hammer" aria-pressed="false">Hammer</button>
+      </div>
+      <div class="pose-options" id="versions" role="group" aria-label="Animation">
+        <button type="button" data-value="both" aria-pressed="true">In turn</button>
+        <button type="button" data-value="today" aria-pressed="false">Today</button>
+        <button type="button" data-value="new" aria-pressed="false">New</button>
+      </div>
+      <div class="preview-fields">
+        <label>Direction <input id="facing" type="range" min="0" max="7" step="1" value="0"></label>
+        <label>Speed <input id="pace" type="range" min="0.1" max="1" step="0.1" value="1"></label>
+      </div>
+      <p>Both use the game's own timing: the hit lands at the same moment and the blow takes about as long. The new one starts a step further back. How far it throws him and how long he reels come from the weight of the weapon and its speed, against his own weight in armor.</p>
+    </div>
+  </main>
+</body>
+</html>

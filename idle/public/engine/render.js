@@ -72,8 +72,9 @@
 
   // walk: { dx, stride, speed } shows the first fighter walking in or out, dx units from where they stand.
   // intro: 0 to 1 through the boss's introduction. fade: how black the screen is.
+  // near: the least the camera zooms in, for looking at one blow.
   // doors: { kinds, open, chosen, rest } draws the catacomb doors and stair; at rest the camera holds them.
-  function draw(duel, dt, { debug = false, pose, rigs, previewSprite, fighterSprite, walk, intro, fade = 0, bare = false, doors, unseen = false } = {}) {
+  function draw(duel, dt, { debug = false, pose, rigs, previewSprite, fighterSprite, walk, intro, fade = 0, bare = false, doors, unseen = false, near = 0 } = {}) {
     if (walk) {
       const hero = duel.fighters[0];
       duel = { ...duel, fighters: [{ ...hero, x: hero.x + walk.dx, vx: walk.speed, vy: 0, gait: 1, stride: walk.stride, action: null, dash: null }, ...duel.fighters.slice(1)] };
@@ -104,7 +105,7 @@
     S.ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
     S.ctx.fillStyle = '#050f17';
     S.ctx.fillRect(0, 0, S.width, S.height);
-    const z = pose?.zoom ?? camera.zoom;
+    const z = pose?.zoom ?? Math.max(camera.zoom, near);
     // A paused frame or hit stop must keep the previous camera transform.
     if (dt > 0) {
       S.shakeX = rand(-S.shake, S.shake);

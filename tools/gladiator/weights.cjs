@@ -1,0 +1,72 @@
+// What everything on him weighs, and what that does to the body carrying it. Kilograms, a little heavier than
+// history, since he has to look loaded at arena size.
+const BODY = 85, STEP = 1 / 240, GRAVITY = 14;
+const worn = { helmet: 5, pauldron: 4, manica: 3, baldric: 2, belt: 6, greave: 3 };
+const held = { gladius: 1.4, scutum: 11, maul: 13 };
+const total = Object.values(worn).reduce((sum, kilos) => sum + kilos, BODY);
+
+// A piece hanging on straps: heavy ones answer late and swing slowly, light ones rattle.
+function strap(kilos) {
+  const pull = (2 * Math.PI * 7 / Math.sqrt(kilos / 3)) ** 2, drag = .55 * Math.sqrt(pull);
+  let at = [0, 0, 0], speed = [0, 0, 0];
+  return push => {
+    speed = speed.map((v, i) => v + (-pull * at[i] - drag * v - push[i]) * STEP);
+    at = at.map((v, i) => Math.max(-.045, Math.min(.045, v + speed[i] * STEP)));
+    return at;
+  };
+}
+
+// Eases toward a value that jumps about, as a body with mass must.
+function follower(seconds) {
+  let at;
+  return value => {
+    at = at ? at.map((v, i) => v + (value[i] - v) * STEP / seconds) : value;
+    return at;
+  };
+}
+
+// How the body answers its load through a whole blow, step by step. at(time) gives the hand-made pose: where
+// each load, the hips, the chest and the head are, and when a foot is off the sand.
+function bear(at, seconds) {
+  const track = Array.from({ length: Math.ceil(seconds / STEP) + 1 }, (_, i) => at(i * STEP));
+  // Acceleration, from three steps to either side so the keys' corners don't rattle him.
+  const force = (i, spot) => {
+    const [a, b, c] = [i - 6, i, i + 6].map(n => spot(track[Math.max(0, Math.min(track.length - 1, n))]));
+    return b.map((v, k) => (a[k] - 2 * v + c[k]) / (6 * STEP) ** 2);
+  };
+  const lever = ({ loads, hips }) => [0, 1].map(k => loads.reduce((sum, [kilos, spot]) => sum + kilos * (spot[k] - hips[k]), 0) / total);
+  const rest = lever(track[0]), lean = follower(.045), sink = follower(.03);
+  const straps = Object.entries(worn).map(([name, kilos]) => [name, strap(kilos), { helmet: 'head', belt: 'hips', greave: 'hips' }[name] ?? 'chest']);
+  let bounce = 0, bounceSpeed = 0;
+  return track.map((now, i) => {
+    // The hips go the other way from what the hands hold out, so the weight stays over his feet.
+    const [ahead, aside] = lean(lever(now).map((v, k) => (rest[k] - v) * 1.7));
+    // Heaving a load up, or stopping it, presses him into the sand; letting it drop lightens him.
+    const [press] = sink([now.loads.reduce((sum, [kilos, spot], n) => sum + kilos * force(i, moment => moment.loads[n][1])[2], 0) / (total * GRAVITY)]);
+    // Each footfall jars all of it: the knees give and push back.
+    const landed = i > 0 && now.feet.some((up, foot) => up < .004 && track[i - 1].feet[foot] >= .004);
+    if (landed) bounceSpeed -= .010 * (total + now.loads.reduce((sum, [kilos]) => sum + kilos, 0));
+    bounceSpeed += (-900 * bounce - 34 * bounceSpeed) * STEP;
+    bounce += bounceSpeed * STEP;
+    // Into the blow and out of it he stands as the guard has him.
+    const share = Math.min(1, Math.min(i, track.length - 1 - i) * STEP / .08);
+    return {
+      ahead: ahead * share, aside: aside * share, sink: share * (Math.max(-.05, Math.min(.12, press * .16)) - Math.max(-.09, Math.min(.03, bounce))),
+      loose: Object.fromEntries(straps.map(([name, swing, anchor]) => [name, [...swing(force(i, moment => moment[anchor]).map(v => v * .22))]]))
+    };
+  });
+}
+
+// What a hit does to the one who takes it: the weight behind the blow and its speed, against everything he weighs.
+// Behind a blade is little more than the arm; behind the shield, the shoulder; the maul brings its own.
+const behind = { gladius: 1.2, scutum: 12, maul: 7 };
+function impact(striker, speed, victim = ['gladius', 'scutum']) {
+  const mass = victim.reduce((sum, item) => sum + held[item], total);
+  const jolt = (held[striker] + behind[striker]) * speed / mass;
+  return {
+    // How far he is driven back, how long he reels, how high he leaves the sand and how long the hit hangs.
+    push: .2 * jolt, stagger: .09 * jolt, lift: Math.max(0, jolt - 6.5) * .075, freeze: .03 + .011 * jolt
+  };
+}
+
+module.exports = { bear, impact, worn, held, STEP };
