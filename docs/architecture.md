@@ -158,6 +158,25 @@ public/fight.html ── <script> tags ─────────────�
    That preset runs the standard murmillo mirror bout. Blender Varro uses the red team and
    baked frames while holding gladius and scutum, with procedural sprites for unsupported
    gear and falls.
+   **Sculpted Varro** is a later Blender experiment, kept apart from the game: nothing links to it, and
+   the decision in [arena-look-plan.md](arena-look-plan.md) stands unless the user changes it. Open
+   [Varro comparison](http://localhost:8164/varro-compare.html) to see it beside Original Varro or
+   either November bake, in the same moves off the same rig, or fighting. `tools/gladiator/` holds the source:
+   `poses.cjs` reads every pose out of the game's `rig()`; `sdf.py` is the sculpting kernel (smooth
+   signed-distance shapes meshed with surface nets); `body.py` lays muscles over the joints again for
+   each pose; `armor.py` grows armor and cloth from that body's surface; `gear.py` models the helmet, tower
+   shield and gladius once; `studio.py` has the cel material and arena camera; `finish.py` adds the ink and
+   the rim. Rebake from the repository root (about 15 minutes on an M1) with
+
+   ```bash
+   python3 tools/gladiator/bake.py
+   ```
+
+   It writes one sheet and one index per facing to `idle/public/sprites/sculpted-varro/` at 100 pixels per
+   arena unit, the most the painted sprites use: 16 facings with the shield, 8 without. Indexes list each
+   clip's frames as `[x, y, width, height, foot x, foot y]`. `sculpted-frames.js` loads them and hands
+   the renderer a picture through `fighterSprite`. The set covers gladius and scutum in the red
+   team's colors only. `tools/gladiator/closeup.py` renders the large picture under the stage.
 3. Edit shapes and materials in the `sprites-*.js` files (listed under the engine above). Start with
    `championFigure` in [`sprites-body.js`](../idle/public/engine/sprites-body.js), `murmilloHead` and `archerHead`
    in `sprites-heads.js` for the body and helmet, and `posture` in `sprites-poses.js` for visual poses. Keep armor and weapon art attached to the rig's joints so it follows each

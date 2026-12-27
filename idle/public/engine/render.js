@@ -128,7 +128,7 @@
         if (previewSprite?.index === f.index) {
           if (previewSprite.frame) blit(previewSprite.frame, f.x, f.y);
         } else {
-          drawFighter(duel, f, pose, rigs?.[f.index]);
+          drawFighter(duel, f, pose, rigs?.[f.index], fighterSprite);
         }
       }
       return;

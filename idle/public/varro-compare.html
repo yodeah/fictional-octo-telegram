@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06141c">
+  <title>Varro comparison · Ash &amp; Obol</title>
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./engine/style.css">
+  <script src="./engine/data.js" defer></script>
+  <script src="./engine/sim-core.js" defer></script>
+  <script src="./engine/sim-fighter.js" defer></script>
+  <script src="./engine/sim-damage.js" defer></script>
+  <script src="./engine/sim-hazards.js" defer></script>
+  <script src="./engine/sim-actions.js" defer></script>
+  <script src="./engine/sim-decisions.js" defer></script>
+  <script src="./engine/sim.js" defer></script>
+  <script src="./engine/sprites-kit.js" defer></script>
+  <script src="./engine/sprites-effects.js" defer></script>
+  <script src="./engine/sprites-shots.js" defer></script>
+  <script src="./engine/sprites-poses.js" defer></script>
+  <script src="./engine/sprites-limbs.js" defer></script>
+  <script src="./engine/sprites-gear.js" defer></script>
+  <script src="./engine/sprites-weapons.js" defer></script>
+  <script src="./engine/sprites-rig.js" defer></script>
+  <script src="./engine/sprites-shields.js" defer></script>
+  <script src="./engine/sprites-heads.js" defer></script>
+  <script src="./engine/sprites-hats.js" defer></script>
+  <script src="./engine/sprites-armor.js" defer></script>
+  <script src="./engine/sprites-body.js" defer></script>
+  <script src="./engine/sprites.js" defer></script>
+  <script src="./engine/monsters.js" defer></script>
+  <script src="./engine/render-kit.js" defer></script>
+  <script src="./engine/render-blows.js" defer></script>
+  <script src="./engine/render-floor.js" defer></script>
+  <script src="./engine/render-scenery.js" defer></script>
+  <script src="./engine/render-stands.js" defer></script>
+  <script src="./engine/render-ambient.js" defer></script>
+  <script src="./engine/render-themes.js" defer></script>
+  <script src="./engine/render-obstacles.js" defer></script>
+  <script src="./engine/render-fighters.js" defer></script>
+  <script src="./engine/render-ground.js" defer></script>
+  <script src="./engine/render-effects.js" defer></script>
+  <script src="./engine/render-trails.js" defer></script>
+  <script src="./engine/render-hud.js" defer></script>
+  <script src="./engine/render-doors.js" defer></script>
+  <script src="./engine/render-camera.js" defer></script>
+  <script src="./engine/render.js" defer></script>
+  <script src="./engine/varro-frames.js" defer></script>
+  <script src="./engine/sculpted-frames.js" defer></script>
+  <script src="./engine/varro-compare.js" defer></script>
+</head>
+<body>
+  <main class="varro-compare">
+    <header>
+      <h1>Varro, old and new <small>Ash &amp; Obol</small></h1>
+      <button id="fight" type="button" class="primary">Watch them fight</button>
+    </header>
+    <div class="stage">
+      <canvas id="arena" aria-label="An older Varro on the left and the sculpted Varro on the right on the Drowned Temple arena floor"></canvas>
+    </div>
+    <div class="versus"><span id="older-name">Original Varro</span><span id="newer-name">Sculpted Varro</span></div>
+    <div class="preview-controls">
+      <div class="pose-options" id="poses" role="group" aria-label="Move">
+        <button type="button" data-move="guard" aria-pressed="true">Guard</button>
+        <button type="button" data-move="run" aria-pressed="false">Run</button>
+        <button type="button" data-move="slash" aria-pressed="false">Slash</button>
+        <button type="button" data-move="stab" aria-pressed="false">Stab</button>
+        <button type="button" data-move="bash" aria-pressed="false">Bash</button>
+        <button type="button" data-move="kick" aria-pressed="false">Kick</button>
+        <button type="button" data-move="dash" aria-pressed="false">Dash</button>
+        <button type="button" data-move="stagger" aria-pressed="false">Stagger</button>
+        <button type="button" data-move="fall" aria-pressed="false">Fall</button>
+      </div>
+      <div class="preview-fields" id="dials">
+        <label>Facing <input id="facing" type="range" min="0" max="15" step="any" value="2"></label>
+        <label>Zoom <input id="zoom" type="range" min="1" max="3.4" step="0.1" value="2.6"></label>
+        <label>Speed <input id="pace" type="range" min="0.1" max="1" step="0.1" value="1"></label>
+        <label class="check"><input id="turn" type="checkbox"> Turn</label>
+        <label class="check"><input id="play" type="checkbox" checked> Play</label>
+      </div>
+      <div class="preview-fields">
+        <label>Left side
+          <select id="older">
+            <option value="painted">Original Varro · in the game today</option>
+            <option value="opus-varro">Opus Varro · November</option>
+            <option value="blender-varro">Blender Varro · November</option>
+          </select>
+        </label>
+      </div>
+      <p id="status" role="status"></p>
+    </div>
+    <figure>
+      <img src="./sprites/sculpted-varro/closeup.webp" width="1680" height="760" alt="Sculpted Varro in his guard, seen from three sides: crested helmet with burning eyes, tower shield with gilded wings and a skull boss, gladius, quilted sleeve and engraved greave">
+      <figcaption>The same model rendered larger than the game draws it.</figcaption>
+    </figure>
+  </main>
+</body>
+</html>

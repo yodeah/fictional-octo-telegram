@@ -142,7 +142,8 @@
       const grip = reachLook(duel, f, { reach: weapon.reach }, true);
       if (grip !== 'thrust') spec.grip = grip;
     }
-    return fighterSprite?.(f, facing, anim === 'release' ? 'windup' : anim, shapeName)
+    // A baked set has no pictures of the release: it holds the end of its windup until the blow.
+    return fighterSprite?.(f, facing, anim === 'release' ? 'windup' : anim, shapeName, anim === 'release' ? 1 : progress)
       ?? Sprites.get(spec, facing, anim, shapeName, progress);
   }
 

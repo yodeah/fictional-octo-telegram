@@ -124,3 +124,15 @@ main.sprite-preview { width: 100%; min-width: 0; max-width: 390px; padding: 8px 
   .banner { width: 92%; white-space: normal; text-wrap: balance; }
   .result { width: 90%; white-space: normal; }
 }
+
+/* The Varro comparison, an art tool: a wide stage on desktop, a squarer one on a phone. */
+main.varro-compare { min-width: 0; max-width: 1100px; }
+.varro-compare .versus { display: flex; margin-top: 10px; }
+.varro-compare .versus span { flex: 1; text-align: center; color: #ffe4a9; font: bold 16px Georgia, serif; }
+.varro-compare .preview-fields label { min-width: 0; }
+.varro-compare :is(select, input[type="range"]) { width: 100%; }
+.varro-compare .check input { width: 22px; }
+.varro-compare #fight { min-height: 44px; }
+.varro-compare figure { margin: 22px 0 0; }
+.varro-compare img { display: block; width: 100%; height: auto; border-radius: 6px; }
+.varro-compare figcaption { margin-top: 6px; color: #cbb6a8; }

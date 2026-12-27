@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 16:28 +0100 · Varro, sculpted
+
+An experiment stands beside the game: Varro sculpted anew, with a crested helmet, eyes that burn behind the grille, a gilded tower shield and a gladius. He makes the same moves as the Varro you know, so you can put the two side by side, turn them round and slow them down. Or let them fight.
+
+**Check:** Open `varro-compare.html`, try Slash and Run with Turn on, then press Watch them fight.
+
 ### 2026-12-27 14:17 +0100 · Axes strike with the edge
 
 Axes, swords, curved blades and war hammers now come down with their cutting edge or striking face first, whichever way the fighter faces. At the moment of a hit you can see the head land on your opponent, even when they stand in front of it.

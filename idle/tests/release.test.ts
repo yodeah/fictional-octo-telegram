@@ -174,11 +174,14 @@ test('GIVEN a spear thrust in release WHEN the rival moves THEN its reach follow
   assert.equal(poses(.41)[1], 'thrust-jab', 'decided once it has landed');
 });
 
-test('GIVEN a rig with pictures of its own WHEN the weapon is released THEN it is asked for its windup', () => {
-  const seen = new Set<string>();
-  const { poses } = asked({}, { fighterSprite: (_f: unknown, _facing: number, anim: string) => { seen.add(anim); } });
+test('GIVEN a rig with pictures of its own WHEN the weapon is released THEN it is asked for the end of its windup', () => {
+  const seen = new Map<string, number>();
+  const { poses } = asked({}, { fighterSprite: (_f: unknown, _facing: number, anim: string, _shape: string, progress: number) => { seen.set(anim, progress); } });
+  poses(.17);
+  assert.equal(seen.get('windup'), .17 / .34);
   poses(.399);
-  assert.ok(seen.has('windup') && !seen.has('release'));
+  assert.equal(seen.get('windup'), 1, 'held at its end');
+  assert.ok(!seen.has('release'));
 });
 
 test('GIVEN a closer enemy behind a spearman WHEN the enemy in front approaches THEN guard and stride use the forward distance with a steady grip', () => {
