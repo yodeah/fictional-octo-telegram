@@ -2,7 +2,8 @@
 // Every part keeps its own time: the hips go first, the ribs follow, then the arm, and what he carries comes
 // last and is last to stop. World units around the feet: x ahead, y to the weapon side, z up; angles in radians.
 
-const { bear, impact, held, STEP } = require('./weights.cjs');
+const { bear, impact, held, worn, STEP } = require('./weights.cjs');
+const { falling } = require('./chain.cjs');
 
 const UPPER = .51, FORE = .48, THIGH = .70, SHIN = .70, ANKLE = .11;
 const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
@@ -178,10 +179,21 @@ function skeleton(c, y = 0) {
   const pair = (middle, turn, half, tilt) => [-1, 1].map(side => add(middle, [-Math.sin(turn) * half * side, Math.cos(turn) * half * side, -tilt * half * side]));
   const [hipL, hipR] = pair(hips, c.hips, .21, 0);
   const [shoulderL, shoulderR] = pair(add(chest, [0, 0, .11]), c.chest, .48, c.bank);
-  const aim = c.heft === undefined ? way(c.bladeTurn, c.bladeLift) : circle(c.plane, c.heft);
+  const aim = c.bowX !== undefined ? way(c.bowTurn, c.bowLift) : c.heft === undefined ? way(c.bladeTurn, c.bladeLift) : circle(c.plane, c.heft);
   let right = c.heft === undefined ? add(shoulderR, way(c.handTurn, c.handLift), c.reach) : [c.anchor + c.handX, c.handY, c.handZ];
   let left = [c.anchor + c.shieldX, c.shieldY, c.shieldZ];
-  if (c.heft !== undefined) {
+  let bow = c.bowX !== undefined && { at: [c.anchor + c.bowX, c.bowY, c.bowZ], ...bowAxes(c) };
+  // Where the hands are given against the ground, a body that is thrown about takes them along.
+  if (c.follows) {
+    const from = c.follows, a = c.chest - from.turn, middle = shoulderL.map((v, i) => (v + shoulderR[i]) / 2);
+    const along = spot => { const [x, y, z] = sub(spot, from.at); return add(middle, [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z]); };
+    if (c.heft !== undefined) right = along(right);
+    left = along(left);
+    if (bow) bow = { ...bow, at: along(bow.at) };
+  }
+  if (c.tug) right = add(right, c.tug);
+  if (bow) [right, left] = onBow(c, bow, hips).map((hand, side) => within(hand, side ? shoulderL : shoulderR));
+  else if (c.heft !== undefined) {
     // Both hands stay on the haft: it is drawn in until each arm reaches.
     for (let i = 0; i < 12; i++) {
       right = within(right, shoulderR);
@@ -189,40 +201,89 @@ function skeleton(c, y = 0) {
       right = add(left, aim, -c.slide);
     }
   }
+  // Arms nobody holds up any more fall open from the shoulder.
+  if (c.sprawl) {
+    const { by, right: outR, left: outL } = c.sprawl;
+    right = right.map((v, i) => v + (shoulderR[i] + outR[i] - v) * by);
+    left = left.map((v, i) => v + (shoulderL[i] + outL[i] - v) * by);
+  }
   const [elbowR, handR] = limb(shoulderR, right, UPPER, FORE, [-.35, .55, -.55]);
   const [elbowL, handL] = limb(shoulderL, left, UPPER, FORE, [-.35, -.45, -.75]);
-  const legs = [[hipL, [c.leadX, -(c.stance ?? .47), c.leadZ], [.8, -.12, .2]], [hipR, [c.rearX, c.stance ?? .52, c.rearZ], [.8, .28, .2]]].map(([hip, foot, hint]) => {
+  const legs = [[hipL, [c.leadX, c.leadY ?? -(c.stance ?? .47), c.leadZ], [.8, -.12, .2]], [hipR, [c.rearX, c.stance ?? .52, c.rearZ], [.8, .28, .2]]].map(([hip, foot, hint]) => {
     const [knee, ankle] = limb(hip, add(foot, [0, 0, ANKLE]), THIGH, SHIN, hint);
     return { knee, foot: add(ankle, [0, 0, -ANKLE]) };
   });
   return { hipL, hipR, footL: legs[0].foot, footR: legs[1].foot, kneeL: legs[0].knee, kneeR: legs[1].knee, waist, chest, neck, head,
-    shoulderL, shoulderR, elbowL, elbowR, handL, handR, aim: aim.map(v => v * 1.38) };
+    shoulderL, shoulderR, elbowL, elbowR, handL, handR, aim: aim.map(v => v * 1.38), ...bow && { bow } };
 }
 
+// The crossbow lies along its own aim, `side` its right limb and `top` the groove. From the grip: butt behind, then the nut
+// that holds the string, the limbs and the stirrup in front.
+const BOW = { butt: -.50, nut: .20, slack: .80, fore: .60, stirrup: 1.30 };
+function bowAxes(c) {
+  const aim = way(c.bowTurn, c.bowLift), flat = [-Math.sin(c.bowTurn), Math.cos(c.bowTurn), 0], up = [-Math.cos(c.bowTurn) * Math.sin(c.bowLift), -Math.sin(c.bowTurn) * Math.sin(c.bowLift), Math.cos(c.bowLift)];
+  const roll = c.bowRoll;
+  return { aim, side: add(flat.map(v => v * Math.cos(roll)), up, -Math.sin(roll)), draw: c.draw };
+}
+// Where his hands are on it: one at the lever and one under the fore-end, or both on the string (`span`), or the right one
+// down at the quiver for a bolt (`fetch`).
+function onBow(c, { at, aim, side, draw }, hips) {
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), string = add(at, aim, BOW.slack + (BOW.nut - BOW.slack) * draw);
+  const hold = [add(at, [0, 0, -.05]), add(add(at, aim, BOW.fore), [0, 0, -.06])];
+  const pull = [add(string, side, .17), add(string, side, -.17)];
+  return [mix(mix(hold[0], pull[0], c.span), add(hips, [-.02, .40, .10]), c.fetch), mix(hold[1], pull[1], c.span)];
+}
+
+// What a man holds, how he stands with it and what it weighs in which place. `length` is how far along the weapon
+// the smear reaches, and `smear` the speed from which it leaves one.
+const flat = [-1.17, -.46, .58];
+const kits = {
+  gladius: { guard, clothes: worn, length: .9, smear: 40, loads: j => [[held.gladius, add(j.handR, j.aim, .5)], [held.scutum, j.handL]] },
+  maul: { guard: hammerGuard, clothes: worn, length: 1.14, smear: 26, loads: j => [[held.maul, add(j.handR, j.aim, 1.14)]] }
+};
+const shouldersOf = c => {
+  const { shoulderL, shoulderR } = skeleton(c);
+  return { turn: c.chest, at: shoulderL.map((v, i) => (v + shoulderR[i]) / 2) };
+};
+
 function animate(name) {
-  const { seconds, keys, guard: rests = guard, once = {}, weapon = 'gladius', shape: strikes } = blows[name];
-  const heavy = weapon === 'maul';
-  const curves = Object.fromEntries(Object.entries(rests).map(([key, rest]) => [key, curve([[0, rest], ...keys[key] ?? [], [seconds, once[key] ?? rest]])]));
+  const blow = blows[name] ?? name;
+  const { seconds, keys = {}, gives, once = {}, weapon = 'gladius', shape: strikes, fall, drops, eases = .08 } = blow;
+  const kit = blow.kit ?? kits[weapon], rests = blow.guard ?? kit.guard, heavy = rests.heft !== undefined, both = heavy || rests.bowX !== undefined;
+  const curves = Object.fromEntries(Object.entries(rests).map(([key, rest]) => {
+    // `keys` say where a part is, `gives` how far it is from where the guard has it, or with a third value where it is.
+    const track = keys[key] ?? (gives?.[key] ?? []).map(([time, by, spot]) => [time, spot ? by : rest + by]);
+    const last = track.at(-1), ends = last && last[0] >= seconds ? [] : [[seconds, once[key] ?? (blow.stays && last ? last[1] : rest)]];
+    return [key, curve([...track[0]?.[0] === 0 ? [] : [[0, rest]], ...track, ...ends])];
+  }));
+  const follows = gives && shouldersOf({ ...rests, anchor: rests.x });
   const channels = time => {
     const c = Object.fromEntries(Object.entries(curves).map(([key, at]) => [key, at(time)]));
-    return { ...c, anchor: c.x };
+    const { sprawl } = blow, open = sprawl && Math.min(1, Math.max(0, (time - sprawl.from) / sprawl.over));
+    return { ...c, anchor: gives ? rests.x : c.x, ...follows && { follows }, ...open && { sprawl: { ...sprawl, by: open * open * (3 - 2 * open) } } };
   };
+  // What hangs from the weapon is worked out for the whole blow at once, first behind the hand-made pose, so that its
+  // pull can be felt in the body, and then behind the pose that gives way to it.
+  const steps = Math.ceil(seconds / STEP) + 1, at = time => Math.min(steps - 1, Math.max(0, Math.round(time / STEP)));
+  const swung = kit.hang?.(Array.from({ length: steps }, (_, i) => skeleton(channels(i * STEP))), blow);
   const made = time => {
     const c = channels(time), j = skeleton(c);
-    const loads = heavy ? [[held.maul, add(j.handR, j.aim, 1.14)]] : [[held.gladius, add(j.handR, j.aim, .5)], [held.scutum, j.handL]];
-    return { loads, hips: j.hipL.map((v, i) => (v + j.hipR[i]) / 2), chest: j.chest, head: j.head, feet: [c.leadZ, c.rearZ] };
+    return { loads: kit.loads(j, swung?.[at(time)], c), hips: j.hipL.map((v, i) => (v + j.hipR[i]) / 2), chest: j.chest, head: j.head, feet: [c.leadZ, c.rearZ] };
   };
-  const burden = bear(made, seconds);
-  const borne = time => burden[Math.min(burden.length - 1, Math.max(0, Math.round(time / STEP)))];
+  const burden = bear(made, seconds, kit.clothes, eases);
+  const borne = time => burden[Math.min(burden.length - 1, at(time))];
   // The hand-made pose with the load in it: the hips give way, the back leans against it.
   const loaded = time => {
-    const c = channels(time), { ahead, aside, sink } = borne(time);
-    return [{ ...c, x: c.x + ahead, z: c.z - sink, lean: c.lean + ahead * .55, bank: c.bank + aside * .5 }, aside];
+    const c = channels(time), { ahead, aside, sink } = borne(time), tug = swung?.[at(time)].tug;
+    const [pull, wide] = tug ?? [0, 0];
+    return [{ ...c, x: c.x + ahead + pull * .30, z: c.z - sink, lean: c.lean + ahead * .55 + pull * .55, bank: c.bank + aside * .5 + wide * .35, chest: c.chest - wide * .5, ...tug && { tug } }, aside];
   };
   const joints = time => skeleton(...loaded(time));
-  const LENGTH = heavy ? 1.14 : .9;
-  const tip = time => { const j = joints(time); return add(j.handR, j.aim, LENGTH); };
-  const flat = [-1.17, -.46, .58];
+  const tip = time => { const j = joints(time); return add(j.handR, j.aim, kit.length); };
+  const hung = kit.hang?.(Array.from({ length: steps }, (_, i) => {
+    const j = joints(i * STEP);
+    return drops !== undefined && i * STEP >= drops ? { ...j, ...placed(i * STEP) } : j;
+  }), blow);
 
   // Crest and cloth trail what carries them, as if on a weak spring.
   function trail(time) {
@@ -246,25 +307,48 @@ function animate(name) {
     return unit(add(rest.map(v => v * (1 - c.edge)), edge, c.edge * (dot(edge, rest) < 0 ? -1 : 1)));
   }
 
-  return time => {
-    const c = channels(time), j = joints(time);
-    // Where the weapon was over the last instants, for the smear.
-    const wake = [0, .006, .012, .018, .024, .030, .036, .042].map(ago => {
+  // Let go of, the weapon falls by itself and lies where it lands.
+  function placed(time) {
+    const j = joints(drops), before = joints(drops - .02);
+    const spot = at => at.bow?.at ?? at.handR;
+    // Out of the hand and a little to the side, so that he does not land on it.
+    return falling(spot(j), add([0, 1.3, 0], sub(spot(j), spot(before)), 1 / .02), j.aim, time - drops);
+  }
+
+  const wakeOf = time => {
+    if (hung) return [0, .005, .010, .015, .020, .026, .032, .038].map(ago => { const { points } = hung[at(time - ago)]; return [points[0], points.at(-1)]; });
+    return [0, .006, .012, .018, .024, .030, .036, .042].map(ago => {
       const then = Math.max(0, time - ago);
       return [joints(then).handR, tip(then)];
     });
-    const speed = size(sub(tip(time), tip(Math.max(0, time - .016)))) / .016;
+  };
+
+  return time => {
+    const c = channels(time), j = joints(time);
+    // Where the weapon was over the last instants, for the smear.
+    const wake = wakeOf(time), quick = hung ? wakeOf(time - .016)[0][1] : tip(Math.max(0, time - .016));
+    const speed = size(sub(hung ? wake[0][1] : tip(time), quick)) / .016;
+    // A head that doubles back on itself, or has already struck, leaves no clean smear.
+    const [from, , , , , , , to] = wake.map(([, spot]) => spot), [now, just] = [from, wake[1][1]];
+    const clean = !hung || time <= blow.contact + .02 && dot(unit(sub(now, just)), unit(sub(from, to))) > .55;
+    const dropped = drops !== undefined && time >= drops && placed(time);
     return {
-      joints: { ...j, side: facing(time, unit(j.aim), c) }, ...trail(time), stride: 0, loose: borne(time).loose, weapon,
-      board: heavy ? [0, 0] : [c.shieldTurn, c.shieldTilt], wake: strikes !== 'thrust' && speed > (heavy ? 26 : 40) ? wake : null
+      joints: { ...j, side: j.bow?.side ?? facing(time, unit(j.aim), c) }, ...trail(time), stride: 0, loose: borne(time).loose, weapon,
+      board: both ? [0, 0] : [c.shieldTurn, c.shieldTilt], wake: strikes && strikes !== 'thrust' && clean && speed > kit.smear ? wake : null,
+      ...hung && { chain: hung[at(time)].points }, ...dropped && { placed: { at: dropped.handR, aim: unit(dropped.aim), side: dropped.side } },
+      ...j.bow && { bow: { ...j.bow, bolt: !!blow.bolts && time >= blow.bolts[0] && time < blow.bolts[1], span: c.span } },
+      ...fall && { tumble: { turn: curve(fall)(time), pivot: blow.pivot ?? 0 } }
     };
   };
 }
 
 // How fast the part that hits is going as it lands: its best over the last two frames.
 function speedOf(name) {
-  const at = animate(name), { strikes, contact } = blows[name];
-  const spot = time => { const { joints: j } = at(time); return strikes === 'scutum' ? j.handL : add(j.handR, j.aim, strikes === 'maul' ? 1.14 : .7); };
+  const at = animate(name), { strikes, contact } = blows[name] ?? name;
+  const spot = time => {
+    const { joints: j, chain } = at(time);
+    return strikes === 'ball' ? chain.at(-1) : strikes === 'foot' ? j.footR : strikes === 'arbalest' ? add(j.bow.at, j.bow.aim, BOW.butt) : ['scutum', 'round'].includes(strikes) ? j.handL : add(j.handR, j.aim, strikes === 'maul' ? 1.14 : .7);
+  };
   return Math.max(...[0, 1, 2, 3].map(i => size(sub(spot(contact - i * .008), spot(contact - (i + 1) * .008))) / .008));
 }
 
@@ -284,9 +368,10 @@ function samples() {
 }
 
 function describe(list) {
-  return list.map(([name, { times, contact, seconds, strikes }]) => ({
-    name, loop: false, times, contact, seconds, impact: impact(strikes, speedOf(name)), poses: times.map(animate(name))
-  }));
+  return list.map(([name, blow]) => {
+    const { times, contact, seconds, strikes, speed } = blow;
+    return { name, loop: false, times, contact, seconds, ...strikes && { impact: impact(strikes, speed ?? speedOf(blow)) }, poses: times.map(animate(blow)) };
+  });
 }
 
-module.exports = { samples, describe, skeleton, circle, animate, speedOf, blows, guard, hammerGuard };
+module.exports = { samples, describe, skeleton, circle, animate, speedOf, blows, guard, hammerGuard, kits, BOW, curve, way, add, sub, unit, size };

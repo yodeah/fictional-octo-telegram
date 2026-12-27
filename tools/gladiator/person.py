@@ -12,7 +12,7 @@ from sdf import Field, Part, cavity, cone, ellipsoid, smax, smin, smoothstep, so
 
 DATA = Path(__file__).with_name('human.npz')
 # How much bigger than life each part is drawn, across the bone. Along it, the rig decides.
-GIRTH = {'trunk': 1.55, 'arm': 1.42, 'leg': 1.20, 'head': 1.98, 'foot': 1.55}
+BUILD = GIRTH = {'trunk': 1.55, 'arm': 1.42, 'leg': 1.20, 'head': 1.98, 'foot': 1.55}
 LIP, BROW, STUBBLE = np.array((.66, .34, .27)), np.array((.20, .11, .08)), np.array((.62, .43, .34))
 
 
@@ -153,13 +153,20 @@ def field_of(verts, faces, low, high, step):
     return f
 
 
-def sculpt(joints, step=.012, board=(0, 0), both=False):
-    """The same fields body.sculpt gives, measured from the man instead."""
-    global man
+def stand(joints, board=(0, 0), both=False, girth=None, grip=None):
+    """The man bent into a pose. The only part of a sculpture that needs Blender's own scene, so it stays on its main thread."""
+    global man, GIRTH
+    GIRTH = {**BUILD, **(girth or {})}
     man = man or Man()
     s = body.Skeleton(joints, board, both)
+    s.grip = grip
     verts, s.eyes = posed(s)
     s.man = rounded(verts, man.faces)
+    return s
+
+
+def sculpt(s, step=.012):
+    """The same fields body.sculpt gives, measured from the man instead."""
     points = np.array([k for name, k in s.j.items() if name not in ('aim', 'side')])
     low, high = points.min(0) - .42, points.max(0) + .42
     low[2] = min(low[2], -.06)
@@ -198,8 +205,9 @@ def sculpt(joints, step=.012, board=(0, 0), both=False):
     return s, fields
 
 
-def skin(s, fields):
-    """The man's own surface, not a remeshed one, so the face keeps its features."""
+def skin(s, fields, clad=None):
+    """The man's own surface, not a remeshed one, so the face keeps its features. `clad` is the cloth that covers all of him but
+    head and hands, for one so armored that no skin should show in the gaps."""
     verts, normals, faces = s.man
     whole = fields['body']
     head = (verts - s.j['head']) @ s.head
@@ -211,6 +219,8 @@ def skin(s, fields):
         color = body.flesh(s, v, n, open_)
         if not face:
             return color
+        if clad is not None:
+            color = np.where((on_head & (head[:, 2] > -.24) & (head[:, 0] > -.02))[:, None], color, mix(np.asarray(clad) * .55, clad, smoothstep(.2, .8, open_)))
         q = head
         front = smoothstep(.05, .14, q[:, 0]) * on_head
         low = eyes[0, 2]

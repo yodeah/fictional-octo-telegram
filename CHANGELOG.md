@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 19:35 +0100 · The flail man
+
+A new gladiator is in the making, apart from the game for now: horned helmet, fur, a small round shield and a spiked ball on a chain. The ball swings by its own weight, so it trails behind his arm, whips past his target and drags him after it. He will soon fight in a showcase you can open and share.
+
+**Check:** nothing to play yet. In the repository, look at the pictures in `idle/public/sprites/showcase/flail/`.
+
 ### 2026-12-27 17:53 +0100 · A smaller download
 
 The game saves itself on your device so you can play offline. It now leaves out the pictures and pages of our art experiments, which would have added tens of megabytes. Everything you can play still works without a connection.

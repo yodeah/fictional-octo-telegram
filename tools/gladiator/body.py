@@ -41,6 +41,7 @@ class Skeleton:
         self.board = turned(self.board, *board)
         # With both hands on one haft there is no shield for the arm to keep behind.
         self.both = both
+        self.grip = None
         if not both:
             self.clear_shield()
 
@@ -178,7 +179,7 @@ def fist(field, s, side):
     """Fingers closed around a grip: the sword's for the right hand, the shield's bar for the left."""
     tag = 'L' if side > 0 else 'R'
     E, H = s.j['elbow' + tag], s.j['hand' + tag]
-    grip = s.aim if side < 0 or s.both else s.board[:, 1]
+    grip = s.grip if s.grip is not None else s.aim if side < 0 or s.both else s.board[:, 1]
     back = H - E
     back = back - grip * float(back @ grip)
     back = unit(back) if np.linalg.norm(back) > .05 else frame(grip, UP)[:, 2]

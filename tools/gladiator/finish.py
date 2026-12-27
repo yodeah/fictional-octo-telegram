@@ -30,11 +30,15 @@ def spread(mask, radius):
     return out
 
 
-def sprite(passes, density, scale=2, rim=(1, .604, .353), line=1.):
+def sprite(passes, density, scale=2, line=1., blue=False):
     """`density` is pixels per unit in the passes; the picture comes back `scale` times smaller, as sRGB with alpha."""
+    rim = (.42, .74, 1) if blue else (1, .604, .353)
     color, depth, normal, tag = passes['color'], passes['depth'], passes['normal'], passes['ink']
     alpha = np.clip(color[:, :, 3], 0, 1)
     paint = srgb(color[:, :, :3] / np.maximum(alpha, 1e-4)[:, :, None])
+    if blue:
+        r, g, b = np.moveaxis(paint, 2, 0)
+        paint = paint + (np.dstack([b * .7, g + (r - g) * .38, r]) - paint) * np.clip(tag[:, :, 2:3], 0, 1)
     solid = alpha > .5
     depth = np.where(solid, depth, 40)
 

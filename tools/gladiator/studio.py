@@ -16,6 +16,12 @@ def linear(color):
     return np.where(color > .04045, ((color + .055) / 1.055) ** 2.4, color / 12.92)
 
 
+def dyed(part):
+    """Where a piece wears the red team's crimson, which finish.py turns blue for the other side. Blood on steel is no dye."""
+    r, g, b = part.paint.T
+    return ((r > g * 2.6) & (r > b * 1.5) & (part.metal < .5)).astype(np.float32)
+
+
 class Studio:
     def __init__(self, samples=8):
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -87,6 +93,8 @@ class Studio:
         surface.data.foreach_set('color', np.c_[part.metal, part.cavity, part.glow, tag].astype(np.float32).ravel())
         if part.normals is not None:
             mesh.normals_split_custom_set_from_vertices(part.normals)
+        cloth = mesh.attributes.new('cloth', 'FLOAT', 'POINT')
+        cloth.data.foreach_set('value', dyed(part))
         weight = mesh.attributes.new('line', 'FLOAT', 'POINT')
         weight.data.foreach_set('value', np.full(len(part.verts), part.line, np.float32))
         mesh.materials.append(self.material)
@@ -245,6 +253,6 @@ def cel_material():
     # How much ink the piece takes along its own folds; what glows takes none.
     line = node('ShaderNodeAttribute', attribute_name='line')
     link(math_('SUBTRACT', line.outputs['Fac'], glow), tag.inputs[1])
-    link(open_, tag.inputs[2])
+    link(node('ShaderNodeAttribute', attribute_name='cloth').outputs['Fac'], tag.inputs[2])
     link(tag.outputs[0], ink.inputs[0])
     return mat

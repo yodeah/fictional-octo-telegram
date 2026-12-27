@@ -177,20 +177,25 @@ def drape(s, fields, angles, lengths, offset, rows_=26, pleat=0., pleats=9, sway
     return points.astype(np.float32), v, fold
 
 
+def cloth(s, fields, angles, lengths, sway, hem=.90, **how):
+    """A crimson cloth hung from the belt, creased, with a gold hem."""
+    pleat = how.setdefault('pleat', .020)
+    points, v, fold = drape(s, fields, angles, lengths, sway=sway, **how)
+    verts, faces = grid(points, closed=float(np.ptp(angles)) > 6)
+    t = np.repeat(v, len(angles))
+    crease = (fold / pleat / (.25 + v[:, None])).ravel()
+    color = mix(mix(RED, RED_DEEP, smoothstep(.1, -.9, crease) * .75), RED_LIGHT, smoothstep(.55, 1, crease) * .35)
+    color = np.where(((t > hem) & (t < hem + .065))[:, None], GOLD, color)
+    return Part('Loincloth', verts, faces, None, color, 0, .55 + .45 * smoothstep(-1, .4, crease))
+
+
 def skirt(s, fields, sway):
     parts = []
     # A crimson cloth, long before and behind, cut high at the hips.
     angles = np.linspace(-np.pi, np.pi, 145)[:-1]
     front, back = np.exp(-(angles / .50) ** 4), np.exp(-((np.abs(angles) - np.pi) / .75) ** 4)
     lengths = .33 + .30 * front + .20 * back + .012 * np.sin(angles * 11)
-    points, v, fold = drape(s, fields, angles, lengths, .018, pleat=.020, pleats=13, sway=sway, flare=.03)
-    verts, faces = grid(points, closed=True)
-    t = np.repeat(v, len(angles))
-    crease = (fold / .020 / (.25 + v[:, None])).ravel()
-    color = mix(mix(RED, RED_DEEP, smoothstep(.1, -.9, crease) * .75), RED_LIGHT, smoothstep(.55, 1, crease) * .35)
-    hem = (t > .90) & (t < .965)
-    color = np.where(hem[:, None], GOLD, color)
-    parts.append(Part('Loincloth', verts, faces, None, color, 0, .55 + .45 * smoothstep(-1, .4, crease)))
+    parts.append(cloth(s, fields, angles, lengths, sway, offset=.018, pleats=13, flare=.03))
 
     strips = []
     for i in range(12):
@@ -291,12 +296,12 @@ def pauldron(s, fields):
     return parts
 
 
-def bracer(s, fields):
+def bracer(s, fields, tag='L'):
     """Hard leather with bronze ends on the shield arm, and a red band above the elbow."""
-    reach, a, b = arm_line(s, 'L')
-    E = s.j['elbowL']
+    reach, a, b = arm_line(s, tag)
+    E = s.j['elbow' + tag]
     lo, hi = a + .085, a + b - .11
-    cuff = shell(fields['armL'], E, .62, lambda x, y, z: .024 + .010 * smoothstep(.030, .012, np.minimum(np.abs(reach(x, y, z) - lo), np.abs(reach(x, y, z) - hi))),
+    cuff = shell(fields['arm' + tag], E, .62, lambda x, y, z: .024 + .010 * smoothstep(.030, .012, np.minimum(np.abs(reach(x, y, z) - lo), np.abs(reach(x, y, z) - hi))),
                  lambda x, y, z: np.maximum(lo - reach(x, y, z), reach(x, y, z) - hi))
     rim = lambda v: np.minimum(np.abs(reach(*v.T) - lo), np.abs(reach(*v.T) - hi)) < .036
 
@@ -306,23 +311,23 @@ def bracer(s, fields):
         color = mix(color, LEATHER_DEEP, (np.abs(np.mod((t - lo) / .085, 1) - .5) < .07) * .8)
         return np.where(rim(v)[:, None], BRONZE, color)
 
-    band = shell(fields['armL'], (s.j['shoulderL'] + E) / 2, .3, .020, lambda x, y, z: np.abs(reach(x, y, z) - a * .74) - .034)
+    band = shell(fields['arm' + tag], (s.j['shoulder' + tag] + E) / 2, .3, .020, lambda x, y, z: np.abs(reach(x, y, z) - a * .74) - .034)
     return [solid('Bracer', cuff, paint, lambda v, n, o: rim(v) * 1., .03), solid('Arm band', band, worn(RED, RED_DEEP, RED_LIGHT), 0, .03)]
 
 
 # ---- Legs ----
 
-def greave(s, fields):
+def greave(s, fields, tag='L'):
     """Polished steel on the leading shin, gilt at the edges, with a sun at the knee."""
-    K, F = s.j['kneeL'], s.j['footL']
+    K, F = s.j['knee' + tag], s.j['foot' + tag]
     A = F + vec(0, 0, .115)
-    m = s.shins[1]
+    m = s.shins[1 if tag == 'L' else -1]
     long = float(np.linalg.norm(A - K))
     t, front = along(K, m[:, 2]), along(K, m[:, 0])
     side = along(K, m[:, 1])
     region = lambda x, y, z: np.maximum(np.maximum(.045 - t(x, y, z), t(x, y, z) - long * .97), -front(x, y, z) - .030)
     ridge = lambda x, y, z: .024 + .030 * np.exp(-(side(x, y, z) / .022) ** 2) * (front(x, y, z) > 0)
-    plate = shell(fields['legL'], (K + A) / 2, .5, ridge, region)
+    plate = shell(fields['leg' + tag], (K + A) / 2, .5, ridge, region)
 
     def trim(v):
         x, y, z = v.T

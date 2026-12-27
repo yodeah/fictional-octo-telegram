@@ -423,14 +423,33 @@ def wake(path):
     return Part('Wake', verts, faces, None, color, 0, 1, .55, 0)
 
 
+def dropped(parts, pose):
+    """Pieces let go of lie by themselves: they do not fall with him."""
+    if pose.get('placed'):
+        for part in parts:
+            part.free = True
+    return parts
+
+
+def held(s, pose):
+    """Where the weapon's grip is and which way it points: his hand, or the sand."""
+    placed = pose.get('placed')
+    if not placed:
+        across = unit(s.j['side'] - s.aim * float(s.j['side'] @ s.aim))
+        return s.j['handR'], np.stack([s.aim, across, np.cross(s.aim, across)], axis=1)
+    at, aim, side = (vec(p[0], -p[1], p[2]) for p in (placed['at'], placed['aim'], placed['side']))
+    aim = unit(aim)
+    across = unit(side - aim * float(side @ aim))
+    return at, np.stack([aim, across, np.cross(aim, across)], axis=1)
+
+
 def carry(s, pose):
     """Put everything in his hands and on his head."""
     j = s.j
     # Set low on the neck, as the painted helmet is.
     parts = [p.moved(s.head, j['head'] - vec(0, 0, .02)) for p in [*helmet(), plume(min(pose['sway'], 1.1), pose.get('drift', 0))]]
-    across = unit(j['side'] - s.aim * float(j['side'] @ s.aim))
-    sword = np.stack([s.aim, across, np.cross(s.aim, across)], axis=1)
-    parts += [p.moved(sword, j['handR']) for p in (maul if s.both else gladius)()]
+    grip, sword = held(s, pose)
+    parts += dropped([p.moved(sword, grip) for p in (maul if s.both else gladius)()], pose)
     if not s.both:
         parts += [p.moved(s.board, j['handL'] - s.board[:, 0] * .05) for p in scutum()]
     if pose.get('wake'):

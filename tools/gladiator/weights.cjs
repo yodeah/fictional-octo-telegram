@@ -2,8 +2,17 @@
 // history, since he has to look loaded at arena size.
 const BODY = 85, STEP = 1 / 240, GRAVITY = 14;
 const worn = { helmet: 5, pauldron: 4, manica: 3, baldric: 2, belt: 6, greave: 3 };
-const held = { gladius: 1.4, scutum: 11, maul: 13 };
-const total = Object.values(worn).reduce((sum, kilos) => sum + kilos, BODY);
+// The flail man goes light under a pelt and horns; the crossbowman carries a coat of scales, a kettle hat and his bolts.
+const wardrobe = {
+  murmillo: worn,
+  flail: { helmet: 6, mantle: 7, harness: 3, manica: 4, belt: 5, greave: 3 },
+  arbalest: { helmet: 6, coat: 15, spaulder: 7, quiver: 5, belt: 4, greave: 4 }
+};
+// The round shield is a third of the tower shield, the buckler half of that again. `ball` is the flail's head, which
+// hangs on the chain apart from its handle.
+const held = { gladius: 1.4, scutum: 11, maul: 13, flail: 1.6, ball: 4.2, round: 4.5, buckler: 2, arbalest: 12, bolt: .4 };
+const weigh = clothes => Object.values(clothes).reduce((sum, kilos) => sum + kilos, BODY);
+const total = weigh(worn);
 
 // A piece hanging on straps: heavy ones answer late and swing slowly, light ones rattle.
 function strap(kilos) {
@@ -27,7 +36,8 @@ function follower(seconds) {
 
 // How the body answers its load through a whole blow, step by step. at(time) gives the hand-made pose: where
 // each load, the hips, the chest and the head are, and when a foot is off the sand.
-function bear(at, seconds) {
+function bear(at, seconds, clothes = worn, eases = .08) {
+  const total = weigh(clothes);
   const track = Array.from({ length: Math.ceil(seconds / STEP) + 1 }, (_, i) => at(i * STEP));
   // Acceleration, from three steps to either side so the keys' corners don't rattle him.
   const force = (i, spot) => {
@@ -36,7 +46,7 @@ function bear(at, seconds) {
   };
   const lever = ({ loads, hips }) => [0, 1].map(k => loads.reduce((sum, [kilos, spot]) => sum + kilos * (spot[k] - hips[k]), 0) / total);
   const rest = lever(track[0]), lean = follower(.045), sink = follower(.03);
-  const straps = Object.entries(worn).map(([name, kilos]) => [name, strap(kilos), { helmet: 'head', belt: 'hips', greave: 'hips' }[name] ?? 'chest']);
+  const straps = Object.entries(clothes).map(([name, kilos]) => [name, strap(kilos), { helmet: 'head', belt: 'hips', greave: 'hips', quiver: 'hips' }[name] ?? 'chest']);
   let bounce = 0, bounceSpeed = 0;
   return track.map((now, i) => {
     // The hips go the other way from what the hands hold out, so the weight stays over his feet.
@@ -49,7 +59,7 @@ function bear(at, seconds) {
     bounceSpeed += (-900 * bounce - 34 * bounceSpeed) * STEP;
     bounce += bounceSpeed * STEP;
     // Into the blow and out of it he stands as the guard has him.
-    const share = Math.min(1, Math.min(i, track.length - 1 - i) * STEP / .08);
+    const share = Math.min(1, Math.min(i, track.length - 1 - i) * STEP / eases);
     return {
       ahead: ahead * share, aside: aside * share, sink: share * (Math.max(-.05, Math.min(.12, press * .16)) - Math.max(-.09, Math.min(.03, bounce))),
       loose: Object.fromEntries(straps.map(([name, swing, anchor]) => [name, [...swing(force(i, moment => moment[anchor]).map(v => v * .22))]]))
@@ -58,15 +68,18 @@ function bear(at, seconds) {
 }
 
 // What a hit does to the one who takes it: the weight behind the blow and its speed, against everything he weighs.
-// Behind a blade is little more than the arm; behind the shield, the shoulder; the maul brings its own.
-const behind = { gladius: 1.2, scutum: 12, maul: 7 };
-function impact(striker, speed, victim = ['gladius', 'scutum']) {
-  const mass = victim.reduce((sum, item) => sum + held[item], total);
-  const jolt = (held[striker] + behind[striker]) * speed / mass;
+// Behind a blade is little more than the arm; behind the shield, the shoulder; the maul brings its own. The flail's
+// head flies free of the arm, so only the chain's pull comes with it. A bolt has nobody behind it at all, but it stops
+// dead in him and leaves everything it had: `bite` counts for that.
+const behind = { gladius: 1.2, scutum: 12, maul: 7, ball: 4.4, flail: 6, round: 9, arbalest: 14, bolt: 0, foot: 16 };
+const bite = { bolt: 22 };
+function impact(striker, speed, victim = ['gladius', 'scutum'], clothes = worn) {
+  const mass = victim.reduce((sum, item) => sum + held[item], weigh(clothes));
+  const jolt = ((held[striker] ?? 0) * (bite[striker] ?? 1) + behind[striker]) * speed / mass;
   return {
     // How far he is driven back, how long he reels, how high he leaves the sand and how long the hit hangs.
     push: .2 * jolt, stagger: .09 * jolt, lift: Math.max(0, jolt - 6.5) * .075, freeze: .03 + .011 * jolt
   };
 }
 
-module.exports = { bear, impact, worn, held, STEP };
+module.exports = { bear, impact, worn, wardrobe, held, follower, STEP, GRAVITY };
