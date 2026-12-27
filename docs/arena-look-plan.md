@@ -94,8 +94,9 @@ large layers; the real version should paint the stone into the floor and keep tw
 4. **Show, don't change.** `sim.js` and bout results stay as they are unless the issue says otherwise. The sim identity tests prove it.
 5. **Nothing new to dodge.** Decoration may never look like a floor warning, a pit or a pool.
 6. **Paint once.** Static scenery goes into the cached floor layer. No `ctx.filter` (Safari on iPhone ignores it) and no reading back canvases.
-7. **Gore as in [AGENTS.md](../AGENTS.md):** brief, stylized, no close-ups, severing only for rare executions.
-8. **Compare every time:** the same seed and moment before and after, at 375 × 812 and 1280 × 800, plus the contact sheet (074).
+7. **Animation as in [AGENTS.md](../AGENTS.md), "Fight animation":** weight, clear poses, real contact.
+8. **Gore as in [AGENTS.md](../AGENTS.md):** brief, stylized, no close-ups, severing only for rare executions.
+9. **Compare every time:** the same seed and moment before and after, at 375 × 812 and 1280 × 800, plus the contact sheet (074).
 
 ## Fighters: proposals
 
@@ -183,12 +184,13 @@ The queue follows `priority`. Fight work goes first by the user's decision; the 
 | 0 · Poses and looks | 101–112 | 198, 152, 199, 200, 201, 182, 203, 178, 153, 181, 202, 204 | Whole bodies, readable blows, dressed enemies |
 | 1 · Foundation | 89–99 | 074, 190, 154, 179, 188, 189, 083, 184, 191 | Solid fighters in a real arena |
 | Check | 88 | 009 | Smooth on a real phone before more is added |
-| 2 · Weight | 78–87 | 163, 260, 080, 226, 085, 261, 183, 185, 017, 160 | Contact, reaction, footwork and recovery read at a glance |
+| 2 · Weight | 78–87 | 163, 260, 080, 229, 262, 226, 085, 261, 183, 185, 162, 017, 160 | Contact, reaction, footwork and recovery read at a glance |
 | 3 · Character | 69–77 | 186, 078, 192, 193, 194, 195, 079, 082, 155 | Finishers, and three different places |
-| 4 · Life | 61–68 | 161, 162, 187, 196, 197, 023 | Better framing, an arena that reacts |
+| 4 · Life | 61–68 | 161, 187, 196, 197, 023 | Better framing, an arena that reacts |
 | Rest | 50 + score | Every other fight issue | |
 
-**Fight animation review, December 27.** Work through 163, 260, 080, 226, 085, 261 and 183 in that order.
+**Fight animation review, December 27.** Work through 163, 260, 080, 229, 262, 226, 085, 261 and 183 in that order.
+229 and 262 make the pause on a hit livelier, and 162 moved up from wave 4 because fighters who cover each other hide all of it.
 Use one worker per issue. Compare identical moments at 1280 × 800 and 375 × 812 before moving on.
 The pivot check comes before recovery. If sharp turns are too rare, record the measurement and proceed.
 

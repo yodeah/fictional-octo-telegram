@@ -2,7 +2,7 @@
 title: Share the hit pauses with the Fight Sim
 status: open
 depends_on: []
-priority: 53.3
+priority: 84.6
 tokens: 3k
 tags: [open-issue, ready]
 source: fighting-ideas.md

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 17:42 +0100 · What comes next for the fights
+
+Next, struck fighters will react to the kind of weapon that hit them. After that, the short pause on a hit will come alive: the struck fighter trembles, the weapon sinks in and heavy blows hold longer. Fighters will also stand side by side more often, so you can see who hit whom.
+
+**Check:** Nothing in the fights has changed yet. To see the starting point, open Sun & Tide in Fight Sim, slow it to 0.5× and compare the pause after a light hit with the pause after a heavy one.
+
 ### 2026-12-27 15:38 +0100 · Axe heads no longer turn over mid-swing
 
 When a fighter swung toward you or away from you, the axe head could mirror to the other side of its handle as the swing started. It now stays on one side from the raise to the follow-through, and so do the heads of swords, curved blades and war hammers.
