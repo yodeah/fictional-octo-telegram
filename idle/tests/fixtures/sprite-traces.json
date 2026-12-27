@@ -1,11 +1,11 @@
 {
  "sheet": {
-  "digest": "23c2be216abe58d6",
-  "ops": 513709
+  "digest": "7d276a14973b0f9c",
+  "ops": 513708
  },
  "blows": {
-  "digest": "3a2db1b72974f624",
-  "ops": 3227372
+  "digest": "04e39907102b0ab2",
+  "ops": 3227373
  },
  "moves": {
   "digest": "a2cd03ce83c33c18",
@@ -24,15 +24,15 @@
   "ops": 1409973
  },
  "arsenal": {
-  "digest": "7a8b603dbe4fa5c8",
-  "ops": 6250063
+  "digest": "c689b5275cb721f8",
+  "ops": 6250068
  },
  "quarry": {
   "digest": "8bb5a85a1531c5c9",
   "ops": 787131
  },
  "mixed": {
-  "digest": "49ddeef335bf19b9",
+  "digest": "9eef7d08b3c2a13d",
   "ops": 2497045
  },
  "creatures": {
@@ -44,7 +44,7 @@
   "ops": 1517753
  },
  "geometry": {
-  "digest": "a2fc467dec512b9b",
+  "digest": "322ed127fb10cbec",
   "ops": 1310
  }
 }

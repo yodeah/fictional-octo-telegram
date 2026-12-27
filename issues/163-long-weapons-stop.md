@@ -1,10 +1,10 @@
 ---
 title: Stop long weapons at the body
-status: open
+status: in-progress
 depends_on: []
 priority: 87
 tokens: 6k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: tasks.md
 ---
 

@@ -221,10 +221,12 @@
         p.twist = along(0, ...blow.turn || [blow === greatCut || blow === cuts.falx ? .55 : .36, -.1, -.38]);
         if (shape !== 'spin') p.step = along(0, 1, 0, 0);
         p.heel = along(0, 0, .6, 1);
-        // A spear or trident up close slides back through the hands, the butt out behind.
+        // The shaft slides through the hands. Draw the point back before the thrust,
+        // ease it forward at contact and take it back in again as the body follows.
         if (shape.startsWith('thrust') && ['spear', 'trident', 'tidelance'].includes(weapon)) {
-          const choke = (1 - (reaches[shape] ?? 1)) * 1.1;
-          p.choke = along(0, 0, choke, choke);
+          const extra = weapon === 'trident' ? .15 : 0;
+          const grip = shape === 'thrust-jab' ? 1.3 : shape === 'thrust-mid' ? 1.04 : .63;
+          p.choke = extra + along(grip + .26, grip, grip - .1, grip + .17);
         }
         p.blow = blow;
         if (cuts[weapon] && (shape === 'arc' || shape === 'hook')) p.cut = blow;

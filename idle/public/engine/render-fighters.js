@@ -8,23 +8,32 @@
 
   // ---- Fighters ----
 
-  // How far a thrust extends, by where its tip lands: the full extension in the tip zone, a half
-  // extension in the body zone, and a choked jab with the blade turned off the line at the shaft, so a
-  // close stab never draws the weapon through the body. The zones are sim.js range bands (shaft under
-  // 55% of reach, tip from 80%). Decided once, as the thrust lands, after its lunge.
-  const thrustLooks = new Map();
+  // Keep the extension chosen at contact for the rest of the blow. Action objects
+  // belong to one bout, whereas their numeric ids repeat on rematch.
+  const thrustLooks = new WeakMap();
+  const grips = new WeakMap();
   function thrustReach(duel, f, a) {
-    if (thrustLooks.has(a.id)) return thrustLooks.get(a.id);
-    const look = reachLook(duel, f, a);
-    if (thrustLooks.size > 64) thrustLooks.delete(thrustLooks.keys().next().value);
-    thrustLooks.set(a.id, look);
+    if (thrustLooks.has(a)) return thrustLooks.get(a);
+    const look = reachLook(duel, f, a, false, a.struck?.size ? duel.fighters[a.struck.values().next().value] : null);
+    thrustLooks.set(a, look);
     return look;
   }
-  function reachLook(duel, f, a) {
+  // Only a rival in front can foul the point. Keep the current grip through small
+  // changes in distance at a band edge, but pick the actual band as the blow lands.
+  function reachLook(duel, f, a, preparing = false, struck = null) {
     let d = Infinity;
-    for (const o of duel.fighters) if (o.team !== f.team && !o.dead) d = Math.min(d, Math.hypot(o.x - f.x, o.y - f.y));
-    const q = (d - Math.max(0, (a.lunge || 0) - (a.lunged || 0))) / a.reach;
-    return q >= .8 ? 'thrust' : q >= .55 ? 'thrust-mid' : 'thrust-jab';
+    for (const o of duel.fighters) {
+      if (struck ? o !== struck : o.team === f.team || o.dead) continue;
+      const x = o.x - f.x, y = o.y - f.y;
+      if (struck || x * Math.cos(f.facing) + y * Math.sin(f.facing) > 0) d = Math.min(d, Math.hypot(x, y));
+    }
+    const q = (d - (struck ? 0 : Math.max(0, (a.lunge || 0) - (a.lunged || 0)))) / a.reach;
+    const last = grips.get(f);
+    const tip = preparing && last === 'thrust' ? .77 : .8;
+    const shaft = preparing && last === 'thrust-jab' ? .58 : .55;
+    const look = q >= tip ? 'thrust' : q >= shaft ? 'thrust-mid' : 'thrust-jab';
+    grips.set(f, look);
+    return look;
   }
 
   // Which baked animation and moment shows the fighter's current state.
@@ -43,7 +52,7 @@
       if (a.t < a.windup) {
         // The weapon is held up until its release, then comes down and arrives as the blow lands.
         const release = f.kit.monster ? 0 : Sprites.releaseTime(a.weapon, shapeName, a.windup), held = a.windup - release;
-        if (a.t < held) return ['windup', shapeName, a.t / held];
+        if (a.t < held) return ['windup', stab ? reachLook(duel, f, a, true) : shapeName, a.t / held];
         return ['release', stab ? reachLook(duel, f, a) : shapeName, (a.t - held) / release];
       }
       if (stab) shapeName = thrustReach(duel, f, a);
@@ -94,8 +103,14 @@
     // A falling body keeps facing the blow that felled it, so it topples along it.
     // A whirlwind turns the whole body once round during the blow. A creature's howl stands still.
     const facing = fall ? Math.atan2(-fall.y, -fall.x) : f.facing + (shapeName === 'spin' && anim === 'active' && !f.kit.monster ? progress * Math.PI * 2 : 0);
+    const spec = specOf(duel, f, rig);
+    const weapon = weapons[f.weapon];
+    if (!pose && (anim === 'idle' || anim === 'run') && weapon.range === 'long' && weapon.shape === 'thrust') {
+      const grip = reachLook(duel, f, { reach: weapon.reach }, true);
+      if (grip !== 'thrust') spec.grip = grip;
+    }
     return fighterSprite?.(f, facing, anim === 'release' ? 'windup' : anim, shapeName)
-      ?? Sprites.get(specOf(duel, f, rig), facing, anim, shapeName, progress);
+      ?? Sprites.get(spec, facing, anim, shapeName, progress);
   }
 
   // ---- Recoil ----

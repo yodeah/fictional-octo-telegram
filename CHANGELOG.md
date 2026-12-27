@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 13:13 +0100 · Long weapons at close range
+
+Spearmen draw the shaft back through their hands as an opponent closes in. Tridents and tide lances follow the same motion, and a duelist lifts the rapier point to make room for a short jab. You can see the point come forward at contact and draw back as the fighter recovers.
+
+**Check:** In Fight Sim, open Sun & Tide and set both weapon slots to war maul for the first fighter and spear for the second. At 0.5×, watch where the spear point sits before the first thrust and where it lands.
+
 ### 2026-12-27 13:03 +0100 · Fight animation review
 
 The next animation pass starts with where each weapon meets its target. The plan then covers how fighters react, plant their feet and return to guard, with side-by-side pictures for each change.

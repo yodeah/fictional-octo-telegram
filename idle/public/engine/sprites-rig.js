@@ -101,13 +101,27 @@
         if (far > most && !p.fall) j[foot] = [j[hip][0] + dx * most / far, j[hip][1] + dy * most / far, z];
       }
     }
+    const rapier = spec.weapon === 'rapier' && (spec.grip || shape);
+    if (rapier === 'thrust-mid' || rapier === 'thrust') {
+      // Draw the elbow back for the short extension, with the point still facing forward.
+      const short = rapier === 'thrust-mid';
+      p.out -= (short ? .85 : .7) * (1 - p.hold) + .68 * Math.max(0, p.lunge - (short ? .15 : .28));
+      p.slant -= .18 * (1 - p.hold);
+      if (short) p.pitch += .96 * p.hold;
+    }
     const reach = .22 + p.out + p.lunge * .4;
     const handZ = p.high - p.crouch + p.bob;
     j.handR = P(shift + Math.cos(p.yaw) * reach - p.swing * .14, Math.sin(p.yaw) * reach + (wide ? .23 : .08), handZ + Math.abs(p.swing) * .03);
     const move = offGuard(spec.weapon, anim, p), away = move?.w || 0;
     if (move) j.handR = lerp(j.handR, P(shift + move.to[2], move.to[3], hipZ + move.to[4]), away);
     const point = move ? mix(p.yaw + (p.slant || 0), move.to[0], away) : p.yaw + (p.slant || 0);
-    const pitch = move ? mix(p.pitch, move.to[1], away) : p.pitch;
+    let pitch = move ? mix(p.pitch, move.to[1], away) : p.pitch;
+    if (spec.grip && spec.weapon !== 'rapier') {
+      p.choke = (spec.grip === 'thrust-jab' ? 1.55 : 1.22) + (spec.weapon === 'trident' ? .15 : 0);
+    }
+    // A rapier can't slide through its guard. Lift the point over the shoulder
+    // on approach and turn it aside for a close strike with the hilt.
+    if (rapier === 'thrust-jab') pitch += 1.12;
     j.aim = vector(Math.cos(point) * Math.cos(pitch), Math.sin(point) * Math.cos(pitch), Math.sin(pitch));
     j.side = vector(-Math.sin(point), Math.cos(point), 0);
     // On guard and through a blow the flat of the blade turns to the viewer, so it never goes by
@@ -339,6 +353,7 @@
       j.kneeR = bend(j.hipR, add(j.footR, [0, 0, .09]), add(j.kneeR, vector(.12, out, 0)), .5 * SIZE, .47 * SIZE);
     }
     // The rear foot turns out to brace.
+    j.weaponOrigin = p.choke ? add(j.handR, j.aim.map(v => -v * p.choke)) : j.handR;
     return { j, p, P, vector, lean: shift + lean, chestZ, hipZ, gripping, wide, splay: wide ? .14 : 0 };
   }
 

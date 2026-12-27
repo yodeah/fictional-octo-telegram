@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderPage, type Duel } from './render-harness.ts';
 import { spritePage } from './sprite-harness.ts';
+import type { SpriteSpec } from '../src/adapters/arena.ts';
 
 const { data, sprites, painter } = spritePage();
 const varro = { team: 0, kit: 'murmillo', armor: 'leather', weapon: 'gladius', spare: 'pilum', shield: null, cracks: 0, frozen: false };
@@ -108,4 +109,85 @@ test('GIVEN a rig with pictures of its own WHEN the weapon is released THEN it i
   const { poses } = asked({}, { fighterSprite: (_f: unknown, _facing: number, anim: string) => { seen.add(anim); } });
   poses(.399);
   assert.ok(seen.has('windup') && !seen.has('release'));
+});
+
+test('GIVEN a closer enemy behind a spearman WHEN the enemy in front approaches THEN guard and stride use the forward distance with a steady grip', () => {
+  const page = renderPage();
+  const duel = page.sim.createBattle([
+    { entry: { kit: 'murmillo', weapon: 'spear' }, team: 0, name: 'A' },
+    { entry: 'duelist', team: 1, name: 'B' },
+    { entry: 'duelist', team: 1, name: 'C' }
+  ], 36);
+  const [a, b, c] = duel.fighters;
+  Object.assign(a!, { x: 0, y: 0, facing: 0, gait: 0 });
+  Object.assign(c!, { x: -.8, y: 0 });
+  const grip = (q: number) => {
+    Object.assign(b!, { x: 2.8 * q, y: 0 });
+    page.trace.log = [];
+    page.render.draw(duel, 0);
+    const request = page.trace.log.find(line => line.startsWith('sprites.get(') && line.includes('"weapon":"spear"'))!;
+    return JSON.parse(request.slice(12, -1))[0].grip;
+  };
+  assert.equal(grip(1), undefined);
+  assert.equal(grip(.79), undefined);
+  assert.equal(grip(.7), 'thrust-mid');
+  a!.gait = .7;
+  assert.equal(grip(.4), 'thrust-jab');
+  assert.equal(grip(.56), 'thrust-jab');
+  assert.equal(grip(.7), 'thrust-mid');
+  b!.dead = true;
+  assert.equal(grip(.4), undefined);
+});
+
+test('GIVEN a thrust with a nearer bystander WHEN a distant opponent is struck THEN the chosen extension follows the victim', () => {
+  const page = renderPage();
+  const duel = page.sim.createBattle([
+    { entry: { kit: 'murmillo', weapon: 'spear' }, team: 0, name: 'A' },
+    { entry: 'duelist', team: 1, name: 'B' },
+    { entry: 'duelist', team: 1, name: 'C' }
+  ], 36);
+  const [a, b, c] = duel.fighters;
+  Object.assign(a!, { x: 0, y: 0, facing: 0, action: { id: 1, kind: 'attack', shape: 'thrust', weapon: 'spear',
+    windup: .4, active: .1, recover: .3, t: .2, reach: 2.8, lunge: .25, lunged: 0 } });
+  Object.assign(b!, { x: 1.1, y: .5 });
+  Object.assign(c!, { x: 2.5, y: 0 });
+  const pose = () => {
+    page.trace.log = [];
+    page.render.draw(duel, 0);
+    return page.trace.log.find(line => line.startsWith('sprites.get(') && line.includes('"weapon":"spear"'))!;
+  };
+  assert.match(pose(), /"windup","thrust-jab"/);
+  Object.assign(a!.action, { t: .41, struck: new Set([2]) });
+  assert.match(pose(), /"active","thrust"/);
+  a!.action = { ...a!.action, struck: new Set([1]) };
+  assert.match(pose(), /"active","thrust-jab"/);
+});
+
+test('GIVEN all four long points WHEN drawn at three ranges THEN the point clears the windup and stays within the target on contact and follow-through', () => {
+  for (const weapon of ['spear', 'trident', 'tidelance', 'rapier']) {
+    for (const [q, shape] of [[.4, 'thrust-jab'], [.7, 'thrust-mid'], [1, 'thrust']] as const) {
+      const distance = data.weapons[weapon].reach * q;
+      const tip = (anim: string, t: number) => {
+        const { j } = sprites.rig({ ...varro, weapon }, 0, anim, shape, t);
+        return j.weaponOrigin[0] + j.aim[0] * sprites.weaponLength[weapon];
+      };
+      assert.ok(tip('windup', 1) < distance - .15, weapon);
+      assert.ok(tip('active', 0) <= distance + .35, weapon);
+      assert.ok(tip('active', 1) <= distance + .5, weapon);
+      if (q > .4) assert.ok(tip('active', 0) >= distance - .35, weapon);
+    }
+  }
+});
+
+test('GIVEN a running fighter with a long weapon WHEN the grip changes THEN each distance has its own reusable frame', () => {
+  const { sprites } = spritePage();
+  for (const weapon of ['spear', 'trident', 'tidelance', 'rapier']) {
+    const frame = (grip?: SpriteSpec['grip']) => sprites.get({ ...varro, weapon, grip } satisfies SpriteSpec, 0, 'run', 0, .5);
+    const before = sprites.stats().baked;
+    const far = frame(), mid = frame('thrust-mid'), close = frame('thrust-jab');
+    assert.notEqual(far, mid);
+    assert.notEqual(mid, close);
+    assert.equal(frame('thrust-jab'), close);
+    assert.equal(sprites.stats().baked, before + 3);
+  }
 });

@@ -258,7 +258,7 @@
         headgear(r, spec, look, facing);
       }
     }, .16);
-    part(lerp(j.handR, add(j.handR, j.aim), .45), () => atRest(p, () => weapon(spec.weapon, p.choke ? add(j.handR, j.aim.map(v => -v * p.choke)) : j.handR, j.aim, j.side, look, spec.weapon === 'flail' ? { fling: p.fling } : p.charge, spec.weaponTier, spec.weaponLook)), .13);
+    part(lerp(j.handR, add(j.handR, j.aim), .45), () => atRest(p, () => weapon(spec.weapon, j.weaponOrigin, j.aim, j.side, look, spec.weapon === 'flail' ? { fling: p.fling } : p.charge, spec.weaponTier, spec.weaponLook)), .13);
     if (spec.shield) part(j.handL, () => offhand(r, spec, look, facing), .18);
     if (!robe) seatCloth(parts, r, facing, worn?.seat || [look.main, look.deep, look.trim], depthOf(P(-.24, 0, .95)));
 
@@ -758,7 +758,7 @@
       if (a.helm) hat(r, look, a.helm, facing, 'front', c.skin);
     }, .16);
     if (!p.thrown && !a?.unarmed) part(lerp(j.handR, add(j.handR, j.aim), .45), () => atRest(p, () => {
-      const held = () => weapon(spec.weapon, j.handR, j.aim, j.side, look, handBow(spec.weapon) && p.draw !== undefined ? { draw: p.draw, charge: p.charge }
+      const held = () => weapon(spec.weapon, j.weaponOrigin, j.aim, j.side, look, handBow(spec.weapon) && p.draw !== undefined ? { draw: p.draw, charge: p.charge }
         : spec.weapon === 'flail' ? { fling: p.fling } : spec.weapon === 'sling' ? p.sling : p.charge, spec.weaponTier, spec.weaponLook);
       if (handBow(spec.weapon) || spec.weapon === 'rapier') kept(held); else held();
       // Fingers close over the grip, drawn after the weapon so the hand holds it.

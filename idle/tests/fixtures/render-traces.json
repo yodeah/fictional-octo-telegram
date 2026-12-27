@@ -1,7 +1,7 @@
 {
   "arenas desktop": {
-    "digest": "44118a05b5af0c57",
-    "ops": 2750886
+    "digest": "9c61ab305033de60",
+    "ops": 2750901
   },
   "rooms desktop": {
     "digest": "bcaea3b9ee8b5c64",
@@ -16,7 +16,7 @@
     "ops": 721024
   },
   "arenas phone": {
-    "digest": "abaded7888a1e893",
+    "digest": "146d3d3644fb6c25",
     "ops": 2764336
   },
   "rooms phone": {
@@ -32,15 +32,15 @@
     "ops": 750031
   },
   "arenas still": {
-    "digest": "056d1e46450dbd02",
-    "ops": 2857257
+    "digest": "d8f718deaefb0e94",
+    "ops": 2857272
   },
   "rooms still": {
-    "digest": "67afa788ed96654e",
+    "digest": "7afc73857208e537",
     "ops": 3838013
   },
   "bosses still": {
-    "digest": "829da2709b1837a8",
+    "digest": "b230da78a6323c72",
     "ops": 8939055
   },
   "views still": {
@@ -48,11 +48,11 @@
     "ops": 723246
   },
   "arenas still phone": {
-    "digest": "bc9c305babd5e365",
+    "digest": "674b0d7e51887c7c",
     "ops": 3002213
   },
   "rooms still phone": {
-    "digest": "2b3ad54ff4d76b28",
+    "digest": "8b724d1aaf461970",
     "ops": 3953470
   },
   "bosses still phone": {
@@ -68,12 +68,12 @@
     "ops": 699078
   },
   "name panels desktop": {
-    "digest": "4d85fa9593413d77",
-    "ops": 3956691
+    "digest": "4297ddaa04da1f42",
+    "ops": 3956721
   },
   "name panels phone": {
-    "digest": "c47ab935f942aa59",
-    "ops": 4239935
+    "digest": "c226fb3cd055f6ec",
+    "ops": 4239995
   },
   "edges": {
     "digest": "306c086460fd4bc4",

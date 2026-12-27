@@ -26,7 +26,7 @@
   function bounds(spec, r) {
     const { j } = r;
     const points = [j.footL, j.footR, j.head, j.handL, j.handR, j.shoulderL, j.shoulderR, j.waist,
-      add(j.handR, j.aim.map(v => v * weaponLength[spec.weapon])), add(j.handR, j.aim.map(v => v * -.9)),
+      add(j.weaponOrigin, j.aim.map(v => v * weaponLength[spec.weapon])), add(j.weaponOrigin, j.aim.map(v => v * -.9)),
       r.P(-.55 - r.p.sway * 1.15, 0, .1), r.P(-.5 - r.p.sway, .5, .1), r.P(-.5 - r.p.sway, -.5, .1),
       r.P(.45, .55, .05), r.P(.45, -.55, .05), r.P(-.4, .55, 1.5), r.P(-.4, -.55, 1.5), add(r.j.head, [0, 0, .75])];
     if (newVarro(spec)) points.push(add(j.head, r.vector(-.9 - r.p.sway * .22, 0, .25)));
@@ -157,7 +157,7 @@
     const t = looping ? frame / count : count > 1 ? frame / (count - 1) : 0;
     const key = [spec.monster || '', spec.elite ? 1 : 0, spec.team, spec.kit, spec.enemyLook, spec.weaponLook, spec.spareLook, newVarro(spec) ? 1 : 0, spec.armor, spec.weapon, spec.spare, spec.shield || '-', spec.cracks, spec.frozen ? 1 : 0,
       hasFinish(spec.weapon) && spec.weaponTier >= 4, hasFinish(spec.spare) && spec.spareTier >= 4,
-      spec.appearance ? JSON.stringify(spec.appearance) : '', direction, anim, shape || '-', frame].join('|');
+      spec.appearance ? JSON.stringify(spec.appearance) : '', direction, anim, shape || '-', spec.grip, frame].join('|');
     let sprite = cache.get(key);
     if (sprite) {
       // Re-insert so the least recently used frame is always first.
