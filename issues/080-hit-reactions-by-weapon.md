@@ -4,7 +4,7 @@ status: open
 depends_on: [260]
 priority: 85
 tokens: 8k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: fighting-ideas.md
 ---
 **Goal:** a struck fighter reacts to the kind of blow: folds over a thrust, rocks from a crush, turns with a cut.

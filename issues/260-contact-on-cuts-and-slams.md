@@ -1,10 +1,10 @@
 ---
 title: Align cuts and slams with the struck fighter
-status: in-progress
+status: done
 depends_on: [163]
 priority: 86
 tokens: 10k
-tags: [open-issue, in-progress]
+tags: [done]
 source: docs/arena-look-plan.md
 ---
 
