@@ -30,6 +30,28 @@ test('GIVEN a weapon with an edge or a face WHEN it comes down at any heading TH
   }
 });
 
+test('GIVEN a swing turned onto its victim partway through WHEN its phases are compared THEN the edge never changes sides of the handle', () => {
+  // Winding up and recovering have no victim; the release and the blow itself do.
+  const phases: [string, number, boolean][] = [['windup', 1, false], ['release', 0, true], ['release', 1, true], ['active', 0, true], ['recover', 1, false]];
+  for (let d = 0; d < sprites.DIRECTIONS; d++) {
+    const facing = d / sprites.DIRECTIONS * Math.PI * 2;
+    const strike = [Math.cos(facing), Math.sin(facing)].map(v => Math.round(v * 5) / 4) as [number, number];
+    const sides = phases.map(([anim, t, aimed]) => {
+      const { j } = sprites.rig({ ...varro, strike: aimed ? strike : undefined }, facing, anim, 'arc', t);
+      const haft = screen(j.aim), edge = screen(j.side.map((v: number) => -v));
+      return Math.sign(haft[0]! * edge[1]! - haft[1]! * edge[0]!);
+    });
+    assert.equal(new Set(sides).size, 1, `${d}: ${sides}`);
+  }
+});
+
+test('GIVEN nobody within reach WHEN an edged weapon swings THEN it comes down straight ahead like a landed blow', () => {
+  const joints = (weapon: string, strike?: [number, number]) => sprites.rig({ ...varro, weapon, strike }, 0, 'active', 'arc', 0).j;
+  assert.deepEqual(joints('axe'), joints('axe', [1.25, 0]));
+  // A point is only turned when there is somebody to turn it onto.
+  assert.notDeepEqual(joints('spear'), joints('spear', [1.25, 0]));
+});
+
 test('GIVEN each one-sided weapon WHEN it is painted THEN its bright edge lies on the side that leads', () => {
   Object.assign(painter.state, { res: 100, ox: 0, oy: 0 });
   // The highlight along the edge of each, and the weapon it is a kind of.

@@ -178,7 +178,8 @@ public/fight.html ── <script> tags ─────────────�
    `cutPath` puts the same edge position at the middle of the trail. The blood and mark start there.
    The renderer keeps this information with the trail for the current action and leaves combat timing alone.
    An edge or striking face leads the blow: `rig()` turns it toward `-side`, the way `leading` finds the head
-   travelling into contact. A weapon drawn with its edge toward `+side` goes in `turned`
+   travelling into contact. It measures a blow at a victim straight ahead, so the answer is the same in
+   every phase of a swing, and an edged swing with no victim is aimed there too. A weapon drawn with its edge toward `+side` goes in `turned`
    (`sprites-weapons.js`). For the first .06 s of a hit, `drawBites` in `render-fighters.js` paints the spot
    again over the impact marks: the weapon alone (`spec.blade`) when the victim stands nearer the camera,
    the whole swinger when they stand nearer, so their own body still covers the head.
