@@ -84,6 +84,8 @@ def save(path, pixels, quality=None):
     spec.attribute('oiio:UnassociatedAlpha', 1)
     if quality:
         spec.attribute('compression', f'webp:{quality}')
+        # Its usual setting takes sixty times as long to save one part in sixteen.
+        spec.attribute('webp:method', 4)
     out = oiio.ImageOutput.create(str(path))
     if not out or not out.open(str(path), spec) or not out.write_image(pixels) or not out.close():
         raise RuntimeError(f'{path} could not be written: {oiio.geterror()}')

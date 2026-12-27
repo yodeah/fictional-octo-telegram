@@ -213,10 +213,11 @@ public/fight.html ── <script> tags ─────────────�
    the game's painted fighters. Nothing in the game links to it. `?bout=flail-crossbow` names others: one or two a
    side out of `crossbow`, `flail`, `hammer` and `sword`. Three scripts of its own run on the unchanged engine:
 
-   - `showcase-cast.js` downloads the sheets of the fighters shown (the 60% ones on phones and wherever the screen could
-     not show more) and unpacks only the sides in use, a few poses at a time so that no frame waits for it. The longest
-     unused are closed beyond a budget of pixels, and the nearest side stands in while one unpacks. A pose is one object
-     for as long as it is unpacked: the renderer keeps its shadow by it.
+   - `showcase-cast.js` downloads the packs of the fighters shown (the 60% ones on phones and wherever the screen could
+     not show more). A pack holds each pose compressed by itself, and a pose is unpacked only when it, or the clip it is
+     in, is about to be shown: whole sheets meant hundreds of pictures cut a second, which phones could not do. The
+     longest unused are closed beyond a budget of pixels. A pose is one object for as long as it is unpacked: the
+     renderer keeps its shadow by it. The number beside the frame rate is the work of one frame in milliseconds.
    - `showcase-moves.js` picks clip, moment and side for each fighter through the renderer's `fighterSprite`. It carries
      a blow the last bit to the man it hits, in step with the hips' own travel, so nobody slides back before a lunge.
      Being hit, reeling, dodging, bracing, kicking and falling have clips here, chosen by what struck him.
@@ -238,9 +239,10 @@ public/fight.html ── <script> tags ─────────────�
    ```
 
    `cast.py` bakes one fighter (15 to 25 minutes on an M1, one at a time on 8 GB) to `idle/public/sprites/showcase/`.
-   A sheet holds one of 8 sides, one kind of clip (`stand`, `blows`, `struck`) and one team's cloth; one `index.json` has
-   the places of all of them. Finished poses stay in `work/stage/`, so a stopped bake goes on, `--clips NAME` redoes one
-   clip and `--pack` only writes the sheets again.
+   A `.pack` holds one of 8 sides, one kind of clip (`stand`, `blows`, `struck`) and one team's cloth: the number of
+   pictures and the length of each as little-endian 32-bit numbers, then the WebP pictures, clips by name. One
+   `index.json` has their sizes and where the foot is in each. Finished poses stay in `work/stage/`, so a stopped bake goes on, `--clips NAME` redoes one
+   clip and `--pack` only writes the packs again.
 3. Edit shapes and materials in the `sprites-*.js` files (listed under the engine above). Start with
    `championFigure` in [`sprites-body.js`](../idle/public/engine/sprites-body.js), `murmilloHead` and `archerHead`
    in `sprites-heads.js` for the body and helmet, and `posture` in `sprites-poses.js` for visual poses. Keep armor and weapon art attached to the rig's joints so it follows each

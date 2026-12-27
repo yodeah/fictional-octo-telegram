@@ -21,15 +21,14 @@ class Element {
 }
 
 /** The page on the real engine and the shipped indexes. `broken` is part of a file name that can't be fetched. */
-function browser({ width = 1200, dots = 2, broken = '', sheet = 4e6, search = '' } = {}) {
+function browser({ width = 1200, dots = 2, broken = '', search = '' } = {}) {
   const page = renderPage(), scope = page.scope as any;
   const ids = Object.fromEntries(['again', 'slow', 'retry', 'loading', 'gate', 'bar', 'result', 'winner', 'verdict', 'score', 'fps'].map(id => [id, new Element()]));
   ids['cards'] = new Element(4);
   for (const card of ids['cards'].children) card.children = [new Element(), new Element()];
   ids['tags'] = new Element(4);
-  const frames: ((now: number) => void)[] = [], fetched: string[] = [], bitmaps = { open: 0, most: 0, closed: 0 };
+  const frames: ((now: number) => void)[] = [], fetched: string[] = [], bitmaps = { made: 0, closed: 0 }, on = { broken, blind: false };
   let now = 0;
-  const on = { broken };
   Object.assign(scope, {
     window: scope, URL, URLSearchParams, location: { search }, innerWidth: width, devicePixelRatio: dots, setTimeout, performance: { now: () => now },
     document: {
@@ -39,12 +38,15 @@ function browser({ width = 1200, dots = 2, broken = '', sheet = 4e6, search = ''
     fetch: (url: URL) => {
       fetched.push(url.href.split('showcase/')[1]!);
       const ok = existsSync(url) && !(on.broken && url.href.includes(on.broken));
-      return Promise.resolve({ ok, json: () => Promise.resolve(JSON.parse(readFileSync(url, 'utf8'))), blob: () => Promise.resolve(url) });
+      return Promise.resolve({ ok, json: () => Promise.resolve(JSON.parse(readFileSync(url, 'utf8'))), arrayBuffer: () => Promise.resolve(new Uint8Array(readFileSync(url)).buffer) });
     },
-    createImageBitmap: (_: unknown, x?: number, y?: number, width = 2000, height = sheet / 2000) => {
-      const part = x !== undefined && y !== undefined;
-      if (!part) bitmaps.most = Math.max(bitmaps.most, ++bitmaps.open);
-      return Promise.resolve(Object.assign(fakeCanvas(page.trace), { width, height, close() { if (part) bitmaps.closed++; else bitmaps.open--; } }));
+    Blob: class { parts: Uint8Array[]; constructor(parts: Uint8Array[]) { this.parts = parts; } },
+    // A picture's size is in its first bytes: a real one says RIFF … WEBP.
+    createImageBitmap: ({ parts: [bytes] }: { parts: Uint8Array[] }) => {
+      assert.equal(Buffer.from(bytes!.subarray(0, 4)).toString() + Buffer.from(bytes!.subarray(8, 12)).toString(), 'RIFFWEBP');
+      if (on.blind) return Promise.reject(new Error('no memory'));
+      bitmaps.made++;
+      return Promise.resolve(Object.assign(fakeCanvas(page.trace), { width: 200, height: 180, close() { bitmaps.closed++; } }));
     },
     requestAnimationFrame: (callback: (now: number) => void) => { frames.push(callback); }
   });
@@ -87,23 +89,22 @@ test('GIVEN a visitor on a computer WHEN the page opens THEN the bar fills, only
   assert.equal(at.ids['bar']!.value, 1);
   assert.equal(at.ids['gate']!.hidden, true);
   assert.equal(at.ids['again']!.disabled, false);
-  const pictures = at.fetched.filter(name => name.endsWith('.webp'));
+  const pictures = at.fetched.filter(name => name.endsWith('.pack'));
   assert.equal(pictures.length, 4 * 8 * 3);
-  assert.deepEqual([...new Set(pictures.map(name => `${name.split('/')[0]} ${name.split('-')[2]}`))].sort(), ['arbalest red.webp', 'flail red.webp', 'gladius blue.webp', 'maul blue.webp']);
+  assert.deepEqual([...new Set(pictures.map(name => `${name.split('/')[0]} ${name.split('-')[2]}`))].sort(), ['arbalest red.pack', 'flail red.pack', 'gladius blue.pack', 'maul blue.pack']);
   assert.deepEqual(plain(at.scope.HadesShowcase.duel.fighters.map((f: any) => `${f.team} ${f.name} ${f.weapon}`)), ['0 Cassius heavycrossbow', '0 Drusus flail', '1 Brutus maul', '1 Varro gladius']);
   await at.play(1.2);
-  assert.match(at.ids['fps']!.textContent, /^(29|30|31) fps$/);
+  assert.match(at.ids['fps']!.textContent, /^(29|30|31) fps · 0\.0 ms$/);
   assert.ok(at.ids['tags']!.children.every(tag => !tag.hidden && /translate\(\d+px, \d+px\)/.test(tag.style['transform']!)), 'every name hangs at its owner');
 });
 
-test('GIVEN a phone WHEN the page opens THEN it fetches the small pictures and keeps fewer of them unpacked', async () => {
-  const at = await open({ width: 390, sheet: 1.4e6 });
-  assert.ok(at.fetched.filter(name => name.endsWith('.webp')).every(name => name.endsWith('-small.webp')));
+test('GIVEN a phone WHEN the page opens THEN it fetches the small pictures and unpacks only what it is about to show', async () => {
+  const at = await open({ width: 390 });
+  assert.ok(at.fetched.filter(name => name.endsWith('.pack')).every(name => name.endsWith('-small.pack')));
   await at.play(20);
-  assert.ok(at.show.cast[0].shelves.used <= 26e6, `${at.show.cast[0].shelves.used} pixels are unpacked`);
-  await new Promise(done => setTimeout(done, 3100));
-  assert.ok(at.bitmaps.closed > 100, 'and what is put away is closed');
-  assert.equal((await open({ width: 900, dots: 1 })).fetched.every(name => !name.endsWith('.webp') || name.endsWith('-small.webp')), true, 'as does a plain small screen');
+  assert.ok(at.show.cast[0].used <= 24e6, `${at.show.cast[0].used} pixels are unpacked`);
+  assert.ok(at.bitmaps.made < 20 * 90, `${at.bitmaps.made} pictures were unpacked in 20 seconds`);
+  assert.equal((await open({ width: 900, dots: 1 })).fetched.every(name => !name.endsWith('.pack') || name.endsWith('-small.pack')), true, 'as does a plain small screen');
 });
 
 test('GIVEN a file that cannot be fetched WHEN the page opens THEN it says so and trying again starts the bout', async () => {
@@ -157,7 +158,7 @@ test('GIVEN a link that names the fighters WHEN it opens THEN only they are fetc
   assert.equal(at.ids['verdict']!.textContent, 'stands over the fallen');
   for (const search of ['?bout=flail', '?bout=flail-dragon', '?bout=toString-flail']) assert.equal((await open({ search })).show.duel.fighters.length, 4);
   const red = await open({ search: '?bout=sword-flail' });
-  assert.ok(red.fetched.some(name => name.startsWith('gladius/') && name.endsWith('-blue.webp')), 'a man baked in one color wears that');
+  assert.ok(red.fetched.some(name => name.startsWith('gladius/') && name.endsWith('-blue.pack')), 'a man baked in one color wears that');
 });
 
 test('GIVEN a wound that no blow of the moment dealt WHEN it is counted THEN nobody is thrown by it', async () => {
@@ -198,7 +199,9 @@ async function staged() {
   for (const f of duel.fighters) Object.assign(f, { x: f.team * 2.5, y: f.index % 2 * 6, vx: 0, vy: 0, action: null, dash: null, stunnedUntil: 0 });
   const look = async (f: any, anim = 'idle', progress = 0, facing = f.facing) => {
     stage.picture(f, facing, anim, null, progress);
-    await Promise.all(Array.from({ length: 8 }, (_, i) => cast[f.index].shelves.ready(`${f.index} ${i * 2}-struck`)));
+    // A pose is there a moment after it is first asked for.
+    await settle();
+    await settle();
     return stage.picture(f, facing, anim, null, progress);
   };
   const attack = (f: any, kind: string, t: number, id = 1) => { f.action = { id, kind, t, windup: .3, active: .1, recover: .3 }; };
@@ -302,21 +305,34 @@ test('GIVEN a fighter on the move WHEN he goes forward, back or dashes away THEN
   assert.equal(stage.showing(3), 'idle');
 });
 
-test('GIVEN a side whose sheet is still packed WHEN it is asked for THEN the nearest side stands in, and nothing does before any is there', async () => {
+test('GIVEN a pose that is still packed WHEN it is asked for THEN it comes a moment later with the rest of its clip, and is cut out once', async () => {
   const at = browser();
   const [man] = await at.scope.HadesShowcaseCast.load([{ fighter: 'maul', team: 'blue' }]);
-  assert.equal(man.picture(0, 'idle', 0), undefined);
-  await man.ready(0, ['stand', 'blows', 'struck']);
-  assert.equal(at.bitmaps.open, 0, 'the whole sheet is not kept');
-  const own = man.picture(0, 'idle', 0);
-  assert.equal(man.picture(0, 'idle', 0), own, 'a pose is cut out once');
-  assert.equal(man.picture(2, 'idle', 0), own, 'the next side is not there yet');
-  await man.ready(2);
-  assert.notEqual(man.picture(2, 'idle', 0), own);
+  assert.equal(man.picture(0, 'slam', 0), undefined);
+  assert.equal(man.picture(0, 'slam', 20), undefined, 'one it is waiting for goes to the front');
+  await man.ready(0, 'slam');
+  const own = man.picture(0, 'slam', 0);
+  assert.ok(own.w > .5 && own.w < 5 && own.at[1] < -1, 'it stands on his feet');
+  assert.equal(man.picture(0, 'slam', 0), own);
+  assert.equal(at.bitmaps.made, man.marks.slam.length);
   assert.deepEqual([man.viewOf(-.1), man.viewOf(Math.PI), man.has('slam'), man.has('shoot')], [0, 8, true, false]);
-  at.scope.createImageBitmap = () => Promise.reject(new Error('no memory'));
-  const stands = man.picture(8, 'idle', 0);
-  assert.ok(stands, 'a sheet that will not unpack leaves another side standing in');
+  at.on.blind = true;
+  await man.ready(8, 'idle');
+  assert.equal(man.picture(8, 'idle', 0), undefined, 'one that will not unpack is asked for again');
+  at.on.blind = false;
   await settle();
-  assert.equal(man.picture(8, 'idle', 0), stands);
+  await man.ready(8, 'idle');
+  assert.ok(man.picture(8, 'idle', 0));
+});
+
+test('GIVEN more poses than there is room for WHEN they are unpacked THEN the longest unused go, and are closed once nothing can show them', async () => {
+  const at = browser();
+  const [man] = await at.scope.HadesShowcaseCast.load([{ fighter: 'maul', team: 'blue' }], { budget: .4 });
+  await man.ready(0, 'idle');
+  const old = man.picture(0, 'idle', 0);
+  for (const view of [2, 4, 6]) await man.ready(view, 'run');
+  assert.ok(man.used <= .4e6 && !old.gone, 'an afterimage may still show it');
+  assert.equal(man.picture(0, 'idle', 0), undefined);
+  await new Promise(done => setTimeout(done, 3100));
+  assert.ok(old.gone && at.bitmaps.closed > 20);
 });

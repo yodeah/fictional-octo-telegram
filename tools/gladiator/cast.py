@@ -2,8 +2,8 @@
 
 Run from the repository root, one at a time on an 8 GB machine (15 to 25 minutes a fighter on an M1):
   python3 tools/gladiator/cast.py flail --teams red blue
-Every sheet holds one facing of one kind of clip (clips.cjs says which) in one team's colors, and comes twice: at 100 pixels
-per arena unit, and at 60 for phones. The picture places are the same for all of them, in one index per fighter.
+Every .pack file holds one side of one kind of clip (clips.cjs says which) in one team's colors, and comes twice: at 100
+pixels per arena unit, and at 60 for phones. One index per fighter has the size and the foot of every picture.
 Finished pictures stay in --stage, so a run that was stopped goes on where it was; --clips NAME bakes those again.
 """
 
@@ -13,6 +13,7 @@ import math
 import multiprocessing
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 
@@ -26,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 BLENDER = '/Applications/Blender.app/Contents/MacOS/Blender'
-DENSITY, SMALL, DIRECTIONS, STEP, WIDTH, GAP, QUALITY = 100, .6, 16, 2, 2000, 4, 50
+DENSITY, SMALL, DIRECTIONS, STEP, QUALITY = 100, .6, 16, 2, 50
 
 
 def options(argv):
@@ -88,65 +89,60 @@ def bake(args, clips):
             print('BAKED', clip['name'], index, flush=True)
 
 
-def save(path, sheet):
-    import finish
-    # The format keeps cover exactly, and smooth edges weighed more than the colors. Eight steps look the same.
-    sheet[:, :, 3] = np.round(sheet[:, :, 3] / 255 * 8) * 255 / 8
-    finish.save(path, sheet, QUALITY)
-
-
-def write(args, facing, kind, team, tall, places):
-    """One team's sheet, whole and shrunk. `places` are its clips' picture places."""
+def write(args, facing, kind, team, shots, small):
+    """One team's pictures of one side and kind in one file, each compressed by itself: how many there are, how long each
+    is, then all of them. The page unpacks a pose only when it is about to show it."""
     import OpenImageIO as oiio
-    out = args.output / args.fighter
-    sheet = np.zeros((tall, WIDTH, 4), np.uint8)
-    for name, frames in places.items():
-        for i, (x, y, w, h, *_) in enumerate(frames):
+    import finish
+    out = args.output / args.fighter / f'{facing}-{kind}-{team}{"-small" if small else ""}.pack'
+    parts = []
+    with tempfile.TemporaryDirectory() as folder:
+        one = Path(folder, 'one.webp')
+        for name, i, (w, h) in shots:
+            image = np.zeros((h, w, 4), np.uint8)
             with np.load(picture(args, team, facing, {'name': name}, i)) as data:
                 # A hot rim or a cool one can fade out a pixel sooner or later at the very edge.
-                image = data['image'][:h, :w]
-            sheet[y:y + image.shape[0], x:x + image.shape[1]] = image
-    # Shrunk with the color weighed by its cover, so no dark comes in from the clear pixels.
-    cover = sheet[:, :, 3:].astype(np.float32) / 255
-    buffer = oiio.ImageBuf(np.dstack([sheet[:, :, :3] / 255. * cover, cover]).astype(np.float32))
-    small = oiio.ImageBufAlgo.resize(buffer, roi=oiio.ROI(0, round(WIDTH * SMALL), 0, round(tall * SMALL), 0, 1, 0, 4)).get_pixels(oiio.FLOAT)
-    alpha = np.clip(small[:, :, 3:], 0, 1)
-    rgb = np.clip(small[:, :, :3] / np.maximum(alpha, 1e-3), 0, 1)
-    save(out / f'{facing}-{kind}-{team}-small.webp', (np.dstack([rgb, alpha]) * 255 + .5).astype(np.uint8))
-    save(out / f'{facing}-{kind}-{team}.webp', sheet)
+                found = data['image'][:h, :w]
+            image[:found.shape[0], :found.shape[1]] = found
+            if small:
+                # Shrunk with the color weighed by its cover, so no dark comes in from the clear pixels.
+                cover = image[:, :, 3:].astype(np.float32) / 255
+                buffer = oiio.ImageBuf(np.dstack([image[:, :, :3] / 255. * cover, cover]).astype(np.float32))
+                shrunk = oiio.ImageBufAlgo.resize(buffer, roi=oiio.ROI(0, round(w * SMALL), 0, round(h * SMALL), 0, 1, 0, 4)).get_pixels(oiio.FLOAT)
+                alpha = np.clip(shrunk[:, :, 3:], 0, 1)
+                image = (np.dstack([np.clip(shrunk[:, :, :3] / np.maximum(alpha, 1e-3), 0, 1), alpha]) * 255 + .5).astype(np.uint8)
+            # The format keeps cover exactly, and smooth edges weighed more than the colors. Eight steps look the same.
+            image[:, :, 3] = np.round(image[:, :, 3] / 255 * 8) * 255 / 8
+            finish.save(one, np.ascontiguousarray(image), QUALITY)
+            parts.append(one.read_bytes())
+    out.write_bytes(np.array([len(parts), *map(len, parts)], '<u4').tobytes() + b''.join(parts))
 
 
 def pack(args, clips):
-    """Inside Blender, for its image writer: one sheet for each facing, kind and team, and the index they share."""
-    out = args.output / args.fighter
-    out.mkdir(parents=True, exist_ok=True)
+    """Inside Blender, for its image writer: the pictures of each facing, kind and team, and the index they share."""
+    (args.output / args.fighter).mkdir(parents=True, exist_ok=True)
     sheets, jobs = {}, []
-
-    # The image writer is slow and runs on one core, so four of Blender's own Pythons share the sheets.
+    # The image writer is slow and runs on one core, so four of Blender's own Pythons share the work.
     multiprocessing.set_executable(str(next(Path(sys.prefix, 'bin').glob('python3.*'))))
     pool = ProcessPoolExecutor(4, multiprocessing.get_context('spawn'))
     for facing in range(0, DIRECTIONS, STEP):
         for kind in sorted({clip['sheet'] for clip in clips}):
-            shots = [(clip['name'], i, picture(args, args.teams[0], facing, clip, i)) for clip in clips if clip['sheet'] == kind for i in range(len(clip['poses']))]
-            sizes = {}
-            for name, i, path in shots:
-                with np.load(path) as data:
-                    sizes[name, i] = (*data['image'].shape[:2], data['anchor'].tolist())
-            x, y, tall, frames = 0, 0, 0, {}
-            for (name, i), (h, w, anchor) in sorted(sizes.items(), key=lambda s: -s[1][0]):
-                if x + w + GAP > WIDTH:
-                    x, y, tall = 0, y + tall + GAP, 0
-                frames.setdefault(name, {})[i] = [x, y, w, h, *anchor]
-                x, tall = x + w + GAP, max(tall, h)
-            sheets[f'{facing}-{kind}'] = {name: [by[i] for i in sorted(by)] for name, by in sorted(frames.items())}
-            jobs += [pool.submit(write, args, facing, kind, team, y + tall, sheets[f'{facing}-{kind}']) for team in args.teams]
+            shots, frames = [], {}
+            for clip in sorted((clip for clip in clips if clip['sheet'] == kind), key=lambda clip: clip['name']):
+                for i in range(len(clip['poses'])):
+                    with np.load(picture(args, args.teams[0], facing, clip, i)) as data:
+                        h, w = data['image'].shape[:2]
+                        frames.setdefault(clip['name'], []).append([w, h, *data['anchor'].tolist()])
+                    shots.append((clip['name'], i, (w, h)))
+            sheets[f'{facing}-{kind}'] = frames
+            jobs += [pool.submit(write, args, facing, kind, team, shots, small) for team in args.teams for small in (True, False)]
     for job in jobs:
         job.result()
     pool.shutdown()
     blows = {clip['name']: {key: clip[key] for key in ('times', 'contact', 'seconds', 'impact') if key in clip} for clip in clips if 'times' in clip}
-    index = {'pixelsPerUnit': DENSITY, 'small': SMALL, 'width': WIDTH, 'directions': DIRECTIONS, 'step': STEP, 'teams': args.teams,
+    index = {'pixelsPerUnit': DENSITY, 'directions': DIRECTIONS, 'step': STEP, 'teams': args.teams,
              'loops': [clip['name'] for clip in clips if clip['loop']], 'blows': blows, 'marks': {clip['name']: clip['marks'] for clip in clips}, 'sheets': sheets}
-    (out / 'index.json').write_text(json.dumps(index, separators=(',', ':')) + '\n')
+    (args.output / args.fighter / 'index.json').write_text(json.dumps(index, separators=(',', ':')) + '\n')
 
 
 def main(args, argv):

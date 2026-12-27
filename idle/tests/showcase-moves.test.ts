@@ -1,7 +1,7 @@
 // The hand-keyed moves of the showcase's four fighters (tools/gladiator): what carries weight, what follows late, how hard
 // each blow lands, and that every pose of them was baked.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
@@ -115,7 +115,12 @@ for (const [fighter, teams] of Object.entries(baked)) test(`GIVEN the baked ${fi
   for (let side = 0; side < index.directions; side += index.step) {
     const sheet = Object.assign({}, ...['stand', 'blows', 'struck'].map(kind => index.sheets[`${side}-${kind}`]));
     assert.deepEqual(Object.fromEntries(Object.entries(sheet).map(([name, frames]) => [name, (frames as unknown[]).length])), Object.fromEntries(clips[fighter]!.map(c => [c.name, c.poses.length])));
-    for (const kind of ['stand', 'blows', 'struck']) for (const team of teams) for (const size of ['', '-small']) assert.ok(existsSync(new URL(`${fighter}/${side}-${kind}-${team}${size}.webp`, sheets)));
+    for (const kind of ['stand', 'blows', 'struck']) for (const team of teams) for (const size of ['', '-small']) {
+      const pack = readFileSync(new URL(`${fighter}/${side}-${kind}-${team}${size}.pack`, sheets)), count = pack.readUInt32LE(0);
+      const lengths = Array.from({ length: count }, (_, i) => pack.readUInt32LE(4 + i * 4));
+      assert.equal(count, Object.values(index.sheets[`${side}-${kind}`] as Record<string, unknown[]>).flat().length);
+      assert.equal(lengths.reduce((sum, length) => sum + length, 4 + count * 4), pack.length, 'the pack is whole');
+    }
   }
   for (const [name, { impact }] of Object.entries(index.blows as Record<string, Clip>)) assert.deepEqual(impact, clip(fighter, name).impact);
 });

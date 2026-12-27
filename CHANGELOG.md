@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 21:22 +0100 · A lighter showcase
+
+The four gladiators stuttered on phones, because the page kept unpacking far more pictures than it showed. It now unpacks each pose just before you see it, more than ten times less work. The line under the arena shows the frame rate and how long each frame takes.
+
+**Check:** open `/idle/showcase.html` on your phone, let a bout play to the end and read the numbers at the bottom.
+
 ### 2026-12-27 20:51 +0100 · Four gladiators, two against two
 
 A page of its own now shows our sculpted gladiators in a real bout: heavy crossbow and flail against war hammer and sword. Every step, blow, stagger and fall is new, and the weight of a weapon decides how far a man is thrown. The fighters and the rules in the game itself are the same as before.

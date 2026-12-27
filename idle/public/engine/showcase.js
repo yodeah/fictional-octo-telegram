@@ -139,13 +139,13 @@
     }
   }
 
-  // How many pictures a second it really shows, told twice a second.
-  let counted = 0, since = 0;
+  // How many pictures a second it really shows and how long it works on each, told twice a second.
+  let counted = 0, since = 0, spent = 0;
   function count(now) {
     counted++;
     if (now - since < 500) return;
-    $('fps').textContent = `${Math.round(counted * 1000 / (now - since))} fps`;
-    counted = 0;
+    $('fps').textContent = `${Math.round(counted * 1000 / (now - since))} fps · ${(spent / counted).toFixed(1)} ms`;
+    counted = spent = 0;
     since = now;
   }
 
@@ -153,7 +153,9 @@
     count(now);
     const real = Math.max(0, Math.min(.05, (now - last) / 1000)) * (slowed ? SLOW : 1);
     last = now;
+    const began = performance.now();
     draw(advance(real));
+    spent += performance.now() - began;
     requestAnimationFrame(frame);
   }
 
@@ -185,10 +187,10 @@
       const wide = window.innerWidth, density = Math.min(wide, 1240) / 23.6 * 1.29 * Math.min(window.devicePixelRatio, 2);
       const small = wide < 700 || density < 75, bar = $('bar');
       cast = await Cast.load(lineup.map(man => ({ fighter: Moves.fighterOf(man), team: man.team ? 'blue' : 'red' })), {
-        small, budget: small ? 26 : 90, progress: part => { bar.value = part; }
+        small, budget: small ? 24 : 70, progress: part => { bar.value = part; }
       });
       // The sides they walk in on, so that nobody is missing from the first picture.
-      await Promise.all(cast.map((clips, i) => clips.ready(lineup[i].team ? 8 : 0)));
+      await Promise.all(cast.flatMap((clips, i) => ['idle', 'run'].map(name => clips.ready(lineup[i].team ? 8 : 0, name))));
     } catch {
       $('loading').textContent = 'The gladiators could not be loaded.';
       $('retry').hidden = false;
