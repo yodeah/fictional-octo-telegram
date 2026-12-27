@@ -1,16 +1,13 @@
 # Repository instructions
 
-After each coherent change passes verification, create a Git commit for it.
-
-- Run the checks appropriate to the change before committing.
-- Review the diff and stage only the files relevant to the change. Leave unrelated edits alone.
-- Use a concise commit message that describes the outcome.
+Ash & Obol, in `idle/`, is the only game here. The arena engine (`idle/public/engine/`) and the Fight Sim (`idle/public/fight.html`) are parts of it, not a separate game: no "Underworld Duel" name, no root-level `index.html`.
 
 ## Update log and deployment
 
-- Every commit gets its own entry in `CHANGELOG.md`, in that same commit. Commits that only update `issues/` need none.
-  The entry goes above all older ones and has a timestamp (date and time with time zone, from `date`), a 2–3 sentence
-  summary of what players can see or do, and how to check it:
+- Commit each coherent change once its checks pass. Stage only its own files and leave unrelated edits alone.
+- Every commit gets an entry at the top of `CHANGELOG.md`, in that same commit. Commits that only update `issues/` need none.
+  The game's start screen shows these entries, so write them for players: 2–3 sentences on what they can see or do.
+  `date '+%F %H:%M %z'` prints the timestamp.
 
   ```
   ### 2026-12-23 07:42 +0100 · Short title
@@ -20,82 +17,78 @@ After each coherent change passes verification, create a Git commit for it.
   **Check:** what to open and what to look for.
   ```
 
-  The game's start screen is built from these entries (`date '+%F %H:%M %z'` prints the timestamp), so write them
-  for players. The dated bullet lists below them are older and stay as they are.
-- Push and deploy after each step: once a commit is verified, push it, deploy to GitHub Pages and confirm the live
-  `/idle/` page serves the new build, before starting the next step or reporting completion.
-- The game branch is `main`. Pushing it runs the Pages workflow, which builds Ash & Obol from `main`; follow the run
-  (`gh run list --workflow pages.yml`) through deployment.
-
-## One game
-
-Ash & Obol is the only game here, in `idle/`. The arena engine (`idle/public/engine/`) and the Fight Sim (`idle/public/fight.html`) are parts of it. Don't treat them as a separate game in code, docs, UI text or `ideas.md`, and don't bring back the "Underworld Duel" name or a root-level `index.html`.
+- Then push `main`, follow the Pages run (`gh run list --workflow pages.yml`) and confirm the live `/idle/` page serves
+  the new build, before the next step or reporting completion.
 
 ## Architecture
 
-Read and follow the [architecture and testing guidelines](docs/architecture-guidelines.md)
-before changing code. Define typed interfaces at module boundaries, check implementations and
-callers against them, and add or update automated tests for changed behavior in the same commit.
-Give every new or edited test a `GIVEN … WHEN … THEN …` title and cover 100% of changed
-JavaScript and TypeScript lines, including functions and branches starting on those lines.
-Keep the strict flags in [tsconfig.json](idle/tsconfig.json) passing. Before changing the
-save format follow the [schema migration protocol](docs/architecture-plan.md#save-schema-migrations).
-Use the [incremental rewrite plan](docs/architecture-plan.md#incremental-rewrite) for migrations.
-Read `docs/architecture.md` before changing the save, the rules, the engine or the deploy. Keep it true in the same change.
-
-The [pre-commit hook](.githooks/pre-commit) checks staged files for the 1,000-line limit
-(2,000 for tests), BDD titles, architecture, TypeScript and full-suite coverage. Install dependencies
-in `idle/` with `npm ci` on a fresh checkout. Run `npm run prepare` there to activate the hook
-in an existing checkout. Fix failures before committing.
+- Before changing code, read the [architecture and testing guidelines](docs/architecture-guidelines.md). They cover typed interfaces,
+  `GIVEN … WHEN … THEN …` test titles and 100% coverage of changed lines. Tests go in the same commit as the behavior.
+- Read [docs/architecture.md](docs/architecture.md) before changing the save, the rules, the engine or the deploy, and keep it true in the same change.
+- Before changing the save format, follow the [schema migration protocol](docs/architecture-plan.md#save-schema-migrations).
+  Use the [incremental rewrite plan](docs/architecture-plan.md#incremental-rewrite) for migrations.
+- The [pre-commit hook](.githooks/pre-commit) checks all this and a limit of 1,000 lines a file (2,000 for tests).
+  On a fresh checkout run `npm ci` in `idle/`; `npm run prepare` activates the hook in an existing one.
 
 ## Playable build
 
 Every commit that changes the game must be a meaningful improvement in a working state that I can start and test.
 
-- The app is React + Vite + TypeScript. The engine and Fight Sim stay plain scripts with no build step of their own; Vite copies `idle/public/` as it is.
-- Checks: `npm test` and `npm run typecheck` in `idle/`, then `npm run build` and play `npm run preview` (http://localhost:8164): create a shade, hunt, run a Fight Sim bout to the end and check the console for errors.
-- Validate every player-facing UI change in the preview at both mobile and desktop viewport sizes. Check legibility, clipping or horizontal overflow, and that the changed controls work at both sizes.
-- Don't commit half-finished or broken work.
-- After committing, give me the commit hash, the command that starts the game (`npm run build && npm run preview` in `idle/`) and what to try.
-- If you couldn't run the game, say so and don't call the commit tested.
+- The app is React + Vite + TypeScript. The engine and Fight Sim are plain scripts with no build step.
+- In `idle/`: `npm test`, `npm run typecheck`, `npm run build`, then play `npm run preview` (http://localhost:8164): create a shade,
+  hunt, run a Fight Sim bout to the end and check the console for errors.
+- Check every player-facing UI change in the preview at mobile and desktop sizes: legibility, clipping, horizontal overflow and working controls.
+- After committing, give me the commit hash, the command that starts the game and what to try.
+  If you couldn't run the game, say so and don't call the commit tested.
 
-## Ideas backlog
+## Fight animation
 
-`ideas.md` lists improvement ideas with an impact (1–5), an estimated token cost and a score (impact per 10k tokens), sorted best first.
+Fight animation has to be really good. Players watch the fight, so every blow must show what is coming, where it hits and what it costs.
 
-- When you notice a good idea while working, add it to `ideas.md` with its impact, estimated tokens and score, and keep the table sorted by score.
-- When asked what to do next, take the highest-priority `ready` issue (see Issues).
-- Remove an idea in the commit that implements it.
-- Ideas about the arena fight itself go in `fighting-ideas.md` (same format); `docs/fighting-plan.md` orders them into tested tasks.
+1. **Weight.** Legs and hips load first, then the shoulders, then the weapon. Heavy weapons hang longer in the windup, carry past the target and take effort to
+   lift back. A heavy blow visibly shifts the opponent's weight in its direction.
+2. **Slow, fast, slow.** Hold the windup, strike almost instantly, hold the follow-through. Show weight in the windup and recovery, never by slowing the strike.
+3. **Pose first.** Windup, contact and recovery each read in one paused frame, as a flat silhouette. Fix the key poses before adding frames or effects.
+4. **Real contact.** The weapon meets the body it hits, and the trail, the mark and the blood start at that spot.
+5. **The victim sells the hit.** The reaction shows the direction, the force and the kind of blow: a thrust folds, a crush rocks, a cut turns.
+6. **Impact grows with the blow.** Pause, shake and blood are small for light hits and big for heavy ones. The killing blow is the biggest.
+7. **Feet grip the ground.** Planted feet don't slide. Cloth, crests and straps arrive after the body and settle.
+8. **Clear at play distance.** Judge at normal speed and the normal camera, on phone and desktop, then at 0.5×. Effects never hide the fighters or the weapon.
 
-## Subagents
-
-- Work in the primary agent by default.
-- Use one read-only subagent only when I ask, or to review a risky change to combat logic (timing, hit detection, resources). Give it the diff and a specific question.
-- Don't run parallel agents that edit code.
-- The work queue is the exception to the first two: running it asks for its `issue-worker` agent, which edits
-  code. One at a time.
+Animation is only drawn: timing, reach, damage and bout results stay the same unless the issue says otherwise.
+Compare the same seed and moment before and after.
 
 ## Arena art direction
 
-Fighters, creatures and arenas stay painted by code; we improve that art instead of replacing it. Don't propose Blender or other 3D models, painted
-sprite sheets or Spine for them. The user decided this on 2026-12-25. `docs/arena-look-plan.md` has the reasons, the principles and the order of work.
-
-The arena leans gory. Use stylized blood at the point of impact, stains on the sand and occasional bloody weapon-specific finishes. Keep injuries readable at the normal arena camera distance. Reserve severing for rare or signature executions. Keep the violence brief and leave anatomical close-ups and prolonged suffering out of the presentation. A heavy weapon should visibly shift the opponent’s weight in the direction of the blow.
-
-## Game mechanics
-
-`docs/mechanics.md` lists what the game does, with its numbers. When a change adds, removes or alters a mechanic or its numbers, update that file in the same commit. Check it against the code, not the design plan.
+- Fighters, creatures and arenas stay painted by code, and we improve that art. Don't propose Blender or other 3D models, painted sprite sheets or Spine for them.
+  I decided this on 2026-12-25; [docs/arena-look-plan.md](docs/arena-look-plan.md) has the reasons and the order of work.
+- The arena leans gory: stylized blood at the point of impact, stains on the sand, occasional bloody weapon-specific finishes, and injuries readable at the normal
+  camera distance. Severing is only for rare or signature executions. Keep violence brief, without anatomical close-ups or prolonged suffering.
 
 ## Premise and content
 
-- Update the in-game Encyclopedia with relevant player-facing information in the same change whenever major mechanics, progression, quests, stages or enemies change. Keep the optional tutorial aligned with the screens and actions it describes.
-- Ash & Obol follows a gladiator who died on the sand and is trapped in hell fighting for eternity. A fleeting glance at the living world is the closest they come to redemption. Keep this premise consistent across quests, onboarding and art.
+- Ash & Obol follows a gladiator who died on the sand and is trapped in hell fighting for eternity. A fleeting glance at the living world is the closest
+  they come to redemption. Keep quests, onboarding and art consistent with this.
+- When a change adds, removes or alters a mechanic or its numbers, update `docs/mechanics.md` in the same commit. Check it against the code, not the plan.
+- When major mechanics, progression, quests, stages or enemies change, update the in-game Encyclopedia in the same change, and keep the optional tutorial true.
+
+## Subagents
+
+- Work in the primary agent. Use one read-only subagent only when I ask, or to review a risky change to combat logic (timing, hit detection,
+  resources). Give it the diff and a specific question.
+- Never run parallel agents that edit code. The work queue's `issue-worker` may edit, one at a time.
+
+## Ideas backlog
+
+- `ideas.md` lists improvement ideas and `fighting-ideas.md` those about the arena fight. Each has an impact (1–5), estimated tokens and
+  a score (impact per 10k tokens). Keep the tables sorted by score.
+- When you notice a good idea, add its row and its issue, and end the row with the link: `[103](issues/103-name.md) ready`.
+- Remove a row in the commit that implements it.
 
 ## Issues
 
-Queued work lives in `issues/`, one file per issue, named `NNN-short-name.md` with the next free number.
-No GitHub issues, labels or pull requests are used. Each file starts with:
+Queued work lives in `issues/`, one file per issue, named `NNN-short-name.md` with the next free number. We use no GitHub issues, labels or pull requests.
+The body says what to do and when it is done, and links its plan or backlog instead of copying it. Each file starts with:
 
 ```
 ---
@@ -109,24 +102,13 @@ source: docs/some-plan.md
 ---
 ```
 
-The body says what to do and when it is done. Link the plan or backlog it comes from instead of copying it.
-
-- `status` is `open`, `in-progress`, `done`, `failed` or `on-hold` (needs something no agent here can do,
-  such as a server, an image generator or an artist; say what in the body). You set it.
-- `priority` is a number, higher first. Catacombs stages are 100. The fight comes next, by the user's decision of 2026-12-25:
-  its poses and looks group in `docs/arena-look-plan.md` is 101–112, above everything else, the plan's other issues have a set place from 61 to 99, and every other idea in `fighting-ideas.md` is 50 plus its backlog
-  score. Everything else is its backlog score: impact (1–5) per 10k estimated tokens.
-- `tokens` is the estimated cost of the work, the same figure as in the backlog row.
-- `depends_on` lists the numbers of the issues that must be `done` first. Fill it in when you create an issue.
-- `tags` are written by `node issues/update.mjs`, never by hand. Unfinished issues are tagged `open-issue`
-  plus `ready` (can be picked up), `blocked`, `in-progress`, `failed` or `on-hold`.
-- Run the script after adding an issue or changing a status or dependency, and commit what it changes.
-- If you start work that has an issue, set it to `in-progress` first, and `done` when it is pushed.
-- When you add an idea to `ideas.md` or `fighting-ideas.md`, create its issue too, and end the row
-  with its link in the Issue column: `[103](issues/103-name.md) ready`. The script keeps the state there
-  (`ready`, `blocked by 103`, `on-hold`) up to date. When asked to queue
-  something from `tasks.md` or a plan in `docs/`, create an issue with `source` pointing there.
-
-`/work-queue` (Claude Code) or `$work-queue` (Codex) works through the ready issues one at a time. The steps
-are in `.claude/commands/work-queue.md` and `.claude/agents/issue-worker.md`; the Codex files in `.agents/`
-and `.codex/` only point there, so change the steps in `.claude/`.
+- `status`: `open`, `in-progress`, `done`, `failed` or `on-hold` (needs something no agent here can do; say what in the body).
+  Set `in-progress` before you start and `done` once it is pushed.
+- `priority`: higher first. Catacombs stages are 100. The fight comes next: issues in `docs/arena-look-plan.md` have a set place from 61 to 112,
+  and other fight ideas are 50 plus their score. Everything else is its score.
+- `depends_on`: the numbers of issues that must be `done` first.
+- `tags` and the state in the backlog tables are written by `node issues/update.mjs`, never by hand. Run it after adding an issue or changing a status,
+  priority or dependency, and commit what it changes.
+- When asked what to do next, take the highest-priority `ready` issue.
+- `/work-queue` (Claude Code) or `$work-queue` (Codex) works through the ready issues. Its steps are in `.claude/commands/work-queue.md` and
+  `.claude/agents/issue-worker.md`. The files in `.agents/` and `.codex/` only point there, so change the steps in `.claude/`.

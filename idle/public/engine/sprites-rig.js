@@ -12,11 +12,12 @@
 
   // Builds the joints for one frame in world space around the fighter's feet.
   // The edge leads: a weapon's side faces away from where its head is travelling as the blow lands.
-  // The blow's own path is measured, from halfway down to contact, turned onto its victim if it has one.
+  // The blow's own path is measured, from halfway down to contact, at a victim straight ahead. The
+  // victim's real place is only known late in a swing, and going by it turned the head over mid-swing.
   function leading(spec, facing, shape) {
     const hit = shape === 'slam' ? contacts.slam : CUT_HIT;
     const [before, landed] = [hit * .55, hit].map(t => {
-      const { j } = rig({ ...spec, measuring: true }, facing, 'sweep', shape, t);
+      const { j } = rig({ ...spec, strike: undefined, measuring: true }, facing, 'sweep', shape, t);
       return { aim: j.aim, head: add(j.handR, j.aim.map(v => v * weaponLength[spec.weapon])) };
     });
     return dot(cross(landed.aim, CAM), sub(landed.head, before.head)) > 0 ? -1 : 1;
@@ -135,9 +136,12 @@
     if (rapier === 'thrust-jab') pitch += 1.12;
     j.aim = vector(Math.cos(point) * Math.cos(pitch), Math.sin(point) * Math.cos(pitch), Math.sin(pitch));
     j.side = vector(-Math.sin(point), Math.cos(point), 0);
-    if (spec.strike && p.impact) {
+    // With nobody to turn onto, an edge or a face comes down straight ahead, as it was measured.
+    const edged = cuts[spec.weapon] || spec.weapon === 'hammer';
+    const strike = spec.strike || edged && p.impact && [Math.cos(facing) * 1.25, Math.sin(facing) * 1.25];
+    if (strike && p.impact) {
       // Move the grip back for a close blow. The reach checks below still hold both arms to length.
-      const target = [...spec.strike, 1.5];
+      const target = [...strike, 1.5];
       // Keep the haft to the weapon side, so a head-on strike clears the helmet.
       const axis = unit(sub(target, add(j.shoulderR, vector(0, .48, 0))));
       const length = SIZE * Painter.edgeLength(spec.weapon);
@@ -153,7 +157,7 @@
       const A = unit(j.aim), S = unit(j.side);
       // Which way round the flat lies: for a weapon with an edge or a face it is settled by the blow,
       // on guard too, so a curved blade never flips over on the way there.
-      const cut = p.cut || cuts[spec.weapon] || spec.weapon === 'hammer';
+      const cut = p.cut || edged;
       const flip = cut && !spec.measuring ? leading(spec, facing, cuts[spec.weapon] ? shape === 'hook' ? 'hook' : 'arc' : 'slam')
         : dot(cross(j.aim, CAM), j.side) < 0 ? -1 : 1;
       const F = unit(cross(j.aim, CAM).map(v => v * flip));

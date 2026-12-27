@@ -1,50 +1,50 @@
 {
- "sheet": {
-  "digest": "087a7ad5af50381c",
-  "ops": 513708
- },
- "blows": {
-  "digest": "88cfb1228639a8c9",
-  "ops": 3227373
- },
- "moves": {
-  "digest": "02c02ebb430fbf50",
-  "ops": 1776227
- },
- "armors": {
-  "digest": "6a1c805786d8eec2",
-  "ops": 2189365
- },
- "shades": {
-  "digest": "b3178f2f82a07587",
-  "ops": 210015
- },
- "helmets": {
-  "digest": "b75bcc2217c60d1e",
-  "ops": 1409973
- },
- "arsenal": {
-  "digest": "a51dc5d4dfd66127",
-  "ops": 6250068
- },
- "quarry": {
-  "digest": "a898934bcdf6f520",
-  "ops": 787131
- },
- "mixed": {
-  "digest": "8f4d0617e9e2e677",
-  "ops": 2497045
- },
- "creatures": {
-  "digest": "577f525304d56e7e",
-  "ops": 234981
- },
- "odd": {
-  "digest": "1c0504e211116dbe",
-  "ops": 1517753
- },
- "geometry": {
-  "digest": "8d82025b016ccecf",
-  "ops": 1310
- }
+  "sheet": {
+    "digest": "c3147b39a7d388d3",
+    "ops": 513708
+  },
+  "blows": {
+    "digest": "230dcfa44fd0f18c",
+    "ops": 3227373
+  },
+  "moves": {
+    "digest": "c1929ef6ff33a53a",
+    "ops": 1776227
+  },
+  "armors": {
+    "digest": "c63a465ac8f41ffe",
+    "ops": 2189365
+  },
+  "shades": {
+    "digest": "cc3317fa34ddc00e",
+    "ops": 210015
+  },
+  "helmets": {
+    "digest": "4d26475776abefa8",
+    "ops": 1409973
+  },
+  "arsenal": {
+    "digest": "ec603f250998738f",
+    "ops": 6250066
+  },
+  "quarry": {
+    "digest": "ca48df43220f25d1",
+    "ops": 787131
+  },
+  "mixed": {
+    "digest": "e85d5ba3ec8c9e2b",
+    "ops": 2497044
+  },
+  "creatures": {
+    "digest": "577f525304d56e7e",
+    "ops": 234981
+  },
+  "odd": {
+    "digest": "6950f263b98fdb6d",
+    "ops": 1517753
+  },
+  "geometry": {
+    "digest": "540428c2f17b466f",
+    "ops": 1310
+  }
 }

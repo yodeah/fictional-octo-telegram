@@ -6,6 +6,12 @@ The game saves itself on your device so you can play offline. It now leaves out 
 
 **Check:** open the game once, switch your connection off and reload. The hunt and the Fight Sim still start.
 
+### 2026-12-27 17:42 +0100 · What comes next for the fights
+
+Next, struck fighters will react to the kind of weapon that hit them. After that, the short pause on a hit will come alive: the struck fighter trembles, the weapon sinks in and heavy blows hold longer. Fighters will also stand side by side more often, so you can see who hit whom.
+
+**Check:** Nothing in the fights has changed yet. To see the starting point, open Sun & Tide in Fight Sim, slow it to 0.5× and compare the pause after a light hit with the pause after a heavy one.
+
 ### 2026-12-27 17:36 +0100 · Blows with weight behind them
 
 A new experiment beside the game shows a slash, a shield slam and a two-handed hammer animated from the legs up, next to today's versions, and a two against two bout where one side fights each way. Everything he carries and wears now weighs something: his body shifts to balance it, the armor gives on its straps, and the hammer has to be heaved up by the whole man. The weight and speed of the blow also decide how far the other man is thrown and how long he reels.
@@ -17,6 +23,12 @@ A new experiment beside the game shows a slash, a shield slam and a two-handed h
 An experiment stands beside the game: Varro sculpted anew, with a crested helmet, eyes that burn behind the grille, a gilded tower shield and a gladius. He makes the same moves as the Varro you know, so you can put the two side by side, turn them round and slow them down. Or let them fight.
 
 **Check:** Open `varro-compare.html`, try Slash and Run with Turn on, then press Watch them fight.
+
+### 2026-12-27 15:38 +0100 · Axe heads no longer turn over mid-swing
+
+When a fighter swung toward you or away from you, the axe head could mirror to the other side of its handle as the swing started. It now stays on one side from the raise to the follow-through, and so do the heads of swords, curved blades and war hammers.
+
+**Check:** In Fight Sim, choose 1 v 1 and give both fighters an axe in both weapon slots. Slow playback to 0.5× and watch a swing where the fighters stand one above the other.
 
 ### 2026-12-27 14:17 +0100 · Axes strike with the edge
 
