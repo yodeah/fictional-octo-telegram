@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 23:29 +0100 · Showcase fighters choose their blows
+
+Each showcase gladiator now picks his attack by distance, by what his rival is doing and by what he did last, so the same blow no longer comes again and again. Friends keep out of each other's way and fewer words cover the fight. More kinds of attacks and two new fighters will join as they are finished.
+
+**Check:** watch a bout in [the showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html): Varro should mix slash, shield slam, stab, shove and kick.
+
 ### 2026-12-27 22:55 +0100 · The lava arena comes alive
 
 The dead now fill the stands of the showcase: skeletons, ghosts and shades who stir at hard hits, leap when someone dies and cheer the winners. Embers and smoke rise, a hammer slam makes the cracks flare, blood hisses on the hot grates and the lava surges at a death.

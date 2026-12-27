@@ -344,7 +344,8 @@
     return copy;
   }
 
-  // The fighter's own silhouette laid over the floor, away from the light.
+  // The fighter's own silhouette laid over the floor, away from the light. A page's own picture of someone thrown off his
+  // feet says how high he is (`air`), so that his shadow stays down.
   function castShadow(f, sprite, lean) {
     const light = sunlight[look()] || sunlight.temple;
     // A body thrown over by a blow takes its shadow with it.
@@ -358,7 +359,7 @@
       S.ctx.globalAlpha = alpha;
       S.ctx.translate(sx(f.x + x), sy(f.y + y));
       S.ctx.transform(1, 0, c, d, 0, 0);
-      S.ctx.drawImage(copy, (sprite.x - px) * S.unit, (sprite.y - py) * S.unit, (sprite.w + 2 * px) * S.unit, (sprite.h + 2 * py) * S.unit);
+      S.ctx.drawImage(copy, (sprite.x - px) * S.unit, (sprite.y + (sprite.air ?? 0) - py) * S.unit, (sprite.w + 2 * px) * S.unit, (sprite.h + 2 * py) * S.unit);
       S.ctx.restore();
     };
     const fall = fallen.get(f.index);

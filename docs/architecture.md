@@ -211,7 +211,7 @@ public/fight.html ── <script> tags ─────────────�
    **The showcase** ([showcase.html](http://localhost:8164/showcase.html)) is the page to send to someone who has never
    seen the game: heavy crossbow and flail against war maul and gladius, bouts that restart by themselves, and none of
    the game's painted fighters. Nothing in the game links to it. `?bout=flail-crossbow` names others: one or two a
-   side out of `crossbow`, `flail`, `hammer` and `sword`. Three scripts of its own run on the unchanged engine:
+   side out of `crossbow`, `flail`, `hammer`, `sword`, `axe` and `blades`. Three scripts of its own run on the unchanged engine:
 
    - `showcase-cast.js` downloads the packs of the fighters shown (the 60% ones on phones and wherever the screen could
      not show more). A pack holds each pose compressed by itself, and a pose is unpacked only when it, or the clip it is
@@ -221,9 +221,14 @@ public/fight.html ── <script> tags ─────────────�
    - `showcase-moves.js` picks clip, moment and side for each fighter through the renderer's `fighterSprite`. It carries
      a blow the last bit to the man it hits, in step with the hips' own travel, so nobody slides back before a lunge.
      Being hit, reeling, dodging, bracing, kicking and falling have clips here, chosen by what struck him.
-   - `showcase.js` runs the bout with the game's `createBattle` and `step`. **On this page only** it changes how far the
-     four weapons reach (`reaches`), holds idle rivals apart, turns an attack begun at arm's length into a shove, plants
-     the feet of whoever strikes, throws a victim by the `impact` of the blow, and keeps shields whole, since no
+   - `showcase-attacks.js` has every fighter's list of attacks: the distance each is drawn for, damage, what it does to the victim, when it is liked and what it
+     follows. When the sim starts an attack, `wits` puts one of the list in its place, with dice of its own, never the same three times in a row, and only
+     attacks whose pictures are there. The clip sets windup and end (`contact`, `seconds`), `again` a second hit. **On this page only** it also changes how far
+     the weapons reach (`arm`).
+   - `showcase-lineup.js` says who there is (`men`), reads `?bout=` and gives every bout the next pairing. `sprites/showcase/cast.json` lists the fighters that
+     are baked, with their colors: add a new one there. The next bout's packs load while this one fights.
+   - `showcase.js` runs the bout with the game's `createBattle` and `step`. **On this page only** it holds idle rivals apart and friends out of each other's way,
+     plants the feet of whoever strikes, throws a victim by the `impact` of the blow, shows one word a fighter at a time, and keeps shields whole, since no
      pictures exist without one.
 
    They fight in a **lava arena** of their own, `HadesData.maps.firepit`, which only this page adds. The page hands it to the renderer as
@@ -258,7 +263,7 @@ public/fight.html ── <script> tags ─────────────�
    ```
 
    `cast.py` bakes one fighter (15 to 25 minutes on an M1, one at a time on 8 GB) to `idle/public/sprites/showcase/`.
-   A `.pack` holds one of 8 sides, one kind of clip (`stand`, `blows`, `struck`) and one team's cloth: the number of
+   A `.pack` holds one of 8 sides, one kind of clip (`stand`, `blows`, `struck`, and `more`, which loads behind the first bout) and one team's cloth: the number of
    pictures and the length of each as little-endian 32-bit numbers, then the WebP pictures, clips by name. One
    `index.json` has their sizes and where the foot is in each. Finished poses stay in `work/stage/`, so a stopped bake goes on, `--clips NAME` redoes one
    clip and `--pack` only writes the packs again.

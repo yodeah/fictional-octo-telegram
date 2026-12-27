@@ -1,0 +1,57 @@
+// Who fights whom in the showcase: the fighters there are, the line-up an address asks for, and whose turn is next.
+(function () {
+  // Whoever carries more is slower on his feet. Health is set so that either side wins about as often; the crossbow man
+  // needs more of it with nobody in front of him. The second name is for a bout against his own like. `fighter` is his
+  // folder in sprites/showcase.
+  const men = {
+    crossbow: { fighter: 'arbalest', names: ['Cassius', 'Lucius'], arms: 'Heavy crossbow', weapon: 'heavycrossbow', shield: 'none', pace: 3.4, hp: 360, alone: 480 },
+    flail: { fighter: 'flail', names: ['Drusus', 'Cato'], arms: 'Flail & round shield', weapon: 'flail', shield: 'round', pace: 3.9, hp: 360 },
+    hammer: { fighter: 'maul', names: ['Brutus', 'Gallus'], arms: 'War hammer', weapon: 'maul', shield: 'none', pace: 3.7, hp: 460 },
+    sword: { fighter: 'gladius', names: ['Varro', 'Crixus'], arms: 'Sword & tall shield', weapon: 'gladius', shield: 'scutum', pace: 3.9, hp: 350 },
+    axe: { fighter: 'axe', names: ['Astrid', 'Sigrun'], arms: 'Axe & round shield', weapon: 'axe', shield: 'round', pace: 3.8, hp: 380 },
+    blades: { fighter: 'blades', names: ['Kalypso', 'Thais'], arms: 'Sword & dagger', weapon: 'sword', shield: 'none', pace: 4.4, hp: 300 }
+  };
+  const USUAL = [['crossbow', 'flail'], ['hammer', 'sword']], COLORS = ['red', 'blue'];
+
+  /** ?bout=flail-crossbow puts others in the ring: one or two men a side, by those names. Null if nobody can make sense of it. */
+  function sidesOf(text) {
+    const sides = text?.split('-').map(side => side.split(',').filter(man => Object.hasOwn(men, man)).slice(0, 2));
+    return sides?.length === 2 && sides.every(side => side.length) ? sides : null;
+  }
+
+  /** The four or fewer of a bout, with everything known of each. */
+  function lineOf(sides) {
+    const line = sides.flatMap((side, team) => side.map(man => ({ ...men[man], man, team, color: COLORS[team], hp: side.length === 1 && men[man].alone || men[man].hp })));
+    for (const [i, one] of line.entries()) one.name = one.names[line.slice(0, i).filter(other => other.man === one.man).length % 2];
+    return line;
+  }
+
+  /** Whose turn it is, bout after bout. `baked` says in which colors each fighter exists, `asked` are the sides of the address. */
+  function roster(baked, asked) {
+    const here = Object.keys(men).filter(man => baked[men[man].fighter]);
+    if (asked?.flat().every(man => here.includes(man))) return { next: () => asked };
+    const wears = (man, team) => baked[men[man].fighter].includes(COLORS[team]);
+    const pairs = team => here.filter(man => wears(man, team)).flatMap((a, i, all) => all.slice(i + 1).map(b => [a, b]));
+    const every = pairs(0).flatMap(red => pairs(1).filter(blue => !blue.some(man => red.includes(man))).map(blue => [red, blue]));
+    const told = new Map(), count = key => told.get(key) ?? 0;
+    // What makes a bout seem seen already: the same four, two who stood together, two who met, a man in the same color.
+    const keysOf = sides => {
+      const [red, blue] = sides.map(side => [...side].sort());
+      const met = red.flatMap(a => blue.map(b => [a, b].sort().join(' against ')));
+      return [[[red.join(), blue.join()].sort().join('-'), 100], [red.join(), 10], [blue.join(), 10], ...met.map(key => [key, 2]), ...red.map(man => [`${man} red`, 1]), ...blue.map(man => [`${man} blue`, 1])];
+    };
+    const seen = sides => keysOf(sides).reduce((sum, [key, weight]) => sum + count(key) * weight, 0);
+    let begun = false;
+    return {
+      /** The sides of the next bout: the usual four first, then whatever has been seen least. */
+      next() {
+        const sides = !begun ? USUAL : every.length ? every.reduce((a, b) => seen(b) < seen(a) ? b : a) : USUAL;
+        begun = true;
+        for (const [key] of keysOf(sides)) told.set(key, count(key) + 1);
+        return sides;
+      }
+    };
+  }
+
+  window.HadesShowcaseLineup = { USUAL, men, sidesOf, lineOf, roster };
+})();
