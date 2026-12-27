@@ -86,7 +86,7 @@ export function StoryChapter({ game, say, zone }: Props) {
     </div>
     {duel && goal.kind === 'duel' && <Watch title={goal.name} slots={duel.slots} map={zone} seed={duel.seed} again={false} note={goal.line}
       onClose={() => setDuel(null)}
-      onEnd={end => { if (end.winner === 0) perform(game, say, storyDuelWon(chapter.id)); }}
+      onDecided={end => { if (end.winner === 0) perform(game, say, storyDuelWon(chapter.id)); }}
       verdict={end => end.winner === 0 ? `${goal.name} falls. The way is open.` : end.winner === null ? `Neither of you yields to ${goal.name}.` : `${goal.name} drives you back. Grow stronger and try again.`} />}
     {glimpseView}
   </div>;

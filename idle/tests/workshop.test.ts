@@ -4,9 +4,9 @@ import { fill, forgeNow as smith } from './fill.ts';
 import { catchUp, OFFLINE_CAP } from '../src/rules/farm.ts';
 import { gatheringBlocked, stopGathering } from '../src/rules/gathering.ts';
 import { startFishing } from '../src/rules/supplies.ts';
-import { newShade, equip, stowUnqualified, PACK_SLOTS } from '../src/rules/shade.ts';
+import { newShade, equip, slotsUsed, stowUnqualified, PACK_SLOTS } from '../src/rules/shade.ts';
 import { drinkLethe } from '../src/rules/shop.ts';
-import { forgeWork, MINING_INTERVAL, queueForge, startMining, skillLevel } from '../src/rules/trades.ts';
+import { forgeWork, MINING_INTERVAL, queueForge, reinforce, startMining, skillLevel } from '../src/rules/trades.ts';
 
 test('mining and fishing pay directly offline, cap at 24 hours, and can be stopped', () => {
   const s = newShade('Gatherer', 'blade', 0, 1);
@@ -119,6 +119,26 @@ test('reinforcing is safe up to the Smithing rank, risky one past it, refused be
   s.pack['mace@1'] = 1; s.pack['scrap.1'] = 1;
   assert.ok(reinforce(s, 'mace@1', 0));
   assert.equal(s.pack['mace@1'], 1);
+});
+
+test('GIVEN a full Pack WHEN one weapon of a stack is reinforced THEN it is refused before anything is paid', () => {
+  const s = newShade('Smith', 'blade', 0, 1);
+  s.quests = ['learn-smithing'];
+  s.pack = { ...fill(PACK_SLOTS - 2), 'scrap.1': 10, 'sword@1': 2 };
+  assert.equal(slotsUsed(s.pack), PACK_SLOTS);
+  const before = structuredClone(s);
+  assert.equal(reinforce(s, 'sword@1', 0), 'Your pack is full.');
+  assert.deepEqual(s, before);
+  // The last sword leaves its slot to the better one, and so does the last of the scrap.
+  s.pack['sword@1'] = 1;
+  assert.equal(reinforce(s, 'sword@1', 0), null);
+  assert.equal(s.pack['sword@1+1'], 1);
+  assert.equal(slotsUsed(s.pack), PACK_SLOTS);
+  s.pack['sword@1+1'] = 2;
+  s.smithingXp = 1e5;
+  s.pack['scrap.1'] = 4;
+  assert.equal(reinforce(s, 'sword@1+1', 0), null);
+  assert.equal(slotsUsed(s.pack), PACK_SLOTS);
 });
 
 test('a legacy cart keeps its pending haul while the Pack is full', () => {

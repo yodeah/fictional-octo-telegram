@@ -16,7 +16,7 @@ import { setRations } from '../src/rules/supplies.ts';
 import { gloamTargets } from '../src/rules/pk.ts';
 import { makeBots } from '../src/rules/bots.ts';
 import type { SimApi } from '../src/rules/arena/index.ts';
-import type { Shade } from '../src/rules/shade.ts';
+import { note, type Shade } from '../src/rules/shade.ts';
 import type { Game } from '../src/state/store.ts';
 
 const sim = createRequire(import.meta.url)('../public/engine/sim.js') as SimApi;
@@ -256,6 +256,37 @@ test('GIVEN a hunted enemy WHEN its profile is opened THEN it names the enemy’
   shade.hunt = slayer.id;
   button(tree(), new RegExp(slayer.name)).props.onClick({ currentTarget: {} });
   assert.match(tree().map(text).join(' '), new RegExp(`Slayer ${slayer.slayer}`));
+});
+
+test('GIVEN a watched kill WHEN the hunt behind it ends in a fall THEN the bout stays open until it is closed', () => {
+  reset();
+  const shade = veteran();
+  shade.hunt = enemies[0]!.id;
+  const at = game(shade);
+  const tree = () => render(Hunt, { game: at, say, go() {} });
+  const bout = () => tree().find(e => typeof e.type === 'function' && e.type.name === 'Watch');
+  assert.equal(bout(), undefined);
+  button(tree(), /^Watch a kill$/).props.onClick();
+  const title = bout()!.props.title;
+  shade.hunt = null;
+  shade.shore = NOW + 60000;
+  assert.equal(bout()!.props.title, title);
+  bout()!.props.onClose();
+  assert.equal(bout(), undefined);
+});
+
+test('GIVEN a journal with forged and worn gear WHEN it shows THEN only the best find is highlighted', () => {
+  reset();
+  const shade = veteran();
+  shade.log = [];
+  note(shade, NOW, 'drop', 'Found Bronze sword.', 'sword@1');
+  note(shade, NOW, 'info', 'Finished 1 × Lantern-gold plate at the anvil.', 'plate@8');
+  note(shade, NOW, 'info', 'Put on Lantern-gold plate.', 'plate@8');
+  const rows = () => render(Hunt, { game: game(shade), say, go() {} }).filter(e => e.type === 'li' && /^(drop|info)/.test(e.props.className));
+  assert.deepEqual(rows().map(e => /loot-highlight/.test(e.props.className)), [false, false, true]);
+  assert.match(text(rows()[1]), /Finished 1 × Lantern-gold plate at the anvil\./);
+  shade.log.pop();
+  assert.ok(rows().every(e => !/loot-highlight/.test(e.props.className)));
 });
 
 test('GIVEN an item link and a menu WHEN they render THEN the link and the current tab are labelled', () => {

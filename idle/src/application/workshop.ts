@@ -5,6 +5,7 @@ import { socketGem } from '../rules/exchange.ts';
 import { stopGathering } from '../rules/gathering.ts';
 import type { EnchantId, GemId } from '../rules/gear.ts';
 import { craftMasterwork } from '../rules/masterworks.ts';
+import type { ForgeOrder } from '../rules/shade.ts';
 import { cook, setRations, startFishing } from '../rules/supplies.ts';
 import { cancelForge, queueForge, reinforce, startMining, swapForge } from '../rules/trades.ts';
 import { outcome, type Action } from './session.ts';
@@ -18,7 +19,11 @@ export const fishFor = (tier: number): Action<null> => (draft, now) => outcome(s
 export const forgeOrder = (tier: number, pattern: string, qty: number): Action<null> => (draft, now) =>
   outcome(queueForge(draft, tier, pattern, qty, now));
 
-export const cancelOrder = (index: number): Action<null> => (draft, now) => outcome(cancelForge(draft, index, now));
+/** Takes back the order that was picked: the queue may have moved on while the player was asked to confirm. */
+export const cancelOrder = ({ started, type, tier }: Pick<ForgeOrder, 'started' | 'type' | 'tier'>): Action<null> => (draft, now) => {
+  const index = (draft.forge ?? []).findIndex(o => o.started === started && o.type === type && o.tier === tier);
+  return index < 0 ? { ok: false, error: 'That order is no longer in the queue.' } : outcome(cancelForge(draft, index, now));
+};
 
 export const swapOrders: Action<null> = (draft, now) => outcome(swapForge(draft, now));
 

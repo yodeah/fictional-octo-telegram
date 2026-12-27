@@ -23,7 +23,7 @@ export function HuntFight({ shade, enemy, ttk, cycle }: { shade: Shade; enemy: E
   useEffect(() => {
     let alive = true, frame = 0, kills = -1;
     let duel: Duel | null = null, bout: HuntBout | null = null, clock = huntClock();
-    const arena = claimArena();
+    const arena = claimArena(true);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     loadHades().then(({ Sim, Render }) => {

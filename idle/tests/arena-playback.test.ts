@@ -5,30 +5,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire, registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { parseSync, transformSync, Visitor } from 'rolldown/utils';
 import type { loadHades, Renderer, SimEvent } from '../src/adapters/arena.ts';
 import type { BoutEnd } from '../src/fight/FightView.tsx';
 import { runToEnd, terminalOutcome, BOUT_LIMIT, type BoutRequest } from '../src/rules/arena/index.ts';
 import { finishRoom, practiceChampion, type ChampionId, type Run } from '../src/rules/catacombs.ts';
 import type { record } from './bouts.ts';
-
-// Node strips the types itself but can't read JSX. Only the JSX is rewritten, line for line.
-function withoutJsx(file: string) {
-  let code = readFileSync(file, 'utf8');
-  const elements: { start: number; end: number }[] = [];
-  const outer = (node: { start: number; end: number }) => {
-    if (!elements.some(e => node.start >= e.start && node.end <= e.end)) elements.push(node);
-  };
-  new Visitor({ JSXElement: outer, JSXFragment: outer }).visit(parseSync(file, code).program);
-  for (const { start, end } of elements.reverse()) {
-    const part = code.slice(start, end);
-    const built = transformSync('part.tsx', `(${part});`, { sourceType: 'module', jsx: { runtime: 'automatic' } }).code;
-    const call = built.replace(/^import .*$/gm, '').trim().replace(/;$/, '').replace(/\s*\n\s*/g, ' ');
-    code = code.slice(0, start) + call + '\n'.repeat(part.split('\n').length - 1) + code.slice(end);
-  }
-  return code + "\nimport { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from 'react/jsx-runtime';\n";
-}
+import { compileScreen } from './screen-compile.ts';
 
 registerHooks({
   resolve(specifier, context, next) {
@@ -41,7 +23,7 @@ registerHooks({
       export const useEffect = run => { globalThis.effects.push(run); };
       export const memo = component => component;` };
     if (!url.endsWith('.tsx')) return next(url, context);
-    return { format: 'module-typescript', shortCircuit: true, source: withoutJsx(fileURLToPath(url)) };
+    return { format: 'module', shortCircuit: true, source: compileScreen(url) };
   }
 });
 
@@ -89,10 +71,10 @@ const settled = async () => {
 async function watch(create: (sim: Sim) => ReturnType<Sim['createBattle']>, speed: number, skipAt = Infinity) {
   const { useBout } = await import('../src/fight/FightView.tsx');
   queued = []; heard = []; now = 0; refs.length = 0; effects.length = 0;
-  let end: BoutEnd | undefined, frames = 0, duel!: ReturnType<Sim['createBattle']>;
+  let end: BoutEnd | undefined, decided: BoutEnd | undefined, told = 0, frames = 0, duel!: ReturnType<Sim['createBattle']>;
   const SKIP = 1000;
   useBout({ current: element() as unknown as HTMLDivElement }, {
-    create: sim => duel = create(sim), speed, skip: SKIP, onEnd: result => { end = result; }
+    create: sim => duel = create(sim), speed, skip: SKIP, onDecided: result => { decided = result; told++; }, onEnd: result => { end = result; }
   }, []);
   const skip = refs.find(ref => ref.current === SKIP)!;
   const cleanups = effects.splice(0).map(run => run());
@@ -106,6 +88,8 @@ async function watch(create: (sim: Sim) => ReturnType<Sim['createBattle']>, spee
   }
   cleanups.forEach(cleanup => cleanup?.());
   assert.ok(end, 'the watched bout ended');
+  assert.equal(decided, end, 'both tell the same result');
+  assert.equal(told, 1, 'the result is told once');
   return { end, heard: [...heard], duel, frames };
 }
 

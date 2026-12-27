@@ -19,9 +19,10 @@ const simApi = async (): Promise<SimApi> => (await loadHades()).Sim;
 
 // Odds for a card take a couple dozen headless bouts; run them a few at a time so the page stays
 // smooth, and keep the answer for the session.
-const oddsCache = new Map<number, [number, number]>();
+const oddsCache = new Map<string, [number, number]>();
+const oddsKey = (card: PitCard) => `${card.seed}:${card.around}:${card.candidates}`;
 export async function oddsFor(card: PitCard): Promise<[number, number]> {
-  const known = oddsCache.get(card.seed);
+  const known = oddsCache.get(oddsKey(card));
   if (known) return known;
   const sim = await simApi();
   let left = 0;
@@ -31,7 +32,7 @@ export async function oddsFor(card: PitCard): Promise<[number, number]> {
     if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
   }
   const odds = oddsFrom(left, TRIALS);
-  oddsCache.set(card.seed, odds);
+  oddsCache.set(oddsKey(card), odds);
   return odds;
 }
 
@@ -44,7 +45,7 @@ export function Pit({ game, say, onFreeBoutEnd }: {
   const { shade } = game;
   const rec = pitRecord(shade);
   const card = useMemo(() => pitCard(shade, rec.n, shade.level, candidatesFor(shade.wager)), [shade.seed, rec.n, shade.level, shade.wager]);
-  const [odds, setOdds] = useState<[number, number] | null>(() => oddsCache.get(card.seed) ?? null);
+  const [odds, setOdds] = useState<[number, number] | null>(() => oddsCache.get(oddsKey(card)) ?? null);
   const [side, setSide] = useState<0 | 1>(0);
   const cap = Math.min(shade.purse, maxStake(shade));
   const [stake, setStake] = useState(() => Math.max(1, Math.floor(cap / 10)));
@@ -53,7 +54,7 @@ export function Pit({ game, say, onFreeBoutEnd }: {
 
   useEffect(() => {
     let alive = true;
-    setOdds(oddsCache.get(card.seed) ?? null);
+    setOdds(oddsCache.get(oddsKey(card)) ?? null);
     oddsFor(card).then(o => {
       if (!alive) return;
       setOdds(o);

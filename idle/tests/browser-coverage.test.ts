@@ -75,7 +75,7 @@ function verifyCoverage(file: string, suite: string, marker: string, omitted: st
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
   const report = (scenario: string) => execFileSync(process.execPath, [
-    '--experimental-test-coverage', '--test-reporter=lcov', '--test-reporter-destination=stdout',
+    '--enable-source-maps', '--experimental-test-coverage', '--test-reporter=lcov', '--test-reporter-destination=stdout',
     '--test', '--test-name-pattern', scenario, fileURLToPath(new URL(suite, import.meta.url))
   ], { encoding: 'utf8', env });
   const missed = report(omitted);

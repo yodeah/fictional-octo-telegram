@@ -262,7 +262,7 @@ export function Sutler({ game, say }: Props) {
           <input type="search" aria-label="Search stock" placeholder="Search stock" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <Categories options={here === 'garden' ? ['weapon', 'shield', 'head', 'armor', 'charm'] : ['weapon', 'shield', 'head', 'armor']} selected={category} select={setCategory} />
-        <label className="check"><input type="checkbox" checked={showAll} onChange={e => setShowAll(e.target.checked)} /> Show all {inCategory.length} items{showAll ? '' : ` (now showing ${visible.length} that suit your ${statNames[styleKey]} build)`}</label>
+        <label className="follow"><input type="checkbox" checked={showAll} onChange={e => setShowAll(e.target.checked)} /> Show all {inCategory.length} items{showAll ? '' : ` (now showing ${visible.length} that suit your ${statNames[styleKey]} build)`}</label>
         {visible.length ? <ul className="item-grid shop-grid">
           {visible.map(key => {
             const remaining = stock[key] ?? 0;

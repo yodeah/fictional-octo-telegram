@@ -100,7 +100,8 @@ public/fight.html ── <script> tags ─────────────�
 - **`adapters/arena.ts`** is the only way the app loads the engine. `loadHades()` injects the
   scripts once and in order, checks the functions the app calls on their globals, and forgets a failed
   load so the next call starts again. Screens import it through `fight/arena.ts`, without React. One arena
-  canvas is shared; the view mounted last has it (`claimArena` in `fight/FightView.tsx`).
+  canvas is shared; the view mounted last has it, except the live hunt, which stays below a watched bout
+  (`claimArena` in `fight/FightView.tsx`).
 - **`public/sprite-preview.html`** uses the same engine scripts to inspect champion poses over
   the Drowned Temple at phone size. It sets a pose for the renderer without stepping combat.
 - **Back button:** each screen is its own history entry (`selectTab` in `ui/Grind.tsx`). Anything that opens on

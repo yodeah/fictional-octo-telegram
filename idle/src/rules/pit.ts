@@ -22,7 +22,8 @@ export interface PitFighter {
   /** The idle formula's view of the fighter, used to pick evenly matched pairs. */
   rating: Combatant;
 }
-export interface PitCard { n: number; seed: number; fighters: [PitFighter, PitFighter]; slots: LineupSlot[] }
+/** Drawn around level `around` as the closest of `candidates` pairs; the two pick the fighters, not the seed. */
+export interface PitCard { n: number; around: number; candidates: number; seed: number; fighters: [PitFighter, PitFighter]; slots: LineupSlot[] }
 /** A stake on one side of card n, drawn around level `around`; payout is what a win returns, stake included. */
 export interface Wager {
   n: number; around: number; side: 0 | 1; stake: number; payout: number;
@@ -83,7 +84,7 @@ export function pitCard(shade: Shade, n = pitRecord(shade).n, around = shade.lev
   }
   const [a, b] = best!;
   const seed = hash(`${shade.seed}:pit:${n}:bout`) >>> 0;
-  return { n, seed, fighters: [a, b], slots: withBoons(lineup(a.sim, b.sim), seed) };
+  return { n, around, candidates, seed, fighters: [a, b], slots: withBoons(lineup(a.sim, b.sim), seed) };
 }
 
 export const gearLine = (f: PitFighter) => [f.weapon, f.shield, f.armor].filter((k): k is string => !!k).map(itemName).join(' · ');
@@ -110,8 +111,9 @@ export function trialOdds(sim: SimApi, card: PitCard, trials = TRIALS): [number,
 
 export const maxStake = (shade: Shade) => Math.max(10, 50 * shade.level);
 
-/** What a winning stake returns, stake included, in whole obols. */
-export const payoutOf = (stake: number, odds: number) => Math.floor(stake * odds);
+/** What a winning stake returns, stake included, in whole obols. Odds have two decimals, so it counts in hundredths:
+ * 100 × 1.15 is 114.99… in floating point. */
+export const payoutOf = (stake: number, odds: number) => Math.floor(stake * Math.round(odds * 100) / 100);
 
 /** Takes the stake from the purse and records the wager. Returns an error to show, or null. */
 export function placeWager(shade: Shade, side: 0 | 1, stake: number, odds: [number, number]): string | null {

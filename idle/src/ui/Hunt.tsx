@@ -37,11 +37,16 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
   const zone = locationInfo(here)!;
   const current = shade.hunt ? enemyById(shade.hunt) : undefined;
   const [inspected, setInspected] = useState<Enemy | null>(null);
+  // Kept here, so the bout stays open when the hunt behind it ends or moves on.
+  const [watched, setWatched] = useState<Enemy | null>(null);
+  const closeWatched = useCallback(() => setWatched(null), []);
   const world = useWorld(shade, game.now);
   const above = world.rival;
   const journal = shade.log.slice(0, 14);
-  const drop = mostValuableDrop(journal.flatMap(entry => entry.itemKey ? [entry.itemKey] : []));
-  const highlight = drop ? journal.findIndex(entry => entry.itemKey === drop) : -1;
+  // Forged, worn and collected gear has an item too, but it was not found.
+  const finds = journal.map(entry => entry.text.startsWith('Found ') ? entry.itemKey : undefined);
+  const drop = mostValuableDrop(finds.filter(key => key !== undefined));
+  const highlight = drop ? finds.indexOf(drop) : -1;
   const ashore = (shade.shore ?? 0) > game.now;
   // What the shade already has, so a row can show the best drop still missing.
   const held = [...Object.keys(shade.pack).filter(key => shade.pack[key]! > 0), ...Object.values(shade.equip).filter(key => !!key)] as string[];
@@ -60,7 +65,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
 
   return (
     <section className="stack">
-      {current ? <Current key={current.id} game={game} enemy={current} inspect={() => setInspected(current)} /> : ashore ? <Shore shade={shade} now={game.now} /> : null}
+      {current ? <Current key={current.id} game={game} enemy={current} inspect={() => setInspected(current)} watch={() => setWatched(current)} /> : ashore ? <Shore shade={shade} now={game.now} /> : null}
       <NextSteps game={game} say={say} go={go} />
       <ForgeStatus shade={shade} now={game.now} />
       <CodeReminder level={shade.level} go={go} />
@@ -113,6 +118,7 @@ export function Hunt({ game, say, go }: { game: Game; say: (m: string | null) =>
       </div>
       <Descent game={game} say={say} />
       {here !== 'temple' && <StoryChapter game={game} say={say} zone={here} />}
+      {watched && <WatchHunt shade={shade} enemy={watched} onClose={closeWatched} />}
       {inspected && <EnemyDetails shade={shade} enemy={inspected} close={() => setInspected(null)} />}
       {here === 'temple' && <Crossing game={game} say={say} workshop={() => go('workshop', skillOpen(shade, 'smithing') ? 'smithing' : 'mining')} />}
       {hasMeals(shade) && <div className="card"><h2>Rations</h2><RationPicker game={game} say={say} /></div>}
@@ -170,20 +176,18 @@ function CodeReminder({ level, go }: { level: number; go: Go }) {
   );
 }
 
-function Current({ game, enemy, inspect }: { game: Game; enemy: Enemy; inspect: () => void }) {
+function Current({ game, enemy, inspect, watch }: { game: Game; enemy: Enemy; inspect: () => void; watch: () => void }) {
   const { shade } = game;
   const me = combatOf(shade);
   const foe = enemyCombatant(enemy);
   const info = shadeHunt(shade, enemy, foe);
   const now = phase(info, shade.carry);
-  const [watching, setWatching] = useState(false);
-  const close = useCallback(() => setWatching(false), []);
   return (
     <div className="card current">
       <div className="row">
         <h2>Hunting <button type="button" className="enemy-title" aria-haspopup="dialog" onClick={inspect}>{enemy.name}</button> <span className="lvl">Lv {enemy.level}</span></h2>
         <div className="row-tools">
-          <button className="watch-btn" onClick={() => setWatching(true)}>Watch a kill</button>
+          <button className="watch-btn" onClick={watch}>Watch a kill</button>
           <button onClick={() => game.execute(endHunt)}>{info.risky ? 'Stop and keep it' : 'Stop'}</button>
         </div>
       </div>
@@ -192,7 +196,6 @@ function Current({ game, enemy, inspect }: { game: Game; enemy: Enemy; inspect: 
         {' '}At stake: <b className="gold">{fmt(shade.run?.gold ?? 0)} obols</b>{runItems(shade) ? <> and <b>{runItems(shade)} item{runItems(shade) > 1 ? 's' : ''}</b></> : null}. A fall keeps your XP but loses these and stops the hunt.
       </p>}
       <HuntScene shade={shade} enemy={enemy} ttk={info.ttk} cycle={info.cycle} />
-      {watching && <WatchHunt shade={shade} enemy={enemy} onClose={close} />}
       <div className="duel">
         <Bar label={shade.name} value={now.myHp} max={me.hp} kind="me" />
         <span className={`phase ${now.label.toLowerCase()}`}>{now.label}</span>

@@ -21,6 +21,9 @@ interface Props {
   onClose: () => void;
   /** Lets the viewer start another bout with a new seed. */
   again?: boolean;
+  /** Told at the deciding blow, before the verdict shows: save a result here, as the viewer may close at once. */
+  onDecided?: (end: BoutEnd) => void;
+  /** Told when the verdict shows. */
   onEnd?: (end: BoutEnd) => void;
   /** The first bout's seed; a new random one when left out. */
   seed?: number;
@@ -28,7 +31,7 @@ interface Props {
   after?: ReactNode;
 }
 
-export function Watch({ title, slots, map, verdict, note, onClose, again = true, onEnd, seed, after }: Props) {
+export function Watch({ title, slots, map, verdict, note, onClose, again = true, onDecided, onEnd, seed, after }: Props) {
   const [bout, setBout] = useState(() => ({ n: 1, seed: seed ?? newSeed() }));
   const [speed, setSpeed] = useState(0);
   const [intro, setIntro] = useState(true);
@@ -72,7 +75,7 @@ export function Watch({ title, slots, map, verdict, note, onClose, again = true,
           {boons.map((b, team) => b && <span key={team} title={b.text}>{sideName(team)}: <b style={{ color: b.color }}>{b.name}</b> <span className="muted">({b.text})</span></span>)}
         </p>}
         {intro ? <Versus slots={slots} begin={() => setIntro(false)} />
-          : <FightView key={bout.n} slots={slots} seed={bout.seed} map={map} speed={speeds[speed]!} onEnd={finished} skip={skip} />}
+          : <FightView key={bout.n} slots={slots} seed={bout.seed} map={map} speed={speeds[speed]!} onDecided={onDecided} onEnd={finished} skip={skip} />}
         <div className="watch-foot">
           {end ? (
             <>

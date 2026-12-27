@@ -52,7 +52,6 @@ export function claimDailyEnergy(shade: Shade, now: number): number {
   pk.bonusDay = today;
   if (last === undefined || today <= last) return 0;
   pk.energy += DAILY_ENERGY;
-  pk.energyAt = now;
   return DAILY_ENERGY;
 }
 

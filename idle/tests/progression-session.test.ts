@@ -6,7 +6,7 @@ import { createRequire, registerHooks } from 'node:module';
 import { createSaves, type Slots } from '../src/application/saves.ts';
 import { createSession } from '../src/application/session.ts';
 import { emptyVault } from '../src/application/gloam.ts';
-import { bindEnchant, cookCatch, setGem, temper } from '../src/application/workshop.ts';
+import { bindEnchant, cancelOrder, cookCatch, forgeOrder, setGem, temper } from '../src/application/workshop.ts';
 import { freeRebuild, studyBook } from '../src/application/training.ts';
 import { makeBots } from '../src/rules/bots.ts';
 import { sampleShade } from '../src/rules/build.ts';
@@ -291,9 +291,9 @@ test('GIVEN the story of the forge WHEN its duel is challenged, won and claimed 
   click(button(tree(), /^Challenge/));
   assert.equal(at.load().story!.ember!.tries, 1);
   const duel = watch()!;
-  duel.props.onEnd({ winner: 1 });
+  duel.props.onDecided({ winner: 1 });
   assert.equal(at.load().story!.ember!.won, false);
-  committed(at, () => duel.props.onEnd({ winner: 0 }), []);
+  committed(at, () => duel.props.onDecided({ winner: 0 }), []);
   assert.equal(at.load().story!.ember!.won, true);
   committed(at, () => click(button(tree(), /^Light the brazier/)), [/^The Slag Marshal complete\./]);
   assert.equal(at.load().deepestLocation, 'garden');
@@ -320,8 +320,8 @@ test('GIVEN the last crossing WHEN the toll is fought and claimed THEN the duel 
   at.disk.blocked = false;
   click(button(tree(), 'Challenge the Tollkeeper'));
   const duel = watch()!;
-  duel.props.onEnd({ winner: null });
-  committed(at, () => duel.props.onEnd({ winner: 0 }), []);
+  duel.props.onDecided({ winner: null });
+  committed(at, () => duel.props.onDecided({ winner: 0 }), []);
   committed(at, () => click(button(tree(), /^Claim reward/)), [/The Molten Forge opens\.$/]);
   assert.equal(at.load().crossingChapter, 3);
 });
@@ -431,6 +431,15 @@ test('GIVEN a secondary blade or no Vault WHEN they are asked for THEN the blade
   assert.equal(at.session.execute(NOW, emptyVault).ok, false);
 });
 
+test('GIVEN the Sutler WHEN the stock shows THEN its checkbox is laid out like the ones in the Pack and on Hunt', () => {
+  const at = open();
+  const label = () => find(render(Sutler, { game: at.game, say: at.say }), e => e.type === 'label' && /Show all \d+ items/.test(text(e)));
+  assert.equal(label().props.className, 'follow');
+  assert.match(text(label()), /now showing/);
+  find(expandRow(label()), e => e.type === 'input').props.onChange({ target: { checked: true } });
+  assert.doesNotMatch(text(label()), /now showing/);
+});
+
 test('GIVEN a cold anvil WHEN orders are queued, swapped and cancelled THEN the scrap moves once', () => {
   const shade = veteran();
   shade.quests = ['second-anvil'];
@@ -452,6 +461,25 @@ test('GIVEN a cold anvil WHEN orders are queued, swapped and cancelled THEN the 
   click(button(forge(), /^Cancel the order/));
   confirmed.answer = true;
   assert.equal(at.load().forge!.length, 1);
+});
+
+test('GIVEN two orders WHEN the first finishes while its cancel is being confirmed THEN the second is left alone', () => {
+  const shade = veteran();
+  shade.quests = ['second-anvil'];
+  shade.pack = { 'scrap.1': 200 };
+  const at = open(shade);
+  assert.ok(at.session.execute(NOW, forgeOrder(1, 'sword', 1)).ok);
+  assert.ok(at.session.execute(NOW + 1000, forgeOrder(1, 'mace', 2)).ok);
+  const later = NOW + 30000;
+  at.game.execute = action => at.session.execute(later, action);
+  click(button(workshop(at, 'smithing'), /^Cancel the order for 1/));
+  assert.deepEqual(at.said.splice(0), ['That order is no longer in the queue.']);
+  assert.deepEqual(at.shade.forge!.map(o => o.type), ['mace']);
+  const scrap = at.shade.pack['scrap.1'] ?? 0;
+  assert.ok(at.game.execute(cancelOrder(at.shade.forge![0]!)).ok);
+  assert.ok(at.shade.pack['scrap.1']! > scrap);
+  assert.equal(at.shade.forge, undefined);
+  assert.equal(at.game.execute(cancelOrder({ started: NOW, type: 'sword', tier: 1 })).ok, false);
 });
 
 test('GIVEN a worn blade WHEN it is reinforced THEN the metal is spent once and only when saved', () => {

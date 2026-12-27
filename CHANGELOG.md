@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 00:19 +0100 · Ten small wrongs put right
+
+A won story duel counts even if you close it right after the killing blow, and Watch a kill stays open when your hunt ends. The Pit works out new odds after a level-up and pays winning stakes in full, and the daily Energy bonus no longer restarts the wait for your next point. Cancelling a forge order never takes back another one, reinforcing with a full Pack is refused before you pay, the journal no longer says you found what you forged, and long names and the Sutler's checkbox sit where they belong.
+
+**Check:** watch a kill on a risky hunt until your shade falls, look at the journal after forging, and open the Sutler's full list.
+
 ### 2026-12-27 23:52 +0100 · Good saves are no longer called damaged
 
 A shade that others may raid could come back after some hours to "Your save could not be read", although nothing was wrong with it. Such saves now open as usual. If you still see that screen and have not started over, reload the page: your shade is there again.

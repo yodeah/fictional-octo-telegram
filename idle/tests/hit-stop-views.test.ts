@@ -3,9 +3,6 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire, registerHooks } from 'node:module';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { parseSync, transformSync, Visitor } from 'rolldown/utils';
 import type { Duel, loadHades, Renderer, SimEvent, SimFighterState } from '../src/adapters/arena.ts';
 import type { BoutEnd } from '../src/fight/FightView.tsx';
 import { enemyFighter, lineup, sampleShade, shadeFighter } from '../src/rules/build.ts';
@@ -13,29 +10,7 @@ import { enemyById } from '../src/rules/enemies.ts';
 import { shadeHunt } from '../src/rules/farm.ts';
 import { boutTime, planBout } from '../src/rules/huntBout.ts';
 import { hash } from '../src/rules/rng.ts';
-
-// Node strips the types itself but can't read JSX. Only the JSX is rewritten, on the same number of
-// lines, so coverage counts the source's own lines.
-function withoutJsx(file: string) {
-  const source = readFileSync(file, 'utf8'), elements: { start: number; end: number }[] = [];
-  new Visitor({
-    JSXElement(node) {
-      if (!elements.some(outer => node.start >= outer.start && node.end <= outer.end)) elements.push(node);
-    }
-  }).visit(parseSync(file, source).program);
-  let code = source;
-  for (const { start, end } of elements.reverse()) {
-    const part = source.slice(start, end);
-    const built = transformSync('part.tsx', `(${part});`, { sourceType: 'module', jsx: { runtime: 'automatic' } }).code;
-    const call = built.replace(/^import .*$/gm, '').trim().replace(/;$/, '').replace(/\s*\n\s*/g, ' ');
-    code = code.slice(0, start) + call + '\n'.repeat(part.split('\n').length - 1) + code.slice(end);
-  }
-  // Keep the prefix the same width so V8's offsets still refer to the original script.
-  const runtime = "import { jsx as _jsx, jsxs as _jsxs } from 'react/jsx-runtime';";
-  const firstLine = code.indexOf('\n');
-  assert.ok(code.startsWith('//') && firstLine >= runtime.length);
-  return runtime.padEnd(firstLine) + code.slice(firstLine);
-}
+import { compileScreen } from './screen-compile.ts';
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -50,7 +25,7 @@ registerHooks({
       return { format: 'module', shortCircuit: true, source };
     }
     if (!url.endsWith('.tsx')) return nextLoad(url, context);
-    return { format: 'module-typescript', shortCircuit: true, source: withoutJsx(fileURLToPath(url)) };
+    return { format: 'module', shortCircuit: true, source: compileScreen(url) };
   }
 });
 
@@ -228,6 +203,7 @@ async function bout(t: TestContext, events: Record<number, SimEvent[]>, foe: Sim
   const { useBout } = await views();
   const duel: Duel = { winner: null, time: 0, map: 'temple', events: [], fighters: [fighter(0), foe] };
   let steps = 0, frame = 0, ended: { frame: number; end: BoutEnd } | undefined;
+  const decided: { frame: number; end: BoutEnd }[] = [];
   scripts.set(duel, () => {
     const due = events[++steps] ?? [];
     if (due.some(e => e.type === 'death' && e.who === 1)) duel.winner = 0;
@@ -235,11 +211,11 @@ async function bout(t: TestContext, events: Record<number, SimEvent[]>, foe: Sim
   });
   const host = { current: null };
   Object.assign(host, { current: element() });
-  useBout(host, { create: () => duel, onEnd: end => { ended = { frame, end }; } }, []);
+  useBout(host, { create: () => duel, onDecided: end => { decided.push({ frame, end }); }, onEnd: end => { ended = { frame, end }; } }, []);
   const unmount = await mount();
   for (; frame < seconds / FRAME; frame++) nextFrame();
   unmount();
-  return { frames: drawn, ended };
+  return { frames: drawn, ended, decided };
 }
 
 /** How many frames stood still after the one that drew an event, and the frame that drew it. */
@@ -273,6 +249,36 @@ test('GIVEN a watched bout WHEN the last foe or a boss falls THEN it holds, slow
     assert.equal(ended?.end.winner, 0);
     lasts(ended!.frame - at, endsAfter);
   }
+});
+
+test('GIVEN a watched bout WHEN the last foe falls THEN the result is told once in that frame and the picture ends later', async t => {
+  const { frames, ended, decided } = await bout(t, { 10: [{ type: 'death', who: 1 }] }, fighter(1));
+  assert.deepEqual(decided.map(({ frame, end }) => [frame, end.winner]), [[after(frames, e => e.type === 'death').at, 0]]);
+  assert.ok(ended!.frame > decided[0]!.frame + 1 / FRAME);
+});
+
+test('GIVEN the watched bout’s view WHEN its fight is played out THEN the result is told once, before the picture ends', async t => {
+  reset(t);
+  const { FightView } = await views();
+  const slots = lineup(shadeFighter(sampleShade('Shade', 45, 'blade')), enemyFighter(enemyById('duelist')!));
+  const told: string[] = [];
+  const View = FightView as unknown as (props: object) => { props: { children: [{ props: { ref: { current: unknown } } }] } };
+  const view = View({ slots, seed: 1, map: 'temple', onDecided: () => told.push('decided'), onEnd: () => told.push('ended') });
+  view.props.children[0].props.ref.current = element();
+  const unmount = await mount();
+  for (let i = 0; i < 160 / FRAME && !told.includes('ended'); i++) nextFrame();
+  unmount();
+  assert.deepEqual(told, ['decided', 'ended']);
+});
+
+test('GIVEN a watched bout on top WHEN a new live hunt mounts under it THEN the watched bout keeps the arena', async () => {
+  const { claimArena } = await views();
+  const host = element() as unknown as HTMLElement;
+  const watching = claimArena(), hunting = claimArena(true);
+  assert.deepEqual([watching.owns(), hunting.owns()], [true, false]);
+  watching.release(host);
+  assert.equal(hunting.owns(), true);
+  hunting.release(host);
 });
 
 test('GIVEN a watched pack WHEN a heavy blow lands and a creature falls THEN only the fall holds the picture', async t => {

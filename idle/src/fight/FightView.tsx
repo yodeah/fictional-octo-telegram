@@ -27,12 +27,13 @@ const STEP_LENGTH = 2.1;
 
 let canvas: HTMLCanvasElement | null = null;
 
-// Only the view mounted last has the arena: a watched bout opened over the live hunt takes it, and
+// Only the top claim has the arena: a watched bout opened over the live hunt takes it, and
 // the hunt takes it back on close.
 const claims: object[] = [];
-export function claimArena() {
+/** `under` puts the claim below the others, for the live hunt: it may mount anew while a bout is watched over it. */
+export function claimArena(under = false) {
   const claim = {};
-  claims.push(claim);
+  if (under) claims.unshift(claim); else claims.push(claim);
   return {
     owns: () => claims[claims.length - 1] === claim,
     release(host: HTMLElement | null) {
@@ -66,6 +67,9 @@ interface Props {
   map: string;
   /** Playback speed; changing it doesn't restart the bout. */
   speed?: number;
+  /** Told once, at the step that decides the bout: for saving it, as the viewer may close before `onEnd`. */
+  onDecided?: ((end: BoutEnd) => void) | undefined;
+  /** Told once the fall has played out: for showing the result. */
   onEnd?: ((end: BoutEnd) => void) | undefined;
   /** Raise to jump to the result: the same steps run without being drawn. */
   skip?: number;
@@ -87,15 +91,20 @@ interface Bout {
   scenery?: object;
   /** After the first frame is set up and after each one drawn, for the HUD. */
   onFrame?: (duel: Duel) => void;
+  /** Told once, at the step that decides the bout. */
+  onDecided?: ((end: BoutEnd) => void) | undefined;
+  /** Told once the fall has played out. */
   onEnd?: ((end: BoutEnd) => void) | undefined;
 }
 
 /** The frame loop of a watched bout: it draws into `host` with hit stops and a slow last blow. */
-export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed = 1, skip = 0, staged = false, still, scenery, onFrame, onEnd }: Bout, deps: DependencyList) {
+export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed = 1, skip = 0, staged = false, still, scenery, onFrame, onDecided, onEnd }: Bout, deps: DependencyList) {
   const start = useRef(create);
   start.current = create;
   const shown = useRef(onFrame);
   shown.current = onFrame;
+  const deciding = useRef(onDecided);
+  deciding.current = onDecided;
   const ending = useRef(onEnd);
   ending.current = onEnd;
   const resting = useRef(still);
@@ -174,7 +183,7 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
         seen = skipped.current;
         const current = duel, render = hades.Render;
         runToEnd(hades.Sim, current, LIMIT, e => { if (e.type === 'death') render.onEvent(e, current); });
-        end ??= terminalOutcome(current, LIMIT);
+        decide();
         pause = slow = 0;
         settle = 0;
       }
@@ -188,7 +197,7 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
           // After the winner is settled the sim keeps running so the fall and stray bolts play out.
           hades.Sim.step(duel, STEP);
           accumulator -= STEP;
-          end ??= terminalOutcome(duel, LIMIT);
+          decide();
           if (duel.events.length) handle();
           if (pause > 0) { accumulator = 0; break; }
         }
@@ -204,6 +213,10 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
       frame = requestAnimationFrame(tick);
     };
 
+    const decide = () => {
+      if (end || !(end = terminalOutcome(duel!, LIMIT))) return;
+      deciding.current?.(end);
+    };
     const report = () => ending.current?.(end!);
 
     const onVisibility = () => {
@@ -231,7 +244,7 @@ export function useBout(host: RefObject<HTMLDivElement | null>, { create, speed 
 
 }
 
-export const FightView = memo(function FightView({ slots, seed, map, speed = 1, onEnd, skip = 0 }: Props) {
+export const FightView = memo(function FightView({ slots, seed, map, speed = 1, onDecided, onEnd, skip = 0 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const bars = useRef<(HTMLDivElement | null)[]>([]);
   const manaLabels = useRef<(HTMLElement | null)[]>([]);
@@ -253,7 +266,7 @@ export const FightView = memo(function FightView({ slots, seed, map, speed = 1, 
     });
   };
 
-  useBout(host, { create: sim => sim.createBattle(slots, seed, map), speed, skip, onFrame: showBars, onEnd }, [slots, seed, map]);
+  useBout(host, { create: sim => sim.createBattle(slots, seed, map), speed, skip, onFrame: showBars, onDecided, onEnd }, [slots, seed, map]);
 
   return (
     <div className="fight">

@@ -32,7 +32,7 @@ function Order({ game, say, order, index }: Props & { order: ForgeOrder; index: 
   const total = piece + (rest - 1) * order.ms / 1000;
   const cancel = () => {
     if (!window.confirm(`Cancel this order? The scrap for the ${rest} unmade ${rest === 1 ? 'piece' : 'pieces'} comes back to your Pack.`)) return;
-    perform(game, say, cancelOrder(index), () => 'Order cancelled. Scrap returned to your Pack.');
+    perform(game, say, cancelOrder(order), () => 'Order cancelled. Scrap returned to your Pack.');
   };
   return <li className="forge-order" data-state={blocked ? 'blocked' : active ? 'active' : 'waiting'}>
     <div className="forge-head">

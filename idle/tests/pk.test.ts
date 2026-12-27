@@ -13,6 +13,7 @@ import {
   goldTaken, inRange, marked, pkInfamy, pkState, pkXp, resolveAttack, shadeProtected, swornCut, withdraw, MARK_HOURS, ENERGY_MAX, energyIn, claimDailyEnergy, DAILY_ENERGY
 } from '../src/rules/pk.ts';
 
+import { spendEnergy } from '../src/rules/energy.ts';
 import { allLikelyToBeatYou, inOrder, rankRivals, trialBout, trialCount, trialSlots } from '../src/rules/odds.ts';
 import { swornCandidates, swornFighter, swornFor } from '../src/rules/ladder.ts';
 import { withBoons } from '../src/rules/boons.ts';
@@ -55,6 +56,21 @@ test('the first visit each UTC day adds 2 Energy, above the cap, and spending it
   s.pk!.energy = 2; s.pk!.energyAt = d0 + 2 * day;
   assert.equal(claimDailyEnergy(s, d0 + 2 * day), DAILY_ENERGY);
   assert.equal(s.pk!.energy, 4);
+});
+
+test('GIVEN a point on its way WHEN the daily bonus is claimed THEN the wait for it goes on', () => {
+  const s = shadeAt(40);
+  const day = 24 * HOUR, d1 = (Math.floor(T0 / day) + 1) * day;
+  Object.assign(pkState(s, T0), { energy: 1, energyAt: d1 - 2 * HOUR, bonusDay: d1 / day - 1 });
+  assert.equal(claimDailyEnergy(s, d1), DAILY_ENERGY);
+  assert.equal(energyIn(s, d1), HOUR);
+  assert.equal(pkState(s, d1 + HOUR).energy, 1 + DAILY_ENERGY + 1);
+  // A bonus that fills the bar stops the clock, and the next point spent starts it again.
+  Object.assign(s.pk!, { energy: 5, energyAt: d1 + 22 * HOUR });
+  assert.equal(claimDailyEnergy(s, d1 + day), DAILY_ENERGY);
+  assert.equal(energyIn(s, d1 + day), 0);
+  assert.ok(spendEnergy(s, 2, d1 + 30 * HOUR));
+  assert.equal(energyIn(s, d1 + 30 * HOUR), 3 * HOUR);
 });
 
 test('energy returns one point every 3 h, stops at 6 and wastes nothing it can not hold', () => {

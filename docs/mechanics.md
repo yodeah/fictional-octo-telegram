@@ -407,7 +407,7 @@ Mining, Smithing, Fishing and Cooking rank 1–8; rank is `1 + √(XP / 40)`.
   **Swap orders** trades their places: the piece in hand loses its time, finished pieces and paid scrap stay with
   their order. **On Hunt:** one line under What next names the order in hand, the piece it is on and the time that
   order still needs, and opens Smithing; while the Pack has no room it reads "Anvil paused: Pack full" and opens
-  the Pack. Reinforcing and setting gems are instant. **The form** opens on the last order's metal and pattern.
+  the Pack. Reinforcing and setting gems are instant; reinforcing one weapon of a stack needs a free Pack slot. **The form** opens on the last order's metal and pattern.
   With none remembered it takes the pattern of the weapon in hand (the sword if the anvil has no such recipe) in
   the best metal the shade can forge and has scrap for one piece of, or else the best metal of its rank. While
   A patch for the hull still needs its buckler, any other choice carries a note asking for a Bronze one.
@@ -772,7 +772,7 @@ allows it. The wizard's codex is a spellcasting offhand.
 - **Energy:** each attack costs 1, and a catacomb run costs 2 of the same. You hold 6 at most and a point returns every 3 h, so it stops
   filling while you're away at the cap. Saves from the old daily grudges keep what was left.
 - **Daily bonus:** the first Gloam visit each UTC day adds 2 Energy, which can lift you above 6 until
-  it is spent (a shade's first day only starts the clock).
+  it is spent (a shade's first day only starts the clock). Below 6 the wait for the next point goes on.
 - You can only attack shades at your level or higher, and bots only raid you the same way
   (bracket is CL / 10, at least 4).
 - Reward factor `1 + (their CL − yours) / (2 × bracket)`, between 1 and 1.5. A win pays 30% of

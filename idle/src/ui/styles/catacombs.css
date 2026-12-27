@@ -11,7 +11,7 @@
 .champions, .dungeons, .levels { display: grid; gap: 8px; }
 .champions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .levels { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 420px; }
-.catacombs .choice { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-width: 0; white-space: normal; text-align: center; }
+.catacombs .choice { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: center; }
 .catacombs .choice[aria-pressed='true'] { border-color: var(--gold-hi); box-shadow: inset 0 0 0 2px var(--gold-hi); background: #4a3152; }
 .levels .choice { justify-content: center; font-weight: 700; }
 .champions .fighter-portrait { width: min(160px, 100%); height: auto; aspect-ratio: 1; }
@@ -20,7 +20,7 @@
   .champions { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
   .dungeons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-.run-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; margin-bottom: 8px; font-size: 13px; }
+.run-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; margin-bottom: 8px; font-size: 13px; overflow-wrap: anywhere; }
 .catacombs .quiet { background: none; border-color: transparent; padding-left: 0; color: var(--ghost); }
 .run-news { min-height: 1.45em; color: var(--teal); }
 .life-bar { height: 22px; }

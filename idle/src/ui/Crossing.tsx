@@ -65,7 +65,7 @@ export function Crossing({ game, say, workshop }: { game: Game; say: (message: s
         </button>}
     </div>
     {duel && <Watch title="The Tollkeeper" slots={duel.slots} map="temple" seed={duel.seed} again={false} onClose={() => setDuel(null)}
-      onEnd={end => { if (end.winner === 0) perform(game, say, tollDuelWon); }}
+      onDecided={end => { if (end.winner === 0) perform(game, say, tollDuelWon); }}
       verdict={end => end.winner === 0 ? 'The Tollkeeper yields the landing.' : end.winner === null ? 'Neither side yields. The crossing remains shut.' : 'The Tollkeeper drives you back.'} />}
   </div>;
 }

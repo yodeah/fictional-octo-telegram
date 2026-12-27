@@ -98,6 +98,13 @@ test('a wager saved before evened-out pairs replays the first draw', () => {
   assert.equal(candidatesFor(null), CANDIDATES);
 });
 
+test('GIVEN odds of two decimals WHEN a stake wins THEN it pays the exact product, rounded down', () => {
+  assert.equal(payoutOf(100, 1.15), 115);
+  for (let cents = 105; cents <= 1500; cents++) for (const stake of [7, 10, 50, 100, 500, 5000]) {
+    assert.equal(payoutOf(stake, cents / 100), Number(BigInt(stake) * BigInt(cents) / 100n), `${stake} at ${cents / 100}`);
+  }
+});
+
 test('the payout shown before a bet is what a win pays, and a draw returns the stake', () => {
   assert.equal(payoutOf(140, 1.3), 182);
   assert.equal(payoutOf(7, 1.3), 9, 'rounded down to whole obols');

@@ -9,7 +9,7 @@ import { createSaves, type Slots } from '../src/application/saves.ts';
 import { createSession, type Session } from '../src/application/session.ts';
 import { runBout, type SimApi } from '../src/rules/arena/index.ts';
 import { sampleShade } from '../src/rules/build.ts';
-import { PIT_MAP, pitCard, pitRecord } from '../src/rules/pit.ts';
+import { payoutOf, PIT_MAP, pitCard, pitRecord, trialOdds } from '../src/rules/pit.ts';
 import type { Shade } from '../src/rules/shade.ts';
 import type { Game } from '../src/state/store.ts';
 
@@ -240,6 +240,23 @@ test('GIVEN the Pit screen WHEN Stake is pressed twice and the bout ends THEN on
   assert.equal(view.said.length, 1);
   view.watched()!.props.onClose!();
   assert.equal(view.watched(), undefined);
+});
+
+test('GIVEN a priced card WHEN a level-up draws a new pair THEN its own odds are shown and paid', async () => {
+  const { shade, session } = open();
+  const view = mount(shade, session);
+  const shown = () => view.render().filter(e => (e.props as { pick?: unknown }).pick).map(e => (e.props as { odds?: number }).odds);
+  await view.priced();
+  const before = shown();
+  assert.deepEqual(before, trialOdds(sim, pitCard(shade)));
+  shade.level++;
+  const fair = trialOdds(sim, pitCard(shade));
+  assert.notDeepEqual(fair, before);
+  view.render();
+  await until(() => String(shown()) === String(fair));
+  (await view.priced())();
+  const { side, stake, payout } = shade.wager!;
+  assert.equal(payout, payoutOf(stake, fair[side]));
 });
 
 test('GIVEN a full storage WHEN staking and then ending a bout THEN only the failure is said', async () => {

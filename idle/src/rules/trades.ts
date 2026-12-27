@@ -171,6 +171,12 @@ export function reinforce(shade: Shade, key: string, now: number) {
   const equipped = shade.equip.weapon === key ? 'weapon' : shade.equip.reserve === key ? 'reserve' : null;
   if (!equipped && !((shade.pack[key] ?? 0) > 0)) return 'That weapon is not in your Pack.';
   if ((shade.pack[plan.material] ?? 0) < plan.cost) return `Needs ${plan.cost} × ${itemName(plan.material)}.`;
+  if (!equipped) {
+    const pack = { ...shade.pack };
+    removeItem(pack, plan.material, plan.cost);
+    removeItem(pack, key);
+    if (!fits(pack, plan.result)) return 'Your pack is full.';
+  }
   const rng = new Rng(shade.rng);
   const broke = plan.risky && rng.chance(breakChance(plan.target));
   shade.rng = rng.state;
