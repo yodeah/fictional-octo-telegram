@@ -106,9 +106,12 @@ public/fight.html ── <script> tags ─────────────�
 - **Fight Sim's [pixel art comparison](../idle/public/fight.html?pixels&preset=sun-tide&seed=36)**
   uses the usual bout and camera. The renderer's optional `compose` callback gives `pixel-view.js`
   the scene before the HUD. It samples at 1–8 CSS pixels per block with filtered or nearest-neighbor
-  scaling, then enlarges with smoothing off. Dithered mode reads just the small copy to apply a 4×4
-  Bayer pattern and round each channel to 16 levels. Four presets set size, method, contrast and
-  saturation together. The renderer paints the HUD once at full resolution on a transparent layer
+  scaling, then enlarges with smoothing off. Ten presets set size, method, contrast and saturation
+  together. The filters read just the small copy. Retro and Pocket use a 4×4 Bayer pattern for
+  16 levels per channel or four green shades. Ink and Neon use the four neighbors of each block
+  to deepen edges or spread light. Enamel rounds brightness to seven levels. Cinder and Copper
+  blend the original color with eight shades of firelight or bronze. The renderer paints the HUD
+  once at full resolution on a transparent layer
   shared by both arenas, so moving bars and combat text stay sharp even at the largest size.
 - **Back button:** each screen is its own history entry (`selectTab` in `ui/Grind.tsx`). Anything that opens on
   top of a screen calls `useBackCloses` (`ui/useBackCloses.ts`), which holds one extra entry with the same address

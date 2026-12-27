@@ -149,14 +149,25 @@ main.sprite-preview { width: 100%; min-width: 0; max-width: 390px; padding: 8px 
   padding: 10px 0;
   border-block: 1px solid #674857;
 }
-#pixel-control label, .presets { display: flex; align-items: center; gap: 6px; }
+#pixel-control label { display: flex; align-items: center; gap: 6px; }
+.presets {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  width: 100%;
+  gap: 6px;
+}
+.presets button { padding-inline: 3px; }
 .presets button[aria-pressed="true"] { color: #221407; background: #e6b757; font-weight: 700; }
 #pixel-control input { accent-color: #e6b757; margin: 0; }
 #pixel-control input[type="checkbox"] { width: 18px; height: 18px; }
-.pixel-size { flex: 1 1 220px; max-width: 360px; }
+.pixel-size { flex: 1 1 220px; max-width: 440px; }
 .pixel-size input { flex: 1; min-width: 0; }
 .pixel-size output { min-width: 6ch; font-variant-numeric: tabular-nums; color: #ffe0a2; }
 .compare #pixel-control { order: 1; }
+@media (max-width: 840px) {
+  .presets { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .presets button { font-size: clamp(12px, 3.5vw, 14px); }
+}
 @media (max-width: 760px), (max-height: 520px) {
   .compare #play, .compare #speed { order: -2; }
   .compare #pixel-control { order: -1; }
@@ -168,8 +179,6 @@ main.sprite-preview { width: 100%; min-width: 0; max-width: 390px; padding: 8px 
   }
   .compare .fight-stage .stage { aspect-ratio: 1.45; max-height: 28dvh; width: 100%; }
   .compare #pixel-control { gap: 8px 12px; }
-  .presets { width: 100%; }
-  .presets button { flex: 1 1 auto; padding-inline: 5px; }
   .pixel-size { flex-basis: 100%; max-width: none; }
 }
 @media (max-height: 520px) and (orientation: landscape) {

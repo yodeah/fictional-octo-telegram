@@ -81,7 +81,13 @@
         <div class="presets" role="group" aria-label="Pixel art presets">
           <button data-preset="fine" aria-pressed="false">Fine</button>
           <button data-preset="arcade" aria-pressed="true">Arcade</button>
+          <button data-preset="ink" aria-pressed="false">Ink</button>
+          <button data-preset="enamel" aria-pressed="false">Enamel</button>
           <button data-preset="retro" aria-pressed="false">Retro</button>
+          <button data-preset="cinder" aria-pressed="false">Cinder</button>
+          <button data-preset="copper" aria-pressed="false">Copper</button>
+          <button data-preset="neon" aria-pressed="false">Neon</button>
+          <button data-preset="pocket" aria-pressed="false">Pocket</button>
           <button data-preset="chunky" aria-pressed="false">Chunky</button>
         </div>
         <label class="pixel-size">Pixel size
@@ -92,7 +98,13 @@
           <select id="pixel-method">
             <option value="average">Average</option>
             <option value="nearest">Nearest</option>
+            <option value="ink">Edge ink</option>
+            <option value="bands">Color bands</option>
             <option value="dither">Dithered</option>
+            <option value="cinder">Firelight</option>
+            <option value="copper">Copper tones</option>
+            <option value="glow">Glow</option>
+            <option value="pocket">Four colors</option>
           </select>
         </label>
         <label><input id="pixel-contrast" type="checkbox" checked> Contrast</label>

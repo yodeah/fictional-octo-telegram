@@ -28,7 +28,8 @@ function fight(query: string) {
   const size = new Input(), method = new Select(), contrast = new Input(), color = new Input(), value = new Control();
   size.value = '2.5';
   method.value = 'average';
-  const presets = new Map(['fine', 'arcade', 'retro', 'chunky'].map(name => [`[data-preset="${name}"]`, new Control()]));
+  const html = readFileSync(new URL('../public/fight.html', import.meta.url), 'utf8');
+  const presets = new Map([...html.matchAll(/data-preset="([^"]+)"/g)].map(match => [`[data-preset="${match[1]}"]`, new Control()]));
   const shown: string[] = [];
   const element = () => ({
     style: { setProperty() {} }, classList: { toggle() {}, add: (name: string) => shown.push(name) },
@@ -135,22 +136,27 @@ test('GIVEN a comparison WHEN the slider or orientation changes THEN the samplin
   assert.deepEqual([sample.width, sample.height], [360, 250]);
 });
 
-test('GIVEN four presets WHEN a player picks one or changes its controls THEN the filter and pressed state follow the settings', () => {
-  const { start, preset, method, contrast, color, size, frame, layers } = fight('&pixels');
+test('GIVEN ten presets WHEN a player picks one or changes its controls THEN the filter and pressed state follow the settings', () => {
+  const { start, presets, preset, method, contrast, color, size, frame, layers } = fight('&pixels');
   start();
+  assert.equal(presets.size, 10);
   const sample = layers[0]!;
   let written: Uint8ClampedArray | undefined;
   Object.assign(sample.getContext() as object, {
-    getImageData: () => ({ data: new Uint8ClampedArray([8, 26, 255, 255, 8, 26, 255, 255]) }),
+    getImageData: () => ({ width: 2, height: 1, data: new Uint8ClampedArray([8, 26, 255, 255, 8, 26, 255, 255]) }),
     putImageData: (image: ImageData) => { written = image.data; }
   });
   for (const [name, px, algorithm, high, vivid] of [
     ['fine', '1.5', 'average', false, false], ['chunky', '5', 'nearest', false, true],
+    ['ink', '2', 'ink', true, false], ['enamel', '2.25', 'bands', false, true],
+    ['cinder', '2.5', 'cinder', true, true], ['copper', '2.75', 'copper', false, false],
+    ['neon', '2', 'glow', true, true], ['pocket', '2.5', 'pocket', true, false],
     ['retro', '3', 'dither', true, false], ['arcade', '2.5', 'average', true, true]
   ] as const) {
     preset(name).fire('click');
     assert.deepEqual([size.value, method.value, contrast.checked, color.checked], [px, algorithm, high, vivid]);
     assert.equal(preset(name).pressed, 'true');
+    assert.equal([...presets.values()].filter(button => button.pressed === 'true').length, 1);
     const log = frame();
     assert.ok(log.includes(`${sample.traceId}.imageSmoothingEnabled=${algorithm !== 'nearest'}`));
     assert.ok(log.includes(`${sample.traceId}.filter=contrast(${high ? 1.12 : 1}) saturate(${vivid ? 1.15 : 1})`));
@@ -167,6 +173,36 @@ test('GIVEN four presets WHEN a player picks one or changes its controls THEN th
   method.value = 'nearest';
   method.fire('change');
   assert.equal(preset('arcade').pressed, 'false');
+});
+
+test('GIVEN a bright block and a dark edge WHEN the six new treatments are applied THEN each changes the sampled colors and preserves opacity', () => {
+  const { start, preset, frame, layers } = fight('&pixels');
+  start();
+  const source = new Uint8ClampedArray(4 * 3 * 4);
+  for (let i = 0; i < source.length; i += 4) source.set([63, 24, 34, 255], i);
+  source.set([255, 240, 150, 255], 4);
+  source.set([255, 240, 150, 255], 24);
+  const sample = layers[0]!;
+  const outputs = new Map<string, number[]>();
+  const paint = (name: string) => {
+    let result: number[] = [];
+    Object.assign(sample.getContext() as object, {
+      getImageData: () => ({ width: 4, height: 3, data: source.slice() }),
+      putImageData: (image: ImageData) => { result = Array.from(image.data); }
+    });
+    preset(name).fire('click');
+    frame();
+    assert.deepEqual(result.filter((_, i) => i % 4 === 3), Array(12).fill(255));
+    if (name === 'ink') assert.ok(result[25]! > source[25]!);
+    outputs.set(name, result.slice(20, 23));
+  };
+  for (const name of ['ink', 'enamel', 'cinder', 'copper', 'neon', 'pocket']) paint(name);
+  assert.equal(new Set([...outputs.values()].map(rgb => rgb.join())).size, 6);
+  assert.deepEqual(outputs.get('ink'), [0, 0, 0]);
+  assert.deepEqual(outputs.get('enamel'), [42, 16, 23]);
+  assert.ok(outputs.get('neon')![0]! > 100);
+  assert.deepEqual(outputs.get('pocket'), [46, 82, 64]);
+  assert.ok(outputs.get('cinder')![2]! > outputs.get('copper')![2]!);
 });
 
 test('GIVEN the alternate Varro rig WHEN a comparison frame is drawn THEN its baked sprite appears in the source picture', async () => {

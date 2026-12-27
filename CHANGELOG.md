@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 09:01 +0100 · Ten pixel art presets
+
+Try six new looks in Fight Sim. Ink deepens outlines, Enamel simplifies shading, and Neon makes bright sparks glow. Cinder and Copper tint the arena, while Pocket uses four shades of green.
+
+**Check:** Open Pixel art comparison and pause the duel on a strike. Switch between Ink, Cinder and Pocket to compare the blade and armor on the same frame.
+
 ### 2026-12-27 08:20 +0100 · Tune the pixel art
 
 Choose Fine, Arcade, Retro or Chunky in the Fight Sim comparison. You can adjust the pixel size, switch algorithms and toggle contrast and saturation while the duel plays or pauses. Damage numbers and combat messages stay sharp at every size.
