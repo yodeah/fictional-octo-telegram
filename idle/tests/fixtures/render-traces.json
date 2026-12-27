@@ -1,63 +1,63 @@
 {
   "arenas desktop": {
-    "digest": "972c54804cf7c441",
-    "ops": 2755111
+    "digest": "8871bf0f02be5164",
+    "ops": 2755227
   },
   "rooms desktop": {
-    "digest": "9422a1e781fbba55",
-    "ops": 3853611
+    "digest": "0fcdaf2281d6ed9e",
+    "ops": 3853718
   },
   "bosses desktop": {
-    "digest": "40ab06944844c387",
-    "ops": 8364900
+    "digest": "a00e2ed427e1d0fd",
+    "ops": 8365096
   },
   "views desktop": {
     "digest": "b25b099598a6486e",
     "ops": 721024
   },
   "arenas phone": {
-    "digest": "89d85e05b28b681f",
-    "ops": 2764249
+    "digest": "09c684d461945452",
+    "ops": 2764469
   },
   "rooms phone": {
-    "digest": "37a00f1c5aed232a",
-    "ops": 3914616
+    "digest": "fbca8f576e30a319",
+    "ops": 3914654
   },
   "bosses phone": {
-    "digest": "067eefc9191e7a7a",
-    "ops": 8266975
+    "digest": "1bc885996baee4d9",
+    "ops": 8267147
   },
   "views phone": {
     "digest": "8e2e681b1446a697",
     "ops": 750031
   },
   "arenas still": {
-    "digest": "e26e5c9fbfa0ea08",
-    "ops": 2858419
+    "digest": "3244e19260e45fb8",
+    "ops": 2858483
   },
   "rooms still": {
-    "digest": "21c657b335f61470",
-    "ops": 3837620
+    "digest": "53f92e3d8164cbfe",
+    "ops": 3837769
   },
   "bosses still": {
-    "digest": "494976b3c557205c",
-    "ops": 8944216
+    "digest": "6fffdd1615d1342d",
+    "ops": 8944331
   },
   "views still": {
     "digest": "7b0cf45cc67c8c0d",
     "ops": 723246
   },
   "arenas still phone": {
-    "digest": "58d222b361beb9e1",
-    "ops": 3013030
+    "digest": "d98bebf18140d432",
+    "ops": 3013378
   },
   "rooms still phone": {
-    "digest": "7fd73ec75c657e66",
-    "ops": 3954164
+    "digest": "3485875acbc0b3b8",
+    "ops": 3954324
   },
   "bosses still phone": {
-    "digest": "1c491482893f6646",
-    "ops": 8303350
+    "digest": "d1d05a4377366905",
+    "ops": 8303467
   },
   "views still phone": {
     "digest": "7a8215081e5749f5",

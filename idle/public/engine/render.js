@@ -9,7 +9,7 @@
     isPack, isBoss, updateEffects, places, aimCamera, camera, rand, view, theme, blit, drawFighter,
     drawStair, castShadows, trapFloor, warningMark, telegraph, footing, signatureRings, rootMark,
     furyGlow, risen, howl, bossColors, covers, emerged, drawChains, trapAbove, drawDoor, clamp, sx, sy,
-    brazier, drawProjectile, lobs, drawCasts, shown, outline, leaning, laySweeps, drawTrails, drawParticles, drawRings, labelLayout,
+    brazier, drawProjectile, lobs, drawCasts, shown, outline, leaning, drawBites, laySweeps, drawTrails, drawParticles, drawRings, labelLayout,
     namePanels, creatureBar, labelFighter, fighterBars, fearMark, groundPath, circle, behind, ink,
     bossBar, nameCard, bars, struck, warded, furious, chainEnds, braced, fallen, weights, spilled,
     shoved, onEvent, blowKind, screen, route, looks
@@ -221,6 +221,7 @@
 
     scenery.front();
     drawTrails(duel);
+    drawBites(duel);
     drawParticles(false);
     drawRings(false);
     scenery.motes();

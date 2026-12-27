@@ -282,6 +282,7 @@
     spec.strike = D.strikeOffset(f, who);
     trail.path = Sprites.cutPath(spec, f.facing, trail.shape);
     trail.strike = spec.strike;
+    trail.victim = e.who;
     trail.contact = f.action.t;
     trail.x = f.x;
     trail.y = f.y;

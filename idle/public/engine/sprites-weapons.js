@@ -591,7 +591,12 @@
     if (nocking) carried(nocking.ammo, nocking.up, .24);
   }
 
+  // The rig turns a weapon's edge or striking face toward -side, where the blow is going. These are
+  // drawn with theirs on the other side, so they are turned over.
+  const turned = new Set(['glaive', 'falx', 'sica', 'hammer', 'cleaver', 'bonesaw', 'headsman', 'orchard']);
+
   function heldWeapon(kind, hand, aim, side, look, charge, tier, model) {
+    if (turned.has(model && Object.hasOwn(questGear, model) ? model : kind)) side = side.map(v => -v);
     const al = (d, w = 0) => hand.map((v, i) => v + aim[i] * d + side[i] * w);
     if (model && Object.hasOwn(questGear, model)) return questGear[model](al, aim, side, look, charge);
     if (championGear[kind]) return championGear[kind](al, aim, side, look, charge, tier >= 4);

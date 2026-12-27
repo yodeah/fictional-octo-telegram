@@ -119,7 +119,7 @@
   }
 
   // The picture of a fighter this moment calls for, drawn as its body and as its shadow.
-  function portrayal(duel, f, pose, rig, fighterSprite) {
+  function portrayal(duel, f, pose, rig, fighterSprite, blade) {
     const [anim, shapeName, progress] = pose
       ? [pose.anim, pose.shapes?.[f.index] ?? pose.shape ?? (['windup', 'active', 'recover'].includes(pose.anim) ? weapons[f.weapon].shape : null), pose.progress]
       : animation(duel, f);
@@ -128,6 +128,7 @@
     // A whirlwind turns the whole body once round during the blow. A creature's howl stands still.
     const facing = fall ? Math.atan2(-fall.y, -fall.x) : f.facing + (shapeName === 'spin' && anim === 'active' && !f.kit.monster ? progress * Math.PI * 2 : 0);
     const spec = specOf(duel, f, rig);
+    if (blade) spec.blade = true;
     if (!pose && anim === 'release') {
       const offset = aimStrike(duel, f, shapeName);
       if (offset) spec.strike = offset;
@@ -143,6 +144,34 @@
     }
     return fighterSprite?.(f, facing, anim === 'release' ? 'windup' : anim, shapeName)
       ?? Sprites.get(spec, facing, anim, shapeName, progress);
+  }
+
+  // The flash of an impact, and a victim nearer the camera, would hide the head that lands. For the
+  // first moments of a hit that spot is painted again over both. A swinger farther off than the
+  // victim has only the weapon put there, brightened so that steel reads against armor. A nearer one
+  // is painted whole, so their own body still covers what it did.
+  const BITE = .06, HEAD = .45, GLINT = .4;
+  function drawBites(duel) {
+    for (const t of S.trails) {
+      const f = duel.fighters[t.who];
+      if (!t.strike || f.action !== t.action || t.action.t - t.contact >= BITE) continue;
+      const behind = f.y < duel.fighters[t.victim].y;
+      leaning(duel, f, () => {
+        const [x, y, z] = t.path.contact;
+        const picture = portrayal(duel, f, undefined, undefined, undefined, behind);
+        S.ctx.save();
+        S.ctx.beginPath();
+        S.ctx.arc(sx(f.x + x), sy(f.y + y, z), S.unit * HEAD, 0, Math.PI * 2);
+        S.ctx.clip();
+        blit(picture, f.x, f.y);
+        if (behind) {
+          S.ctx.globalCompositeOperation = 'lighter';
+          S.ctx.globalAlpha = GLINT;
+          blit(picture, f.x, f.y);
+        }
+        S.ctx.restore();
+      });
+    }
   }
 
   // ---- Recoil ----
@@ -418,5 +447,5 @@
     S.ctx.fill();
   }
 
-  Object.assign(D, { specOf, blit, drawFighter, castShadows, footing, recoil, leaning, strikeOffset });
+  Object.assign(D, { specOf, blit, drawFighter, castShadows, footing, recoil, leaning, strikeOffset, drawBites });
 })(this);

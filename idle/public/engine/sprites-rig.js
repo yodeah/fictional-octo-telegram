@@ -4,13 +4,24 @@
   const {
     isChampion, posture, wideStance, takeGuard, SIZE, sub, DIRECTIONS, strideLength, splitStance, lerp, add,
     offGuard, mix, unit, cuts, dot, cross, CAM, supportGrips, handBow, onSand, weaponLength, offArm, ease, BRACE,
-    FULL_DRAW, stringHand, takeKick, shotKick, crossbows, clamp01, leverEnd, bend
+    FULL_DRAW, stringHand, takeKick, shotKick, crossbows, clamp01, leverEnd, bend, contacts, CUT_HIT
   } = Painter;
 
   const newVarro = spec => spec.kit === 'murmillo' && spec.rig === 'new';
   const sameWeaponArt = spec => spec.spare === spec.weapon && spec.spareLook === spec.weaponLook;
 
   // Builds the joints for one frame in world space around the fighter's feet.
+  // The edge leads: a weapon's side faces away from where its head is travelling as the blow lands.
+  // The blow's own path is measured, from halfway down to contact, turned onto its victim if it has one.
+  function leading(spec, facing, shape) {
+    const hit = shape === 'slam' ? contacts.slam : CUT_HIT;
+    const [before, landed] = [hit * .55, hit].map(t => {
+      const { j } = rig({ ...spec, measuring: true }, facing, 'sweep', shape, t);
+      return { aim: j.aim, head: add(j.handR, j.aim.map(v => v * weaponLength[spec.weapon])) };
+    });
+    return dot(cross(landed.aim, CAM), sub(landed.head, before.head)) > 0 ? -1 : 1;
+  }
+
   function rig(spec, facing, anim, shape, t) {
     const fine = isChampion(spec.kit);
     const p = posture(spec.weapon, anim, shape, t, fine);
@@ -140,16 +151,11 @@
     const flat = p.cut ? 1 : wide ? p.blow ? 1 : Math.max(p.hold, away) : 0;
     if (flat) {
       const A = unit(j.aim), S = unit(j.side);
-      // Which way round the flat lies: for a cutting weapon it is settled by the contact pose, on
-      // guard too, so a curved blade never flips over on the way there.
-      const cut = p.cut || cuts[spec.weapon];
-      let flip;
-      if (cut) {
-        const [yaw, lift] = cut.hit;
-        const hitAim = vector(Math.cos(yaw) * Math.cos(lift), Math.sin(yaw) * Math.cos(lift), Math.sin(lift));
-        const hitSide = vector(-Math.sin(yaw), Math.cos(yaw), 0);
-        flip = dot(cross(hitAim, CAM), hitSide) < 0 ? -1 : 1;
-      } else flip = dot(cross(j.aim, CAM), j.side) < 0 ? -1 : 1;
+      // Which way round the flat lies: for a weapon with an edge or a face it is settled by the blow,
+      // on guard too, so a curved blade never flips over on the way there.
+      const cut = p.cut || cuts[spec.weapon] || spec.weapon === 'hammer';
+      const flip = cut && !spec.measuring ? leading(spec, facing, cuts[spec.weapon] ? shape === 'hook' ? 'hook' : 'arc' : 'slam')
+        : dot(cross(j.aim, CAM), j.side) < 0 ? -1 : 1;
       const F = unit(cross(j.aim, CAM).map(v => v * flip));
       // Roll the blade about its own length toward the viewer's flat. Pointed straight at the viewer
       // it has no flat to show, so the roll eases off.

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 14:17 +0100 · Axes strike with the edge
+
+Axes, swords, curved blades and war hammers now come down with their cutting edge or striking face first, whichever way the fighter faces. At the moment of a hit you can see the head land on your opponent, even when they stand in front of it.
+
+**Check:** In Fight Sim, open Sun & Tide, set both of the first fighter’s weapon slots to war maul and both of the second’s to spear. Watch the 71-damage critical at 0.5× for the maul head on the spearman.
+
 ### 2026-12-27 13:36 +0100 · Blades and hammer heads meet their target
 
 Cuts and slams now follow the opponent who takes the hit. The weapon, its trail and the blood meet at the same spot, even when the opponent steps into the swing late.

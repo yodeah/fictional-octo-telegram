@@ -9,7 +9,7 @@
     add, weaponLength, newVarro, handBow, sub, BRACE, atRest, bowAxes, K, Z, poly, disc, taper, fused, stroke,
     shine, bend, mix, ease, lerp, ink, DIRECTIONS, rig, fit, work, isChampion, championFigure, figure, looks,
     crescent, unshade, mask, solid, s, makeCanvas, paint, addLights, weapons, hasFinish, cuts, CUT_HIT,
-    strideLength, releaseTime, contacts
+    strideLength, releaseTime, contacts, weapon
   } = Painter;
 
   const LIMIT = 1400;     // cached frames
@@ -78,7 +78,9 @@
     const fineInk = isChampion(spec.kit) && !spec.enemyLook;
     PS.lw = fineInk ? .02 : .028;
     PS.fw = fineInk ? .046 : .06;
-    if (art) art.draw(); else (fineInk ? championFigure : figure)(spec, facing, r);
+    if (art) art.draw();
+    else if (spec.blade) weapon(spec.weapon, r.j.weaponOrigin, r.j.aim, r.j.side, looks[spec.team], undefined, spec.weaponTier, spec.weaponLook);
+    else (fineInk ? championFigure : figure)(spec, facing, r);
 
     // Heavy shadow on the side away from the key light, then a hot rim on the lit side.
     const look = { ...looks[spec.team], ...art?.look };
@@ -157,7 +159,7 @@
     const t = looping ? frame / count : count > 1 ? frame / (count - 1) : 0;
     const key = [spec.monster || '', spec.elite ? 1 : 0, spec.team, spec.kit, spec.enemyLook, spec.weaponLook, spec.spareLook, newVarro(spec) ? 1 : 0, spec.armor, spec.weapon, spec.spare, spec.shield || '-', spec.cracks, spec.frozen ? 1 : 0,
       hasFinish(spec.weapon) && spec.weaponTier >= 4, hasFinish(spec.spare) && spec.spareTier >= 4,
-      spec.appearance ? JSON.stringify(spec.appearance) : '', direction, anim, shape || '-', spec.grip, spec.strike, frame].join('|');
+      spec.appearance ? JSON.stringify(spec.appearance) : '', direction, anim, shape || '-', spec.grip, spec.strike, spec.blade ? 1 : 0, frame].join('|');
     let sprite = cache.get(key);
     if (sprite) {
       // Re-insert so the least recently used frame is always first.
