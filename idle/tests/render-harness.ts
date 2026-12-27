@@ -111,13 +111,14 @@ function fakeSprites(trace: Trace) {
   const looks = [{ glow: '255,90,80', trim: '#ff8a70' }, { glow: '80,180,255', trim: '#8ad0ff' }];
   return {
     looks, DIRECTIONS: 16, strideLength: 1.4,
+    cuts: { sword: true, axe: true, gladius: true },
     // As in the painter: shots and spells have none.
     releaseTime: (_weapon: string, shape: string, windup: number) => ['bolt', 'nova', 'self'].includes(shape) ? 0 : Math.min(windup * .35, .06),
     setResolution: (res: number) => trace.add(`sprites.res(${res})`),
     cutPath: (spec: object, angle: number, shape: string) => {
       trace.add(`sprites.cutPath(${JSON.stringify(spec)},${angle},${shape})`);
-      return shape === 'arc' || shape === 'hook'
-        ? { hit: .55, points: Array.from({ length: 17 }, (_, i) => [[i * .03 - .4, -.5 + i * .05, 1], [i * .1 - 1, -1 + i * .1, 1.2]]) } : null;
+      return shape === 'arc' || shape === 'hook' || shape === 'slam'
+        ? { hit: .55, contact: [1, 0, 1.5], points: Array.from({ length: 17 }, (_, i) => [[i * .03 - .4, -.5 + i * .05, 1], [i * .1 - 1, -1 + i * .1, 1.2]]) } : null;
     },
     get: (...request: unknown[]) => {
       const key = JSON.stringify(request);

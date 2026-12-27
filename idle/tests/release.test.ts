@@ -10,6 +10,76 @@ const varro = { team: 0, kit: 'murmillo', armor: 'leather', weapon: 'gladius', s
 const TICK = 1 / 60;
 const apart = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]!));
 
+test('GIVEN a cut or slam WHEN a victim stands at contact THEN the edge and the trail meet at the same spot', () => {
+  for (const [weapon, shape, facing, strike] of [
+    ['axe', 'arc', -Math.PI / 2, [.5, -1.25]],
+    ['maul', 'slam', Math.PI / 2, [.25, 1.75]],
+    ['gladius', 'arc', 0, [1.25, -.25]],
+    ['sica', 'hook', 0, [1.5, 0]]
+  ] as const) {
+    const spec = { ...varro, weapon, strike };
+    const path = sprites.cutPath(spec, facing, shape);
+    const { j } = sprites.rig(spec, facing, 'active', shape, 0);
+    const edge = j.handR.map((v: number, i: number) => v + j.aim[i] * painter.edgeLength(weapon));
+    assert.ok(apart(path.contact, edge) < 1e-8, weapon);
+    assert.ok(apart(edge.slice(0, 2), [...strike]) < .4, weapon);
+    assert.equal(path.points[8][1], path.contact);
+    assert.ok(apart(path.points[16][1], edge) > .3, weapon);
+    assert.equal(path, sprites.cutPath(spec, facing, shape));
+    assert.notEqual(path, sprites.cutPath({ ...spec, strike: [1, 0] }, facing, shape));
+    const base = { ...varro, weapon };
+    assert.notEqual(sprites.get(spec, facing, 'active', shape, 0), sprites.get(base, facing, 'active', shape, 0));
+  }
+});
+
+test('GIVEN many contacts WHEN the trail cache fills THEN the oldest path can be rebuilt', () => {
+  const { sprites: fresh } = spritePage();
+  const initial = fresh.cutPath(varro, 0, 'arc');
+  for (let i = 0; i < 1400; i++) {
+    fresh.cutPath({ ...varro, strike: [i % 40 / 4, Math.floor(i / 40) / 4] }, 0, 'arc');
+  }
+  assert.notEqual(fresh.cutPath(varro, 0, 'arc'), initial);
+});
+
+test('GIVEN a closer bystander WHEN a cut lands late THEN the first struck opponent sets the pose, mark and trail', () => {
+  const page = renderPage();
+  const duel = page.sim.createBattle([
+    { entry: { kit: 'murmillo', weapon: 'axe' }, team: 0, name: 'A' },
+    { entry: 'duelist', team: 1, name: 'B' },
+    { entry: 'duelist', team: 1, name: 'C' }
+  ], 36);
+  const [a, b, c] = duel.fighters;
+  const action = { id: 1, kind: 'attack', shape: 'arc', weapon: 'axe', windup: .4, active: .1, recover: .3, t: .38, reach: 2 };
+  Object.assign(a!, { x: 0, y: 0, facing: 0, action });
+  Object.assign(b!, { x: 1.1, y: .5 });
+  Object.assign(c!, { x: 1.7, y: -.6 });
+  const pose = () => {
+    page.trace.log = [];
+    page.render.draw(duel, 0);
+    return page.trace.log.find(line => line.startsWith('sprites.get(') && line.includes('"weapon":"axe"'))!;
+  };
+  assert.match(pose(), /"strike":\[1,0.5\]/);
+  page.render.onEvent({ type: 'swing', who: 0, shape: 'arc', angle: 0, reach: 2, spread: 1 }, duel);
+  action.t = .45;
+  const hit = { type: 'hit', who: 2, by: 0, damage: 8, style: 'melee', dirX: 1, dirY: 0 };
+  page.render.onEvent(hit, duel);
+  page.render.onEvent({ ...hit, who: 1 }, duel);
+  assert.match(pose(), /"strike":\[1.75,-0.5\].*"active","arc",0\]/);
+  const draw = page.scope.HadesDraw;
+  const [trail] = draw.state.trails;
+  assert.deepEqual([...trail.strike], [1.75, -.5]);
+  assert.equal(draw.state.impacts[0].x, trail.path.contact[0]);
+  assert.equal(draw.state.impacts[1].x, b!.x);
+  action.t = .48;
+  assert.doesNotMatch(pose(), /"active","arc",0\]/);
+  action.t = .38;
+  c!.dead = true;
+  b!.x = -2;
+  assert.doesNotMatch(pose(), /"strike"/);
+  b!.x = 4;
+  assert.doesNotMatch(pose(), /"strike"/);
+});
+
 /** Where the point of a weapon is, frame by frame, from a while before its blow to the contact. */
 function descent(weapon: string, shape: string, windup: number): { release: number; steps: number[] } {
   const release: number = sprites.releaseTime(weapon, shape, windup);

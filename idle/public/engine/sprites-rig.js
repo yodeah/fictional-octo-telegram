@@ -124,6 +124,17 @@
     if (rapier === 'thrust-jab') pitch += 1.12;
     j.aim = vector(Math.cos(point) * Math.cos(pitch), Math.sin(point) * Math.cos(pitch), Math.sin(pitch));
     j.side = vector(-Math.sin(point), Math.cos(point), 0);
+    if (spec.strike && p.impact) {
+      // Move the grip back for a close blow. The reach checks below still hold both arms to length.
+      const target = [...spec.strike, 1.5];
+      // Keep the haft to the weapon side, so a head-on strike clears the helmet.
+      const axis = unit(sub(target, add(j.shoulderR, vector(0, .48, 0))));
+      const length = SIZE * Painter.edgeLength(spec.weapon);
+      const hand = add(target, axis.map(v => -v * length));
+      j.handR = lerp(j.handR, hand, p.impact);
+      j.aim = unit(lerp(j.aim, axis.map(v => v * SIZE), p.impact)).map(v => v * SIZE);
+      j.side = unit([-j.aim[1], j.aim[0], 0]).map(v => v * SIZE);
+    }
     // On guard and through a blow the flat of the blade turns to the viewer, so it never goes by
     // edge-on.
     const flat = p.cut ? 1 : wide ? p.blow ? 1 : Math.max(p.hold, away) : 0;

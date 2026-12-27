@@ -200,6 +200,8 @@
   // around the arrow so its plane turns toward the high camera: canted when the shot runs toward
   // or away from the camera, leaning back a little when it crosses the screen, and never edge-on.
   // Lengths in bow units (the aim vector's length): brace height, full draw to the cheek, arrow.
+  // The blade or hammer face lies just inside the full outline of the weapon.
+  const edgeLength = weapon => weaponLength[weapon] - .12;
   const CANT = .75, BRACE = .2, FULL_DRAW = .7, ARROW = .82;
   // Position of the support hand along the held weapon, measured from the main hand.
   const supportGrips = { tidelance: .26, glaive: .26, maul: .34, greatsword: -.24, spear: .26, trident: .26,
@@ -233,7 +235,7 @@
 
   Object.assign(Painter, {
     makeCanvas, work, paint, ease, handBow, weapons, DIRECTIONS, mix, add, BRACE, clamp01, lerp, sub, isChampion,
-    SIZE, strideLength, unit, dot, cross, CAM, supportGrips, onSand, weaponLength, FULL_DRAW, bend, px, py,
+    SIZE, strideLength, unit, dot, cross, CAM, supportGrips, onSand, weaponLength, edgeLength, FULL_DRAW, bend, px, py,
     slack, SAND, taper, disc, stroke, ink, poly, aboveSand, upOf, metal, champ, Z, K, shields, fused, looks,
     taperPath, atRest, bowAxes, CANT, ARROW, stowedAtHip, mask, m, solid, s, hasFinish
   });

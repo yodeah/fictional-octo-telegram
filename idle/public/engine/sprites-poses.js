@@ -189,7 +189,7 @@
       const settle = fine ? u => 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2 : ease;
       // Contact is possible on the very first active tick, so the strike comes down in the release
       // before it and carries on through the impact.
-      const contact = contacts[shape];
+      const contact = shape === 'hook' && cut ? CUT_HIT : contacts[shape];
       // 'sweep' is any point along a blow, for the trail that follows the blade (cutPath).
       const drive = anim === 'sweep' ? Math.max(t, 1e-6)
         : contact && anim === 'release' ? contact * falling(t)
@@ -202,6 +202,8 @@
       if (blow) {
         // Three key poses: wound up, contact and followed through.
         const hitAt = shape === 'hook' ? CUT_HIT : contact;
+        // Bring the edge onto the target as the weapon falls, then let it carry on past.
+        p.impact = ease(drive < hitAt ? drive / hitAt : (1 - drive) / (1 - hitAt));
         const along = (rest, coil, hit, end) => drive ? drive < hitAt ? mix(coil, hit, drive / hitAt) : mix(hit, end, (drive - hitAt) / (1 - hitAt))
           : anim === 'windup' ? mix(rest, coil, raise(weapon, t)) : mix(end, rest, gather(weapon, t));
         ['yaw', 'pitch', 'high', 'out'].forEach((name, i) => {
@@ -365,6 +367,6 @@
   }
 
   Object.assign(Painter, {
-    posture, wideStance, takeGuard, splitStance, offGuard, cuts, offArm, CUT_HIT, releaseTime
+    posture, wideStance, takeGuard, splitStance, offGuard, cuts, offArm, CUT_HIT, contacts, releaseTime
   });
 })(this);

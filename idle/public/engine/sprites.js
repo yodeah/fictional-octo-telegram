@@ -9,7 +9,7 @@
     add, weaponLength, newVarro, handBow, sub, BRACE, atRest, bowAxes, K, Z, poly, disc, taper, fused, stroke,
     shine, bend, mix, ease, lerp, ink, DIRECTIONS, rig, fit, work, isChampion, championFigure, figure, looks,
     crescent, unshade, mask, solid, s, makeCanvas, paint, addLights, weapons, hasFinish, cuts, CUT_HIT,
-    strideLength, releaseTime
+    strideLength, releaseTime, contacts
   } = Painter;
 
   const LIMIT = 1400;     // cached frames
@@ -157,7 +157,7 @@
     const t = looping ? frame / count : count > 1 ? frame / (count - 1) : 0;
     const key = [spec.monster || '', spec.elite ? 1 : 0, spec.team, spec.kit, spec.enemyLook, spec.weaponLook, spec.spareLook, newVarro(spec) ? 1 : 0, spec.armor, spec.weapon, spec.spare, spec.shield || '-', spec.cracks, spec.frozen ? 1 : 0,
       hasFinish(spec.weapon) && spec.weaponTier >= 4, hasFinish(spec.spare) && spec.spareTier >= 4,
-      spec.appearance ? JSON.stringify(spec.appearance) : '', direction, anim, shape || '-', spec.grip, frame].join('|');
+      spec.appearance ? JSON.stringify(spec.appearance) : '', direction, anim, shape || '-', spec.grip, spec.strike, frame].join('|');
     let sprite = cache.get(key);
     if (sprite) {
       // Re-insert so the least recently used frame is always first.
@@ -171,21 +171,25 @@
   }
 
   // The way a cutting blade travels, for the trail behind it: [mid-blade, point] offsets from the
-  // fighter's feet, evenly spaced from the top of the windup (first) to the end of the cut (last).
-  // `hit` is how far along the blow lands. Null for anything that does not cut.
+  // fighter's feet, with eight steps into contact from the windup and eight more to the end.
+  // `hit` is how far along the blow lands. Null for anything without a blade or striking head.
   const paths = new Map();
   function cutPath(spec, facing, shape) {
-    if (spec.monster || !cuts[spec.weapon] || shape !== 'arc' && shape !== 'hook') return null;
+    if (spec.monster || (shape !== 'slam' && (!cuts[spec.weapon] || shape !== 'arc' && shape !== 'hook'))) return null;
     const direction = ((Math.round(facing / (Math.PI * 2) * DIRECTIONS) % DIRECTIONS) + DIRECTIONS) % DIRECTIONS;
-    const key = [spec.kit, spec.weapon, spec.shield ? 1 : 0, direction, shape].join('|');
+    const key = [spec.kit, spec.weapon, spec.shield ? 1 : 0, direction, shape, spec.strike].join('|');
     let path = paths.get(key);
     if (!path) {
       const length = weaponLength[spec.weapon], points = [];
+      const hit = shape === 'slam' ? contacts.slam : CUT_HIT;
       for (let i = 0; i <= 16; i++) {
-        const { j } = rig(spec, direction / DIRECTIONS * Math.PI * 2, 'sweep', shape, i / 16);
-        points.push([.45, 1].map(k => add(j.handR, j.aim.map(v => v * length * k))));
+        // Put the actual contact frame in the middle, even for a late, steep slam.
+        const at = i <= 8 ? hit * i / 8 : mix(hit, 1, (i - 8) / 8);
+        const { j } = rig(spec, direction / DIRECTIONS * Math.PI * 2, 'sweep', shape, at);
+        points.push([length * .45, Painter.edgeLength(spec.weapon)].map(k => add(j.handR, j.aim.map(v => v * k))));
       }
-      paths.set(key, path = { points, hit: CUT_HIT });
+      if (paths.size >= LIMIT) paths.delete(paths.keys().next().value);
+      paths.set(key, path = { points, hit: .5, contact: points[8][1] });
     }
     return path;
   }
@@ -219,5 +223,5 @@
 
   const stats = () => ({ cached: cache.size, baked, averageMs: baked ? bakeTime / baked : 0 });
 
-  root.HadesSprites = { monsters, brushes, get, rig, cutPath, weaponLength, warm, setResolution, stats, releaseTime, looks, frames, DIRECTIONS, strideLength };
+  root.HadesSprites = { monsters, brushes, get, rig, cutPath, cuts, weaponLength, warm, setResolution, stats, releaseTime, looks, frames, DIRECTIONS, strideLength };
 })(this);

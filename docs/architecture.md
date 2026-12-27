@@ -172,7 +172,12 @@ public/fight.html ── <script> tags ─────────────�
    `offArm` (the other) place them, and `posture`'s `tip`, `bank` and `nod` tilt the body above the hips and the head.
    A slash has its own path (`cuts` in `sprites-poses.js`: windup, contact and end poses
    per weapon family, `backCut` for the backhand). `HadesSprites.cutPath` samples the blade along that
-   path, and `drawCutTrail` in `render-trails.js` smears the trail over it, so change the pose and the trail follows. Edit the Temple theme in
+   path, and `drawCutTrail` in `render-trails.js` smears the trail over it, so change the pose and the trail follows.
+   For cuts and slams, `aimStrike` estimates the target on release. The first hit on a swing supplies the actual
+   victim and contact time in `strikePoint`. The rig uses the target offset rounded to quarter units, and
+   `cutPath` puts the same edge position at the middle of the trail. The blood and mark start there.
+   The renderer keeps this information with the trail for the current action and leaves combat timing alone.
+   Edit the Temple theme in
    [`render-themes.js`](../idle/public/engine/render-themes.js) for the floor and lighting. Put static detail in the cached floor and layer bright accents around the rim so
    the fighting area stays readable. Rebuild and reload to compare.
    Each theme paves its own floor: `pave` lays the stones (`courses`, `setts` or `flags` in `render-scenery.js`), `worn` tints the

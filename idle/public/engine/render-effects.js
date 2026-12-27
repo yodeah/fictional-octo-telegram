@@ -255,11 +255,11 @@
   const jolt = amount => { if (!reducedMotion) S.shake = Math.max(S.shake, amount); };
 
   // The mark a cut, point or blunt blow leaves where it lands. It stays small, so the wound shows.
-  function blowMark(kind, e, who, team) {
+  function blowMark(kind, e, who, team, contact) {
     const size = (e.heavy || e.critical ? 1.4 : 1) * (e.glance ? .65 : 1);
     const rgb = e.glance ? '150,162,170' : looks[team].glow;
     S.impacts.push({
-      kind, x: who.x, y: who.y, z: 1.2, dirX: e.dirX, dirY: e.dirY, size, rgb, glance: e.glance,
+      kind, x: contact.x, y: contact.y, z: contact.z, dirX: e.dirX, dirY: e.dirY, size, rgb, glance: e.glance,
       tilt: rand(.3, .6) * (Math.random() < .5 ? -1 : 1), age: 0, life: kind === 'blunt' ? .13 : .22
     });
     if (kind !== 'blunt') return;
@@ -268,6 +268,25 @@
       spray(who.x + rand(-.45, .45), who.y + rand(-.3, .3), .08, 1, ['#8f8470', '#b7ab93', '#d8c49c'],
         { dirX: e.dirX, dirY: e.dirY, speed: 3, up: 1.1, gravity: 3.5, size: .085, life: .45 });
     }
+  }
+
+  // Only an actual melee hit can redirect a swing. Keep the first victim of a shared
+  // strike on the blade and mark other victims at their own positions.
+  function strikePoint(duel, e, who) {
+    const body = { x: who.x, y: who.y, z: 1.2 };
+    const f = duel.fighters[e.by];
+    if (e.style !== 'melee' || !f?.action || e.kick) return body;
+    const trail = S.trails.find(t => t.action === f.action);
+    if (!trail?.path || trail.strike) return body;
+    const spec = specOf(duel, f);
+    spec.strike = D.strikeOffset(f, who);
+    trail.path = Sprites.cutPath(spec, f.facing, trail.shape);
+    trail.strike = spec.strike;
+    trail.contact = f.action.t;
+    trail.x = f.x;
+    trail.y = f.y;
+    const [x, y, z] = trail.path.contact;
+    return { x: f.x + x, y: f.y + y, z };
   }
 
   function onEvent(e, duel) {
@@ -294,8 +313,9 @@
         else floater(who, String(e.damage), rgb, damageSize(e.damage, e.critical), tag);
       } else floater(who, 'ABSORBED', who.wardColor || '#fff', .9);
       shoved.set(e.who, { x: who.x, y: who.y });
+      const contact = strikePoint(duel, e, who);
       if (e.style !== 'magic' && e.damage) {
-        spray(who.x, who.y, 1.2, Math.min(40, (e.glance ? 3 : 8) + e.damage), bloods, { dirX: e.dirX, dirY: e.dirY, speed: e.heavy ? 5.5 : 3.5, stain: true, size: .075, life: .8 });
+        spray(contact.x, contact.y, contact.z, Math.min(40, (e.glance ? 3 : 8) + e.damage), bloods, { dirX: e.dirX, dirY: e.dirY, speed: e.heavy ? 5.5 : 3.5, stain: true, size: .075, life: .8 });
         const along = Math.atan2(e.dirY, e.dirX);
         for (let i = 0; i < (e.glance ? 2 : e.heavy ? 12 : 6); i++) {
           const d = rand(.3, e.heavy ? 2.4 : 1.5);
@@ -310,7 +330,7 @@
       if (kind === 'magic') {
         S.rings.push({ x: who.x, y: who.y, z: 1.15, r: .2, to: e.heavy || e.critical ? 1.4 : .85, age: 0, life: .2, color: rgb });
         S.impacts.push({ x: who.x, y: who.y, z: 1.2, size: e.heavy || e.critical ? 2.1 : 1.3, turn: rand(0, 6.3), age: 0, life: .17, rgb: looks[team].glow });
-      } else blowMark(kind, e, who, team);
+      } else blowMark(kind, e, who, team, contact);
       jolt(e.heavy ? .22 : e.critical ? .16 : .07);
     } else if (e.type === 'block') {
       spray(e.x, e.y, 1.15, e.perfect ? 30 : 14, ['#ffe9a8', '#ffb63f', '#fff'], { dirX: -e.dirX, dirY: -e.dirY, speed: 4, glowing: true, size: .05, life: .3 });
@@ -402,7 +422,7 @@
       if (e.shape === 'thrust') for (const o of duel.fighters) if (o.team !== who.team && !o.dead) reach = Math.min(reach, Math.max(.4, Math.hypot(o.x - who.x, o.y - who.y) - .4));
       // A cut's trail follows the blade itself. A shield bash swings no blade.
       const path = who.action?.kind === 'bash' ? null : Sprites.cutPath(specOf(duel, who), e.angle, e.shape);
-      S.trails.push({ x: who.x, y: who.y, who: e.who, team: who.team, shape: e.shape, angle: e.angle, reach, spread: e.spread, radius: e.radius, heavy: e.heavy, path, age: 0, life: e.shape === 'spin' ? .4 : e.heavy ? .34 : .24 });
+      S.trails.push({ x: who.x, y: who.y, who: e.who, team: who.team, shape: e.shape, angle: e.angle, reach, spread: e.spread, radius: e.radius, heavy: e.heavy, path, action: who.action, age: 0, life: e.shape === 'spin' ? .4 : e.heavy ? .34 : .24 });
       if (e.shape === 'spin') S.rings.push({ x: who.x, y: who.y, z: .9, r: .5, to: e.reach + .3, age: 0, life: .32, color: looks[who.team].trim });
       if (e.shape === 'slam') {
         const x = who.x + Math.cos(e.angle) * e.reach, y = who.y + Math.sin(e.angle) * e.reach;

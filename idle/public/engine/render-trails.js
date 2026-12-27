@@ -66,7 +66,8 @@
   // the line of the blade's point, for the pass that crosses the bodies.
   function drawCutTrail(t, rgb, fade, over) {
     const { points, hit } = t.path, last = points.length - 1;
-    const head = mix(hit, 1, ease(clamp(t.age / .16, 0, 1)));
+    const progress = t.strike ? (t.action.t - t.contact) / (t.action.windup + t.action.active + .06 - t.contact) : t.age / .16;
+    const head = mix(hit, 1, ease(clamp(progress, 0, 1)));
     const tail = mix(.1, head, ease(clamp((t.age - .04) / (t.life - .04), 0, 1)));
     if (head - tail < .02) return;
     // The point at u along the path, `across` of the way from the blade's point toward the hand.
@@ -126,7 +127,7 @@
   // swinger, struck and weapon stay whole. drawTrails adds the faint line that crosses in front.
   function laySweeps(duel, items) {
     for (const t of S.trails) {
-      if (narrow.has(t.shape)) continue;
+      if (narrow.has(t.shape) && !t.strike) continue;
       let y = t.y;
       for (const f of duel.fighters) if (Math.hypot(f.x - t.x, f.y - t.y) < t.reach + 1) y = Math.min(y, f.y);
       items.push({ y: y - .03, draw: () => drawSweep(duel, t) });
@@ -169,7 +170,7 @@
         }
         continue;
       }
-      if (t.shape === 'slam' || t.shape === 'nova' || t.shape === 'kick') continue;
+      if (t.shape === 'slam' && !t.strike || t.shape === 'nova' || t.shape === 'kick') continue;
       const rgb = looks[t.team].glow;
       if (t.shape === 'thrust') {
         const c = Math.cos(t.angle), s = Math.sin(t.angle);

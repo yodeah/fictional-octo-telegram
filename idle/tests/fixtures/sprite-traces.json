@@ -1,10 +1,10 @@
 {
  "sheet": {
-  "digest": "7d276a14973b0f9c",
+  "digest": "47c6a8b699e8fe3c",
   "ops": 513708
  },
  "blows": {
-  "digest": "04e39907102b0ab2",
+  "digest": "061cc1c792a13b27",
   "ops": 3227373
  },
  "moves": {
@@ -44,7 +44,7 @@
   "ops": 1517753
  },
  "geometry": {
-  "digest": "322ed127fb10cbec",
+  "digest": "c5f466fd0093ee42",
   "ops": 1310
  }
 }

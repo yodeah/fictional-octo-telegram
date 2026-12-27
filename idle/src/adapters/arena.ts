@@ -16,6 +16,7 @@ export type SpritePose = 'idle' | 'run' | 'windup' | 'active' | 'recover' | 'dea
 export interface SpriteSpec {
   team: number; kit: string; rig?: 'original' | 'new'; armor: string; weapon: string; spare: string;
   grip?: 'thrust-mid' | 'thrust-jab' | undefined;
+  strike?: [number, number] | undefined;
   weaponTier?: number | undefined; spareTier?: number | undefined;
   weaponLook?: string | undefined; spareLook?: string | undefined; enemyLook?: EnemyLook | undefined;
   shield: string | null; cracks: number; frozen: boolean; appearance?: object | undefined;

@@ -12,6 +12,26 @@
   // belong to one bout, whereas their numeric ids repeat on rematch.
   const thrustLooks = new WeakMap();
   const grips = new WeakMap();
+  // Round to quarter units for the cache. Aim the release at the nearest opponent
+  // in the swing, then use the event's victim when the weapon actually lands.
+  function strikeOffset(f, target) {
+    return [target.x - f.x, target.y - f.y].map(v => Math.round(v * 4) / 4);
+  }
+
+  function aimStrike(duel, f, shape) {
+    if (shape !== 'slam' && (!Sprites.cuts[f.weapon] || !['arc', 'hook'].includes(shape))) return;
+    let nearest, limit = f.action.reach + .5;
+    for (const o of duel.fighters) {
+      if (o.team === f.team || o.dead) continue;
+      const x = o.x - f.x, y = o.y - f.y;
+      const distance = Math.hypot(x, y);
+      if (distance < limit && x * Math.cos(f.facing) + y * Math.sin(f.facing) > 0) {
+        nearest = o;
+        limit = distance;
+      }
+    }
+    if (nearest) return strikeOffset(f, nearest);
+  }
   function thrustReach(duel, f, a) {
     if (thrustLooks.has(a)) return thrustLooks.get(a);
     const look = reachLook(duel, f, a, false, a.struck?.size ? duel.fighters[a.struck.values().next().value] : null);
@@ -57,7 +77,11 @@
       }
       if (stab) shapeName = thrustReach(duel, f, a);
       const swing = a.active + .06;
-      if (a.t < a.windup + swing) return ['active', shapeName, (a.t - a.windup) / swing];
+      if (a.t < a.windup + swing) {
+        const trail = S.trails.find(t => t.action === a);
+        const start = trail?.contact ?? a.windup;
+        return ['active', shapeName, (a.t - start) / (a.windup + swing - start)];
+      }
       return ['recover', shapeName, (a.t - a.windup - swing) / Math.max(.1, a.recover - .06)];
     }
     const age = duel.time - f.lastHurt;
@@ -104,6 +128,14 @@
     // A whirlwind turns the whole body once round during the blow. A creature's howl stands still.
     const facing = fall ? Math.atan2(-fall.y, -fall.x) : f.facing + (shapeName === 'spin' && anim === 'active' && !f.kit.monster ? progress * Math.PI * 2 : 0);
     const spec = specOf(duel, f, rig);
+    if (!pose && anim === 'release') {
+      const offset = aimStrike(duel, f, shapeName);
+      if (offset) spec.strike = offset;
+    }
+    if (!pose && anim === 'active') {
+      const trail = S.trails.find(t => t.action === f.action);
+      if (trail?.strike) spec.strike = trail.strike;
+    }
     const weapon = weapons[f.weapon];
     if (!pose && (anim === 'idle' || anim === 'run') && weapon.range === 'long' && weapon.shape === 'thrust') {
       const grip = reachLook(duel, f, { reach: weapon.reach }, true);
@@ -386,5 +418,5 @@
     S.ctx.fill();
   }
 
-  Object.assign(D, { specOf, blit, drawFighter, castShadows, footing, recoil, leaning });
+  Object.assign(D, { specOf, blit, drawFighter, castShadows, footing, recoil, leaning, strikeOffset });
 })(this);

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 13:36 +0100 · Blades and hammer heads meet their target
+
+Cuts and slams now follow the opponent who takes the hit. The weapon, its trail and the blood meet at the same spot, even when the opponent steps into the swing late.
+
+**Check:** In Fight Sim, equip an axe against a spear in Sun & Tide. Slow the bout to 0.5× and watch the axe head sweep across the opponent’s shoulder.
+
 ### 2026-12-27 13:23 +0100 · Spear thrust comparison
 
 You can see the new grip in the opening exchange of a seeded duel. As the maul rises, the spearman draws his point back and then drives it into the opponent’s torso.
