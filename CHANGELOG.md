@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 21:33 +0100 · What comes next in the showcase
+
+The plan for the gladiator showcase is set: a fighting pit over flowing lava, two new fighters with axe and shield and with sword and dagger, and more kinds of attacks for the four who are there. Nothing has changed on the page yet.
+
+**Check:** read [the plan](docs/showcase-plan.md).
+
 ### 2026-12-27 21:22 +0100 · A lighter showcase
 
 The four gladiators stuttered on phones, because the page kept unpacking far more pictures than it showed. It now unpacks each pose just before you see it, more than ten times less work. The line under the arena shows the frame rate and how long each frame takes.

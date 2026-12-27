@@ -1,0 +1,211 @@
+# Showcase plan: a living arena, two new fighters, better old ones
+
+For [showcase.html](../idle/public/showcase.html) only. The game's own arenas, fighters and rules do not change. How the page and the Blender tools work
+today is in [architecture.md](architecture.md) ("Sculpted Varro", "The new blows", "The showcase").
+
+## Stages
+
+In this order. The prompt at the end works through them by itself, and picks up at the first open one whenever it is started again.
+
+| # | Stage | Size | State | Commit |
+| --- | --- | --- | --- | --- |
+| 1 | Arena picture, with the fighters standing in it | L | open | |
+| 2 | Arena alive: lava, fire, crowd, reactions | L | open | |
+| 3 | Astrid, and what every new fighter needs: a woman's body, a cloak, attack lists | L | open | |
+| 4 | Kalypso | M | open | |
+| 5 | Varro and Brutus: fixes, new attacks, red | L | open | |
+| 6 | Drusus and Cassius: fixes, new attacks | L | open | |
+| 7 | Changing line-ups, balance, download size, phone | M | open | |
+
+**Why this order**
+
+- **The arena sets the light, so it comes first.** The fighters are lit by "a cool light from the river below" (`cel_material` in `studio.py`), made for the drowned
+  temple. Over lava it has to be warm. That is baked into every picture, so it must be settled before the next bake.
+- **Every old fighter is baked again only once**, with the new light, the fixes and the new attacks together. Never bake one just for a fix.
+- **The women come before the old four**, because the attack lists and the wide stance are built for them and then reused.
+- **A fresh subagent per stage** keeps each one short. A long chat costs more with every step, and this file carries what the next one needs.
+- **Every stage ends live and working,** so the run can stop anywhere and leave something worth seeing.
+
+States: `open`, `in progress`, `done`, `partly` (live, but something is missing: say what under "Handover").
+
+A full bake of one fighter in two colors took 23 to 28 minutes, one color 16 to 24. It costs no tokens, so write the page's code while it runs.
+
+## Pictures from the user
+
+In this worktree, not in git: `work/reference/arena.webp` and `work/reference/astrid-kalypso.webp`. They set the look and the poses. Don't publish them.
+
+## Stage 1 · Arena picture
+
+A round fighting pit of dark cracked stone over a lava lake: worn brass inlays, barred grates, gates and broken pillars at the back, spikes and fire bowls round the
+rim, stands with the dead behind.
+
+- New `tools/gladiator/arena.py`, with the cel material, ink and camera of `studio.py` (straight projection: `K` .64 across the floor, `Z` .80 up). It has to match
+  `HadesRender`'s painted area (`bounds`, 30 × 20 units, and `beyond`, 30 × 40, for tall phones).
+- Two sizes like the fighters: 100 pixels per unit, and 60 for phones. Outside `bounds`, a quarter of that is enough.
+- Written files: the picture; a map of where lava and glowing cracks are and which way they flow; cut-outs with a depth for all that a fighter can walk behind.
+- A map of its own, added by the page to `HadesData.maps` as it already does with weapon reach: the usual oval (10.2 × 6.9) and nothing standing in the middle. What
+  stops a body must be where it is drawn.
+- `Render.draw` gets an option for a page's own stage. Without it, the game must draw exactly what it draws today, with a test.
+- **Fighters win.** Darker and calmer than the reference: the brightest lava stays outside the ring, the middle of the floor is plain, and red fighters stand out from
+  orange. Check in grey, small, and at phone size.
+- Settle the new warm light in `cel_material` here, on one pose of each fighter. Until stages 5 and 6 bake it in, tint the old pictures on the page at most.
+- Extend the exception in `AGENTS.md` and [arena-look-plan.md](arena-look-plan.md) to this arena.
+
+**Done when** a bout runs in the new arena on the live page with a still picture. Save one picture for desktop and one for phone for the final report.
+
+## Stage 2 · Arena alive
+
+- **Two canvases.** Underneath, a WebGL one draws arena, lava and glow in a single pass. On top, today's 2D canvas, clear where the arena shows. That is less work for a
+  phone than today's large floor picture in 2D. Without WebGL, the still picture is drawn instead.
+- **Lava:** two copies of the texture slide along the flow map and fade into each other, so it never visibly repeats. Half resolution, 30 times a second on phones.
+- **Cracks and grates** pulse with it. **Fire bowls, embers, smoke:** capped counts. **Heat shimmer:** desktop only.
+- **The dead in the stands:** six to eight kinds with three poses each, about 10 changes a second.
+- **Reactions, for looks only:** a hammer slam makes nearby cracks flare and throws embers, blood hisses on a hot grate, a death makes the lava surge and the crowd leap.
+  Nobody is hurt by the arena.
+- **Steps down** when the page stays under 50 fps for two seconds: smoke and embers, then the crowd, then lava at half the rate, then still lava, then a lower canvas
+  resolution. Show the step beside the fps. Never drop fighters, blood or names.
+
+**Done when** all of it runs on the live page, and each step down has been forced once and looks right.
+
+## Stage 3 · Astrid, the shieldmaiden
+
+Axe and round shield (`axe`, `round`). Blond braid, mail, plate shoulders, fur collar, a torn teal cloak with a red edge, fur boots. Her team shows on cloak, skirt and shield.
+
+| Attack | What it looks like | Does to the victim |
+| --- | --- | --- |
+| Cleave | Axe far behind the head, whole body turns, down through him into a deep knee | rocks; heaviest |
+| Backhand chop | Out of the low end of a cleave, back up across the hip | turns; fast |
+| Shield hook (the game's own second attack) | The axe's beard catches rim or knee and hauls him in | pulls him toward her |
+| Shield bash | Off the back leg, shoulder in the shield, boss first | rocks back |
+| Front kick | Past the lowered shield | folds |
+
+Guards, by what comes: **Shield wall** (blades), **Deflect** (thrusts and bolts, shield swept aside), **High brace** (hammer and overhead blows).
+
+Shared work, done here once:
+
+- **A woman's body.** `human.py` can make one from the MakeHuman add-on in `/Users/anemeth/Documents/ChatGPT/mpfb-2.0-b2` (`gender` 0, own shapes). `person.py` loads
+  one man today; let each outfit name its body. Strong and athletic, not a slim man.
+- **Hair and cloak that move by themselves:** late to start, late to stop, on the principle of `chain.cjs`. Masses go in `weights.cjs`.
+- **Attack lists.** The game only starts `attack`, `alt`, `bash` and `kick`. On the page, `crowd` in `showcase.js` already changes an attack as it begins. Turn that into
+  a list per fighter: when each attack is used (distance, victim guarding or reeling, what came before), its reach, windup, recovery, damage and stagger. Never the same one three
+  times in a row. The sim files stay unchanged.
+- **Wide stance:** feet clearly apart from every side, as in the reference.
+
+## Stage 4 · Kalypso, blade and dagger
+
+Sword and wavy dagger, no shield (`sword`, `none`). White dreadlocks shaved at one side, tattooed arm, leather and teal top, sashes in red, orange and teal. The lightest and
+fastest: always moving, sashes and hair trail behind.
+
+| Attack | What it looks like | Does to the victim |
+| --- | --- | --- |
+| Lunge and slash (the game's "Lunge") | A long thrust that turns into a pulling cut | folds, then turns |
+| Cross cut | Both blades, one after the other, hips lead twice | turns; two small hits |
+| Hook and rip | The dagger drags his arm or shield aside, the sword rips through | opens his guard |
+| Leap strike | Both feet off the sand, both blades down, lands low | rocks; closes a gap |
+| Low sweeping kick | A spin on one hand | drops him to a knee |
+
+Guards: **Crossed guard** and **Spin parry** on the game's `parry`, **Duck guard** on `dodge`. The game lets her parry only light melee blows (`PARRY`, 12% with a sword) and
+never block, so she lives by dodging: balance her with health and pace.
+
+## Stages 5 and 6 · The four we have
+
+**Seen on their pictures and in bouts**
+
+1. Varro and Brutus wear the same helmet and armor and look like twins. Make Brutus his own man, as in the arena reference: blue mohawk, no helmet, bare chest, dark bracers, a
+   heavier belt and kilt.
+2. Feet too close together. From the side one leg hides the other, and Brutus seems to stand on one.
+3. Legs are thin for such trunks and heads (`leg` 1.20 against `trunk` 1.55 and `head` 1.98 in `person.py`).
+4. Varro's shield hides his sword at rest and his foot in the kick.
+5. Varro's slash ends with his chest on his knee. Contact needs a raised chest and the blade at chest height.
+6. Brutus's chest strap breaks into pieces when his arms go up.
+7. Cassius runs in short, crouched steps, and in the reload his body hides the bow.
+8. The dead keep a leg in the air, and shield or weapon floats over them. All of it must lie on the floor.
+9. Varro and Brutus exist in blue only.
+10. Two friends often stand inside each other, and "Staggered" stacks up over the fight.
+
+Look through every clip from at least three sides for more before keying anything, and add what you find here.
+
+| Fighter | Has | New |
+| --- | --- | --- |
+| Varro, sword and tall shield | slash, shield slam, stab, shield shove, kick | rising backhand slash, overhead chop, sideways blow with the shield's rim |
+| Brutus, hammer | slam, haft shove, kick | side sweep that can hit two, upswing that lifts a man, jab with the haft's end |
+| Drusus, flail and round shield | strike, leg wrap, punch, kick | overhead smash over a shield, full shield bash, double whirl |
+| Cassius, crossbow | shot, blow with the butt | **dagger**: a quick stab and a backhand slash; crossbow shove, front kick, snap shot from the hip |
+
+Stage 5 is Varro and Brutus, stage 6 Drusus and Cassius.
+
+**The dagger, for everyone who shoots.** When someone gets close, Cassius lets the crossbow hang from one hand, pulls a dagger off his belt and stabs, then puts it away
+before he aims again. The dagger hangs on his belt in every picture, and drawing it is part of the windup, so the other man can see it coming. Every ranged fighter after
+him gets a blade for close quarters in the same way.
+
+## Stage 7 · Together
+
+- Each bout takes the next line-up out of the six, two a side. The next pair loads while the current one fights. `?bout=` keeps working, with `axe` and `blades` as the new names.
+- Either side wins about as often in 100 fast bouts, and every attack is seen at least once in ten.
+- Names, labels and life bars don't cover the fighters.
+- Update [architecture.md](architecture.md) and mark the stages here.
+
+## Limits
+
+- **Phone:** 60 fps is the goal, never long under 50. Unpacked fighter pictures stay within 24 million pixels.
+- **Download:** the first bout stays under 30 MB on a phone (today 23 MB). One picture is about 4 KB there, so an attack of 22 pictures adds 0.7 MB per fighter. Start the
+  bout with standing, being hit and the main attacks; load the rest behind it, and use an attack only once it is there.
+- **Repository:** all fighters take 93 MB now, and every bake adds its full size to the history. Commit a fighter's pictures once, when they are final.
+- Fighters in `idle/public/sprites/` and this page stay out of the offline download (`idle/tests/offline.test.ts`).
+- **Variety is a rule.** Every fighter has at least four attacks of his own, not counting the kick everyone shares, that differ as a dark shape in one still frame and not only
+  in their numbers. They differ in direction (down, up, across, straight), speed, distance and what they do to the victim. A test checks that no attack comes three times
+  in a row and that each fighter shows at least four kinds in an ordinary bout.
+
+## Handover
+
+What the next stage must know: names of new functions and files, decisions taken for the user, what is missing. Newest first, at most ten lines a stage.
+
+## The prompt
+
+For about eight hours without anyone at the machine.
+
+```
+Work through docs/showcase-plan.md for Ash & Obol on your own for about 8 hours: every open stage, in order, each one all the way to the live page. I am away and will not answer. Never ask me anything and never wait for me: decide yourself, write the decision into the plan's Handover, and go on.
+
+FIRST
+- Work in the worktree "/Users/anemeth/Documents/ChatGPT/gladiator 3d manager/.claude/worktrees/opus-varro" on branch claude/blender-gladiator-v3. Not in the main checkout: it has files that aren't yours.
+- Read AGENTS.md (above all "Fight animation"), docs/showcase-plan.md, and in docs/architecture.md only "Sculpted Varro", "The new blows" and "The showcase". My pictures are in work/reference/.
+- Keep the Mac awake for the whole run (request_keep_awake until session_idle). If it runs on battery, or has under 4 GB of free disk space, put that in the Handover and go on as long as it lasts.
+- Set an hourly job in this session (CronCreate, recurring): "Go on with docs/showcase-plan.md at the first stage that isn't done, by the rules of the first message. If every stage is done, or 8 hours have passed since the start, delete this job and write the final report." It picks the work up again after a usage limit or an error. Write the start time into the Handover.
+
+WHAT I WANT
+- The fights must look AMAZING. Movement starts in the legs and hips, the weapon comes last, everything has weight, and every attack is recognizable from its outline alone.
+- Many different attacks are what makes a fight fun to watch. Every fighter mixes at least four of his own that clearly differ in direction, speed, distance and effect, and never repeats one or two. Everyone who shoots, starting with the crossbow man, also draws a dagger when someone gets close.
+- Keep the Blender look I like. Never slant or squash a character when he is hit: it looks cheap.
+- It must run smoothly on my iPhone. I had very low fps before commit ffedcfe. You can't test on it, so keep to the plan's limits and let the page step its effects down by itself.
+- Only the showcase page changes, never the fighters, arenas or rules of the actual game.
+- Improve the plan where you see something better.
+
+SUBAGENTS: use them. This replaces the "Subagents" rules in AGENTS.md for this run.
+- You are the lead. Keep your own context small: plan, hand out, check, commit, push, deploy. Leave the building to subagents.
+- One fresh subagent per stage, or per clear piece of it. Its brief names the section of the plan, the files it may change, what done looks like, and asks for a report of at most 15 lines. It commits nothing.
+- At most two may edit at once, and only in different files: one on Blender and animation (tools/gladiator/), one on the page (idle/). So while stage 2 is built, stage 3's body and poses can already begin.
+- Before each bake, a fresh read-only subagent judges the strips against AGENTS.md and my pictures and lists what looks stiff, weak or alike. Fix what it finds, two rounds at most.
+- Only you start full bakes, in the background: one Blender at a time on this 8 GB Mac, draft strips included. Nobody measures fps while one runs.
+
+SAVE TOKENS
+- Search by the names in the plan instead of reading whole files. Keep command output short.
+- Judge poses on draft strips (tools/gladiator/strip.py --draft): several clips on one sheet, at most 1600 pixels wide. Fix everything you see before the next strip.
+- Bake a fighter only when all his poses are final, and commit his pictures once. Wait for the notice, don't poll. Use the bake's time for the next piece.
+
+WHEN SOMETHING GOES WRONG
+- After three different tries, leave that piece out in a way that still works, mark the stage "partly" with the reason, and go on.
+- If a permission is refused or a login is missing, don't look for a way round it. Note it and do what needs none.
+- If main has moved on, merge it in and keep both sides. If a deploy breaks the live page, fix it, or revert your own commit first.
+- Never delete or overwrite what isn't yours, never force-push, never weaken a test or a check to get past it, never spend money.
+
+EACH STAGE IS DONE WHEN
+- Whole bouts play without errors at desktop size and 375x812, and fps and ms were compared before and after.
+- Tests, typecheck, 100% changed-line coverage and the build pass. CHANGELOG.md, docs/architecture.md, the stage table and the Handover are up to date.
+- It is pushed to main, the Pages run is green, and you watched a bout on the live page. You have my OK for these pushes and deploys of the showcase page.
+
+FINAL REPORT, once, at the end
+- What is live, what is only partly there and why, and what you decided for me.
+- One film strip per fighter, two pictures of the arena, and the link https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html.
+- What I should look at on my phone, and which numbers to send you.
+```
