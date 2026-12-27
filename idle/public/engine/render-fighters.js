@@ -183,6 +183,8 @@
   // How far a struck body leans this moment, in arena units along the floor for each unit of height,
   // and how much it sinks. Null when it stands as its pose has it.
   function recoil(duel, f) {
+    // Pictures that show the blow themselves (the showcase's) are never bent.
+    if (shown[f.index]?.unbent) return null;
     if (f.dead) return felling(f, fallen.get(f.index));
     const hit = reactions.get(f);
     if (!hit?.force || f.dash || f.leap || f.frozenUntil > duel.time) return null;

@@ -11,12 +11,16 @@ if they are affected, and delete its row from [../fighting-ideas.md](../fighting
 
 | Not chosen | Why |
 | --- | --- |
-| Blender models | Tried twice. The user disliked the result, and the scripted model was simple shapes in six poses per facing. |
+| Blender models | Tried twice. The user disliked the result, and the scripted model was simple shapes in six poses per facing. The later sculpted gladiators are an exception, see below. |
 | Painted sprite sheets | Best single poses, but 25 weapons × 7 shields × 20 armors cannot each have a sheet. Tried as the Red Duelist and removed. |
 | Painted parts on the rig | Every part needs about five angles and an image generator or artist. |
 | Bought or AI-made 3D models, Spine | New tools and licenses for something the rig already does. |
 
-Don't reopen this in an issue. [024](../issues/024-artist-drawn-sprite-sheets.md) stays on hold unless the user asks for it.
+**Exception, December 27, 2026.** The user likes the gladiators sculpted and animated in `tools/gladiator/` (gladius, maul, flail and
+heavy crossbow) and wants them kept and improved. They live in the [showcase](../idle/public/showcase.html), apart from the game. The game's own
+fighters stay painted by code, so the rest of this plan holds; how the sculpted ones are made is in [architecture.md](architecture.md).
+
+Don't reopen the rest in an issue. [024](../issues/024-artist-drawn-sprite-sheets.md) stays on hold unless the user asks for it.
 
 What code-painted art does better than the rest: every weapon, armor and metal works with every move, it is sharp at any size,
 and **one change to a shared brush improves every fighter, creature and prop at once**. The plan leans on that.

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#110d16">
+  <title>Four gladiators · Ash &amp; Obol</title>
+  <meta name="description" content="Two against two on the sand of the underworld: a crossbow and a flail against a hammer and a sword.">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./engine/style.css">
+  <style>
+    body { display: grid; min-height: 100dvh; }
+    main { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 1240px; min-width: 0; padding: 14px max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+    header { display: block; }
+    h1 { font-size: clamp(24px, 4vw, 38px); line-height: 1.1; }
+    header p { margin-top: 4px; font-size: 16px; text-wrap: balance; }
+    .stage { flex: 1 1 auto; min-height: 320px; max-height: calc(100dvh - 230px); aspect-ratio: 1.9; margin: 0; }
+    .stage canvas { position: absolute; inset: 0; }
+    #tags span { position: absolute; left: 0; top: 0; padding: 1px 8px; border-radius: 9px; background: #0b0710b8; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+    #gate { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 20px; background: radial-gradient(circle at 50% 40%, #3b2440, #110d16 75%); text-align: center; font-size: 17px; }
+    #gate progress { width: min(320px, 80%); height: 12px; accent-color: var(--gold); }
+    #result { top: 9%; }
+    #result span { font-size: clamp(22px, 4.4vw, 46px); letter-spacing: .1em; }
+    #result[data-team="1"] span { color: #9fd6ff; }
+    #cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+    #cards li { padding: 8px 12px; border-left: 4px solid #ff6a5c; border-radius: 4px; background: #1c1422; transition: opacity .4s; }
+    #cards li[data-team="1"] { border-color: #5cb8ff; }
+    #cards li[data-fallen="true"] { opacity: .42; }
+    #cards li[data-fallen="true"] strong { text-decoration: line-through; }
+    #cards strong { display: block; font: 700 18px "Palatino Linotype", "Book Antiqua", Georgia, serif; }
+    #cards span { color: #dfcdbf; font-size: 14px; }
+    .deck { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .deck button, #gate button { min-height: 44px; min-width: 120px; }
+    .deck button[aria-pressed="true"] { background: #e6b757; color: #1d1204; font-weight: 700; }
+    .deck p { margin: 0 0 0 auto; font-size: 16px; }
+    #score { font-weight: 800; font-variant-numeric: tabular-nums; }
+    #fps { display: inline-block; min-width: 4.5em; margin-left: 10px; color: #b9a99c; font-size: 13px; font-variant-numeric: tabular-nums; }
+    [hidden] { display: none !important; }
+    @media (max-width: 700px) {
+      .stage { aspect-ratio: auto; height: 58dvh; max-height: none; flex: none; }
+      header p { font-size: 15px; }
+      #cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      #tags span { font-size: 11px; padding: 0 6px; }
+      .deck button { flex: 1; min-width: 0; }
+      .deck p { width: 100%; margin: 0; text-align: center; }
+    }
+  </style>
+  <script src="./engine/data.js" defer></script>
+  <script src="./engine/sim-core.js" defer></script>
+  <script src="./engine/sim-fighter.js" defer></script>
+  <script src="./engine/sim-damage.js" defer></script>
+  <script src="./engine/sim-hazards.js" defer></script>
+  <script src="./engine/sim-actions.js" defer></script>
+  <script src="./engine/sim-decisions.js" defer></script>
+  <script src="./engine/sim.js" defer></script>
+  <script src="./engine/sprites-kit.js" defer></script>
+  <script src="./engine/sprites-effects.js" defer></script>
+  <script src="./engine/sprites-shots.js" defer></script>
+  <script src="./engine/sprites-poses.js" defer></script>
+  <script src="./engine/sprites-limbs.js" defer></script>
+  <script src="./engine/sprites-gear.js" defer></script>
+  <script src="./engine/sprites-weapons.js" defer></script>
+  <script src="./engine/sprites-rig.js" defer></script>
+  <script src="./engine/sprites-shields.js" defer></script>
+  <script src="./engine/sprites-heads.js" defer></script>
+  <script src="./engine/sprites-hats.js" defer></script>
+  <script src="./engine/sprites-armor.js" defer></script>
+  <script src="./engine/sprites-body.js" defer></script>
+  <script src="./engine/sprites.js" defer></script>
+  <script src="./engine/monsters.js" defer></script>
+  <script src="./engine/render-kit.js" defer></script>
+  <script src="./engine/render-blows.js" defer></script>
+  <script src="./engine/render-floor.js" defer></script>
+  <script src="./engine/render-scenery.js" defer></script>
+  <script src="./engine/render-stands.js" defer></script>
+  <script src="./engine/render-ambient.js" defer></script>
+  <script src="./engine/render-themes.js" defer></script>
+  <script src="./engine/render-obstacles.js" defer></script>
+  <script src="./engine/render-fighters.js" defer></script>
+  <script src="./engine/render-ground.js" defer></script>
+  <script src="./engine/render-effects.js" defer></script>
+  <script src="./engine/render-trails.js" defer></script>
+  <script src="./engine/render-hud.js" defer></script>
+  <script src="./engine/render-doors.js" defer></script>
+  <script src="./engine/render-camera.js" defer></script>
+  <script src="./engine/render.js" defer></script>
+  <script src="./engine/showcase-cast.js" defer></script>
+  <script src="./engine/showcase-moves.js" defer></script>
+  <script src="./engine/showcase.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Ash &amp; Obol</h1>
+      <p>They died in the arena. Below, they fight on, until only one side stands.</p>
+    </header>
+    <div class="stage">
+      <canvas id="arena" aria-label="Gladiators in red fight gladiators in blue on the sand of the underworld"></canvas>
+      <div id="tags" aria-hidden="true"><span hidden></span><span hidden></span><span hidden></span><span hidden></span></div>
+      <div id="result" class="result" role="status" hidden><span id="winner"></span><strong id="verdict"></strong></div>
+      <div id="gate">
+        <span id="loading" role="status">The gladiators are arming…</span>
+        <progress id="bar" max="1" value="0" aria-label="Loading"></progress>
+        <button id="retry" type="button" class="primary" hidden>Try again</button>
+      </div>
+    </div>
+    <ul id="cards" aria-label="The fighters">
+      <li hidden><strong></strong><span></span></li>
+      <li hidden><strong></strong><span></span></li>
+      <li hidden><strong></strong><span></span></li>
+      <li hidden><strong></strong><span></span></li>
+    </ul>
+    <div class="deck">
+      <button id="again" type="button" class="primary" disabled>New bout</button>
+      <button id="slow" type="button" aria-pressed="false" disabled>Slow motion</button>
+      <p>Bouts won: <span id="score" aria-label="Red to blue">0 : 0</span> <small id="fps"></small></p>
+    </div>
+  </main>
+</body>
+</html>

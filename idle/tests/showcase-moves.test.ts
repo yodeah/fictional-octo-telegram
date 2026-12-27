@@ -1,5 +1,5 @@
 // The hand-keyed moves of the showcase's four fighters (tools/gladiator): what carries weight, what follows late, how hard
-// each blow lands, and that every pose of those already baked is in their sheets.
+// each blow lands, and that every pose of them was baked.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -107,7 +107,7 @@ test('GIVEN a killing blow WHEN he falls THEN he lies on the sand at the end and
 });
 
 const sheets = new URL('../public/sprites/showcase/', import.meta.url);
-const baked: Record<string, string[]> = { arbalest: ['red', 'blue'], flail: ['red', 'blue'] };
+const baked: Record<string, string[]> = { arbalest: ['red', 'blue'], flail: ['red', 'blue'], gladius: ['blue'], maul: ['blue'] };
 for (const [fighter, teams] of Object.entries(baked)) test(`GIVEN the baked ${fighter} WHEN his sheets are held against his moves THEN every pose is there from every side`, () => {
   const index = JSON.parse(readFileSync(new URL(`${fighter}/index.json`, sheets), 'utf8'));
   assert.deepEqual([index.directions / index.step, index.teams], [8, teams]);

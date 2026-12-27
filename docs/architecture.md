@@ -159,7 +159,7 @@ public/fight.html ── <script> tags ─────────────�
    baked frames while holding gladius and scutum, with procedural sprites for unsupported
    gear and falls.
    **Sculpted Varro** is a later Blender experiment, kept apart from the game: nothing links to it, and
-   the decision in [arena-look-plan.md](arena-look-plan.md) stands unless the user changes it. Open
+   [arena-look-plan.md](arena-look-plan.md) says what the user decided about it. Open
    [Varro comparison](http://localhost:8164/varro-compare.html) to see it beside Original Varro or
    either November bake, in the same moves off the same rig, or fighting. `tools/gladiator/` holds the source:
    `poses.cjs` reads every pose out of the game's `rig()`; `sdf.py` is the sculpting kernel (smooth
@@ -207,6 +207,40 @@ public/fight.html ── <script> tags ─────────────�
    python3 tools/gladiator/bake.py --who human --blows --facings 0 2 4 6 8 10 12 14 --gears scutum --output idle/public/sprites/weighty-varro
    python3 tools/gladiator/bake.py --who human --moves --facings 0 2 4 6 8 10 12 14 --gears scutum --output idle/public/sprites/weighty-moves
    ```
+
+   **The showcase** ([showcase.html](http://localhost:8164/showcase.html)) is the page to send to someone who has never
+   seen the game: heavy crossbow and flail against war maul and gladius, bouts that restart by themselves, and none of
+   the game's painted fighters. Nothing in the game links to it. `?bout=flail-crossbow` names others: one or two a
+   side out of `crossbow`, `flail`, `hammer` and `sword`. Three scripts of its own run on the unchanged engine:
+
+   - `showcase-cast.js` downloads the sheets of the fighters shown (the 60% ones on phones and wherever the screen could
+     not show more) and unpacks only the sides in use, a few poses at a time so that no frame waits for it. The longest
+     unused are closed beyond a budget of pixels, and the nearest side stands in while one unpacks. A pose is one object
+     for as long as it is unpacked: the renderer keeps its shadow by it.
+   - `showcase-moves.js` picks clip, moment and side for each fighter through the renderer's `fighterSprite`. It carries
+     a blow the last bit to the man it hits, in step with the hips' own travel, so nobody slides back before a lunge.
+     Being hit, reeling, dodging, bracing, kicking and falling have clips here, chosen by what struck him.
+   - `showcase.js` runs the bout with the game's `createBattle` and `step`. **On this page only** it changes how far the
+     four weapons reach (`reaches`), holds idle rivals apart, turns an attack begun at arm's length into a shove, plants
+     the feet of whoever strikes, throws a victim by the `impact` of the blow, and keeps shields whole, since no
+     pictures exist without one.
+
+   What they do is keyed in `tools/gladiator/`: `flail.cjs`, `arbalest.cjs`, `close.cjs` (shoves and guards of the other
+   two) and `reactions.cjs` (dash, three ways of being hit, reel, kick, brace, stun and two deaths, as offsets from any
+   fighter's guard). `chain.cjs` simulates the flail's chain and head from the keyed handle, and its drag goes back into
+   the arm and trunk; a dropped weapon falls by it too. `clips.cjs` lists every clip by fighter, with where hips and head
+   are in each picture. `pieces.py`, `flail.py` and `arbalest.py` model what the two new men wear and carry, and `figure.py`
+   puts a pose together. `strip.py` renders a film strip to judge poses by before a full bake:
+
+   ```bash
+   /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python tools/gladiator/strip.py -- strip.png flail:strike arbalest:shoot@2 --draft
+   python3 tools/gladiator/cast.py flail --teams red blue
+   ```
+
+   `cast.py` bakes one fighter (15 to 25 minutes on an M1, one at a time on 8 GB) to `idle/public/sprites/showcase/`.
+   A sheet holds one of 8 sides, one kind of clip (`stand`, `blows`, `struck`) and one team's cloth; one `index.json` has
+   the places of all of them. Finished poses stay in `work/stage/`, so a stopped bake goes on, `--clips NAME` redoes one
+   clip and `--pack` only writes the sheets again.
 3. Edit shapes and materials in the `sprites-*.js` files (listed under the engine above). Start with
    `championFigure` in [`sprites-body.js`](../idle/public/engine/sprites-body.js), `murmilloHead` and `archerHead`
    in `sprites-heads.js` for the body and helmet, and `posture` in `sprites-poses.js` for visual poses. Keep armor and weapon art attached to the rig's joints so it follows each

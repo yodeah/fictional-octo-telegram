@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-27 20:51 +0100 · Four gladiators, two against two
+
+A page of its own now shows our sculpted gladiators in a real bout: heavy crossbow and flail against war hammer and sword. Every step, blow, stagger and fall is new, and the weight of a weapon decides how far a man is thrown. The fighters and the rules in the game itself are the same as before.
+
+**Check:** open `/idle/showcase.html` on a phone or a computer. Bouts restart by themselves; try **Slow motion** and watch the chain and the crossbow man's reload.
+
 ### 2026-12-27 20:05 +0100 · The crossbow man
 
 A second new gladiator is painted, still apart from the game: spiked helmet, mail and scales, and a crossbow as heavy as a tower shield. He braces to shoot, is thrown back by the shot, then puts his foot in the stirrup and draws the string with his whole back. When someone gets too close he swings the butt at them.

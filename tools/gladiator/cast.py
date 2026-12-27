@@ -1,6 +1,6 @@
 """Bake the showcase's fighters: gladius, maul, flail and arbalest, each in a folder of his own.
 
-Run from the repository root, one at a time on an 8 GB machine (about 25 minutes a fighter on an M1):
+Run from the repository root, one at a time on an 8 GB machine (15 to 25 minutes a fighter on an M1):
   python3 tools/gladiator/cast.py flail --teams red blue
 Every sheet holds one facing of one kind of clip (clips.cjs says which) in one team's colors, and comes twice: at 100 pixels
 per arena unit, and at 60 for phones. The picture places are the same for all of them, in one index per fighter.
