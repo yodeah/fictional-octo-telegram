@@ -8,7 +8,8 @@
   // screen he is drawn; how long a smear is, in seconds, and in how many steps.
   // Out of a round of guards, where the weapon may be anywhere, a blow or a guard takes `LEAVES`, or all but the last of the time it has.
   const LEAVES = .18, BEFORE = .6;
-  const FADE = .09, STRUCK = .045, THROWN = .025, SWIVEL = 16, QUICKER = 45, FINER = 2, FINE = 1.5, COARSE = 1.1, SMEAR = .045, STEPS = 12, FINEST = 280;
+  // `SETS_OFF` is for steps: feet that stand should hold the sand as soon as he goes.
+  const SETS_OFF = .06, FADE = .09, STRUCK = .045, THROWN = .025, SWIVEL = 16, QUICKER = 45, FINER = 2, FINE = 1.5, COARSE = 1.1, SMEAR = .045, STEPS = 12, FINEST = 280;
   // A canvas that has to grow gets room for the next larger poses too, as growing costs time.
   const ROOM = 1.25;
 
@@ -34,7 +35,7 @@
     // How long one movement takes to pass into the next.
     function fadeOf(name, last) {
       const { clips } = model, calm = clips[last]?.loop && clips[last].seconds;
-      return name.startsWith('hurt') ? STRUCK : name.startsWith('caught') ? THROWN : calm ? Math.min(LEAVES, (clips[name].contact ?? 1) * BEFORE) : FADE;
+      return name.startsWith('hurt') ? STRUCK : name.startsWith('caught') ? THROWN : name.startsWith('walk') ? SETS_OFF : calm ? Math.min(LEAVES, (clips[name].contact ?? 1) * BEFORE) : FADE;
     }
 
     function show(name, at, angle, now, part, bears) {

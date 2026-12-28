@@ -7,6 +7,7 @@ const { cycle, wounds } = require('./axe.cjs');
 const { shaken } = require('./flail.cjs');
 const { samples: reactions, moves } = require('./reactions.cjs');
 const { loadSprites } = require('./poses.cjs');
+const learned = require('./knight-moves.cjs');
 
 // The roof guard: left foot in front, knees soft, the hilt at his right shoulder and the blade up and a little back, loaded for a cut. `both` is
 // how far the left hand is on the grip and `slide` where it takes it, behind the right one (blows.cjs); while it is free, `shieldX` to
@@ -226,6 +227,7 @@ const guards = {
   }
 };
 for (const [name, keys] of Object.entries(guards)) guards[name] = { contact: .14, seconds: .60, eases: .03, times, keys: { ...feet, ...keys } };
+for (const [name, step] of Object.entries(learned.steps)) guards[name] = learned.grounded(step, guard);
 
 const wave = (t, late = 0) => Math.sin((t - late) * 2 * Math.PI), round = turns => Math.cos(turns * 2 * Math.PI);
 // He stays a while in the roof; then the blade sinks forward through the ox until its point looks the other man in the face, on down into
@@ -262,9 +264,11 @@ const turned = { ...wounds['hurt:turn'], gives: { ...wounds['hurt:turn'].gives, 
 // The kick is everyone's, but he has to let go for it to keep his balance.
 const kick = { ...moves.kick, gives: { ...moves.kick.gives, both: [[.03, 0], [.10, -1], [.38, -1], [.55, 0]] } };
 
+// What the page wants to know of a clip besides its poses: when its second half lands, and how far it takes him.
+const told = clip => { const { again, travel } = blows[clip.name.slice(7)] ?? guards[clip.name.slice(7)] ?? {}; return { ...clip, ...again && { again }, ...travel && { travel } }; };
 const samples = () => [
-  ...describe(Object.entries(blows).map(([name, blow]) => [`knight:${name}`, blow])).map(clip => ({ ...clip, ...blows[clip.name.slice(7)].again && { again: blows[clip.name.slice(7)].again } })),
-  idle(), run(), ...reactions('knight', 'knight:', { ...guards, ...wounds, 'hurt:turn': turned, kick })
-];
+  ...describe(Object.entries(blows).map(([name, blow]) => [`knight:${name}`, blow])), idle(), run(), ...learned.walks(guard, HANGS),
+  ...reactions('knight', 'knight:', { ...guards, ...wounds, 'hurt:turn': turned, kick })
+].map(told);
 
 module.exports = { samples, blows, guards, guard, kit, HANGS };

@@ -1,7 +1,7 @@
 // One bout of the showcase, without a picture of it: the game's own fight, with the showcase's attacks, distances and weights.
 // The page draws it; tools/showcase-balance.ts plays hundreds.
 (function () {
-  const { HadesSim: Sim, HadesData: { weapons }, HadesShowcaseArena: Arena, HadesShowcaseAttacks: Attacks, HadesShowcaseMoves: Moves, HadesShowcaseShield: Shield, HadesShowcaseWard: Ward } = window;
+  const { HadesSim: Sim, HadesData: { weapons }, HadesShowcaseArena: Arena, HadesShowcaseAttacks: Attacks, HadesShowcaseMoves: Moves, HadesShowcaseShield: Shield, HadesShowcaseWard: Ward, HadesShowcaseSteps: Steps } = window;
   const STEP = 1 / 60;
   // How far rivals and friends keep from each other, and who comes how close now and then for a blow that needs no room.
   const APART = 2.9, CLOSE = 1.9, FRIENDS = 1.6;
@@ -13,7 +13,8 @@
     // Nobody dashes here: whoever is attacked blocks, ducks or steps back, and is hit if he is too slow.
     for (const [i, f] of duel.fighters.entries()) Object.assign(f, { hp: line[i].hp, maxHP: line[i].hp, charges: 0, maxCharges: 0 });
     const stage = Moves.direct(duel, cast), wits = Attacks.wits(duel, cast, duel.seed);
-    const helpless = f => f.dead || f.stunnedUntil > duel.time;
+    const helpless = f => f.dead || f.stunnedUntil > duel.time, busy = f => helpless(f) || !!f.action || stage.guarding(f.index);
+    const { carry } = Steps.carrier(duel, cast, stage.moment);
 
     // The lunges are made for more room than the game's fighters give each other: who is not striking keeps out of arm's
     // reach, until he has a mind to come in close. Friends step gently out of each other.
@@ -22,7 +23,10 @@
         if (helpless(f) || f.action) continue;
         for (const o of duel.fighters) {
           if (o === f || helpless(o)) continue;
-          const friend = o.team === f.team, x = f.x - o.x, y = f.y - o.y, gap = Math.max(.01, Math.hypot(x, y));
+          const friend = o.team === f.team, kept = !friend && (wits.bandOf(f, o) ?? wits.bandOf(o, f));
+          // These two keep a distance of their own (`hold` in showcase-steps.js).
+          if (kept && !wits.bold(f)) continue;
+          const x = f.x - o.x, y = f.y - o.y, gap = Math.max(.01, Math.hypot(x, y));
           const shy = Math.max(0, (friend ? FRIENDS : wits.bold(f) ? CLOSE : APART) - gap) * (friend ? 1.5 : 1);
           f.vx += x / gap * shy;
           f.vy += y / gap * shy;
@@ -75,8 +79,10 @@
         if (line[i].shield !== 'none') f.shieldHits = 3;
       }
       spread();
+      wits.hold(busy);
       Sim.step(duel, STEP);
       for (const { who, how, ...when } of wits.step(STEP)) stage.guard(who, how, when);
+      carry();
       stage.foresee();
       for (const e of duel.events) {
         const thrown = e.type === 'hit' && e.dirX !== undefined;

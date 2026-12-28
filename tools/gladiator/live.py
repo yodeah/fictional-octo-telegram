@@ -521,7 +521,7 @@ def make(weapon, args):
     for clip in model.clips:
         told[clip['name']] = {'first': first, 'count': len(clip['poses']), 'loop': bool(clip['loop']), 'marks': clip['marks'],
                               'wakes': [model.kit['wakes'](one) for one in clip['poses']],
-                              **{key: clip[key] for key in ('times', 'contact', 'again', 'seconds', 'impact') if key in clip}}
+                              **{key: clip[key] for key in ('times', 'contact', 'again', 'seconds', 'impact', 'travel') if key in clip}}
         first += len(clip['poses'])
     write(model, args.output, light, np.array([poses[str(i)] for i in range(first)]), told)
     print('DONE', weapon, clock(), flush=True)

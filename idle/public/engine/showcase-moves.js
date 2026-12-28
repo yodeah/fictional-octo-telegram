@@ -2,7 +2,7 @@
 // and the side it is seen from, and carries a blow the last hand's breadth to the man it hits.
 (function () {
   const TURN = Math.PI * 2, K = .64, Z = .80;
-  const { likely, lineOf, fighterOf } = window.HadesShowcaseAttacks, Shield = window.HadesShowcaseShield, Ward = window.HadesShowcaseWard, Weight = window.HadesLiveWeight;
+  const { likely, lineOf, fighterOf } = window.HadesShowcaseAttacks, Shield = window.HadesShowcaseShield, Ward = window.HadesShowcaseWard, Steps = window.HadesShowcaseSteps, Weight = window.HadesLiveWeight;
   const REEL = .62, SETTLE = .35, RISE = .16, STEADY = .13, GRAVITY = 9, PEAK = .22, CREST = .3;
   // Who has no pictures of being hauled or driven down shows the nearest he has.
   const lesser = { drag: 'turn', knee: 'fold' }, held = ['hurt:drag', 'hurt:knee'];
@@ -17,6 +17,8 @@
   const EARLY = .06, LATE = .01, AHEAD = .03;
   // Turned off by a blade, he is carried past with his weapon: how soon, and how long before his blow is over he faces his man again. How long the blade that did it stays there.
   const PAST = .12, FACES = .30, STAYS = .12, LEAVES = .26;
+  // Above this speed he runs, and below that he stands: in between he goes in his guard, if he has a clip of that.
+  const STROLL = 2.8, IDLE = .25;
   const airOf = lift => 2 * Math.sqrt(2 * lift / GRAVITY);
 
   const soft = part => part * part * (3 - 2 * part);
@@ -54,7 +56,8 @@
       const { rival } = state;
       // The mark is chosen while he still winds up; from there on the blow goes where it goes.
       if (room && rival && a.t < a.windup * (lineOf(f, name).leap ? 1 : .8)) {
-        const his = states[rival.index].shift, x = rival.x - his[0] - f.x + state.shift[0], y = rival.y - his[1] - f.y + state.shift[1], cos = Math.cos(angle), sin = Math.sin(angle);
+        // Whoever steps out of the way leaves the spot behind it was meant for.
+        const his = a.at ? [0, 0] : states[rival.index].shift, x = (a.at ?? rival).x - his[0] - f.x + state.shift[0], y = (a.at ?? rival).y - his[1] - f.y + state.shift[1], cos = Math.cos(angle), sin = Math.sin(angle);
         // What he will still jump himself is not missing.
         const short = x * cos + y * sin - room, on = clamp(short - clamp(short, 0, a.leap ?? 0), -.8, .9), side = clamp(y * cos - x * sin, -.6, .6);
         state.aside = [on * cos - side * sin, on * sin + side * cos];
@@ -106,6 +109,8 @@
       if (hurt && !wards && age < clip.blows[hurt.clip].seconds) return [hurt.clip, age, facing];
       if (state.roseAt > now - RISE) return ['hurt:fold', .27 + (now - state.roseAt), facing];
       if (now < state.guarded + clip.blows[state.guard].seconds - standsAt(f.index)) return [state.guard, warding(f.index), state.toward ?? facing];
+      const steps = strolling(f, state);
+      if (steps) return [...steps, facing];
       if (anim === 'run') {
         const { back, angle } = going(f);
         return ['run', back ? -progress : progress, angle];
@@ -114,6 +119,17 @@
       const { seconds } = clip.model?.clips.idle ?? {};
       if (state.name !== 'idle') state.rests = now;
       return ['idle', seconds ? (now - state.rests) / seconds : now * .8 + f.index * .37, facing];
+    }
+
+    // Slow, he goes behind his guard, one foot after the other, whichever way; and he keeps going round while he stands still for an instant.
+    function strolling(f, state) {
+      const now = duel.time, speed = Math.hypot(f.vx, f.vy), clip = cast[f.index];
+      if (!clip.loaded('walk') || speed > STROLL || speed < (state.steps ? IDLE / 2 : IDLE)) return void (state.steps = undefined);
+      const off = Math.atan2(f.vy, f.vx) - f.facing, ahead = Math.cos(off), right = Math.sin(off), { steps: last } = state;
+      const name = Math.abs(right) > Math.abs(ahead) * (last?.name === 'walk' ? 1.5 : last ? .67 : 1) ? 'walk:side' : 'walk';
+      const way = Math.sign(name === 'walk' ? ahead : right), gone = Math.min(.1, now - (last?.at ?? now)) * speed * way / Steps.STRIDES[name];
+      state.steps = { name, at: now, round: (last?.name === name ? last.round : Steps.STARTS[way > 0 ? 0 : 1]) + gone };
+      return [name, state.steps.round];
     }
 
     // A shield has stopped his blow. While the picture holds he stands as it was when they touched; then his blade is flung back.
@@ -225,7 +241,14 @@
     }
 
     /** Whether he keeps his feet where they are for a guard. */
-    const guarding = index => duel.time < states[index].guarded + PLANTED && duel.time > states[index].guarded - Shield.LEAD - .05;
+    const guarding = index => duel.time < states[index].guarded + PLANTED && duel.time > states[index].guarded - Math.max(Shield.LEAD, standsAt(index)) - .05;
+    /** The move he is at, where it takes him somewhere (`carrier` in showcase-steps.js): its clip, the moment in it, the way he faces and what tells it from the last. */
+    function moment(index) {
+      const f = duel.fighters[index], state = states[index], { blows } = cast[index], name = blowOf(f), now = duel.time;
+      if (f.dead || f.stunnedUntil > now) return;
+      if (name) return state.stopped?.action === f.action ? undefined : [name, momentOf(f.action, blows[name]), f.facing, f.action];
+      if (now < state.guarded + blows[state.guard].seconds - standsAt(index)) return [state.guard, warding(index), state.toward ?? f.facing, state.guarded];
+    }
     /** He wards something off, a blow of `by`'s that comes at the moment `at`: `how` is the guard for it, for those who have it. A guard that is
      * down is `low`: it is so by then, and a little beyond. */
     function guard(index, how, { at = duel.time, by } = {}) {
@@ -288,7 +311,7 @@
     /** How far from his place his body is, for what lies at his feet. The pictures reckon with it until it is asked again. */
     const shift = index => states[index].shift = states[index].next;
 
-    return { picture, shift, hit, stop, guard, lower, guarding, loosed, foresee, showing: index => states[index].name };
+    return { picture, shift, hit, stop, guard, lower, guarding, moment, loosed, foresee, showing: index => states[index].name };
   }
 
   window.HadesShowcaseMoves = { direct, blowOf, momentOf };

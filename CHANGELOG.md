@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 15:32 +0100 · Corvin keeps his distance and steps out of the way
+
+Corvin now stays just outside the reach of a sword or an axe, where his longer blade still gets there, and circles in small steps behind his guard. When a hammer, a hook or a kick comes he springs back and it falls short; from a thrust or a blow from above he sometimes slips aside. His rivals wait for their moment and then come through, and if he starts too late he is hit.
+
+**Check:** open [Corvin against Brutus](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=knight-hammer&view=3d) and watch the hammer hit the floor where he stood, then [against Astrid](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=knight-axe&view=3d) to see him hold her off.
+
 ### 2026-12-28 15:15 +0100 · Corvin wards blows off with his sword
 
 Corvin now sees a blow coming and turns it aside with the strong half of his blade: from the left, from the right, from above, or a thrust set aside. Sparks fly where the two weapons really touch, and his rival's weapon slides off past him. Hammers and axes still drive him back and hurt, kicks, hooks and chains go through, and sometimes you can see his sword come up too late.

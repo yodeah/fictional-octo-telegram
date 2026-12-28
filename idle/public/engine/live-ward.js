@@ -8,34 +8,39 @@
   const SPRING = { fast: 15, damp: 9 };
   // An arm is never quite straight.
   const STRAIGHT = .985;
-  // Where his arms end he leans after the blow, the shoulders by so much at most.
-  const LEANS = .30;
+  // Where his arms end he leans after the blow, the shoulders by so much at a time.
+  const LEANS = .25;
 
   const less = (a, b) => a.map((v, i) => v - b[i]), plus = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), size = a => Math.hypot(...a);
 
-  /** How much of the way `on` both hands can go before an arm is straight. */
-  function reachable(model, m, on) {
+  /** How much of the way `on` both hands can go from where they `were` before an arm is straight. */
+  function reachable(model, m, were, on) {
     const { spotOf } = model.limbs;
     let far = on;
-    for (let i = 0; i < 6; i++) for (const [upper, lower, hand] of ARMS) {
+    for (let i = 0; i < 6; i++) for (const [arm, [upper, lower, hand]] of ARMS.entries()) {
       const S = carried(m, upper, spotOf(upper)), E = carried(m, lower, spotOf(lower)), W = carried(m, lower, spotOf(hand));
-      const most = (size(less(E, S)) + size(less(W, E))) * STRAIGHT, span = less(plus(W, far), S), long = size(span);
-      if (long > most) far = less(plus(S, span, most / long), W);
+      const most = (size(less(E, S)) + size(less(W, E))) * STRAIGHT, span = less(plus(were[arm], far), S), long = size(span);
+      if (long > most) far = less(plus(S, span, most / long), were[arm]);
     }
     return far;
   }
 
   /** Changes a pose so that the sword goes `on` (ahead, to the left, up); `give` is how far it was driven back along `way`, `age` seconds ago. */
   function cross(model, m, { on, give = 0, way = STILL, age = -1 }) {
-    const back = give * swing(age, SPRING);
+    const back = give * swing(age, SPRING), all = plus(on, way, back), { spotOf } = model.limbs;
     lean(model, m, give, age);
-    const all = plus(on, way, back), [ahead, aside] = less(all, reachable(model, m, all)), share = Math.min(1, LEANS / Math.max(1e-6, Math.hypot(ahead, aside)));
-    const grip = carried(m, model.hands[0], STILL);
-    bend(model, m, ahead * share, aside * share);
-    // What the trunk has done the hands need not do.
-    const go = reachable(model, m, less(all, less(carried(m, model.hands[0], STILL), grip))), { spotOf } = model.limbs;
-    for (const [upper, lower, hand] of ARMS) follow(m, [upper, lower], [upper, lower, hand].map(spotOf), plus(carried(m, lower, spotOf(hand)), go));
-    for (const bone of [ARMS[0][2], ARMS[1][2], model.hands[0]]) move(m, bone, NONE, STILL, go);
+    // The trunk may lean, but the sword stays as it is in his hands.
+    const were = ARMS.map(([, lower, hand]) => carried(m, lower, spotOf(hand))), held = [ARMS[0][2], ARMS[1][2], model.hands[0]].map(bone => [bone, m.slice(bone * 12, bone * 12 + 12)]);
+    for (let i = 0; i < 2; i++) {
+      const [ahead, aside] = less(all, reachable(model, m, were, all)), share = Math.min(1, LEANS / Math.max(1e-6, Math.hypot(ahead, aside)));
+      bend(model, m, ahead * share, aside * share);
+    }
+    const go = reachable(model, m, were, all);
+    for (const [arm, [upper, lower, hand]] of ARMS.entries()) follow(m, [upper, lower], [upper, lower, hand].map(spotOf), plus(were[arm], go));
+    for (const [bone, now] of held) {
+      m.set(now, bone * 12);
+      move(m, bone, NONE, STILL, go);
+    }
     return m;
   }
 

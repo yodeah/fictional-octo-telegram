@@ -242,6 +242,8 @@ public/fight.html ── <script> tags ─────────────�
      and what the weights on either side do (`weigh`, with the kilograms of `tools/gladiator/weights.cjs`).
    - `showcase-ward.js` is fighting without a shield, a line of numbers per fighter in `men` (so far `knight`): whether he is free to turn a blow off with his blade, by chance or too late (`fence`),
      where the two weapons touch on the strong half of his (`touch`), and what that does to both (`weigh`). His weapon is the page's own `longsword`, so that the game's 8% parry for a `greatsword` never comes on top.
+   - `showcase-steps.js` is his feet, again a line per fighter in `men`. `band` is the distance he keeps from a man whose weapon is shorter: just beyond where the other can begin a blow, if he can still begin one there himself. `hold` keeps both
+     there, until the other has waited long enough and comes through (`comes`). `feet().dodge` lets him step back or aside, and `carrier` moves whoever plays a clip that goes somewhere (`travel` in `FIGHTER.json`, from `travels` in `knight-moves.cjs`).
 
    **How a block works here.** The game decides in the instant a blow lands. On this page that is settled .14 s before the touch (`meet` in `showcase-attacks.js`), so
    that the shield can go and meet the blow:
@@ -259,6 +261,9 @@ public/fight.html ── <script> tags ─────────────�
    **How a ward works.** The same, for a man with a line in `showcase-ward.js` and no shield. If he is free, faces the blow and has breath, `ward` is how often he tries and `tardy` how often he is then too late: his sword is seen
    coming up, and he is hit. Otherwise the blow is `turned`: his clip (`brace`, `brace:right`, `brace:deflect`, `brace:high`, by `guard` in the list of attacks) has his sword up at its `contact`, the weapons meet on the strong half of
    the blade, and `stop` turns the striker aside with his weapon while he is open. A heavy blow drives the sword and its bearer back and costs him some life, never the last of it. Kicks, hooks, the chain, shields, shoulders and bolts cannot be warded.
+
+   **How a step out of the way works.** It is settled .28 s before the blow lands, before any ward. The blow is then `slipped`: it stays aimed at the spot where he stood (`at`), reaches a hand's breadth beyond it and no farther, and the game's own hit test
+   decides. So he is missed because he is gone, and hit if he started too late. He steps only on free feet, with breath, with free sand behind him, and never twice without doing something else in between.
    - `showcase.js` runs the bout with the game's `createBattle` and `step`. **On this page only** the bout holds idle rivals apart and friends out of each other's way,
      plants the feet of whoever strikes, throws a victim by the `impact` of the blow, shows one word a fighter at a time, and keeps shields whole, since no
      pictures exist without one.
