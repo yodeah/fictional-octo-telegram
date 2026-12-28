@@ -78,7 +78,7 @@ test('GIVEN a blow that is about to be turned off WHEN somebody else has killed 
   assert.deepEqual([clash(false), clash(true), clash(false, .2)], [[['parry', true]], [], []]);
 });
 
-test('GIVEN Corvin against everyone WHEN many bouts are fought THEN he uses each of his fourteen blows, answers only out of a ward or a step, and cuts on the way back really going back', async () => {
+test('GIVEN Corvin against everyone WHEN many bouts are fought THEN he uses each of his fifteen blows, answers only out of a ward or a step, and cuts on the way back really going back', async () => {
   const used: Record<string, number> = {};
   let backs = 0;
   for (const other of ['sword', 'hammer', 'blades']) for (let seed = 21; seed <= 26; seed++) {
@@ -98,7 +98,7 @@ test('GIVEN Corvin against everyone WHEN many bouts are fought THEN he uses each
     }
   }
   assert.deepEqual(Object.keys(used).sort(), Object.keys(Attacks.lists.knight).sort());
-  assert.equal(Object.keys(used).length, 14);
+  assert.equal(Object.keys(used).length, 15);
   assert.ok(used['answer']! > 8 && backs > 2, JSON.stringify({ used, backs }));
 });
 

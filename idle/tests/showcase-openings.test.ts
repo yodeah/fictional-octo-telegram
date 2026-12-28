@@ -110,3 +110,18 @@ test('GIVEN the attacks of everyone WHEN a man is staggered for as long as ever 
     assert.ok(quick.length >= 2, `${fighter}: ${quick}`);
   }
 });
+
+test('GIVEN a shield knocked out of the way WHEN its bearer is open THEN whoever did it goes for him until the first blow, which is no critical one, and a stagger counts for more', () => {
+  const { duel, fighters: [victim, near, far], openings, daze } = scene([0, 0], [2, 1], [3, 1]), hit = () => { const e: Record<string, unknown> = { type: 'hit', who: 0, damage: 20 }; openings.hear(e); return e['opening']; };
+  openings.gap(far, victim, duel.time + 1);
+  assert.deepEqual([openings.presses(near), openings.presses(far), openings.left(far, victim)], [false, true, 1]);
+  openings.expose(true);
+  assert.deepEqual([victim!.kit.armor, hit(), openings.presses(far)], ['leather', false, false]);
+  daze(0);
+  openings.gap(far, victim, duel.time + .5);
+  openings.press();
+  assert.ok(openings.left(near, victim) > 1, 'the nearest, and for as long as he is dazed');
+  victim!.dead = true;
+  openings.gap(far, victim, duel.time + 9);
+  assert.ok(!openings.presses(far));
+});

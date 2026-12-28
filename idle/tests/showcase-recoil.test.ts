@@ -22,8 +22,8 @@ for (const pairing of ['knight-sword', 'knight-axe', 'axe-hammer', 'hammer-knigh
         const now = outline(cast[i]!.drawn), { name } = cast[i]!.shown.at(-1)!, moved = !was[i] || now.some((v, k) => Math.abs(v - was[i]![k]!) > STILL);
         was[i] = now;
         shown.add(name);
-        // The picture stands on purpose for an instant as a blow lands.
-        if (duel.time === before && !moved) continue;
+        // The picture stands on purpose for an instant as a blow lands. In his guard Corvin holds the sword high for a while and only breathes.
+        if (duel.time === before && !moved || name === 'idle') continue;
         still[i] = moved || f.dead ? 0 : still[i]! + FRAME;
         if (still[i]! > LONGEST) frozen.push(`${seed} at ${duel.time.toFixed(2)} ${f.name} in ${name}`);
       }

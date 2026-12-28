@@ -73,6 +73,7 @@ Since issue 265. Measured with `node tools/showcase-balance.ts 1v1 40 knight NAM
 4. **He holds the sword in both hands,** up in the roof guard, and passes through ox and plough. One hand only for lunge, charge and kick; in the half-sword thrust the left takes the blade.
 5. **He steps back or aside,** if he has breath, free feet and room behind him.
 6. **Varro's sword is low at his right hip, point forward** past the edge of his shield. His blade turns a light blow only when the shield is away, and then seldom.
+7. **He does not hammer at a tall shield.** After a blow or two he kicks it, puts his shoulder to it, or threatens a cut from above and cuts low, and strikes when it is out of the way.
 
 Before that he stood at 2.55 from Varro, began 6% of his blows out of the other's reach and warded 5% at most.
 

@@ -43,7 +43,7 @@ const ways = {
 const loose = { both: [[.17, 0], [.33, 1]], shieldX: [[.14, .30]], shieldZ: [[.10, 1.70], [.22, 1.50]] }, along = { both: [[.15, 1], [.21, 0], [.32, 0], [.42, 1]], slide: [[.21, .56], [.32, -.20]] };
 // Which way each goes, and the moment in the blow at which it touches as a rule.
 const stopped = {
-  cleave: ['up', .508], withdraw: ['up', .284], sweep: ['aside', .447], double: ['aside', .286], thwart: ['aside', .352, { handLift: [[.06, .50], [.16, .24], [.34, -.10]] }], whirl: ['aside', .595], rise: ['down', .373],
+  cleave: ['up', .508], withdraw: ['up', .284], sweep: ['aside', .447], double: ['aside', .286], thwart: ['aside', .352, { handLift: [[.06, .50], [.16, .24], [.34, -.10]] }], whirl: ['aside', .595], feint: ['aside', .688, { handLift: [[.06, -.60], [.16, -.42], [.34, -.24]] }], rise: ['down', .373],
   thrust: ['back', .302], answer: ['back', .139], lunge: ['back', .373, loose], halfsword: ['back', .253, along],
   pommel: ['up', .245, { handLift: [[.06, .20], [.14, .34], [.34, .06]], reach: [[.05, .56], [.14, .44], [.32, .40]], bladeTurn: [[.10, .10], [.32, -.20]], bladeLift: [[.06, 2.70], [.16, 2.36], [.34, 2.08]] }]
 };

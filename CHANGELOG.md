@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 18:48 +0100 · Fighters outsmart the big shield
+
+In the showcase, nobody just hammers at Varro's tall shield any more. Fighters kick it aside, he reels for a moment, and they strike straight into the gap. Corvin also bursts it open with his shoulder and has a new feint: he threatens a cut from above, the shield goes up, and the sword comes in low at the leg.
+
+**Check:** open [Corvin against Varro](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=knight-sword&view=3d) and watch what Corvin does after the blue shield has stopped him once or twice.
+
 ### 2026-12-28 18:27 +0100 · Isidor learns ice and lightning
 
 Isidor can now lock a rival in a block of ice for a moment, and whoever hits the ice first shatters it with a critical blow. When nobody is near he rises off the ground and calls down lightning that cannot be dodged or blocked, but a single hit while he is casting breaks it off. Get close to him and he draws his dagger, and he wards off more blows with his staff.

@@ -120,7 +120,7 @@ Shared work, done here once:
 - A fighter is named by his folder: `gladius`, `maul`, `flail`, `arbalest`, `axe` (Astrid), `blades` (Kalypso), `knight` (Corvin) and `wizard` (Isidor).
 - Clip names. `axe`: `cleave`, `backhand`, `hook`, `bash`, `kick`. `blades`: `lunge`, `cross`, `hook`, `leap`, `sweep`. New for `gladius`: `rising`, `chop`, `rim`. `maul`: `side`,
   `up`, `jab`. `flail`: `smash`, `bash`, `whirl`. `arbalest`: `dagger`, `backslash`, `shove`, `kick`, `snap`.
-  `knight`: `cleave`, `sweep`, `double`, `thrust`, `answer`, `thwart`, `withdraw`, `rise`, `whirl` and `pommel` with both hands, `lunge`, `charge` and `kick` with one, and `halfsword` with the left on the blade.
+  `knight`: `cleave`, `feint`, `sweep`, `double`, `thrust`, `answer`, `thwart`, `withdraw`, `rise`, `whirl` and `pommel` with both hands, `lunge`, `charge` and `kick` with one, and `halfsword` with the left on the blade.
   `wizard`: `fire`, `frost`, `storm`, `smash`, `sweep`, `jab`, `dagger`, `kick`, and `brace:blink` as he vanishes.
 - Guards are `brace` (against blades) and, where a fighter has them, `brace:deflect` (thrusts, bolts), `brace:high` (hammers, overhead blows), `brace:spin` and `brace:duck`. A guard with a `contact` meets the blow at that moment of its clip.
 - `caught:NAME` is what becomes of the blow NAME when a shield stops it, for the 3D models only ([how a block works](architecture.md)). Kalypso (`blades.cjs`) and Corvin (`knight-caught.cjs`) have them.
@@ -213,12 +213,14 @@ What the next stage must know: names of new functions and files, decisions taken
 
 - Made after a picture of the user's (not in git, don't publish it): long brown hair, beard and scar, black plate, a white bird with two necks, a pale left shoulder, a tan belt.
 - The black is lighter than in the picture: darker, he sank into the floor of the arena. His side's color is the cloth at hips and throat.
-- One on one he wins about half his bouts, from 2 in 10 against Cassius and 3 in 10 against Varro to 6 in 10 against Brutus and Kalypso. Measure over 100 bouts a pairing or more: with 20 the shares jump by 15 points. Weak: from the side one sees a gap in his armpit while both arms are up.
-- He fights as in [sword-handling.md](sword-handling.md): roof, ox and plough at rest, wards (`showcase-ward.js`), a distance of his own, a step back or aside (`showcase-steps.js`), fourteen blows (`knight-moves.cjs`). Those rules are lines of numbers per
+- One on one he wins about half his bouts, from 1 or 2 in 10 against Cassius to 6 in 10 against Astrid, Brutus and Kalypso and 7 in 10 against Varro. Measure over 100 bouts a pairing or more: with 20 the shares jump by 15 points. Weak: from the side one sees a gap in his armpit while both arms are up.
+- He fights as in [sword-handling.md](sword-handling.md): roof, ox and plough at rest, wards (`showcase-ward.js`), a distance of his own, a step back or aside (`showcase-steps.js`), fifteen blows (`knight-moves.cjs`). Those rules are lines of numbers per
   fighter, so others can join (issue 266, on hold until the user says so).
 - He wards and dodges less than planned, because he is busy striking half the time. More waiting made the bouts longer, not better.
 - His recoils off a shield are in `knight-caught.cjs`: four ways to be thrown back (up, aside, down, back), and each blow says which is its own. Only the shoulder charge has none. `meets` and `off` in the list of attacks keep his point from going
   through the shield; in the quick answer it still dips into Varro's for an instant.
+- Against a tall shield everyone kicks it aside and strikes into the gap; Corvin also bursts it with his shoulder or feints (`showcase-guile.js`). Varro used to stop 60% of Corvin's blows, up to 15 in a row; now it is about 30%, seldom three in a row.
+  Varro's `alone` went up from 660 to 920 for it. Against small shields only the kick and the shoulder are left, and nobody rushes. Kalypso has no kick.
 - Varro's sword points forward from his hip (`gladius.cjs`), in 3D only.
 - Whoever is staggered takes a critical blow (`showcase-openings.js`), nearly always in duels. It is about 40% of all damage and ends every second or third bout, so everyone's `hp` and `alone` were raised for it. One pairing suffers: Cassius beats Corvin
   8 times in 10.

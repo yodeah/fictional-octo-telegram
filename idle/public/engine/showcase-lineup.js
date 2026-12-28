@@ -4,13 +4,13 @@
   // for one against one, where nobody helps or gets in the way. The second name is for a bout against his own like. `fighter` is his
   // folder in sprites/showcase.
   const men = {
-    crossbow: { fighter: 'arbalest', names: ['Cassius', 'Lucius'], arms: 'Heavy crossbow', weapon: 'heavycrossbow', shield: 'none', pace: 3.6, hp: 790, alone: 785 },
-    flail: { fighter: 'flail', names: ['Drusus', 'Cato'], arms: 'Flail & round shield', weapon: 'flail', shield: 'round', pace: 3.9, hp: 395, alone: 450 },
-    hammer: { fighter: 'maul', names: ['Brutus', 'Gallus'], arms: 'War hammer', weapon: 'maul', shield: 'none', pace: 3.7, hp: 575, alone: 740 },
-    sword: { fighter: 'gladius', names: ['Varro', 'Crixus'], arms: 'Sword & tall shield', weapon: 'gladius', shield: 'scutum', pace: 3.9, hp: 585, alone: 660 },
-    axe: { fighter: 'axe', names: ['Astrid', 'Sigrun'], arms: 'Axe & round shield', weapon: 'axe', shield: 'round', pace: 3.8, hp: 455, alone: 460 },
-    blades: { fighter: 'blades', names: ['Kalypso', 'Thais'], arms: 'Sword & dagger', weapon: 'sword', shield: 'none', pace: 4.4, hp: 700, alone: 860 },
-    knight: { fighter: 'knight', names: ['Corvin', 'Roderic'], arms: 'Hand-and-a-half sword', weapon: 'longsword', shield: 'none', pace: 3.8, hp: 475, alone: 570 },
+    crossbow: { fighter: 'arbalest', names: ['Cassius', 'Lucius'], arms: 'Heavy crossbow', weapon: 'heavycrossbow', shield: 'none', pace: 3.6, hp: 800, alone: 790 },
+    flail: { fighter: 'flail', names: ['Drusus', 'Cato'], arms: 'Flail & round shield', weapon: 'flail', shield: 'round', pace: 3.9, hp: 375, alone: 450 },
+    hammer: { fighter: 'maul', names: ['Brutus', 'Gallus'], arms: 'War hammer', weapon: 'maul', shield: 'none', pace: 3.7, hp: 530, alone: 725 },
+    sword: { fighter: 'gladius', names: ['Varro', 'Crixus'], arms: 'Sword & tall shield', weapon: 'gladius', shield: 'scutum', pace: 3.9, hp: 620, alone: 920 },
+    axe: { fighter: 'axe', names: ['Astrid', 'Sigrun'], arms: 'Axe & round shield', weapon: 'axe', shield: 'round', pace: 3.8, hp: 435, alone: 485 },
+    blades: { fighter: 'blades', names: ['Kalypso', 'Thais'], arms: 'Sword & dagger', weapon: 'sword', shield: 'none', pace: 4.4, hp: 680, alone: 820 },
+    knight: { fighter: 'knight', names: ['Corvin', 'Roderic'], arms: 'Hand-and-a-half sword', weapon: 'longsword', shield: 'none', pace: 3.8, hp: 450, alone: 555 },
     wizard: { fighter: 'wizard', names: ['Isidor', 'Ambros'], arms: 'Staff & magic', weapon: 'wizardstaff', shield: 'none', pace: 3.6, hp: 560, alone: 430 }
   };
   // Who was never baked into pictures and exists as a 3D model only, with his colors as cast.json has them for the others.

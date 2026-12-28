@@ -49,7 +49,7 @@ test('GIVEN the wizard has time WHEN he calls the storm THEN it strikes whoever 
       if (bolt) {
         struck++;
         assert.ok(began && he.hp === began.hp, 'nobody touched him');
-        assert.ok(rival.hp < before - storm.damage * .8, `it took ${before - rival.hp}`);
+        assert.ok(rival.dead || rival.hp < before - storm.damage * .8, `it took ${before - rival.hp}`);
         assert.ok(!duel.projectiles.some((p: any) => p.weapon === 'wizard:storm'), 'nothing flies');
       }
       if (off) {

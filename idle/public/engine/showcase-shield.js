@@ -77,6 +77,9 @@
     return most;
   }
 
+  /** Where the boss of a shield is in the arena. */
+  const middle = (board, held, hers) => outOf(hers, carried(held, 0, board.at.map((v, i) => v + board.way[i] * board.face[0][1])));
+
   /** The first moment between `from` and `to` in which a blade touches the shield, and where that is in the arena. If none
    * does, `usual`, and the middle of the shield. `his` is where he is at each moment of his clip. */
   function touch(man, name, his, board, held, hers, { from, to, usual }) {
@@ -89,8 +92,8 @@
       // The moment before, so that it lies on the wood and not in it.
       if (deep >= 0) return { time: Math.max(from, time - FINE), u, v, spot: outOf(hers, spot), iron: iron(board, u, v) };
     }
-    return { time: usual, u: 0, v: 0, spot: outOf(hers, carried(held, 0, board.at.map((v, i) => v + board.way[i] * board.face[0][1]))), iron: true };
+    return { time: usual, u: 0, v: 0, spot: middle(board, held, hers), iron: true };
   }
 
-  window.HadesShowcaseShield = { LEAD, LAST, FLINCH, KILOS, HOLDS, boards, ready, weigh, against, iron, deepest, touch, outOf, into };
+  window.HadesShowcaseShield = { LEAD, LAST, FLINCH, KILOS, HOLDS, boards, ready, weigh, against, iron, deepest, middle, touch, outOf, into };
 })();

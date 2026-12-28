@@ -5,6 +5,10 @@
   const STEP = 1 / 60;
   // How far rivals and friends keep from each other, and who comes how close now and then for a blow that needs no room.
   const APART = 2.9, CLOSE = 1.9, FRIENDS = 1.6;
+  // How fast a shoulder drives a man and his shield back.
+  const BURST = 3.2;
+  // What a kick weighs against a shield, for the splinters.
+  const KICK = .8;
   Attacks.arm(weapons);
 
   /** The bout of a line-up (showcase-lineup.js) and its loaded fighters. The same seed is the same bout. */
@@ -45,7 +49,9 @@
       Spells.shatter(duel, victim);
       victim.vx = e.dirX * push * way * 7;
       victim.vy = e.dirY * push * way * 7;
-      const reels = Math.max(stagger > .4 ? stagger : 0, blow.down);
+      // A kick into a shield that is up slams it into him: for a moment he has neither his feet nor his guard, and whoever did it goes on at once.
+      const { action: a } = duel.fighters[e.by], kicked = a?.fate === 'kicked' && a.rival === e.who && !victim.dead, reels = Math.max(stagger > .4 ? stagger : 0, blow.down, kicked ? wits.guile.dazed(victim) : 0);
+      if (kicked) blow.slams = { load: KICK, ...stage.slam(e.by, e.who) };
       if (e.opening && !victim.dead) Object.assign(victim, { stunnedUntil: duel.time + Math.max(reels, blow.lasts), readyAt: duel.time + Math.max(reels, blow.lasts) });
       else if (reels && !victim.dead) {
         victim.stunnedUntil = Math.max(victim.stunnedUntil, duel.time + reels);
@@ -58,12 +64,13 @@
     // A shield or a blade has stopped a blow. The heavier side wins: the blow is over, its second half with it, and he is the longer open for it; she
     // slides by what it weighed, not by the game's one figure. Answers with what it was like, where they touched
     // and whose blow it was.
-    function parted(e) {
+    function parted(e, told) {
       const by = Attacks.dealtBy(duel, e);
       if (!by) return void stage.guard(e.who, 'deflect');
       const { action: a } = by, victim = duel.fighters[e.who], fighter = Attacks.fighterOf(by), { contact, seconds } = cast[by.index].blows[a.blow], blow = Attacks.lists[fighter][a.blow];
       const taken = e.blade ? Ward.weigh(blow, fighter, line[e.who].fighter) : Shield.weigh(blow, fighter, line[e.who].shield, e.perfect);
-      const spot = stage.stop(by.index, e.who, taken);
+      const spot = stage.stop(by.index, e.who, taken), burst = blow.bursts && !e.blade && !e.perfect;
+      if (!e.blade) wits.guile.ended(by, victim, !burst);
       Object.assign(a, { windup: a.t, active: 0, recover: seconds - contact + taken.late, again: undefined });
       Object.assign(victim, { vx: e.dirX * taken.slide * 7, vy: e.dirY * taken.slide * 7 });
       // The game asks the same breath for every blow. Here a light one costs little, a hammer all of it.
@@ -72,7 +79,30 @@
       else victim.energy = Math.min(100, victim.energy + taken.eased);
       by.vx = -e.dirX * taken.back * 7;
       by.vy = -e.dirY * taken.back * 7;
+      if (burst) {
+        // All of him behind his shoulder: the shield does not hold that.
+        const dazed = wits.guile.dazed(victim);
+        a.fate = 'burst';
+        Object.assign(victim, { vx: e.dirX * BURST, vy: e.dirY * BURST, stunnedUntil: Math.max(victim.stunnedUntil, duel.time + dazed), guardDownUntil: Math.max(victim.guardDownUntil, duel.time + blow.bursts) });
+        told({ type: 'guardbreak', who: e.who });
+        opened(by, victim);
+      }
       return { ...taken, ...spot, by: by.index };
+    }
+
+    // His shield is out of the way: that is what he has worked for.
+    function opened(by, victim) {
+      stage.lower(victim.index, victim.guardDownUntil);
+      // Behind a small one there is not much to be had that was not there before.
+      if (wits.guile.opened(victim)) wits.openings.gap(by, victim, victim.guardDownUntil);
+    }
+
+    // A blow got through. Whoever has opened a shield with it goes on into the gap.
+    function landed(e) {
+      const by = duel.fighters[e.by], victim = duel.fighters[e.who], name = by.action?.blow;
+      if (!name || victim.dead) return;
+      wits.guile.ended(by, victim, false);
+      if (Attacks.lists[Attacks.fighterOf(by)][name].opens && victim.guardDownUntil > duel.time) opened(by, victim);
     }
 
     /** One step of STEP seconds. `told` hears of everything that happened in it, which blow it was if it was a hit, and how it ended
@@ -95,8 +125,9 @@
         wits.openings.hear(e);
         if (e.type === 'shoot') Spells.kindle(duel, duel.fighters[e.who], Attacks.magicOf);
         const thrown = e.type === 'hit' && e.dirX !== undefined;
-        told(e, thrown ? weigh(e) : undefined, thrown, e.type === 'block' || e.blade ? parted(e) : undefined);
+        told(e, thrown ? weigh(e) : undefined, thrown, e.type === 'block' || e.blade ? parted(e, told) : undefined);
         if (e.type === 'shoot') stage.loosed(e.who);
+        if (e.type === 'hit' && thrown) landed(e);
         if (e.type === 'guardbreak') stage.lower(e.who, duel.fighters[e.who].guardDownUntil);
         if (e.type === 'parry' && !e.blade) stage.guard(e.who, 'spin');
         if (e.type === 'dodge') stage.guard(e.who, 'duck');

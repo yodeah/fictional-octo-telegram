@@ -134,6 +134,8 @@
 
   // What happened in a step, for eyes: `blow` says which one it was (showcase-moves.js) if somebody was `thrown` by it.
   function tell(e, blow, thrown, parted) {
+    // A foot on a shield draws no blood: it sounds and splinters like a blow the shield has stopped, though that does not hold it.
+    if (blow?.slams) [e, parted] = [{ ...e, type: 'block', x: duel.fighters[e.who].x, y: duel.fighters[e.who].y }, { ...blow.slams, hold: blow.impact.freeze }];
     // The blows have their own smear, where the game would paint its own weapon's over them. A blunt one leaves no cut.
     // What a shield stops throws its sparks where they touched (showcase-sparks.js), not where the game thinks.
     if (!quiet.includes(e.type)) Render.onEvent({ ...e, ...e.opening && { heavy: true }, ...blow?.line.kind === 'blunt' && { kick: true }, ...parted?.spot && { sparks: 0 } }, duel);

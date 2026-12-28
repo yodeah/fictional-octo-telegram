@@ -28,14 +28,15 @@
   // For how long whoever has reeled is seen getting up, and has no sword to spare.
   const RISES = .16;
   // And how long he is seen leading the blow off before he thinks of his own.
-  const LEADS = .15, STUNG = .2;
+  const LEADS = .15, STUNG = .2, FLUNG = .45;
 
   /** Whether a blade can turn this blow off at all: no kick, hook or chain, no shield or shoulder thrown at him, and no bolt. */
   const wardable = ({ room, unblockable, kind, with: thing }) => room !== null && !unblockable && !(kind === 'blunt' && room < 2) && !['scutum', 'round', 'arbalest'].includes(thing);
 
   /** Whether he sees it coming and has hands, feet and breath free. The end of a blow of his own can be given up. */
   function ready(duel, f, by, breath) {
-    const { action: a } = f, busy = a && (a.t < a.windup + a.active || !a.blow);
+    // A sword that a shield has just thrown back is nowhere near where he needs it.
+    const { action: a } = f, busy = a && (a.t < a.windup + a.active || !a.blow || a.fate === 'caught' && a.t < a.windup + FLUNG);
     return !f.dead && !busy && f.stunnedUntil <= duel.time - RISES && f.lastHurt < duel.time - FLINCH && f.energy >= breath && Math.abs(angleDiff(f.facing, Math.atan2(by.y - f.y, by.x - f.x))) < 1.2;
   }
 

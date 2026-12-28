@@ -19,6 +19,8 @@
   const PAST = .12, FACES = .30, STAYS = .12, LEAVES = .26;
   // Above this speed he runs, and below that he stands: in between he goes in his guard, if he has a clip of that.
   const STROLL = 2.8, IDLE = .25;
+  // How far a kick drives a shield back into its bearer.
+  const SLAMS = .32;
   const airOf = lift => 2 * Math.sqrt(2 * lift / GRAVITY);
 
   const soft = part => part * part * (3 - 2 * part);
@@ -304,6 +306,15 @@
       }
       return spot;
     }
+    /** A foot in the middle of a shield that is up: it is driven back into the man behind it. Answers with where that is. */
+    function slam(by, who) {
+      const f = duel.fighters[by], victim = duel.fighters[who], own = states[who];
+      const toward = Math.atan2(f.y - victim.y, f.x - victim.x), hers = cast[who].model, board = Shield.boards[fighterOf(victim)];
+      Object.assign(own, { hurt: undefined, guarded: duel.time, toward, shove: { at: duel.time, give: SLAMS, u: 0, v: -.2 } });
+      if (!hers) return {};
+      const held = hers.pose(own.guard, standsAt(who), new Float32Array(hers.size)).subarray(board.bone * 12);
+      return { spot: Shield.middle(board, held, { x: victim.x, y: victim.y, angle: toward }), iron: false };
+    }
     /** He looses the bolt of the shot he is at. */
     const loosed = index => { states[index].shot = blowOf(duel.fighters[index]); };
 
@@ -321,7 +332,7 @@
     /** How far from his place his body is, for what lies at his feet. The pictures reckon with it until it is asked again. */
     const shift = index => states[index].shift = states[index].next;
 
-    return { picture, shift, hit, stop, guard, lower, guarding, moment, loosed, foresee, showing: index => states[index].name };
+    return { picture, shift, hit, stop, slam, guard, lower, guarding, moment, loosed, foresee, showing: index => states[index].name };
   }
 
   window.HadesShowcaseMoves = { direct, blowOf, momentOf };

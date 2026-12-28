@@ -32,7 +32,7 @@ for (const fighter of ['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades', 
   for (const { name, times, contact, seconds } of own) if (times) assert.deepEqual(plain([model.clips[name].times, model.clips[name].contact ?? null, model.clips[name].seconds]), [times, contact ?? null, seconds], `${name} as it is keyed`);
   for (const [name, blow] of Object.entries<any>(index.blows)) if (!ahead(name)) for (const key of ['times', 'contact', 'seconds', 'again', 'impact']) assert.deepEqual(plain(model.clips[name][key] ?? null), blow[key] ?? null, `${name} ${key}`);
   // Corvin has twice as many blows as anyone, a recoil for each, and steps besides.
-  assert.ok(model.bytes < (fighter === 'knight' ? 3.8e6 : 3e6), `${model.bytes} bytes`);
+  assert.ok(model.bytes < (fighter === 'knight' ? 3.9e6 : 3e6), `${model.bytes} bytes`);
   assert.ok(model.faces.every((at: number) => at < model.vertices));
   for (let v = 0; v < model.vertices; v++) {
     const bones = model.mesh.subarray(v * 28 + 20, v * 28 + 24), weights = model.mesh.subarray(v * 28 + 24, v * 28 + 28);

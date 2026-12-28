@@ -259,7 +259,7 @@ public/fight.html ── <script> tags ─────────────�
 
    1. Is the shield up, turned to the blow, and its bearer free, on his feet and not out of breath? A bearer who is still busy has until .09 s before the touch.
       If it is there the blow is `caught`: it can't miss the shield, its windup ends where blade and shield touch (`meets` in the list of attacks), and until then
-      the bearer starts nothing else. If not it is `late`, goes past the shield, and the shield is seen hanging low. Hooks, kicks and sweeps ignore shields; a hook drags one down.
+      the bearer starts nothing else. If not it is `late`, goes past the shield, and the shield is seen hanging low. Hooks, kicks and sweeps ignore shields; a hook drags one down, and a kick at one that is up lands on the wood.
    2. As they touch, `parted` in `showcase-bout.js` ends the blow, its second half too, and `stop` in `showcase-moves.js` finds the spot from the two models. The picture holds
       for .035 to .14 s, by weight.
    3. The heavier side wins (`weigh`). A light blade is flung back and its owner is open for longer; a hammer drives shield and bearer back. A perfect block pushes the shield at the blade.
@@ -277,6 +277,12 @@ public/fight.html ── <script> tags ─────────────�
    and takes the hardest blow that still lands in time (`left`, `choose` in `showcase-attacks.js`). The first hit in that time is the critical one: 1.4 times as hard on top of the game's 15%, by another armor that the victim wears
    only during the game's step (`expose`); it throws him farther, holds the picture longer, and he shows the wound and is then free again. On this page only that blow and one in the back are called critical, not the game's dice.
    Kicks, stumbles and falls that are no `stagger` open nobody.
+
+   **What they do about a shield** (`showcase-guile.js`). Each shield has a line of numbers in `shields`: how much of a wall it is, how many blows it may stop in a row (`patience`), how long its bearer reels when it is knocked away. `worth` makes plain
+   blows at a raised shield rarer and tricks likelier, more so with every blow it has stopped, and once a man is `fed` up he does only tricks. A trick is whatever `opens` (kick, hook), `bursts` (Corvin's shoulder charge, unless the block is perfect) or
+   `feints` (his `feint`: the shield goes up to meet a cut from above that comes in low; tall shields only, and nobody falls for it every time), or cannot be blocked. A kick at a raised shield is settled like a block (`kicked` in `meet`): the foot meets the
+   wood, `slam` drives it back, and there is no blood. After any trick the bearer is `wary` for some seconds. Who opens a tall shield while its bearer is not wary gets the `gap`: he goes on at once with a hard blow, as after a stagger, but it is no
+   critical one. A blow of the bearer's that is warded or dodged takes his shield along for a moment (`bare`), so an `answer` gets past it. And whose sword a shield has just thrown back cannot ward with it yet (`FLUNG` in `showcase-ward.js`).
 
    **How a step out of the way works.** It is settled .28 s before the blow lands, before any ward. The blow is then `slipped`: it stays aimed at the spot where he stood (`at`), reaches a hand's breadth beyond it and no farther, and the game's own hit test
    decides. So he is missed because he is gone, and hit if he started too late. He steps only on free feet, with breath, with free sand behind him, and never twice without doing something else in between.

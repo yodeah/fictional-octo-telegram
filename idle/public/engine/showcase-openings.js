@@ -1,5 +1,5 @@
 // What a stagger is worth in the showcase: whoever stands there dazed is open for one critical blow, and the nearest rival with his hands free
-// goes for it. Only this page knows of it. The attacks (showcase-attacks.js) ask here whom to go for, the bout (showcase-bout.js) what a hit was; nothing is drawn.
+// goes for it. A shield knocked out of the way is an opening too, for whoever did it, but no critical one. Only this page knows of it. The attacks (showcase-attacks.js) ask here whom to go for, the bout (showcase-bout.js) what a hit was; nothing is drawn.
 (function () {
   const { dist } = window.HadesSimCore, { armors } = window.HadesData;
   // How much harder that blow hits, on top of the 15% the game itself gives against a staggered man, and how much more it throws him and holds the picture.
@@ -46,7 +46,7 @@
     function expose(open) {
       for (const f of duel.fighters) {
         const armor = f.kit.armor.replace(OPEN, '');
-        if (open) bare[f.index] = leftOf(f) > 0;
+        if (open) bare[f.index] = leftOf(f) > 0 && !gaps[f.index].gap;
         f.kit.armor = open && bare[f.index] ? armor + OPEN : armor;
       }
     }
@@ -59,11 +59,17 @@
       else if (e.type === 'hit') {
         e.opening = !!bare[e.who] && !!e.damage;
         e.critical = e.opening || !!e.rear;
-        if (e.opening) gaps[e.who] = bare[e.who] = undefined;
+        // The gap behind a shield is used up by the first blow into it.
+        if (e.opening || gaps[e.who]?.gap && e.damage) gaps[e.who] = bare[e.who] = undefined;
       }
     }
 
-    return { left, presses, press, expose, hear };
+    /** `by` has knocked that man's shield out of the way, until then. Whoever is staggered besides is open anyway. */
+    function gap(by, victim, until) {
+      if (!victim.dead && !(leftOf(victim) > 0 && !gaps[victim.index].gap)) gaps[victim.index] = { by, until, gap: true };
+    }
+
+    return { left, presses, press, expose, hear, gap };
   }
 
   window.HadesShowcaseOpenings = { HARDER, THROWS, HOLDS, SPARE, watch };
