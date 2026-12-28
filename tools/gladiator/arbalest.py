@@ -4,7 +4,8 @@ import numpy as np
 
 import armor
 from armor import BRONZE, GOLD, GOLD_DEEP, LEATHER, LEATHER_DEEP, LEATHER_WORN, RED, RED_DEEP, RED_LIGHT, STEEL, along, grain, mix, rows, shell, worn
-from gear import dropped, once
+from gear import dropped, held, once, wake
+from kalypso import blade
 from pieces import BONE, IRON, IRON_DEEP, IRON_LIGHT, boot, locks, rusted
 from sdf import Field, box, cone, ellipsoid, smax, smin, smoothstep, solid, tube, unit, vec
 
@@ -63,13 +64,9 @@ def coif(s, fields):
     return [solid('Coif', f, mail, .85, .03)]
 
 
-def coat(s, fields):
-    """Bronze-edged iron scales from the collar to the hips, laid like a fish's."""
+def scaled(s):
+    """The coat's paint: rows of iron scales edged with bronze."""
     c, m = s.trunk(.45), s.axes(.45)
-    top, bottom = along(s.trunk(.92), s.axes(.92)[:, 2]), along(s.trunk(-.06), s.axes(0)[:, 2])
-    # Short in the arm, so that the crimson under it shows.
-    arms = [tube([s.j['shoulder' + k] + unit(s.j['elbow' + k] - s.j['shoulder' + k]) * .20, s.j['elbow' + k], s.j['hand' + k]], .22)[2] for k in 'LR']
-    f = shell(fields['waist'], c, .74, .042, lambda x, y, z: np.maximum(np.maximum(top(x, y, z), -bottom(x, y, z)), -np.minimum(arms[0](x, y, z), arms[1](x, y, z))), .012)
     tall, wide = .092, .24
 
     def paint(v, n, open_):
@@ -83,7 +80,27 @@ def coat(s, fields):
         color = mix(color, IRON_DEEP, np.maximum(smoothstep(.72, .92, edge), smoothstep(.80, 1, q)) * .85)
         return mix(color, BRONZE, ((edge > .62) & (edge < .78) & (q < .5)) * .55)
 
-    return [solid('Coat', f, paint, .8, .04)]
+    return paint
+
+
+def under(s, fields, v, color):
+    """Wool from the neck down, and where an arm across his chest or a bent back comes through the coat, more of the coat."""
+    head, arm = (v - s.j['head']) @ s.head, np.minimum(fields['armL'].sample(v), fields['armR'].sample(v)) < .012
+    bare = (head[:, 2] > -.24) & (head[:, 0] > -.02) & (np.linalg.norm(head, axis=1) < .42)
+    h = rows(v, s.trunk(0), s.axes(0)[:, 2])
+    trunk = (h > 0) & (rows(v, s.trunk(.92), s.axes(.92)[:, 2]) < 0) & ~arm
+    return np.where(bare[:, None], color, np.where(trunk[:, None], scaled(s)(v, v, 1), WOOL * .85))
+
+
+def coat(s, fields):
+    """Bronze-edged iron scales from the collar to the hips, laid like a fish's."""
+    c, m = s.trunk(.45), s.axes(.45)
+    top, bottom = along(s.trunk(.92), s.axes(.92)[:, 2]), along(s.trunk(-.06), s.axes(0)[:, 2])
+    # Short in the arm, so that the crimson under it shows, but whole over the chest when an arm lies across it.
+    aside = along(s.j['chest'], s.chest[:, 1])
+    arms = [tube([s.j['shoulder' + k] + unit(s.j['elbow' + k] - s.j['shoulder' + k]) * .20, s.j['elbow' + k], s.j['hand' + k]], .22)[2] for k in 'LR']
+    f = shell(fields['waist'], c, .74, .042, lambda x, y, z: np.maximum(np.maximum(top(x, y, z), -bottom(x, y, z)), np.minimum(-np.minimum(arms[0](x, y, z), arms[1](x, y, z)), np.abs(aside(x, y, z)) - .27)), .012)
+    return [solid('Coat', f, scaled(s), .8, .04)]
 
 
 def sleeve(s, fields, tag):
@@ -179,11 +196,48 @@ def bolts():
     return parts
 
 
+def belted(s):
+    """Where the dagger's grip is on his belt, left of the buckle, and how it hangs there: slanting across his belly, where all sides but his back show it."""
+    m, turn = s.pelvis, lambda a: m[:, 0] * np.cos(a) + m[:, 1] * np.sin(a)
+    down = unit(turn(1.25) * np.cos(.45) - m[:, 2] * np.sin(.45))
+    out = unit(turn(.60) - down * float(turn(.60) @ down))
+    return s.hips + turn(.35) * .47 + m[:, 2] * .17, np.stack([down, np.cross(out, down), out], axis=1)
+
+
+@once
+def sheath():
+    """Dark leather with a brass mouth and a brass foot. Along x from the dagger's grip, as the blade is."""
+    f = Field((.02, -.13, -.09), (.82, .13, .09), .007)
+    f.add(box((.38, 0, 0), (.27, .070, .034), None, .02))
+    f.add(cone((.60, 0, 0), (.73, 0, 0), .050, .022), .03)
+    f.add(ellipsoid((.74, 0, 0), (.032, .032, .032)), .006)
+    f.add(box((.125, 0, 0), (.036, .086, .050), None, .014), .004)
+    f.add(box((.33, 0, 0), (.018, .075, .042), None, .01), .004)
+    trim = lambda v: (v[:, 0] < .166) | (v[:, 0] > .64) | (np.abs(v[:, 0] - .33) < .021)
+    return [solid('Belt sheath', f, lambda v, n, o: np.where(trim(v)[:, None], worn(GOLD, GOLD_DEEP, (1, .92, .66))(v, n, o), mix(LEATHER, LEATHER_DEEP, smoothstep(.2, -.6, grain(v, 9)) * .6)), lambda v, n, o: trim(v) * 1., .035)]
+
+
+@once
+def dagger():
+    """A broad soldier's dagger, waisted like a leaf: a gilt bar at each end of a crimson grip."""
+    x = np.linspace(.09, .74, 50)
+    t = (x - .09) / .65
+    wide = (.066 + .024 * np.sin(np.clip(t * 1.5, 0, 1) * np.pi) - .010 * np.sin(np.pi * np.clip(t / .35, 0, 1))) * np.sqrt(np.clip(1 - t ** 3.4, 0, 1)) + .001
+    f = Field((-.18, -.13, -.07), (.13, .13, .07), .007)
+    f.add(box((.082, 0, 0), (.022, .098, .034), None, .012))
+    f.add(ellipsoid((-.125, 0, 0), (.030, .062, .036)))
+    g = Field((-.14, -.06, -.06), (.09, .06, .06), .006)
+    g.add(cone((-.12, 0, 0), (.08, 0, 0), .030, .028))
+    return [blade('Dagger', x, x * 0, wide, .036 * (1 - t ** 3) + .001), solid('Dagger hilt', f, worn(GOLD, GOLD_DEEP, (1, .92, .66)), 1, .035),
+            solid('Dagger grip', g, lambda v, n, o: mix(RED, RED_DEEP, (np.mod(v[:, 0] / .040, 1) < .3) * .8), 0, .02)]
+
+
 def dress(s, fields, sway):
     m = s.pelvis
+    at, down = belted(s)
     hip = s.trunk(-.02) - m[:, 1] * .375 + m[:, 0] * -.03
     return [*coat(s, fields), *coif(s, fields), *hose(s, fields), *skirts(s, fields, sway), *sleeve(s, fields, 'R'), *sleeve(s, fields, 'L'), *spaulder(s, fields),
-            *[p.moved(leaning(m), hip) for p in bolts()], *armor.greave(s, fields, 'L'), *armor.greave(s, fields, 'R'), *boot(s, fields, 'L', .55), *boot(s, fields, 'R', .55)]
+            *[p.moved(leaning(m), hip) for p in bolts()], *[p.moved(down, at) for p in sheath()], *armor.greave(s, fields, 'L'), *armor.greave(s, fields, 'R'), *boot(s, fields, 'L', .55), *boot(s, fields, 'R', .55)]
 
 
 def leaning(m):
@@ -268,4 +322,9 @@ def carry(s, pose):
     left = -unit(side - aim * float(side @ aim))
     axes = np.stack([aim, left, np.cross(aim, left)], axis=1)
     parts = [p.moved(s.head, s.j['head'] - vec(0, 0, .02)) for p in [*cap(), tail(min(pose['sway'], 1.1), pose.get('drift', 0))]]
+    # On his belt until he draws it; there the sheath hides the blade.
+    grip, blade_ = held(s, pose) if pose.get('drawn') else belted(s)
+    parts += [p.moved(blade_, grip) for p in dagger() if pose.get('drawn') or p.name != 'Dagger']
+    if pose.get('wake'):
+        parts.append(wake(pose['wake']))
     return parts + dropped([p.moved(axes, at) for p in [*stock(), *limbs(bow['draw'], bow['bolt'])]], pose)

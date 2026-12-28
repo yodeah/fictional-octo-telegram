@@ -5,7 +5,7 @@ const close = require('./close.cjs'), flail = require('./flail.cjs'), arbalest =
 // last only now and then, and for `more`, his attacks beside the main ones, while the first bout runs.
 const sheets = { stand: /^(idle|run|dash|brace)(:|$)/, struck: /^(hurt|reel|stun|dead)/ };
 // Each fighter's main attacks. Whoever is not listed has all of his in one pack.
-const main = { gladius: ['slash', 'slam', 'stab'], maul: ['slam', 'side', 'jab'], axe: ['cleave', 'hook', 'bash'], blades: ['lunge', 'cross', 'leap'] };
+const main = { gladius: ['slash', 'slam', 'stab'], maul: ['slam', 'side', 'jab'], arbalest: ['shoot', 'butt'], axe: ['cleave', 'hook', 'bash'], blades: ['lunge', 'cross', 'leap'] };
 const sheetOf = (name, fighter) => Object.keys(sheets).find(sheet => sheets[sheet].test(name)) ?? (main[fighter]?.includes(name) ?? true ? 'blows' : 'more');
 
 // Whose clips come from where, so that one fighter's are made without the others'.
@@ -13,12 +13,12 @@ const makers = {
   gladius: () => gladius.samples(),
   maul: () => maul.samples(),
   flail: () => [...flail.samples(), ...close.samples().filter(clip => clip.name.startsWith('flail:')), ...reactions.samples('flail')],
-  arbalest: () => [...arbalest.samples(), ...close.samples().filter(clip => clip.name.startsWith('arbalest:')), ...reactions.samples('arbalest', 'arbalest:', { kick: null })],
+  arbalest: () => [...arbalest.samples(), ...close.samples().filter(clip => clip.name.startsWith('arbalest:')), ...reactions.samples('arbalest', 'arbalest:', { kick: null, ...arbalest.wounds })],
   axe: () => [...axe.samples(), ...reactions.samples('axe', 'axe:', { kick: null, ...axe.guards, ...axe.wounds })],
   blades: () => blades.samples()
 };
 // Whose pictures are older than these moves: strike a name off with his next bake.
-const unbaked = ['flail', 'arbalest'], added = /:hurt:(drag|knee)$/;
+const unbaked = ['flail'], added = /:hurt:(drag|knee)$/;
 const known = {}, madeFor = fighter => known[fighter] ??= makers[fighter]().filter(clip => !(unbaked.includes(fighter) && added.test(clip.name)));
 /** All clips, or with FIGHTER=axe in the environment only that one's, which is much quicker for a strip. */
 const asked = () => process.env.FIGHTER ? [process.env.FIGHTER] : Object.keys(makers);

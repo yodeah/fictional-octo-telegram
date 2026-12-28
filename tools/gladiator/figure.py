@@ -15,7 +15,7 @@ from sdf import unit, vec
 
 # What each of them wears, carries and is built like: how thick his parts are drawn (person.py), and whose `body` it is.
 OUTFITS = {'gladius': (legionary.dress, legionary.carry, legionary.BUILD, None), 'maul': (brawler.dress, brawler.carry, brawler.BUILD, brawler.marked),
-           'flail': (flail.dress, flail.carry, flail.BUILD, None), 'arbalest': (arbalest.dress, arbalest.carry, arbalest.BUILD, arbalest.WOOL),
+           'flail': (flail.dress, flail.carry, flail.BUILD, None), 'arbalest': (arbalest.dress, arbalest.carry, arbalest.BUILD, arbalest.under),
            'axe': (shieldmaiden.dress, shieldmaiden.carry, shieldmaiden.BUILD, shieldmaiden.under),
            'blades': (kalypso.dress, kalypso.carry, kalypso.BUILD, kalypso.under)}
 SHIELD = ('Shield face', 'Shield back', 'Shield rim', 'Boss', 'Grip bar')
@@ -105,7 +105,12 @@ def stand(pose):
     grip = vec(side[0], -side[1], side[2]) if pose.get('bow', {}).get('span', 0) > .5 else None
     joints = {k: v for k, v in pose['joints'].items() if k != 'bow'}
     fallen = pose.get('tumble') or {}
-    return person.stand(joints, pose.get('board', (0, 0)), weapon in BOTH, OUTFITS[weapon][2], grip, (fallen.get('limp', 0), 1 if fallen.get('turn', 1) > 0 else -1))
+    s = person.stand(joints, pose.get('board', (0, 0)), weapon in BOTH, OUTFITS[weapon][2], grip, (fallen.get('limp', 0), 1 if fallen.get('turn', 1) > 0 else -1))
+    if pose.get('drawn'):
+        # A dagger in the right hand: the left one alone is round the bow, where a shield's bar would lie.
+        x, y, z = pose['bow']['aim']
+        s.both, s.board = False, np.stack([s.board[:, 0], unit(vec(x, -y, z)), s.board[:, 2]], axis=1)
+    return s
 
 
 def build(pose, step=.012, who='sculpted', standing=None):

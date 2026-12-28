@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 05:55 +0100 · Cassius draws a dagger when you get close
+
+In the showcase the crossbowman no longer keeps shooting at someone in front of his nose. He lets the crossbow hang from one hand, steps back, draws the dagger from his belt and stabs, or slashes back across. He can also kick, shove with the crossbow and shoot from the hip.
+
+**Check:** open [Cassius against Kalypso](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=crossbow-blades) and wait until she reaches him.
+
 ### 2026-12-28 05:14 +0100 · Brutus with his own face and six blows
 
 In the showcase Brutus no longer looks like Varro's twin: bare chest, mohawk, leather and a hammer as big as his head, in red and in blue. He slams it into the ground, sweeps it round, swings it up from the sand under the chin, jabs with the iron butt, shoves and kicks. Life totals are set anew, so either side wins about as often.

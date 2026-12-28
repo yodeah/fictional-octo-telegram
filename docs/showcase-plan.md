@@ -13,8 +13,8 @@ In this order. The prompt at the end works through them by itself, and picks up 
 | 2 | Arena alive: lava, fire, crowd, reactions | L | done | 5e33d5c |
 | 3 | Astrid, and what every new fighter needs: a woman's body, a cloak, attack lists | L | done | 8e7e0ea, 6261fb5 |
 | 4 | Kalypso | M | done | 99990dd |
-| 5 | Varro and Brutus: fixes, new attacks, red | L | done | d64f32d, after it |
-| 6 | Drusus and Cassius: fixes, new attacks | L | open | |
+| 5 | Varro and Brutus: fixes, new attacks, red | L | done | d64f32d, 545cca1 |
+| 6 | Drusus and Cassius: fixes, new attacks | L | partly | after 545cca1 |
 | 7 | Changing line-ups, balance, download size, phone | M | partly | d64f32d |
 
 **Why this order**
@@ -186,13 +186,15 @@ What the next stage must know: names of new functions and files, decisions taken
 
 ### Stages 5 to 7
 
-- Varro (`gladius.cjs`, `legionary.py`) and Brutus (`maul.cjs`, `brawler.py`) are done. **Stage 6 is open**: the eight hours ended first. Drusus and Cassius still have their
-  first pictures and light, and only four and two attacks. So **Cassius has no dagger yet**: close up he strikes with the bow's butt, and he may shoot up to ten times in a row.
-  The page needs nothing more for it: `showcase-attacks.js` already lists their new attacks and uses each as soon as it is baked.
-- To go on: brief in `work/brief-men.md`, a beginning for Drusus in `work/flail/` (neither is in git). Then per fighter: judge, `sh work/bake.sh NAME`, distances in
-  `showcase-attacks.js`, `bash work/precheck.sh NAME`, `sh work/ship.sh TITLE`.
-- Stage 7 is live: line-ups, a start in about 6 seconds at 1 MB/s, life at the feet, even bouts (`node tools/showcase-balance.ts` in `idle/`). Missing: a new balance after stage 6,
-  and numbers from the iPhone.
+- Varro (`gladius.cjs`, `legionary.py`), Brutus (`maul.cjs`, `brawler.py`) and Cassius (`arbalest.cjs`, `arbalest.py`: dagger, backslash, kick, shove, snap shot) are done.
+- **Of stage 6, Drusus is missing**: the eight hours ended first. He still has his first pictures and light and four attacks. The page needs nothing for him: `showcase-attacks.js`
+  already lists `smash`, `bash` and `whirl` and uses each as soon as it is baked.
+- To go on: brief in `work/brief-men.md`, a beginning in `work/flail/` (neither is in git). Then judge, `sh work/bake.sh flail` (25 minutes), distances in
+  `showcase-attacks.js`, `bash work/precheck.sh flail`, `sh work/ship.sh TITLE`.
+- Decided: a man too close for the dagger's stab gives ground while he draws it (`back` in the list), rather than stabbing past the other.
+  Cassius' run keeps its long steps: the page moves everybody's feet by the same stride.
+- Stage 7 is live: line-ups, a start in about 6 seconds at 1 MB/s, life at the feet, even bouts (`node tools/showcase-balance.ts` in `idle/`). Missing: a new balance once Drusus is
+  done, and numbers from the iPhone.
 - The coloured attack wedges on the floor are off on this page: they covered the arena. About 3% of the blows land on somebody the picture does not quite reach.
 - A phone unpacks the next line-up only when the bout is over, and looks ahead by three pictures: more was thrown away unseen.
 

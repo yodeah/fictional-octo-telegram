@@ -126,7 +126,7 @@ test('GIVEN someone too far off for any blow WHEN an attack begins anyway THEN t
 
 test('GIVEN a leap WHEN it winds up THEN it carries her to where the blow is drawn for, and no nearer', async () => {
   const { duel, wits, one, two, cast } = await pair('blades-hammer', 4.2), { contact } = cast[0].blows.leap;
-  one.action = { id: 99, blow: 'leap', t: 0, windup: contact, active: .1, recover: .4, angle: 0, rival: 1, room: 2.4, leap: 2 };
+  one.action = { id: 99, blow: 'leap', t: 0, windup: contact, active: .1, recover: .4, angle: 0, rival: 1, room: 2.4, leap: 2, back: 0 };
   while (one.action.t < contact) { one.action.t += 1 / 60; wits.step(1 / 60); }
   assert.ok(Math.abs(two.x - one.x - 2.4) < .02, `she lands ${(two.x - one.x).toFixed(2)} from him`);
   const landed = one.x;
@@ -138,6 +138,12 @@ test('GIVEN a leap WHEN it winds up THEN it carries her to where the blow is dra
   one.action.t = .2;
   wits.step(1 / 60);
   assert.equal(one.x, landed, 'and a stunned one goes nowhere');
+});
+
+test('GIVEN a dagger drawn on a man who stands too close WHEN it winds up THEN he gives ground to where the stab is drawn for, and stays there', async () => {
+  const { wits, one, two } = await pair('crossbow-hammer', 1.6), a = one.action = { id: 99, blow: 'dagger', t: 0, windup: .3, active: .1, recover: .35, angle: 0, rival: 1, room: 2.6, leap: .4, back: 1.3 };
+  while (a.t < .3) { a.t += 1 / 60; wits.step(1 / 60); }
+  assert.ok(Math.abs(two.x - one.x - 2.6) < .02 && a.leap === .4, `he stabs from ${(two.x - one.x).toFixed(2)}`);
 });
 
 test('GIVEN a blow with a second half WHEN its moment comes THEN it lands once more, with numbers and a wound of its own', async () => {

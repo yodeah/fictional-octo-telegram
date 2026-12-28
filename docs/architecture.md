@@ -256,11 +256,11 @@ public/fight.html ── <script> tags ─────────────�
    `arena.py` models and paints that arena in Blender with the fighters' material and camera, and writes everything in
    `idle/public/sprites/arena/`; the files are listed in [showcase-plan.md](showcase-plan.md).
 
-   What they do is keyed in `tools/gladiator/`: `flail.cjs`, `arbalest.cjs`, `close.cjs` (shoves and guards of the other
-   two) and `reactions.cjs` (dash, three ways of being hit, reel, kick, brace, stun and two deaths, as offsets from any
+   What they do is keyed in `tools/gladiator/`: one file a fighter (`gladius.cjs`, `maul.cjs`, `flail.cjs`, `arbalest.cjs`, `axe.cjs`,
+   `blades.cjs`), `close.cjs` (older shoves and guards) and `reactions.cjs` (dash, three ways of being hit, reel, kick, brace, stun and two deaths, as offsets from any
    fighter's guard). `chain.cjs` simulates the flail's chain and head from the keyed handle, and its drag goes back into
    the arm and trunk; a dropped weapon falls by it too. `clips.cjs` lists every clip by fighter, with where hips and head
-   are in each picture. `pieces.py`, `flail.py` and `arbalest.py` model what the two new men wear and carry, and `figure.py`
+   are in each picture. `pieces.py`, `legionary.py`, `brawler.py`, `flail.py` and `arbalest.py` model what the men wear and carry, and `figure.py`
    puts a pose together. `strip.py` renders a film strip to judge poses by before a full bake:
 
    ```bash

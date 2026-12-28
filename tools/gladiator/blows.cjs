@@ -185,20 +185,25 @@ function skeleton(c, y = 0) {
   const pair = (middle, turn, half, tilt) => [-1, 1].map(side => add(middle, [-Math.sin(turn) * half * side, Math.cos(turn) * half * side, -tilt * half * side]));
   const [hipL, hipR] = pair(hips, c.hips, .21, 0);
   const [shoulderL, shoulderR] = pair(add(chest, [0, 0, .11]), c.chest, .48, c.bank);
-  const aim = c.bowX !== undefined ? way(c.bowTurn, c.bowLift) : c.heft === undefined ? way(c.bladeTurn, c.bladeLift) : c.yaw === undefined ? circle(c.plane, c.heft) : way(c.yaw, c.heft);
+  const blade = c.heft === undefined ? way(c.bladeTurn, c.bladeLift) : c.yaw === undefined ? circle(c.plane, c.heft) : way(c.yaw, c.heft);
   let right = c.heft === undefined ? add(shoulderR, way(c.handTurn, c.handLift), c.reach) : [c.anchor + c.handX, c.handY, c.handZ];
   let left = [c.anchor + c.shieldX, c.shieldY, c.shieldZ];
-  let bow = c.bowX !== undefined && { at: [c.anchor + c.bowX, c.bowY, c.bowZ], ...bowAxes(c) };
+  let nock = c.bowX !== undefined && [c.anchor + c.bowX, c.bowY, c.bowZ];
   // Where the hands are given against the ground, a body that is thrown about takes them along.
   if (c.follows) {
     const from = c.follows, a = c.chest - from.turn, middle = shoulderL.map((v, i) => (v + shoulderR[i]) / 2);
     const along = spot => { const [x, y, z] = sub(spot, from.at); return add(middle, [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z]); };
     if (c.heft !== undefined) right = along(right);
     left = along(left);
-    if (bow) bow = { ...bow, at: along(bow.at) };
+    if (nock) nock = along(nock);
   }
+  const bow = nock && { at: nock, ...bowAxes(c, nock[2]) }, aim = bow && !(c.free > .5) ? bow.aim : blade;
   if (c.tug) right = add(right, c.tug);
-  if (bow) [right, left] = onBow(c, bow, hips).map((hand, side) => within(hand, side ? shoulderL : shoulderR));
+  if (bow) {
+    // `free` is how far his right hand has left the bow, for the dagger.
+    const [holds, under] = onBow(c, bow, hips), spot = [c.anchor + c.handX, c.handY, c.handZ];
+    [right, left] = [within(c.free ? holds.map((v, i) => v + (spot[i] - v) * c.free) : holds, shoulderR), within(under, shoulderL)];
+  }
   else if (c.heft !== undefined) {
     // Both hands stay on the haft: it is drawn in until each arm reaches.
     for (let i = 0; i < 12; i++) {
@@ -241,16 +246,18 @@ function twirled(j, { spin, spinX, spinY, shieldTurn, shieldTilt }) {
 // The crossbow lies along its own aim, `side` its right limb and `top` the groove. From the grip: butt behind, then the nut
 // that holds the string, the limbs and the stirrup in front.
 const BOW = { butt: -.50, nut: .20, slack: .80, fore: .60, stirrup: 1.30 };
-function bowAxes(c) {
-  const aim = way(c.bowTurn, c.bowLift), flat = [-Math.sin(c.bowTurn), Math.cos(c.bowTurn), 0], up = [-Math.cos(c.bowTurn) * Math.sin(c.bowLift), -Math.sin(c.bowTurn) * Math.sin(c.bowLift), Math.cos(c.bowLift)];
+function bowAxes(c, high) {
+  // However far he sinks, its nose stays out of the sand.
+  const lift = Math.max(c.bowLift, Math.asin(Math.max(-1, (.02 - high) / 1.32)));
+  const aim = way(c.bowTurn, lift), flat = [-Math.sin(c.bowTurn), Math.cos(c.bowTurn), 0], up = [-Math.cos(c.bowTurn) * Math.sin(lift), -Math.sin(c.bowTurn) * Math.sin(lift), Math.cos(lift)];
   const roll = c.bowRoll;
   return { aim, side: add(flat.map(v => v * Math.cos(roll)), up, -Math.sin(roll)), draw: c.draw };
 }
-// Where his hands are on it: one at the lever and one under the fore-end, or both on the string (`span`), or the right one
+// Where his hands are on it: one at the lever and one under the fore-end (`slip` nearer the grip, to let it hang), or both on the string (`span`), or the right one
 // down at the quiver for a bolt (`fetch`).
 function onBow(c, { at, aim, side, draw }, hips) {
   const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), string = add(at, aim, BOW.slack + (BOW.nut - BOW.slack) * draw);
-  const hold = [add(at, [0, 0, -.05]), add(add(at, aim, BOW.fore), [0, 0, -.06])];
+  const hold = [add(at, [0, 0, -.05]), add(add(at, aim, BOW.fore - c.slip), [0, 0, -.06])];
   const pull = [add(string, side, .17), add(string, side, -.17)];
   return [mix(mix(hold[0], pull[0], c.span), add(hips, [-.02, .40, .10]), c.fetch), mix(hold[1], pull[1], c.span)];
 }
@@ -357,15 +364,16 @@ function animate(name) {
     // Where the weapon was over the last instants, for the smear.
     const wake = wakeOf(time), quick = hung ? wakeOf(time - .016)[0][1] : tip(Math.max(0, time - .016));
     const speed = size(sub(hung ? wake[0][1] : tip(time), quick)) / .016;
-    // A head that doubles back on itself, or has already struck, leaves no clean smear.
+    // A head that doubles back on itself, or has already struck, leaves no clean smear, nor does a dagger being drawn.
     const [from, , , , , , , to] = wake.map(([, spot]) => spot), [now, just] = [from, wake[1][1]];
     const clean = !hung || time <= blow.contact + .02 && dot(unit(sub(now, just)), unit(sub(from, to))) > .55;
     const dropped = drops !== undefined && time >= drops && placed(time);
     return {
-      joints: { ...j, side: j.bow?.side ?? facing(time, unit(j.aim), c) }, ...trail(time), stride: 0, loose: borne(time).loose, weapon,
-      board: both ? [0, 0] : [c.shieldTurn, c.shieldTilt], wake: strikes && strikes !== 'thrust' && clean && speed > kit.smear ? wake : null,
+      joints: { ...j, side: !(c.free > .5) && j.bow?.side || facing(time, unit(j.aim), c) }, ...trail(time), stride: 0, loose: borne(time).loose, weapon,
+      board: both ? [0, 0] : [c.shieldTurn, c.shieldTilt], wake: strikes && strikes !== 'thrust' && clean && speed > kit.smear && !(blow.drawn && c.edge < .3) ? wake : null,
       ...hung && { chain: hung[at(time)].points }, ...dropped && { placed: { at: dropped.handR, aim: unit(dropped.aim), side: dropped.side } },
       ...j.bow && { bow: { ...j.bow, bolt: !!blow.bolts && time >= blow.bolts[0] && time < blow.bolts[1], span: c.span } },
+      ...blow.drawn && time >= blow.drawn[0] && time < blow.drawn[1] && { drawn: true },
       ...fall && { tumble: { turn: falls(time), pivot: blow.pivot ?? 0, limp } },
       ...kit.drape && { cloth: cloth(time) }
     };

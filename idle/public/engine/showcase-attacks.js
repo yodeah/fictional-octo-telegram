@@ -13,7 +13,7 @@
   // kind     cut, point or blunt: the mark it leaves. guard: how it is met, deflect or high; anything else with the shield
   // likes    how much likelier it is if he is guarding, reeling, winding (up), far, near, or two of them stand close (pair)
   // after    what it follows well
-  // leap     how far he throws himself forward in the windup; pull: hauls the man in; lift: how high it throws him;
+  // leap     how far he throws himself forward in the windup; back: how far he gives ground in it instead; pull: hauls the man in; lift: how high it throws him;
   // opens    seconds his shield hangs low; hits: 2 sweeps two men; stops: knocks a windup out of his hands
   const lists = {
     gladius: {
@@ -46,11 +46,11 @@
     arbalest: {
       shoot: { room: null, best: 7, from: 3.6, to: 9.8, damage: 31, stance: 38, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { far: 2 } },
       snap: { room: null, best: 4, from: 2.4, to: 9.8, damage: 20, stance: 26, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { winding: 1.5 } },
-      dagger: { room: 1.6, leap: .4, damage: 17, stance: 18, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', often: 2, likes: { near: 1.5 } },
-      backslash: { room: 1.7, leap: .4, damage: 14, stance: 22, hurt: 'turn', falls: 'knees', often: 1.5, likes: { near: 1.3 }, after: ['dagger'] },
+      dagger: { room: 2.75, from: 1.1, leap: .4, back: 1.3, damage: 17, stance: 18, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', often: 2, likes: { near: 1.5 } },
+      backslash: { room: 2.4, from: 1.1, leap: .4, back: 1, damage: 14, stance: 22, hurt: 'turn', falls: 'knees', often: 1.5, likes: { near: 1.3 }, after: ['dagger'] },
       butt: { room: 1.5, leap: .3, damage: 15, stance: 40, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { winding: 2 } },
-      shove: { room: 1.5, leap: .3, damage: 6, stance: 34, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, after: ['backslash'] },
-      kick: { room: 1.6, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { guarding: 1.5 } }
+      shove: { room: 1.8, leap: .3, damage: 6, stance: 34, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, after: ['backslash'] },
+      kick: { room: 2.15, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { guarding: 1.5 } }
     },
     axe: {
       cleave: { room: 2.6, damage: 31, stance: 50, heavy: true, hurt: 'rock', falls: 'back', guard: 'high', likes: { reeling: 3, far: 1.3 }, after: ['hook'] },
@@ -159,7 +159,7 @@
       const shape = room === null ? 'bolt' : blow.radius ? 'slam' : blow.kind === 'point' ? 'thrust' : 'arc';
       Object.assign(a, {
         blow: name, name, weapon: `${fighter}:${name}`, alt: room !== null, kind: room !== null && room < 2 ? 'close' : 'attack', shape, rival: rival.index, room,
-        windup: contact, active: ACTIVE, recover: seconds - contact - ACTIVE, lunge: 0, again, leap: blow.leap ?? 0,
+        windup: contact, active: ACTIVE, recover: seconds - contact - ACTIVE, lunge: 0, again, leap: blow.leap ?? 0, back: blow.back ?? 0,
         reach: room === null ? own[name].to : blow.reach ?? room + SLACK, radius: blow.radius, spread: room === null ? undefined : blow.hits ? 2.6 : blow.kind === 'point' ? .6 : .85
       });
     }
@@ -193,11 +193,13 @@
     }
 
     // The last stretch to his man, while the windup carries him there; he never gets closer than the blow is drawn for.
+    // Who is too close for it already gives ground while he draws.
     function spring(f, a, dt) {
-      if (!a.leap || a.t <= a.windup * .3 || a.t > a.windup + dt / 2) return;
+      if (!(a.leap || a.back) || a.t <= a.windup * .3 || a.t > a.windup + dt / 2) return;
       const rival = duel.fighters[a.rival], part = Math.min(1, dt / Math.max(dt, a.windup - a.t + dt));
-      const step = clamp(dist(f, rival) - a.room, 0, a.leap) * part;
-      a.leap -= step;
+      const step = clamp(dist(f, rival) - a.room, -a.back, a.leap) * part;
+      if (step > 0) a.leap -= step;
+      else a.back += step;
       f.x += Math.cos(a.angle) * step;
       f.y += Math.sin(a.angle) * step;
     }
