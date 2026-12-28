@@ -34,7 +34,7 @@
     ${FRAME}`;
   const STILL = `${HEAD}
     void main() { gl_FragColor = vec4(ground(vec2(0.)) * frame(), 1.); }`;
-  // `shimmer`: hot air trembles over the lava and a little way up from it.
+  // `shimmer`: hot air trembles over the lava, the grates and the cracks, and for a way up from them.
   const flowing = shimmer => `${HEAD}
     uniform sampler2D flowMap, lavaPicture;
     uniform highp float time;
@@ -48,8 +48,10 @@
     void main() {
       highp vec2 at = wide;
       vec2 air = vec2(0.);
-      ${shimmer ? `float hot = texture2D(flowMap, vec2(clamp(at.x, .002, .998) * .5 + .5, at.y + .014)).r;
-      air = hot * vec2(sin(time * 5.1 + at.y * 310. + sin(at.x * 70. + time * 1.7) * 2.), .6 * sin(time * 4.3 + at.y * 230. + at.x * 110.)) * .035;
+      ${shimmer ? `highp float below = clamp(at.x, .002, .998) * .5 + .5;
+      vec2 close = texture2D(flowMap, vec2(below, at.y + .014)).rg, deep = texture2D(flowMap, vec2(below, at.y + .04)).rg;
+      float hot = max(max(close.r, close.g * .8), max(deep.r, deep.g) * .55) * (1. + .6 * heat);
+      air = hot * vec2(sin(time * 5.1 + at.y * 310. + sin(at.x * 70. + time * 1.7) * 2.), .6 * sin(time * 4.3 + at.y * 230. + at.x * 110.)) * .042;
       at += air / vec2(30., 40.);` : ''}
       vec3 color = ground(air);
       // The map's two halves lie side by side: which way it flows, and where there is what.

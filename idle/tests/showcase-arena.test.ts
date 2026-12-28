@@ -62,11 +62,13 @@ function page({ gl = true, broken = {}, missing = '', crowd = false }: { gl?: bo
     }
   });
   scope.window = scope;
-  for (const part of ['pace', 'ground', 'crowd', 'life', 'arena']) {
+  for (const part of ['pace', 'ground', 'crowd', 'life', 'fire', 'blood', 'arena']) {
     const file = new URL(`engine/showcase-${part}.js`, folder);
     runInContext(readFileSync(file, 'utf8'), scope, { filename: file.href });
   }
-  const ctx: any = { drawn: [] as unknown[][], drawImage(...args: unknown[]) { this.drawn.push(args); } };
+  // Whatever is painted by hand is in `lines`.
+  const drawn: unknown[][] = [], lines: Call[] = [], own: Record<string, unknown> = { drawn, lines, drawImage: (...args: unknown[]) => { drawn.push(args); } };
+  const ctx: any = new Proxy(own, { get: (target, key: string) => key in target ? target[key] : (...args: any[]) => { lines.push([key, ...args]); } });
   return { scope, canvas, calls, pictures, fetched, warned, heard, painted, ctx, load: (options?: object) => scope.HadesShowcaseArena.load(canvas, options) };
 }
 
@@ -155,15 +157,15 @@ test('GIVEN the layout WHEN pieces and fires are drawn THEN each is cut from its
     const at = page(), { stage } = await at.load({ small }), dots = small ? .6 : 1;
     assert.deepEqual(plain(stage.pieces.slice(0, 4).map(({ depth, x0, x1, tall }: any) => ({ depth, x0, x1, tall }))), [
       { depth: -3, x0: -4, x1: -3, tall: true }, { depth: 6, x0: 2, x1: 5, tall: false },
-      { depth: -4 / .64 + 1.01, x0: -9, x1: -9, tall: false }, { depth: 7.01, x0: 9, x1: 9, tall: false }
+      { depth: -4 / .64 + 1.25, x0: -9, x1: -9, tall: false }, { depth: 7.25, x0: 9, x1: 9, tall: false }
     ]);
     stage.pieces[0].draw(at.ctx, viewed());
     const [atlas, ...cut] = at.ctx.drawn.pop();
     assert.equal(atlas.name, small ? 'pieces-small.webp' : 'pieces.webp');
     assert.deepEqual(cut, [10 * dots, 20 * dots, 100 * dots, 300 * dots, -4, -5, 1, 3]);
-    const cells = [0, .1].map(clock => { stage.pieces[2].draw(at.ctx, viewed({ clock })); return at.ctx.drawn.pop(); });
-    assert.notEqual(cells[0]![1], cells[1]![1], 'the fire moves');
-    assert.ok(cells[0]![6] < -4 && cells[0]![6] + cells[0]![8] > -4, 'around its foot');
+    const [one, other] = [0, .1].map(clock => { stage.pieces[2].draw(at.ctx, viewed({ clock })); return at.ctx.lines.splice(0) as Call[]; });
+    assert.notDeepEqual(one, other, 'the fire moves');
+    assert.ok(one!.filter(([name]) => name === 'moveTo').some(([, x, y]) => Math.abs(x + 9) < .5 && y === -4), 'on its foot');
   }
 });
 
@@ -309,12 +311,12 @@ test('GIVEN a death and a slam WHEN the ground is drawn THEN the lava is hotter 
   assert.ok(flares[0] === 1 && Math.abs(flares[1] - 1.28) < 1e-6 && flares[2] > .9);
 });
 
-test('GIVEN a map with lava far below WHEN the camera shows it THEN embers and smoke come from there, and none are left after the first step', async () => {
+test('GIVEN a map with lava far below WHEN the camera shows it THEN embers, smoke and flames come from there, and none are left after the first step', async () => {
   const at = page(), arena = await at.load(), view = viewed({ x: 900, y: -500 });
   for (let i = 1; i <= 60; i++) arena.stage.back(at.ctx, { ...view, clock: 3 + i / 60 });
   at.ctx.drawn.length = 0;
   const all = () => { arena.stage.back(at.ctx, view); arena.stage.front(at.ctx, view); return at.ctx.drawn.splice(0) as any[][]; };
-  const places = all().map(([, , , , , x, y, wide]) => [x + wide / 2, y + wide / 2]);
+  const places = all().map(args => args.slice(-4)).map(([x, y, wide, high]) => [x + wide / 2, y + high / 2]);
   assert.ok(places.length > 40);
   assert.ok(places.every(([x, y]) => Math.abs(x + 14.5) < 2 && y > 14 && y < 20.5), 'around its square');
   arena.ease(1);

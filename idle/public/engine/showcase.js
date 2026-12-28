@@ -263,6 +263,8 @@
     $('again').disabled = $('slow').disabled = false;
     arena.ease(pace.step);
     arena.stage.pieces.push(Feet.mark(() => duel));
+    // On his knees he falls toward the blow, otherwise away from it.
+    arena.stage.blood.reach = i => stage.showing(i) === 'dead:knees' ? -.8 : 1.6;
     Render.init($('arena'), { stage: arena.stage });
     begin();
     last = since = performance.now();

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 07:57 +0100 · Fire, heat and new blood in the lava arena
+
+The lava arena burns: big flames in every bowl, tongues of fire from the cracks and the lava, bursting bubbles, hot air and falling ash. Blood now flies in strands that tear into drops, narrow for a thrust and wide for a crushing blow, and a pool spreads under the fallen. The Fight Sim's arenas keep their own blood.
+
+**Check:** open `showcase.html` or `real-3d.html`, watch a heavy hit in slow motion and wait for the first death.
+
 ### 2026-12-28 07:23 +0100 · Varro and Kalypso in real 3D
 
 A trial page shows Varro against Kalypso as real 3D models over the lava, with every move they have. They turn smoothly to any side, and one movement flows into the next. Switch to the baked pictures and back during the bout, or look closer and turn either fighter by hand.

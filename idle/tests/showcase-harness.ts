@@ -114,7 +114,7 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
     const file = new URL(`engine/${name}.js`, folder);
     runInContext(readFileSync(file, 'utf8'), scope, { filename: file.href });
   };
-  for (const part of ['pace', 'ground', 'crowd', 'life', 'arena', 'cast', 'lineup', 'feet', 'attacks']) run(`showcase-${part}`);
+  for (const part of ['pace', 'ground', 'crowd', 'life', 'fire', 'blood', 'arena', 'cast', 'lineup', 'feet', 'attacks']) run(`showcase-${part}`);
   run('showcase-moves');
   run('showcase-bout');
   if (!drawn) Object.assign(scope.HadesRender, { draw() {}, onEvent() {} });

@@ -1,7 +1,7 @@
 // The showcase's own arena, a fighting pit over a lake of lava (tools/gladiator/arena.py): its files, its map for the
 // rules, and the stage the renderer sets its fighters on.
 (function () {
-  const { HadesData: { maps }, HadesShowcaseGround: Ground, HadesShowcaseCrowd: Crowd, HadesShowcaseLife: Life } = window;
+  const { HadesData: { maps }, HadesShowcaseGround: Ground, HadesShowcaseCrowd: Crowd, HadesShowcaseLife: Life, HadesShowcaseFire: Fire, HadesShowcaseBlood: Blood } = window;
   const folder = new URL('../sprites/arena/', document.currentScript.src);
   const K = .64, MAP = 'firepit';
   // Pixels a unit in the pictures of what can be walked behind, and how much smaller the phone's are.
@@ -13,54 +13,11 @@
   // Its middle is empty, and nothing stops a body but the edge.
   maps[MAP] = { name: 'Fire pit', a: 10.2, b: 6.9, obstacles: [] };
 
-  // ---- The fire in the bowls ----
-  // Painted once, a loop of pictures side by side. In a cell the flame's foot is at 0, 0 and its size is 1.
-  const CELL = { frames: 12, dots: 96, x: -.8, y: -1.45, w: 1.6, h: 1.7 };
-
-  function tongue(g, x, wide, tall, lean, color) {
-    g.beginPath();
-    g.moveTo(x - wide, 0);
-    g.bezierCurveTo(x - wide * 1.15, -tall * .45, x + lean - wide * .15, -tall * .6, x + lean * 1.6, -tall);
-    g.bezierCurveTo(x + lean + wide * .45, -tall * .6, x + wide * 1.2, -tall * .4, x + wide, 0);
-    g.quadraticCurveTo(x, wide * .55, x - wide, 0);
-    g.fillStyle = color;
-    g.fill();
-  }
-
-  function paintFire() {
-    const { frames, dots, x, y, w, h } = CELL;
-    const sheet = Object.assign(document.createElement('canvas'), { width: Math.ceil(frames * w * dots), height: Math.ceil(h * dots) }), g = sheet.getContext('2d');
-    for (let frame = 0; frame < frames; frame++) {
-      // Whole waves in a loop, so that its end meets its beginning.
-      const wave = (times, at) => Math.sin((frame / frames * times + at) * Math.PI * 2);
-      g.setTransform(dots, 0, 0, dots, (frame * w - x) * dots, -y * dots);
-      const glow = g.createRadialGradient(0, -.4, 0, 0, -.4, .78);
-      glow.addColorStop(0, 'rgba(255,140,40,.42)');
-      glow.addColorStop(1, 'rgba(255,90,20,0)');
-      g.fillStyle = glow;
-      g.fillRect(x, y, w, h);
-      for (const [grown, color] of [[1.14, '#3a0d06'], [1, '#d6420f']]) {
-        tongue(g, -.2, .13 * grown, (.55 + wave(2, .1) * .13) * grown, -.08 + wave(1, .3) * .05, color);
-        tongue(g, .21, .12 * grown, (.5 + wave(3, .6) * .12) * grown, .07 + wave(1, .8) * .05, color);
-        tongue(g, 0, .27 * grown, (.98 + wave(2, .4) * .12) * grown, wave(1, 0) * .09, color);
-      }
-      tongue(g, 0, .19, .7 + wave(2, .5) * .09, wave(1, .05) * .07, '#ff9a26');
-      tongue(g, 0, .11, .42 + wave(3, .2) * .06, wave(1, .1) * .04, '#ffe48a');
-    }
-    return sheet;
-  }
-
-  // The bowls are drawn among the fighters, so each fire goes with its own.
-  function fireOf(sheet, [x, y, size, depth = y / K + 1], i) {
-    const { frames, dots } = CELL;
-    return {
-      depth: depth + .01, x0: x, x1: x, tall: false,
-      draw: (ctx, view) => {
-        const frame = Math.floor(view.clock * 13 + i * 5) % frames;
-        ctx.drawImage(sheet, frame * CELL.w * dots, 0, CELL.w * dots, CELL.h * dots, x + CELL.x * size, y + CELL.y * size, CELL.w * size, CELL.h * size);
-      }
-    };
-  }
+  // The bowls are drawn among the fighters, so each fire goes just in front of its own.
+  const fireOf = (fire, [x, y, size, depth = y / K + 1], i) => ({
+    depth: depth + .25, x0: x, x1: x, tall: false,
+    draw: (ctx, view) => fire.bowl(ctx, x, y, size, view.clock, i)
+  });
 
   function pieceOf(atlas, dots, [x, y, w, h, left, top, depth]) {
     const wide = w / FINE, high = h / FINE;
@@ -104,22 +61,26 @@
     // Kept as they came: the browser can take the graphics chip away at any time, and then they are needed again.
     const read = name => createImageBitmap(packed[name], { premultiplyAlpha: 'premultiply' });
 
-    const { pieces, bowls, seats, dead } = packed.layout, crowd = dead ? Crowd.gather(seats, dead) : null;
+    const { pieces, bowls, seats, dead, grates, cracks } = packed.layout, crowd = dead ? Crowd.gather(seats, dead) : null;
     // The still picture, unpacked only where or while the ground can't be drawn.
     let still = null;
     const stand = async () => { still = await Promise.all(['floor', 'beyond', ...crowd ? ['dead'] : []].map(read)); };
     const ground = await Ground.open(canvas, { read, lost: stand, sharpest: small ? 1.3 : 1.5, shimmer: !small, crowd, dots });
     if (!ground.alive) await stand();
 
-    const atlas = await read('pieces'), fire = paintFire(), flow = await read('flow');
-    const life = Life.wake({ layout: packed.layout, lava: poolsOf(flow), crowd, small });
+    const atlas = await read('pieces'), flow = await read('flow'), lava = poolsOf(flow);
+    const life = Life.wake({ layout: packed.layout, lava, crowd, small });
+    const onScreen = places => places.map(([x, y]) => [x, y * K]);
+    const fire = Fire.kindle({ grates: onScreen(grates), cracks: onScreen(cracks), lava, small });
     flow.close();
     let levels = levelsOf(0);
     const stage = {
       sharpness: 1,
+      blood: Blood.pour(),
       pieces: [...pieces.map(piece => pieceOf(atlas, dots, piece)), ...bowls.map((bowl, i) => fireOf(fire, bowl, i)), ...life.pieces],
       back(ctx, view) {
         life.step(view);
+        fire.step(view, life.mood);
         if (ground.draw(view, levels, life.mood)) {
           for (const picture of still ?? []) picture.close();
           still = null;
@@ -128,9 +89,13 @@
           ctx.drawImage(still[0], ...BOUNDS);
           if (levels.lively) crowd?.draw(ctx, still[2], dots);
         }
+        fire.back(ctx);
         life.back(ctx);
       },
-      front: life.front
+      front(ctx, view) {
+        fire.front(ctx);
+        life.front(ctx, view);
+      }
     };
     return {
       /** For the renderer. */
@@ -143,7 +108,7 @@
       ease(step) {
         levels = levelsOf(step);
         stage.sharpness = levels.sharpness;
-        life.airy = levels.airy;
+        life.airy = fire.airy = levels.airy;
         life.lively = levels.lively;
       }
     };

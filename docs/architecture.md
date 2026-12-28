@@ -243,13 +243,18 @@ public/fight.html ── <script> tags ─────────────�
    what it always drew; `render-stage.test.ts` and the pinned traces hold that.
 
    - `showcase-arena.js` loads the pictures, adds the map and makes the stage: cut-outs a fighter can walk behind, and the fire in the bowls.
+   - `showcase-fire.js` paints fire and heat: the bowls' flames, tongues on open lava and in cracks, bubbles that burst, glowing air over everything hot and
+     falling ash (at most 14 tongues, 7 bubbles, 16 curls of air and 26 flakes, on phones 6, 3, 7 and 10). They choose places the camera sees. A flame is worked out
+     from the clock alone, so it stands still in a pause. On computers the ground's shader also makes the air tremble over lava, grates and cracks.
+   - `showcase-blood.js` is the stage's `blood`. Where a stage has one, `render-effects.js` asks it for the drops of a wound (`shed`, by the kind of blow), their
+     look in the air (`fly`) and on the floor (`drop`, `splats`), the pools (`lie`) and where a body lies (`reach`). The game's own arenas have none and keep theirs.
    - `showcase-ground.js` draws the arena on a second canvas underneath, in one WebGL pass: two copies of the lava texture slide along a flow map and
      fade into each other, cracks and grates pulse, and lava and bowls light the stone. Without WebGL, or after its context is lost, the still
      picture is drawn in 2D.
    - `showcase-life.js` moves embers, smoke and steam (at most 60 and 10, on phones 24 and 5) and turns what happens in the bout into flares of the cracks
      and a surge of the lava. `showcase-crowd.js` seats the dead (`dead` and `seats` in `arena.json`) and lets them stir, leap and cheer; the graphics chip
      draws them all in one call. Both hear of a blow through `arena.hear` and never touch the bout: no dice of the sim's, no damage.
-   - `showcase-pace.js` watches the frame times. Under 50 fps for two seconds it goes one step down: 1 no embers and smoke, 2 no moving crowd, 3 lava at half
+   - `showcase-pace.js` watches the frame times. Under 50 fps for two seconds it goes one step down: 1 no embers, smoke, heat and flames but those of the bowls, 2 no moving crowd, 3 lava at half
      the rate, 4 still lava, 5 canvases at 70%. A steady 30 fps with little work is the browser's own limit (an iPhone in Low Power Mode): it tries
      the last step for a moment and goes back if nothing got faster. The step stands beside the frame rate; `?step=3` forces one.
 
