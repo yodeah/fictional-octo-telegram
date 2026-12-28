@@ -26,8 +26,10 @@ function forge(options?: object) {
     document: { createElement: () => ({ getContext: () => brush().ctx }) }, HadesDraw: { state: { particles } }
   });
   scope.window = scope;
-  const file = new URL('../public/engine/showcase-sparks.js', import.meta.url);
-  runInContext(readFileSync(file, 'utf8'), scope, { filename: file.href });
+  for (const part of ['magic', 'sparks']) {
+    const file = new URL(`../public/engine/showcase-${part}.js`, import.meta.url);
+    runInContext(readFileSync(file, 'utf8'), scope, { filename: file.href });
+  }
   const sparks = scope.HadesShowcaseSparks.strike(options);
   const man = (index: number, more: object = {}) => ({ index, x: index * 2, y: 0, vx: 0, vy: 0, stride: 0, gait: 0, weapon: 'gladius', ...more });
   const duel = { fighters: [man(0), man(1, { weapon: 'dual' })] as any[], projectiles: [] as any[] };

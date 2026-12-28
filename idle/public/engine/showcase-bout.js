@@ -42,6 +42,7 @@
       // A critical one is felt by both: it throws him farther, the picture holds longer, and he is over it when he has shown what it did to him.
       if (e.opening) blow.impact = { ...blow.impact, push: blow.impact.push * Openings.THROWS, freeze: blow.impact.freeze * Openings.HOLDS };
       const { push, stagger } = blow.impact, victim = duel.fighters[e.who], way = blow.line.pull ? -1 : 1;
+      Spells.shatter(duel, victim);
       victim.vx = e.dirX * push * way * 7;
       victim.vy = e.dirY * push * way * 7;
       const reels = Math.max(stagger > .4 ? stagger : 0, blow.down);
@@ -50,6 +51,7 @@
         victim.stunnedUntil = Math.max(victim.stunnedUntil, duel.time + reels);
         victim.action = null;
       }
+      if (blow.line.freezes) Spells.freeze(duel, victim, blow.line.freezes);
       return blow;
     }
 
@@ -91,7 +93,7 @@
       stage.foresee();
       for (const e of duel.events) {
         wits.openings.hear(e);
-        if (e.type === 'shoot') Spells.kindle(duel, duel.fighters[e.who]);
+        if (e.type === 'shoot') Spells.kindle(duel, duel.fighters[e.who], Attacks.magicOf);
         const thrown = e.type === 'hit' && e.dirX !== undefined;
         told(e, thrown ? weigh(e) : undefined, thrown, e.type === 'block' || e.blade ? parted(e) : undefined);
         if (e.type === 'shoot') stage.loosed(e.who);

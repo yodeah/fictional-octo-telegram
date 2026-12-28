@@ -212,7 +212,9 @@
     /** The renderer's question: what does this fighter look like now? */
     function picture(f, facing, anim, _shape, progress) {
       const clip = cast[f.index], state = states[f.index];
-      let [name, at, angle, [x, y] = [0, 0], part] = doing(f, facing, anim, progress);
+      // In ice he stays exactly as it caught him.
+      if (!(f.frozenUntil > duel.time && !f.dead && state.held)) state.held = doing(f, facing, anim, progress);
+      let [name, at, angle, [x, y] = [0, 0], part] = state.held;
       // Whatever happens, he is never without a picture.
       if (!clip.loaded(name)) [name, at, angle] = ['idle', duel.time * .8, facing];
       const view = angle === undefined ? state.view : sideOf(f, state, angle), frame = clip.frameOf(name, at);

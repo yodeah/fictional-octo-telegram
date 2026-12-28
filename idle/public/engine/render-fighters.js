@@ -273,7 +273,10 @@
         spell ? hexRgb(spell.color) : looks[f.team].glow, .3 + t * .55);
       S.ctx.restore();
     }
-    if (f.frozenUntil > duel.time && !f.dead) {
+    const iced = f.frozenUntil > duel.time && !f.dead, { sparks } = S.stage ?? {};
+    // A page's stage may have ice of its own.
+    if (iced && sparks?.ice) sparks.ice(S.ctx, f, duel.time - f.frozenAt, sx, sy, S.unit);
+    else if (iced) {
       S.ctx.save();
       S.ctx.globalAlpha = .6;
       for (let i = 0; i < 9; i++) {
@@ -283,7 +286,7 @@
       }
       S.ctx.restore();
     }
-    if (f.stunnedUntil > duel.time && !f.dead) {
+    if (f.stunnedUntil > duel.time && !f.dead && !(iced && sparks)) {
       for (let i = 0; i < 3; i++) {
         const angle = S.clock * 4 + i * 2.1;
         orb([f.x + Math.cos(angle) * .45, f.y + Math.sin(angle) * .28, 3], .09, '#ffe36e');

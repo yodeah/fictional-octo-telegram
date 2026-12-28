@@ -81,7 +81,7 @@
   // feet, and in front they would bury the legs.
   function spray(x, y, z, count, colors, { dirX = 0, dirY = 0, speed = 3, up = 2.5, gravity = 8, size = .06, life = .5, glowing = false, stain = false, kind } = {}) {
     if (stain && S.stage?.blood) return S.stage.blood.shed(S.particles, x, y, z, count, { dirX, dirY, speed, up, gravity, size, life, kind });
-    if (!stain && S.stage?.sparks) return S.stage.sparks.shed(S.particles, x, y, z, count, { dirX, dirY, speed, up, size, life, glowing });
+    if (!stain && S.stage?.sparks) return S.stage.sparks.shed(S.particles, x, y, z, count, { dirX, dirY, speed, up, size, life, glowing, colors });
     for (let i = 0; i < count; i++) {
       const a = rand(0, Math.PI * 2), v = rand(.2, 1) * speed;
       S.particles.push({

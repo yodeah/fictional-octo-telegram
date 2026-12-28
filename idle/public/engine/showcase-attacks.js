@@ -19,7 +19,8 @@
   // meets    the moment in its clip when the blade touches a raised shield; without it, as it would land. drags: how long before it lands it takes hold of the shield
   // off      how much farther away a shield stops him than the man behind it would, so that it meets the middle of the blade
   // with     what he strikes with, if not with his weapon (showcase-shield.js has the weights); rides: kilograms of himself that he throws in behind it
-  // flame    fire, thrown from the staff (showcase-spells.js)
+  // magic    what kind it is, flame, frost or storm (showcase-spells.js); freezes: for how many seconds it locks him in ice; speed: of this shot alone
+  // casts    takes him so long that he begins it only while nobody is near; any hit breaks it off. rest, first: seconds until he can do it again, and from the beginning of a bout
   const lists = {
     gladius: {
       slash: { room: 2.6, damage: 13, stance: 28, hurt: 'turn', falls: 'knees', likes: { far: 1.3 }, after: ['shove', 'rim'] },
@@ -88,13 +89,15 @@
       charge: { room: 1.5, to: 2.5, leap: .8, rides: 4, damage: 13, stance: 44, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { guarding: 2, winding: 1.5 } },
       kick: { room: 2.1, damage: 6, stance: 30, unblockable: true, opens: 1, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2, guarding: 3.5 } }
     },
-    // The staff in both hands wherever it still fits; the dagger only now and then, for a man who is almost on top of him.
+    // Ice and storm whenever he can, and fire from afar; the staff in both hands a pole's length away, and the dagger for whoever is closer.
     wizard: {
-      fire: { room: null, flame: true, best: 5.5, from: 3, to: 10, damage: 34, stance: 36, hurt: 'rock', falls: 'back', kind: 'blunt', guard: 'deflect', often: 1.5, likes: { far: 2, reeling: 1.5 } },
-      smash: { room: 3.2, from: 1.9, back: .9, off: .3, damage: 33, stance: 48, heavy: true, hurt: 'rock', falls: 'back', kind: 'blunt', guard: 'high', likes: { reeling: 3 }, after: ['jab'] },
-      sweep: { room: 3.05, from: 1.7, back: .9, off: .3, damage: 25, stance: 36, hits: 2, hurt: 'turn', falls: 'back', kind: 'blunt', likes: { pair: 5 }, after: ['jab', 'smash'] },
-      jab: { room: 3.15, from: 1.4, back: 1.2, off: .3, damage: 17, stance: 30, hurt: 'fold', falls: 'back', kind: 'blunt', guard: 'deflect', stops: true, likes: { winding: 2, near: 1.5 } },
-      dagger: { room: 2.75, from: 1.1, to: 2.3, leap: .4, back: 1.3, damage: 21, stance: 18, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', often: .7 },
+      fire: { room: null, magic: 'flame', best: 5.5, from: 3, to: 10, damage: 34, stance: 36, hurt: 'rock', falls: 'back', kind: 'blunt', guard: 'deflect', often: 1.5, likes: { far: 2, reeling: 1.5 } },
+      frost: { room: null, magic: 'frost', freezes: 1.5, speed: 19, rest: 8, first: 3, best: 5, from: 2.4, to: 10, damage: 14, stance: 4, hurt: 'rock', falls: 'back', kind: 'blunt', guard: 'deflect', often: 8 },
+      storm: { room: null, magic: 'storm', casts: true, rest: 13, best: 7, from: 2.4, to: 14, damage: 110, stance: 70, unblockable: true, lift: .5, hurt: 'rock', falls: 'back', kind: 'blunt', often: 40 },
+      smash: { room: 3.2, from: 2.7, back: .9, off: .3, damage: 33, stance: 48, heavy: true, hurt: 'rock', falls: 'back', kind: 'blunt', guard: 'high', likes: { reeling: 3 }, after: ['jab'] },
+      sweep: { room: 3.05, from: 2.6, back: .9, off: .3, damage: 25, stance: 36, hits: 2, hurt: 'turn', falls: 'back', kind: 'blunt', likes: { pair: 5 }, after: ['jab', 'smash'] },
+      jab: { room: 3.15, from: 2.6, back: 1.2, off: .3, damage: 17, stance: 30, hurt: 'fold', falls: 'back', kind: 'blunt', guard: 'deflect', stops: true, likes: { winding: 2, near: 1.5 } },
+      dagger: { room: 2.75, from: 1.1, to: 3, leap: .4, back: 1.3, damage: 36, stance: 26, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', often: 25 },
       kick: { room: 2.1, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, guarding: 1.5 } }
     }
   };
@@ -110,8 +113,10 @@
   };
   const who = Object.fromEntries(Object.entries(reaches).map(([fighter, { weapon }]) => [weapon, fighter]));
   const fighterOf = f => who[f.weapon];
+  /** What kind of magic a shot is, as `arm` names them, or nothing. */
+  const magicOf = (f, weapon) => lists[fighterOf(f)][weapon.split(':')[1]]?.magic;
 
-  const STEP = 1 / 60, ARM = 2.4, CARRY = .9, SLACK = .45, ACTIVE = .1, STRANGE = .9, KINDS = 4, DARING = .4, SETTLED = .12, PATIENCE = 1.3, FLIES = 21, CHANCE = .75, NEAR = 3.2, STANDS = .75, HUNT = 6;
+  const STEP = 1 / 60, ARM = 2.4, CARRY = .9, SLACK = .45, ACTIVE = .1, STRANGE = .9, KINDS = 4, DARING = .4, SETTLED = .12, PATIENCE = 1.3, FLIES = 21, CHANCE = .75, NEAR = 3.2, STANDS = .75, HUNT = 6, COMBO = .5;
   // The kick is everyone's; a fighter is known by the others.
   const shared = 'kick';
   const shoots = f => Object.values(lists[fighterOf(f)]).some(({ room }) => room === null);
@@ -125,7 +130,7 @@
       Object.assign(weapons[weapon], own, { range: undefined, alt: { ...weapons[weapon].alt, ...alt, range: undefined } });
       for (const [name, blow] of Object.entries(lists[fighter])) {
         for (const [key, one] of [['', blow], ['+', { ...blow, ...blow.then }]]) {
-          const deals = { damage: one.damage, stance: one.stance, heavy: !!one.heavy, breaks: false, unblockable: one.unblockable, hinder: one.hinder, interrupt: one.stops, guardBreak: one.opens, block: .25 };
+          const deals = { damage: one.damage, stance: one.stance, heavy: !!one.heavy, breaks: false, unblockable: one.unblockable, hinder: one.hinder, interrupt: one.stops, guardBreak: one.opens, block: .25, ...one.speed && { speed: one.speed } };
           // A shot is dealt by the weapon itself, everything else as the weapon's second attack. No dice for those: a shield that is
           // there stops them (`meet`), and `late` goes past one that is not, as does a second half, of which the first has already hit.
           if (blow.room === null) weapons[`${fighter}:${name}${key}`] = { ...weapons[weapon], ...deals, push: 0 };
@@ -142,7 +147,7 @@
     const roomOf = (f, name) => cast[f.index].blows[name].room ?? lists[fighterOf(f)][name].room;
     const variety = f => new Set(past[f.index].filter(name => name !== shared)).size;
     const foesOf = f => duel.fighters.filter(o => o.team !== f.team && !o.dead);
-    const own = { dice, fighterOf, foesOf, met, reaches, lineOf: f => lineOf(f, f.action.blow), free: (f, by, breath) => Ward.ready(duel, f, by, breath) };
+    const own = { dice, fighterOf, foesOf, met, reaches, shoots, lineOf: f => lineOf(f, f.action.blow), free: (f, by, breath) => Ward.ready(duel, f, by, breath) };
     const fence = Ward.fence(duel, own), feet = Steps.feet(duel, own), bandOf = (f, o) => Steps.band(fighterOf(f), fighterOf(o), reaches), openings = Openings.watch(duel, foesOf), magic = Spells.spells(duel, own);
 
     // What he sees of the man before him.
@@ -160,13 +165,16 @@
 
     function choose(f, rival) {
       const own = lists[fighterOf(f)], clips = cast[f.index], before = past[f.index], away = dist(f, rival), last = before.at(-1);
-      const seen = sight(f, rival, away), able = ({ needs, gives }) => (!needs || seen[needs]) && (!gives || feet.back(f, rival, gives));
-      const have = Object.keys(own).filter(name => clips.loaded(name) && able(own[name])), off = name => Math.max(nearest(own[name]) - away, away - farthest(own[name]), 0);
+      const seen = sight(f, rival, away), able = name => { const { needs, gives } = own[name]; return (!needs || seen[needs]) && (!gives || feet.back(f, rival, gives)) && magic.may(f, rival, name, own[name]); };
+      const have = Object.keys(own).filter(name => clips.loaded(name) && able(name)), off = name => Math.max(nearest(own[name]) - away, away - farthest(own[name]), 0);
       // Nobody aims at a man within arm's reach.
       const close = have.filter(name => own[name].room !== null), open = away < ARM && close.length ? close : have;
       const fresh = open.filter(name => name !== last || name !== before.at(-2));
+      // A man in ice has time for him to call the storm, and whoever would shoot him out of it otherwise has to be in ice.
+      const long = fresh.find(name => own[name].casts && off(name) <= 0);
+      if (long && rival.frozenUntil > duel.time && (shoots(rival) || dice() < COMBO)) return long;
       // A staggered man: the hardest blow that still gets there in time.
-      const left = openings.left(f, rival), sure = fresh.filter(name => off(name) <= 0 && clips.blows[name].contact + (own[name].room === null ? away / (reaches[fighterOf(f)].speed ?? FLIES) : 0) <= left - Openings.SPARE);
+      const left = openings.left(f, rival), sure = fresh.filter(name => off(name) <= 0 && clips.blows[name].contact + (own[name].room === null ? away / (own[name].speed ?? reaches[fighterOf(f)].speed ?? FLIES) : 0) <= left - Openings.SPARE);
       if (sure.length) return pick(sure, name => own[name].damage ** 2);
       const fits = [0, STRANGE].map(slack => fresh.filter(name => off(name) <= slack)).find(names => names.length);
       // Whoever has only one thing to throw throws it again. Else nothing reaches, as when somebody has just vanished: the one that misses by least, but not that one for ever either.
@@ -219,6 +227,14 @@
         windup: contact, active: ACTIVE, recover: seconds - contact - ACTIVE, lunge: 0, again, leap: blow.leap ?? 0, back: blow.back ?? 0,
         reach: room === null ? own[name].to : blow.reach ?? room + SLACK, radius: blow.radius, spread: room === null ? undefined : blow.hits ? 2.6 : blow.kind === 'point' ? .6 : .85
       });
+      a.magic = blow.magic;
+      magic.began(f, name, blow);
+      // Whoever sees a long spell coming goes for him, the nearest first and with nothing else in mind.
+      const hunter = blow.casts && foes.find(o => !shoots(o));
+      if (hunter) {
+        Object.assign(hunter, { target: f, retargetAt: duel.time + contact });
+        daring[hunter.index] = duel.time + contact;
+      }
     }
 
     // Whose pictures of blows and wounds are still on their way walks about, but starts nothing, and nobody hits him.
@@ -398,5 +414,5 @@
     return by ? lists[fighterOf(by)][by.action.blow].guard : 'deflect';
   }
 
-  window.HadesShowcaseAttacks = { lists, reaches, fighterOf, likely, lineOf, dealtBy, guardFor, arm, wits, ARM, shared };
+  window.HadesShowcaseAttacks = { magicOf, lists, reaches, fighterOf, likely, lineOf, dealtBy, guardFor, arm, wits, ARM, shared };
 })();

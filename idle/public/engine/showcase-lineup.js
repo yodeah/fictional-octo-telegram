@@ -11,7 +11,7 @@
     axe: { fighter: 'axe', names: ['Astrid', 'Sigrun'], arms: 'Axe & round shield', weapon: 'axe', shield: 'round', pace: 3.8, hp: 455, alone: 460 },
     blades: { fighter: 'blades', names: ['Kalypso', 'Thais'], arms: 'Sword & dagger', weapon: 'sword', shield: 'none', pace: 4.4, hp: 700, alone: 860 },
     knight: { fighter: 'knight', names: ['Corvin', 'Roderic'], arms: 'Hand-and-a-half sword', weapon: 'longsword', shield: 'none', pace: 3.8, hp: 475, alone: 570 },
-    wizard: { fighter: 'wizard', names: ['Isidor', 'Ambros'], arms: 'Staff & fire', weapon: 'wizardstaff', shield: 'none', pace: 3.6, hp: 560, alone: 430 }
+    wizard: { fighter: 'wizard', names: ['Isidor', 'Ambros'], arms: 'Staff & magic', weapon: 'wizardstaff', shield: 'none', pace: 3.6, hp: 560, alone: 430 }
   };
   // Who was never baked into pictures and exists as a 3D model only, with his colors as cast.json has them for the others.
   const modelled = { knight: ['red', 'blue'], wizard: ['red', 'blue'] };

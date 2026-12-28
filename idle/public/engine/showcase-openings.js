@@ -54,7 +54,8 @@
     /** Hears of everything in the order it happened, and says of a hit whether it was the one: `opening`. Nothing else is called critical here but a
      * blow in the back, so that the word means something. */
     function hear(e) {
-      if (e.type === 'stagger') gaps[e.who] = { until: duel.fighters[e.who].stunnedUntil };
+      // Ice holds him as well as a stagger does.
+      if (e.type === 'stagger' || e.type === 'freeze') gaps[e.who] = { until: duel.fighters[e.who].stunnedUntil };
       else if (e.type === 'hit') {
         e.opening = !!bare[e.who] && !!e.damage;
         e.critical = e.opening || !!e.rear;

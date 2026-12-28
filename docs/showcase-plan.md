@@ -121,7 +121,7 @@ Shared work, done here once:
 - Clip names. `axe`: `cleave`, `backhand`, `hook`, `bash`, `kick`. `blades`: `lunge`, `cross`, `hook`, `leap`, `sweep`. New for `gladius`: `rising`, `chop`, `rim`. `maul`: `side`,
   `up`, `jab`. `flail`: `smash`, `bash`, `whirl`. `arbalest`: `dagger`, `backslash`, `shove`, `kick`, `snap`.
   `knight`: `cleave`, `sweep`, `double`, `thrust`, `answer`, `thwart`, `withdraw`, `rise`, `whirl` and `pommel` with both hands, `lunge`, `charge` and `kick` with one, and `halfsword` with the left on the blade.
-  `wizard`: `fire`, `smash`, `sweep`, `jab`, `dagger`, `kick`, and `brace:blink` as he vanishes.
+  `wizard`: `fire`, `frost`, `storm`, `smash`, `sweep`, `jab`, `dagger`, `kick`, and `brace:blink` as he vanishes.
 - Guards are `brace` (against blades) and, where a fighter has them, `brace:deflect` (thrusts, bolts), `brace:high` (hammers, overhead blows), `brace:spin` and `brace:duck`. A guard with a `contact` meets the blow at that moment of its clip.
 - `caught:NAME` is what becomes of the blow NAME when a shield stops it, for the 3D models only ([how a block works](architecture.md)). Kalypso (`blades.cjs`) and Corvin (`knight-caught.cjs`) have them.
 - The clip sets the time: `contact` is the page's windup, `seconds` its end. A second blow in the same clip has its moment in `again` (seconds).
@@ -203,9 +203,10 @@ What the next stage must know: names of new functions and files, decisions taken
 ### Isidor, the wizard (2026-12-28)
 
 - A first version to try out, after a picture of the user's (not in git, don't publish it): white braid, pale cloak and waistcoat, black breeches, a staff with a blue lantern.
-- One spell so far, fire, and he vanishes. More spells go into `lists.wizard` (thrown) or `showcase-spells.js` (anything else). The book on his belt has no use yet.
-- The user wrote of the dagger "it should be the preference"; taken as "should not". `often` in `lists.wizard.dagger` turns that round.
-- He wins about 6 in 10, alone (70 bouts) and in pairs (210). He beats Astrid, Varro and Drusus nearly always, loses to Brutus and always to Cassius: those two only shoot at each other.
+- Three spells: fire, ice that holds a man for 1.5 s, and a storm that takes 2 s to call, cannot be dodged or blocked, and is broken off by any hit. More go into `lists.wizard` and, for how they look, `showcase-magic.js`.
+  The book on his belt has no use yet.
+- The user wants the dagger for whoever is close, and does not mind that he is too strong. He wins 87 in 100 alone (70 bouts) and 84 in pairs (210). Only Cassius beats him about every second time.
+- About two storms in three strike home. Cassius would shoot him out of each, so against him he calls it only while Cassius is in ice.
 - About half his fire lands on those who fight up close. Slower than 16 (`reaches`) nearly everybody steps aside.
 
 ### Corvin, the black knight (2026-12-28)

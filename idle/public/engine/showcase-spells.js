@@ -1,8 +1,8 @@
-// Magic in the showcase: how a wizard is suddenly somewhere else, and where his fire leaves the staff. Only this page knows of it. A fighter joins
-// with a line in `men` and the clip `brace:blink`; what he throws is one of `FIRES`. Nothing is drawn here
-// (showcase-sparks.js does that).
+// Magic in the showcase: how a wizard is suddenly somewhere else, where his fire and ice leave him, what ice does to a man, and the storm that takes
+// him long to call and that a single hit breaks off. Only this page knows of it. A fighter joins with a line in `men` and the clip `brace:blink`; what
+// he casts stands among his attacks with `magic` (showcase-attacks.js). Nothing is drawn here (showcase-magic.js does that).
 (function () {
-  const { constrain, dist, emit } = window.HadesSimCore;
+  const { constrain, dist, emit, unit } = window.HadesSimCore, { strike } = window.HadesSimDamage, { weapons } = window.HadesData;
 
   // blink    how often he is gone from a blow that is on its way to him
   // crowded  how often a second he goes because somebody has been close to him for a while
@@ -13,10 +13,14 @@
   const GONE = .20, UNSEEN = .06, STANDS = .22;
   // So near somebody crowds him; how far he goes, and how much room he wants there; how much sand he leaves to the wall.
   const NEAR = 2.6, FAR = [5.2, 4], ROOM = 3.4, WALL = .6, WAYS = 16;
-  // How far ahead of him the lantern is when the fire leaves it, and how far from a man it starts at least.
-  const LANTERN = 2.4, SPACE = .9;
-  // What is fire, as the attacks name it (`arm` in showcase-attacks.js).
-  const FIRES = ['wizard:fire'];
+  // How far ahead of him a shot leaves him, fire from the lantern and ice from his palm, and how far from a man it starts at least. The ice turns after
+  // its man so fast, in radians a second.
+  const AHEAD = { flame: 2.4, frost: 1.3 }, SPACE = .9, SEEKS = 2.5;
+  // Nobody is nearer than this when he has time for a long spell, or he is in ice for so long yet. Broken off, he tries again after so many seconds,
+  // and stands there for a moment first.
+  const CALM = 5.2, HELD = .85, AGAIN = 5, SHAKEN = .35;
+  // How long he is still stiff once the ice is gone by itself.
+  const STIFF = .4;
 
   /** The spot he goes to: the one with the most room around it, or none. */
   function refuge(duel, f, foes) {
@@ -31,8 +35,8 @@
   }
 
   /** Those of one bout who can do that. */
-  function spells(duel, { dice, fighterOf, foesOf }) {
-    const rested = duel.fighters.map(f => men[fighterOf(f)]?.first), going = [], asked = duel.fighters.map(() => new WeakSet());
+  function spells(duel, { dice, fighterOf, foesOf, shoots }) {
+    const rested = duel.fighters.map(f => men[fighterOf(f)]?.first), rests = duel.fighters.map(() => ({})), casting = [], going = [], asked = duel.fighters.map(() => new WeakSet());
 
     // A blow on its way to him that leaves just enough time.
     const threat = (f, foes) => foes.map(o => o.action).find(a => a?.blow && a.room !== null && a.rival === f.index && !a.fate && a.windup - a.t >= GONE && a.windup - a.t < GONE + .12 && !asked[f.index].has(a));
@@ -47,8 +51,31 @@
       emit(duel, 'blink', { who: f.index, from, to: { x: f.x, y: f.y } });
     }
 
+    /** Whether he can do that now: he has rested from the last time, it would not be wasted on ice, and for a long one nobody is near or could shoot him out of it. */
+    function may(f, rival, name, { first = 0, freezes, casts }) {
+      if (duel.time < (rests[f.index][name] ?? first) || freezes && rival.frozenUntil > duel.time) return false;
+      return !casts || foesOf(f).every(o => dist(f, o) > CALM && !shoots(o) || o.frozenUntil > duel.time + HELD);
+    }
+    /** He has begun it. */
+    function began(f, name, { rest = 0, casts }) {
+      rests[f.index][name] = duel.time + rest;
+      if (casts) casting[f.index] = { action: f.action, name, at: duel.time };
+    }
+    // Any hit breaks off a long spell, however light.
+    function hold(f) {
+      const { action, name, at } = casting[f.index];
+      if (f.action === action && action.t >= action.windup) return void (casting[f.index] = undefined);
+      if (f.action === action && !(f.lastHurt > at) && !f.dead) return;
+      casting[f.index] = undefined;
+      if (f.dead) return;
+      rests[f.index][name] = duel.time + AGAIN;
+      Object.assign(f, { action: null, readyAt: Math.max(f.readyAt, duel.time + SHAKEN) });
+      emit(duel, 'broken', { who: f.index });
+    }
+
     /** Once a step. Answers with what he is seen doing if he has just begun to vanish. */
     function step(f, dt) {
+      if (casting[f.index]) hold(f);
       const line = men[fighterOf(f)];
       if (!line) return;
       if (going[f.index]) return arrive(f, going[f.index]);
@@ -67,18 +94,43 @@
       Object.assign(f, { action: null, energy: f.energy - line.breath, readyAt: Math.max(f.readyAt, at + STANDS) });
       return { who: f.index, how: 'blink', at };
     }
-    return { step };
+    return { step, may, began };
   }
 
-  /** What he has just shot, if it is fire, begins at the lantern, not at his chest. */
-  function kindle(duel, f) {
-    const p = duel.projectiles.findLast(one => one.owner === f.index);
-    if (!FIRES.includes(p?.weapon)) return;
-    const speed = Math.hypot(p.vx, p.vy), on = Math.max(0, Math.min(LANTERN, dist(f, duel.fighters[p.target]) - SPACE) - Math.hypot(p.x - f.x, p.y - f.y));
+  /** What he has just cast, if it is magic (`magicOf` says which): fire begins at the lantern and ice at his palm, not at his chest, and the storm does
+   * not fly at all. It strikes wherever his man is by now, whatever he does. */
+  function kindle(duel, f, magicOf) {
+    const p = duel.projectiles.findLast(one => one.owner === f.index), magic = p && magicOf(f, p.weapon);
+    if (!magic) return;
+    if (magic === 'storm') return fall(duel, f, p);
+    const speed = Math.hypot(p.vx, p.vy), on = Math.max(0, Math.min(AHEAD[magic], dist(f, duel.fighters[p.target]) - SPACE) - Math.hypot(p.x - f.x, p.y - f.y));
     p.x += p.vx / speed * on;
     p.y += p.vy / speed * on;
-    p.flame = { x: p.x, y: p.y };
+    p[magic] = { x: p.x, y: p.y };
+    if (magic === 'frost') p.homing = SEEKS;
+  }
+  function fall(duel, f, p) {
+    duel.projectiles = duel.projectiles.filter(one => one !== p);
+    const target = [duel.fighters[p.target], ...duel.fighters].find(o => o.team !== f.team && !o.dead);
+    if (!target) return;
+    const { damage, stance } = weapons[p.weapon], [dirX, dirY] = unit(target.x - f.x, target.y - f.y);
+    emit(duel, 'bolt', { who: target.index, by: f.index, x: target.x, y: target.y });
+    strike(duel, f, target, { damage, stance, style: 'ranged', unblockable: true, block: 0, sure: true, projectile: true, push: 0, dirX, dirY });
   }
 
-  window.HadesShowcaseSpells = { men, GONE, refuge, spells, kindle };
+  /** He is locked in ice as he stands, and can do nothing until it melts or somebody breaks it. */
+  function freeze(duel, victim, seconds) {
+    if (victim.dead) return;
+    const until = duel.time + seconds;
+    Object.assign(victim, { frozenAt: duel.time, frozenUntil: until, stunnedUntil: until, readyAt: Math.max(victim.readyAt, until + STIFF), action: null, vx: 0, vy: 0 });
+    emit(duel, 'freeze', { who: victim.index });
+  }
+  /** The next blow breaks the ice. What it does to him beyond that is its own affair. */
+  function shatter(duel, victim) {
+    if (!(victim.frozenUntil > duel.time)) return;
+    if (victim.stunnedUntil === victim.frozenUntil) victim.stunnedUntil = duel.time;
+    Object.assign(victim, { frozenUntil: duel.time, readyAt: duel.time });
+  }
+
+  window.HadesShowcaseSpells = { men, GONE, CALM, AGAIN, refuge, spells, kindle, freeze, shatter };
 })();

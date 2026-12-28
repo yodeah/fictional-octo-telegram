@@ -114,7 +114,7 @@
   }
 
   // What the game would write over the fight: the names of its own attacks, which are others here.
-  const quiet = ['swing', 'technique', 'bash', 'kick', 'blink'];
+  const quiet = ['swing', 'technique', 'bash', 'kick', 'blink', 'bolt', 'broken'];
 
   // One word at a time over each man, the loudest; the numbers stay.
   function hush() {
@@ -137,10 +137,12 @@
     // The blows have their own smear, where the game would paint its own weapon's over them. A blunt one leaves no cut.
     // What a shield stops throws its sparks where they touched (showcase-sparks.js), not where the game thinks.
     if (!quiet.includes(e.type)) Render.onEvent({ ...e, ...e.opening && { heavy: true }, ...blow?.line.kind === 'blunt' && { kick: true }, ...parted?.spot && { sparks: 0 } }, duel);
+    // His own word for it, where the game has one.
+    if (e.type === 'broken') Render.onEvent({ type: 'interrupt', who: e.who }, duel);
     if (thrown) pause = Math.max(pause, blow?.impact.freeze ?? .02);
     // Both stand still for as long as the blow was heavy.
     if (parted) pause = Math.max(pause, parted.hold);
-    arena.hear(blow?.line.flame ? { ...e, flame: true } : e, duel, blow?.impact, parted);
+    arena.hear(blow?.line.magic ? { ...e, magic: blow.line.magic } : e, duel, blow?.impact, parted);
     if (e.type === 'death') {
       $('cards').children[e.who].dataset.fallen = 'true';
       if (duel.winner !== null) finish();
@@ -189,6 +191,7 @@
       p.weapon = duel.fighters[p.owner].weapon;
       // Fire comes down from the lantern to the height of a chest; the renderer has a ball of it for creatures.
       if (p.flame) Object.assign(p, { y: p.y - FALLS * Math.max(0, 1 - Math.hypot(p.x - p.flame.x, p.y - p.flame.y) / 3), cast: { key: 'flame' } });
+      else if (p.frost) p.cast = { key: 'light' };
       else p.y += .5;
     }
     Render.draw(duel, dt, { rigs: duel.fighters.map(() => 'original'), fighterSprite: stage.picture, lifeBars: false });

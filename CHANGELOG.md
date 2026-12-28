@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 18:27 +0100 · Isidor learns ice and lightning
+
+Isidor can now lock a rival in a block of ice for a moment, and whoever hits the ice first shatters it with a critical blow. When nobody is near he rises off the ground and calls down lightning that cannot be dodged or blocked, but a single hit while he is casting breaks it off. Get close to him and he draws his dagger, and he wards off more blows with his staff.
+
+**Check:** open [Isidor against Drusus](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=wizard-flail&view=3d), wait for the circle to close around Drusus, and watch whether he reaches Isidor in time.
+
 ### 2026-12-28 17:54 +0100 · Isidor the wizard
 
 A wizard has joined the showcase. Isidor throws fire from the lantern on his staff, strikes and wards with the staff in both hands, and vanishes to the other side of the arena when somebody crowds him. If you get too close he may still draw a dagger. He is a little stronger than the others, and this is his first version: more spells can follow.

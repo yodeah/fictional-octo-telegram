@@ -2,16 +2,19 @@
 // chips of the floor, and a flash whose light falls on the sand and on the 3D fighters. Only looks. The renderer moves all of
 // it with its other particles (render-effects.js) and asks for these looks where a stage has `sparks` of its own.
 (function () {
-  const { state: S } = window.HadesDraw;
+  const { HadesDraw: { state: S }, HadesShowcaseMagic: Magic } = window;
   const TURN = Math.PI * 2, K = .64;
   // From white-hot to nearly out: the core of a spark and the glow round it.
   const HEAT = [['#fffbe6', '#ffc45a'], ['#ffe07a', '#ff9a2e'], ['#ffa63c', '#ff6a14'], ['#e2521a', '#a82a08']];
   // The same for magic that is not fire, after them in the one list.
   const COLD = HEAT.length;
   HEAT.push(['#f6fdff', '#9fe4ff'], ['#c4f0ff', '#58b8ff'], ['#7fcfff', '#3b7dff'], ['#4a78e0', '#2a3aa8']);
+  // What the game sprays as it freezes somebody.
+  const FROZEN = '#c5ecff';
   const PUFF = 128, PUFFS = 4, GLOW = 128, STAR = 160;
   // Chips of the floor, light and dark, and splinters of a shield: fresh wood and painted.
-  const CHIPS = ['#6d4a45', '#3a2429', '#d9ab6c', '#8f2f22'], WOOD = 2;
+  // Then ice.
+  const CHIPS = ['#6d4a45', '#3a2429', '#d9ab6c', '#8f2f22', '#d9f4ff', '#7cc4f0'], WOOD = 2, ICE = 4;
   // No more than this many at once, on a large screen and on a small one.
   const MOST = { large: 340, small: 170 };
   const FLASH = .16, LIGHT = .34;
@@ -81,7 +84,7 @@
   /** All of it painted once; `small` for phones. */
   function strike({ small = false } = {}) {
     const dust = paintDust(), glow = paintGlow(WARM), frost = paintGlow(PALE), star = paintStar(), most = small ? MOST.small : MOST.large;
-    let flashes = [], landing = [], walked = [];
+    let flashes = [], landing = [], walked = [], fight;
 
     // As many as there is room for, at the share the page can afford. A few always come.
     const some = (particles, count) => count && Math.max(1, Math.round(count * sparks.share * Math.min(1, Math.max(0, most - particles.length) / 80)));
@@ -117,23 +120,6 @@
     }
 
     const flash = (x, y, z, power, cold = false) => { flashes.push({ x, y, z, power, cold, age: 0, turn: rand(0, TURN) }); };
-
-    // Fire bursts on a man: tongues of sparks all round and upward, and smoke after them.
-    function burst(x, y) {
-      const { particles } = S;
-      spit(particles, x, y, 1.2, 30, { speed: 3.6, up: 3.4, gravity: 5 });
-      puff(particles, x, y, 6, { speed: 1.4, size: .42, up: 1.6, life: 1.2 });
-      flash(x, y, 1.2, 1.5);
-    }
-    // Where he was the light falls in on itself, and where he is it flies apart.
-    function vanish({ from, to }) {
-      const { particles } = S;
-      for (const { x, y } of [from, to]) {
-        for (const z of [.3, 1.2, 2.1]) spit(particles, x, y, z, 14, { speed: 2.4, up: 2.2, gravity: -1.5, cold: true });
-        puff(particles, x, y, 5, { speed: 1.5, size: .38 });
-        flash(x, y, 1.3, 1.6, true);
-      }
-    }
 
     // The hammer on the floor: dust runs out all round, chips fly, and stone on stone sparks.
     function pound(x, y, power) {
@@ -185,7 +171,7 @@
         for (const p of particles) {
           if (p.look !== 'chip' || p.dark !== dark) continue;
           const x = sx(p.x), y = sy(p.y, p.z), r = unit * p.size * Math.min(1, (1 - p.age / p.life) * 5), a = p.turn + p.roll * p.age;
-          for (const [i, far] of (dark < WOOD ? [1, .7, .95, .6] : [1, .16, 1, .16]).entries()) ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a + i * 1.57) * r * far, y + Math.sin(a + i * 1.57) * r * far);
+          for (const [i, far] of (dark < WOOD || dark >= ICE ? [1, .7, .95, .6] : [1, .16, 1, .16]).entries()) ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a + i * 1.57) * r * far, y + Math.sin(a + i * 1.57) * r * far);
           ctx.closePath();
         }
         ctx.fillStyle = color;
@@ -222,6 +208,8 @@
       }
     }
 
+    const magic = Magic.conjure({ spit, puff, chip, flash, particles: () => S.particles });
+
     // How bright a flash still is: at once at its brightest.
     const left = ({ power, age }) => power * Math.max(0, 1 - age / LIGHT) ** 2;
 
@@ -229,8 +217,8 @@
       /** How much of it the page can afford, 0 to 1 (showcase-pace.js). */
       share: 1,
       /** What the game would spray: glowing drops are sparks here, all else is dust and chips. */
-      shed(particles, x, y, z, count, { glowing, ...how }) {
-        if (glowing) return spit(particles, x, y, z, count * 2.4, { ...how, speed: how.speed * 1.25 });
+      shed(particles, x, y, z, count, { glowing, colors, ...how }) {
+        if (glowing) return spit(particles, x, y, z, count * 2.4, { ...how, speed: how.speed * 1.25, cold: colors?.[0] === FROZEN });
         puff(particles, x, y, count * .5, { ...how, up: .5, size: .3, life: how.life * 2 });
         chip(particles, x, y, count * .25, { ...how, up: how.up * 1.4 });
       },
@@ -240,8 +228,7 @@
       hear(e, duel, impact, parted) {
         const f = duel.fighters[e.who], { particles } = S;
         if (parted?.spot) clash(e, parted);
-        else if (e.type === 'blink') vanish(e);
-        else if (e.flame) burst(f.x, f.y);
+        else if (magic.hear(e, duel)) return;
         else if (e.type === 'block') flash(e.x, e.y, 1.15, e.perfect ? 1.3 : .85);
         else if (e.type === 'parry') flash(e.x, e.y, 1.25, 1.1);
         else if (e.type === 'swing' && e.shape === 'slam') pound(f.x + Math.cos(e.angle) * e.reach, f.y + Math.sin(e.angle) * e.reach, 1);
@@ -269,14 +256,8 @@
           chip(particles, one.x, one.y, 5);
         }
         landing = landing.filter(one => one.after > 0);
-        // Fire sheds sparks along its way and lights the floor under it.
-        for (const p of duel.projectiles) if (p.flame) {
-          spit(particles, p.x, p.y, 1.2, 2, { dirX: -p.vx, dirY: -p.vy, speed: 1.6, up: 1.2, gravity: 3 });
-          p.lit = (p.lit ?? 0) - dt;
-          if (p.lit > 0) continue;
-          p.lit = .06;
-          flash(p.x, p.y, 1.2, .35);
-        }
+        fight = duel;
+        magic.step(duel, dt);
         for (const f of duel.fighters) {
           const foot = Math.floor(f.stride / STEP);
           if (walked[f.index] !== undefined && foot > walked[f.index] && f.gait > .5) puff(particles, f.x, f.y, 1, { dirX: -f.vx * .12, dirY: -f.vy * .12, speed: .5, size: .22, life: .7 });
@@ -296,6 +277,7 @@
       draw(ctx, particles, low, sx, sy, unit) {
         if (low) {
           drawDust(ctx, particles, sx, sy, unit);
+          magic.low(ctx, sx, sy, unit);
           ctx.globalCompositeOperation = 'lighter';
           for (const one of flashes) {
             const r = unit * 2.4 * Math.sqrt(one.power);
@@ -304,6 +286,7 @@
           }
         } else {
           drawChips(ctx, particles, sx, sy, unit);
+          magic.high(ctx, fight, sx, sy, unit);
           ctx.globalCompositeOperation = 'lighter';
           drawSparks(ctx, particles, sx, sy, unit);
           for (const one of flashes) {
@@ -323,7 +306,12 @@
         ctx.globalCompositeOperation = 'source-over';
       },
       /** A new bout begins. */
-      clear() { [flashes, landing, walked] = [[], [], []]; }
+      clear() {
+        [flashes, landing, walked] = [[], [], []];
+        magic.clear();
+      },
+      /** The block round somebody frozen, drawn by the renderer in his turn. */
+      ice: magic.ice
     };
     return sparks;
   }

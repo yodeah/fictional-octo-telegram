@@ -247,7 +247,11 @@ public/fight.html ── <script> tags ─────────────�
      In the list of attacks `needs: 'open'` keeps `answer` for the moment after a ward or a step (`open` in `showcase-attacks.js`), and `gives` a cut on the way back for when there is sand behind him.
 
    - `showcase-spells.js` is what only the wizard can do. `spells().step` lets him vanish when somebody crowds him or strikes at him, and puts him down on free sand (`refuge`), again a line of
-     numbers in `men`; the bout is told by an event `blink`. His fire is an ordinary shot in the list of attacks with `flame: true`; `kindle` starts it at the lantern. Its speed is in `reaches`.
+     numbers in `men`; the bout is told by an event `blink`. What he casts are shots in the list of attacks with `magic`: `flame`, `frost` or `storm`. `kindle` starts fire at the lantern and ice at his palm.
+     A hit with `freezes` locks a man in ice (`freeze`: the game's `frozenUntil`, and `stunnedUntil` with it, so that he counts as helpless everywhere); `picture` in `showcase-moves.js` holds his pose, ice counts as an
+     opening for a critical blow (`showcase-openings.js`), and the next hit breaks it (`shatter`). A spell with `casts` is long: `may` allows it only while nobody is within `CALM`, or whoever is stands in ice, any hit
+     breaks it off (`hold`, event `broken`), and the storm at its end does not fly but strikes its man through `strike` directly (`fall`, event `bolt`), so there is nothing to dodge or block.
+     `showcase-magic.js` draws all of it, as part of the sparks; the renderer asks a stage's `sparks.ice` for the block, so that it stands in its place among the fighters.
      Somebody always closes in on whoever only shoots (`hunt` in `showcase-attacks.js`), but never another who shoots: two such would hunt each other for ever without a shot.
 
    **How a block works here.** The game decides in the instant a blow lands. On this page that is settled .14 s before the touch (`meet` in `showcase-attacks.js`), so

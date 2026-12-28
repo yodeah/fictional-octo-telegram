@@ -37,16 +37,17 @@ test('GIVEN the crossbow man\'s dagger WHEN the wizard uses it THEN it is the sa
   assert.deepEqual([mine.poses[0]!.knife, at(mine).knife, mine.poses.at(-1)!.knife], [undefined, true, undefined]);
 });
 
-test('GIVEN the wizard against everyone WHEN they fight THEN he throws fire, strikes with the staff far more often than with the dagger, wards with it, and vanishes from under a blow to free sand', async () => {
-  const used: Record<string, number> = {}, blinks: number[] = [], from: number[] = [], begun: number[] = [];
+test('GIVEN the wizard against everyone WHEN they fight THEN he throws fire, draws the dagger on whoever is close and strikes with the staff a little farther off, wards with it, and vanishes from under a blow to free sand', async () => {
+  const used: Record<string, number> = {}, blinks: number[] = [], from: number[] = [], begun: number[] = [], close: Record<string, number> = {};
   let burned = 0, warded = 0, dodged = 0;
   for (const other of ['sword', 'hammer', 'flail', 'crossbow', 'axe', 'blades', 'knight']) for (const seed of [1, 2]) {
     const { duel, men, step, wits } = await bout(`wizard-${other}`, seed), [he, rival] = men;
     while (duel.winner === null && duel.time < 120) {
       const before = he.hp, last = he.action;
       step((e: any, blow: any) => {
-        if (e.type === 'shoot' && e.who === 0) from.push(Math.hypot(duel.projectiles.at(-1).flame.x - he.x, duel.projectiles.at(-1).flame.y - he.y));
-        if (e.type === 'hit' && e.by === 0 && blow?.line.flame) burned++;
+        const { flame } = duel.projectiles.at(-1) ?? {};
+        if (e.type === 'shoot' && e.who === 0 && flame) from.push(Math.hypot(flame.x - he.x, flame.y - he.y));
+        if (e.type === 'hit' && e.by === 0 && blow?.line.magic === 'flame') burned++;
         if (e.type === 'parry' && e.who === 0 && e.blade) warded++;
         if (e.type !== 'blink') return;
         blinks.push(Math.hypot(e.to.x - e.from.x, e.to.y - e.from.y));
@@ -55,14 +56,18 @@ test('GIVEN the wizard against everyone WHEN they fight THEN he throws fire, str
         assert.equal(he.hp, before, 'unhurt');
         if (rival.action?.fate === 'slipped') dodged++;
       });
-      if (he.action?.blow && he.action !== last && he.action.room !== null) begun.push(Math.hypot(rival.x - he.x, rival.y - he.y));
+      if (!he.action?.blow || he.action === last || he.action.room === null) continue;
+      const away = Math.hypot(rival.x - he.x, rival.y - he.y);
+      begun.push(away);
+      if (away < 2.6) close[he.action.blow] = (close[he.action.blow] ?? 0) + 1;
     }
     assert.notEqual(duel.winner, null, `${other} ${seed} ends`);
     for (const name of wits.past[0]) used[name] = (used[name] ?? 0) + 1;
   }
   assert.deepEqual(Object.keys(used).sort(), Object.keys(Attacks.lists.wizard).sort(), 'he does all he can');
-  const staff = used['smash']! + used['sweep']! + used['jab']!;
-  assert.ok(staff > used['dagger']! * 3 && used['fire']! > used['dagger']!, JSON.stringify(used));
+  const { dagger = 0, ...others } = close;
+  assert.ok(dagger > 2 * Object.values(others).reduce((sum, count) => sum + count, 0), JSON.stringify(close));
+  assert.ok(used['smash']! + used['sweep']! + used['jab']! > 40, JSON.stringify(used));
   assert.ok(burned > 10 && warded > 5 && dodged > 0, `${burned} burned, ${warded} warded, ${dodged} dodged`);
   assert.ok(blinks.length > 10 && blinks.every(far => far > 3.5), `${blinks}`);
   assert.ok(Math.max(...from) > 1.5, 'the fire begins at the lantern');
@@ -73,7 +78,7 @@ test('GIVEN somebody crowds him WHEN he is stunned before he is gone, has no bre
   const make = (more: object = {}, arena: object = { a: 12, b: 9, obstacles: [] }) => {
     const he = { index: 0, x: 0, y: 0, vx: 1, vy: 1, team: 0, dead: false, action: null, stunnedUntil: 0, energy: 100, readyAt: 0, safeUntil: 0, facing: 0, ...more }, rival = { index: 1, x: 1.5, y: 0, team: 1, dead: false, action: null };
     const duel = { time: 5, arena, fighters: [he, rival], events: [] as { type: string }[], projectiles: [] };
-    const own = Spells.spells(duel, { dice: () => 0, fighterOf: (f: object) => f === he ? 'wizard' : 'maul', foesOf: (f: object) => f === he ? [rival] : [he] });
+    const own = Spells.spells(duel, { dice: () => 0, shoots: () => false, fighterOf: (f: object) => f === he ? 'wizard' : 'maul', foesOf: (f: object) => f === he ? [rival] : [he] });
     return { he, rival, duel, step: (f: object = he) => own.step(f, 1 / 60) };
   };
   const free = make();
@@ -105,7 +110,7 @@ test('GIVEN the page WHEN the wizard fights on it THEN fire and vanishing are dr
   await fetchedAll(page);
   let flames = 0, cold = 0;
   const heard = show.arena.hear;
-  show.arena.hear = (e: any, ...rest: unknown[]) => { if (e.flame) flames++; if (e.type === 'blink') cold++; heard(e, ...rest); };
+  show.arena.hear = (e: any, ...rest: unknown[]) => { if (e.magic === 'flame') flames++; if (e.type === 'blink') cold++; heard(e, ...rest); };
   const clean: boolean[] = [];
   await page.play(60, () => { for (const p of show.duel.projectiles) if (p.flame) clean.push(p.cast === undefined && p.weapon === 'wizard:fire'); });
   assert.ok(flames > 0 && cold > 0 && clean.length > 10 && clean.every(Boolean), `${flames} fires, ${cold} vanished, ${clean.length} pictures`);
