@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 07:23 +0100 · Varro and Kalypso in real 3D
+
+A trial page shows Varro against Kalypso as real 3D models over the lava, with every move they have. They turn smoothly to any side, and one movement flows into the next. Switch to the baked pictures and back during the bout, or look closer and turn either fighter by hand.
+
+**Check:** open `real-3d.html`, press "Show baked pictures" and "Show 3D models" while they fight, then "Look closer" and drag sideways.
+
 ### 2026-12-28 05:55 +0100 · Cassius draws a dagger when you get close
 
 In the showcase the crossbowman no longer keeps shooting at someone in front of his nose. He lets the crossbow hang from one hand, steps back, draws the dagger from his belt and stabs, or slashes back across. He can also kick, shove with the crossbow and shoot from the hip.

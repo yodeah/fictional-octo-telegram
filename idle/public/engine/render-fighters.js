@@ -317,12 +317,13 @@
   // How high a leaping body is, from 0 on the floor to 1 at the top of its arc.
   const leapAir = f => f.leap ? Math.sin(Math.PI * clamp((f.action.t - f.action.windup + f.action.cast.air) / f.action.cast.air, 0, 1)) : 0;
 
-  // A quarter-size, softened dark copy of each sprite. It goes when its sprite leaves the cache.
+  // A quarter-size, softened dark copy of each sprite. It goes when its sprite leaves the cache. A `live` picture is another
+  // one in every frame, so its copy is made again each time, on the same canvas.
   const castArt = new WeakMap();
   let halved;
   function castCopy(sprite) {
     let copy = castArt.get(sprite);
-    if (copy) return copy;
+    if (copy && !sprite.live) return copy;
     const { width: wide, height: tall } = sprite.image;
     // Halved first, so shrinking to a quarter doesn't skip pixels.
     halved ||= makeCanvas(1, 1);
@@ -331,7 +332,9 @@
     halved.getContext('2d').drawImage(sprite.image, 0, 0, halved.width, halved.height);
     // Four copies a pixel apart, a quarter strength each, soften the edge. One pixel of margin all round.
     const w = Math.ceil(wide / 4), h = Math.ceil(tall / 4);
-    copy = makeCanvas(w + 2, h + 2);
+    if (!copy) copy = makeCanvas(w + 2, h + 2);
+    // This also wipes it.
+    else Object.assign(copy, { width: w + 2, height: h + 2 });
     const g = copy.getContext('2d');
     g.globalCompositeOperation = 'lighter';
     g.globalAlpha = .25;

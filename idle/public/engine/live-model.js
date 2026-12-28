@@ -1,0 +1,98 @@
+// A fighter of the showcase as a real 3D model (tools/gladiator/live.py): one mesh on bones, and every clip as motion of
+// those bones. What is shown is worked out for the very moment asked for, between two poses, instead of picking a picture.
+(function () {
+  const folder = new URL('../models/', document.currentScript.src);
+  // Numbers for each bone: three rows of a turn and a place.
+  const PART = 12, VERTEX = 28;
+  const K = .64, Z = .80;
+  // The bone half way up his back.
+  const TRUNK = 5;
+
+  /** Which two poses of a clip a moment lies between, and how far on it is from the first to the second. */
+  function between(clip, at) {
+    const { count, loop, times } = clip;
+    if (loop) {
+      const on = (at % 1 + 1) % 1 * count, i = Math.min(count - 1, Math.floor(on));
+      return [i, (i + 1) % count, on - i];
+    }
+    const i = Math.max(0, times.findLastIndex(t => t <= at)), next = Math.min(count - 1, i + 1);
+    return [i, next, next > i ? Math.min(1, Math.max(0, (at - times[i]) / (times[next] - times[i]))) : 0];
+  }
+
+  /** Reads what live.py wrote. */
+  function decode(head, buffer) {
+    const { vertices, triangles, bones, poses, turns, places, clips, spheres } = head;
+    const from = vertices * VERTEX, faces = new Uint16Array(buffer, from, triangles * 3);
+    const motion = new Int16Array(buffer, from + triangles * 6, poses * bones * PART), size = bones * PART;
+    const scale = Float32Array.from({ length: PART }, (_, i) => (i % 4 === 3 ? places : turns) / 32767);
+
+    /** Every bone at a moment of a clip, written into `out`. */
+    function pose(name, at, out) {
+      const clip = clips[name], [a, b, t] = between(clip, at), first = (clip.first + a) * size, second = (clip.first + b) * size;
+      for (let i = 0; i < size; i++) out[i] = (motion[first + i] * (1 - t) + motion[second + i] * t) * scale[i % PART];
+      return out;
+    }
+
+    /** Where hips and head are at that moment, as `marks` tells it for a picture. */
+    function markAt(name, at) {
+      const { marks, ...clip } = clips[name], [a, b, t] = between(clip, at);
+      return marks[a].map((v, i) => v + (marks[b][i] - v) * t);
+    }
+
+    const held = new Float32Array(size);
+    /** Where grip and point of what he holds in a hand (0 the right, 1 the left) were over the last `span` seconds, the
+     * newest first. Nothing unless it is swung just then. */
+    function smear(name, at, hand, span, count) {
+      const clip = clips[name], edge = head.edges[hand], [now] = between(clip, at);
+      if (!edge || !clip.wakes[now][hand]) return;
+      return Array.from({ length: count }, (_, i) => {
+        pose(name, Math.max(0, at - span * i / (count - 1)), held);
+        return edge.map(spot => carried(held, head.hands[hand], spot));
+      });
+    }
+
+    /** The part of the screen he covers when turned by `angle`, and the smears behind his blades with him, in arena units
+     * from his place: left, top, right, bottom. */
+    function box(matrices, angle, paths = []) {
+      const cos = Math.cos(angle), sin = Math.sin(angle), out = [Infinity, Infinity, -Infinity, -Infinity];
+      const cover = (at, r) => {
+        const across = at[0] * cos + at[1] * sin, down = -(at[1] * cos - at[0] * sin) * K - at[2] * Z;
+        out[0] = Math.min(out[0], across - r);
+        out[1] = Math.min(out[1], down - r);
+        out[2] = Math.max(out[2], across + r);
+        out[3] = Math.max(out[3], down + r);
+      };
+      for (let b = 0; b < bones; b++) if (spheres[b][3]) cover(carried(matrices, b, spheres[b]), spheres[b][3]);
+      for (const [, point] of paths.flat()) cover(point, .05);
+      return out;
+    }
+
+    /** The middle of his trunk, which every shadow on him is measured from. */
+    const middle = matrices => carried(matrices, TRUNK, spheres[TRUNK].slice(0, 3));
+
+    return { ...head, mesh: new Uint8Array(buffer, 0, from), faces, size, bytes: buffer.byteLength, pose, markAt, smear, box, middle };
+  }
+
+  /** Where a bone has carried a point of the model. */
+  function carried(matrices, bone, [x, y, z]) {
+    return [0, 4, 8].map(row => { const i = bone * PART + row; return matrices[i] * x + matrices[i + 1] * y + matrices[i + 2] * z + matrices[i + 3]; });
+  }
+
+  const known = new Map();
+  async function read(file) {
+    const response = await fetch(new URL(file, folder));
+    if (!response.ok) throw new Error(`The model ${file} could not be loaded`);
+    return response;
+  }
+  /** A fighter by the name of his folder. Fetched once; what failed is asked for again the next time. */
+  function load(fighter) {
+    if (!known.has(fighter)) {
+      const coming = Promise.all([read(`${fighter}.json`).then(r => r.json()), read(`${fighter}.bin`).then(r => r.arrayBuffer())]).then(([head, buffer]) => decode(head, buffer));
+      known.set(fighter, coming);
+      coming.catch(() => known.delete(fighter));
+    }
+    return known.get(fighter);
+  }
+
+  window.HadesLiveModel = { load, decode, between };
+})();

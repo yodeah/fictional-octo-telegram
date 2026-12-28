@@ -280,6 +280,28 @@ public/fight.html ── <script> tags ─────────────�
    pictures and the length of each as little-endian 32-bit numbers, then the WebP pictures, clips by name. One
    `index.json` has their sizes and where the foot is in each. Finished poses stay in `work/stage/`, so a stopped bake goes on, `--clips NAME` redoes one
    clip and `--pack` only writes the packs again.
+   **Real 3D** ([real-3d.html](http://localhost:8164/real-3d.html)) is a trial on a branch of its own: the showcase's bout between Varro and Kalypso with
+   models drawn by the graphics chip in every frame instead of baked pictures. A button switches between the two, and "Look closer" turns either
+   fighter by hand through all his moves. The page runs `showcase.js` unchanged. `tools/gladiator/live.py` makes the models:
+
+   ```bash
+   python3 tools/gladiator/live.py gladius blades          # three minutes each on an M1
+   python3 tools/gladiator/live.py gladius blades --mesh   # only the shape again, 15 seconds each
+   ```
+
+   It builds the sculpture once in an open stance, thins it to about 63,000 triangles and hangs every vertex on up to four bones: the skeleton
+   `person.py` bends the body by, one for each hand's weapon, and nets of bones for skirt, sashes, hair and plume, fitted to the cloth the pictures' own code
+   shapes for each pose. `models/FIGHTER.bin` holds 28 bytes a vertex, the triangles, then twelve 16-bit numbers for each bone in each pose; `FIGHTER.json` has
+   the clips with the same times, contacts and marks as the pictures. Paint and shade lie on the vertices: there are no textures.
+
+   - `live-model.js` reads that and works out the bones for any moment between two poses, the smear behind a blade and the room a fighter takes.
+   - `live-shaders.js` is `cel_material` and `finish.py` again as shaders: paint, light, painted metal, then ink and rim from depth, shape and cover.
+   - `live-paint.js` draws one fighter in three passes (his shadow on himself, himself, ink) on a WebGL 2 canvas that is not on the page.
+   - `live-cast.js` stands in for `showcase-cast.js`. A fighter's picture is one object with `live: true`: the renderer makes its floor shadow anew in every
+     frame, and afterimages keep a `still()` of it. `turns` and `markAt` tell `showcase-moves.js` that he may face any way and stand between two poses. Movements
+     pass into each other in 0.09 s. Without WebGL 2 the baked pictures are shown.
+   - `live-page.js` has the switch and the closer look. From step 2 of `showcase-pace.js` on, fighters throw no shadow on themselves.
+
 3. Edit shapes and materials in the `sprites-*.js` files (listed under the engine above). Start with
    `championFigure` in [`sprites-body.js`](../idle/public/engine/sprites-body.js), `murmilloHead` and `archerHead`
    in `sprites-heads.js` for the body and helmet, and `posture` in `sprites-poses.js` for visual poses. Keep armor and weapon art attached to the rig's joints so it follows each

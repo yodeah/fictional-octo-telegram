@@ -880,7 +880,7 @@
       const f = duel.fighters[g.who];
       g.left -= dt;
       g.next -= dt;
-      if (g.next <= 0 && g.left > 0 && shown[g.who]) { g.next = g.swift ? .022 : .035; g.shots.push({ x: f.x, y: f.y, age: 0, sprite: shown[g.who] }); }
+      if (g.next <= 0 && g.left > 0 && shown[g.who]) { g.next = g.swift ? .022 : .035; g.shots.push({ x: f.x, y: f.y, age: 0, sprite: shown[g.who].still?.() ?? shown[g.who] }); }
       for (const shot of g.shots) shot.age += dt;
       g.shots = g.shots.filter(s => s.age < (g.swift ? .34 : .22));
     }

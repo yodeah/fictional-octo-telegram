@@ -25,7 +25,9 @@
 
     // He turns to another side only once he is well past it, so he never flickers between two.
     function sideOf(f, state, angle) {
-      const { viewOf } = cast[f.index], turn = TURN / 16;
+      const { viewOf, turns } = cast[f.index], turn = TURN / 16;
+      // A model (live-cast.js) has no sides: it turns as he does.
+      if (turns) return state.view = angle / turn;
       if (state.view === undefined || Math.abs(wrap(angle - state.view * turn)) > turn + STEADY) state.view = viewOf(angle);
       return state.view;
     }
@@ -120,10 +122,10 @@
       // Whatever happens, he is never without a picture.
       if (!clip.loaded(name)) [name, at, angle] = ['idle', duel.time * .8, facing];
       const view = angle === undefined ? state.view : sideOf(f, state, angle), frame = clip.frameOf(name, at);
-      const image = clip.picture(view, name, frame) ?? state.last;
+      const image = clip.picture(view, name, frame, at) ?? state.last;
       if (!image || image.gone) return;
       state.last = image;
-      const [hips, ahead, aside, high] = clip.marks[name][frame], turn = view * TURN / 16, air = height(state) * Z;
+      const [hips, ahead, aside, high] = clip.markAt?.(name, at) ?? clip.marks[name][frame], turn = view * TURN / 16, air = height(state) * Z;
       const body = [x + hips * Math.cos(turn), y + hips * Math.sin(turn)], [restX, restY] = settle(f, state, name, body);
       state.name = name;
       state.body = [body[0] + restX, body[1] + restY];

@@ -13,7 +13,7 @@ const publicDir = resolve(import.meta.dirname, 'public');
 // The Blender experiments are on the site but not part of the game: their pages, the scripts only they
 // load and tens of megabytes of baked sprites. No player downloads them unasked, and the worker lets
 // their requests through untouched.
-const EXPERIMENT = /(^|\/)(sprites\/.+|(varro-compare|blow-compare|team-fight|showcase)\.html|engine\/((varro|blow)-compare|sculpted-frames|team-fight|showcase[\w-]*)\.js)$/;
+const EXPERIMENT = /(^|\/)((sprites|models)\/.+|(varro-compare|blow-compare|team-fight|showcase|real-3d)\.html|engine\/((varro|blow)-compare|sculpted-frames|team-fight|(showcase|live)[\w-]*)\.js)$/;
 
 function listFiles(dir: string): string[] {
   return readdirSync(dir).flatMap(name => {
