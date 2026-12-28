@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 14:31 +0100 · How a knight holds his sword
+
+Nothing changes in the ring yet. We read up on how knights and legionaries really held, warded and stepped with their swords, and wrote down what Corvin should learn from it: sword up in both hands, blows turned aside with the blade, a step back in time, and more attacks. The other gladiators may learn to step back later.
+
+**Check:** read [How the swords are held](https://github.com/Yodeah/fictional-octo-telegram/blob/main/docs/sword-handling.md); the measurements in it show how Corvin fights today.
+
 ### 2026-12-28 14:11 +0100 · Corvin holds his own in a duel
 
 Corvin has a little more life when he fights one against one, so his duels are even over all. Varro and his tall shield are still his hardest match.
