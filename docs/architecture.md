@@ -242,7 +242,7 @@ public/fight.html ── <script> tags ─────────────�
      The game's own fights keep their dashes. `1v1` as its first word plays duels, `1v3` one against three.
    - `showcase-shield.js` knows shields: when one is ready, how far each reaches and stands out (measured on the models, `boards`), where a blade meets it (`touch`)
      and what the weights on either side do (`weigh`, with the kilograms of `tools/gladiator/weights.cjs`).
-   - `showcase-ward.js` is fighting without a shield, a line of numbers per fighter in `men` (`knight`, and `gladius` for the moments his shield is away): whether he is free to turn a blow off with his blade, by chance or too late (`fence`),
+   - `showcase-ward.js` is fighting without a shield, a line of numbers per fighter in `men` (`knight`, `wizard`, `demon`, and `gladius` for the moments his shield is away): whether he is free to turn a blow off with his blade, by chance or too late (`fence`),
      where the two weapons touch on the strong half of his (`touch`), and what that does to both (`weigh`). His weapon is the page's own `longsword`, so that the game's 8% parry for a `greatsword` never comes on top.
    - `showcase-steps.js` is his feet, again a line per fighter in `men`. `band` is the distance he keeps from a man whose weapon is shorter: just beyond where the other can begin a blow, if he can still begin one there himself. `hold` keeps both
      there, until the other has waited long enough and comes through (`comes`). `feet().dodge` lets him step back or aside, and `carrier` moves whoever plays a clip that goes somewhere (`travel` in `FIGHTER.json`, from `travels` in `knight-moves.cjs`).
@@ -257,6 +257,8 @@ public/fight.html ── <script> tags ─────────────�
      shoots), throw himself back with his wings (`wingbeat`, carried by the clip's `travel`), throw fire, and go out of sight (`veil`). Out of sight he walks round behind somebody (`stalk`) and strikes `ambush` there; `blind` and `look` see to it
      that nobody goes for him meanwhile. The blows he begins by himself are `only` in the list of attacks and reach it through `wish`. A blow with `around` goes out on every side and hits each man when it gets to him (`spreads`).
      `firm` is when nothing staggers him: for some seconds after he was, and while fire gathers in his wings, which a kick still stops. His hide takes less from shots (`HIDE`), and from fire and lightning less still (`fireproof`).
+     His fencing is meant to look superior: his line in `showcase-ward.js` lets him turn off shields and shoulders too (`bars`), from any side and just after a hit (`calm`), give up a blow of his own for it (`yields`), and fling
+     whoever struck (`flings`). `swat` cuts bolts and fire out of the air (event `parry` with `shot`), and `answer` follows a ward with a thrust or a sweep. Kicks, hooks, chains and the storm are what gets through.
      `seen` on a fighter, 0 to 1, is how much of him is drawn (`live-cast.js`). `showcase-bats.js` draws bats, smoke and the ring, called by `showcase-magic.js`.
      `showcase-magic.js` draws all of it, as part of the sparks; the renderer asks a stage's `sparks.ice` for the block, so that it stands in its place among the fighters.
      Somebody always closes in on whoever only shoots (`hunt` in `showcase-attacks.js`), but never another who shoots: two such would hunt each other for ever without a shot.

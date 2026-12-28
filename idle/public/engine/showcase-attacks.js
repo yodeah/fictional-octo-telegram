@@ -431,6 +431,7 @@
       for (const f of duel.fighters) if (fence.land(f) || feet.passed(f)) {
         guile.bare(f);
         open(duel.fighters[f.action.rival]);
+        demon.answer(duel.fighters[f.action.rival], f);
       }
       duel.fighters.forEach(stay);
       if (armed) openings.press();

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 21:10 +0100 · Azramel parries with contempt
+
+The demon lord now turns far more blows aside: from any side, one after another, even shields and shoulders, and he cuts bolts and fireballs out of the air. He does it standing tall with one hand behind his back, flings the attacker away and often strikes straight back. He has less health in return, so bring kicks, hooks, chains or Isidor's lightning, which no sword can stop.
+
+**Check:** open [Azramel against Corvin, Astrid and Varro](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=demon-knight,axe,sword&view=3d) and watch his left hand while the three of them try to get through.
+
 ### 2026-12-28 20:20 +0100 · Azramel, the demon lord
 
 A new fighter steps into the showcase, and he is made to stand alone against two or three. He fights with a long sword in one hand and hellfire in the other: he bursts into a swarm of bats to get away, throws himself back with one beat of his wings, and sends a ring of fire out over the sand. When he turns invisible, watch your fighters' backs.

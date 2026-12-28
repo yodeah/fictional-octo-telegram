@@ -130,7 +130,7 @@
         if (e.type === 'shoot') stage.loosed(e.who);
         if (e.type === 'hit' && thrown) landed(e);
         if (e.type === 'guardbreak') stage.lower(e.who, duel.fighters[e.who].guardDownUntil);
-        if (e.type === 'parry' && !e.blade) stage.guard(e.who, 'spin');
+        if (e.type === 'parry' && !e.blade && !e.shot) stage.guard(e.who, 'spin');
         if (e.type === 'dodge') stage.guard(e.who, 'duck');
       }
       duel.events.length = 0;

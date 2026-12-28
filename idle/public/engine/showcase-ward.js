@@ -10,12 +10,16 @@
   // breath   what he needs left to try, and what every ward costs him besides the weight of the blow
   // spare    his shield does this for him: the blade only turns what weighs less than so much, and only while the shield is not there
   // hands    how many hold the weapon, two if it does not say; `arms` is what they weigh behind it, in kilograms
+  // holds    from which load on a blow drives him back, `HEAVY` if it does not say
+  // bars     he also turns off shields, shoulders and pommels; calm: from any side, just after he was hurt himself, and with a sword a shield has thrown back
+  // yields   how often he gives up a blow he is winding up himself for one that would land sooner
+  // flings   how far whoever he has turned off is thrown back, and by how much longer he is open for it
   const men = {
     knight: { ward: .95, tardy: .16, quick: .6, breath: 5 },
     gladius: { ward: .15, spare: .5, breath: 4, hands: 1, arms: 3.5 },
     wizard: { ward: .9, tardy: .1, quick: .3, breath: 5 },
-    // One arm, but not a man's.
-    demon: { ward: .85, tardy: .14, quick: .4, breath: 3, hands: 1, arms: 6 }
+    // One arm, but not a man's: nothing about it costs him any effort.
+    demon: { ward: .97, tardy: .04, quick: .12, breath: 1, hands: 1, arms: 16, holds: 9, bars: true, calm: true, yields: .95, flings: .35 }
   };
   // Hands and forearms behind a sword that two hands hold, in kilograms, and how much more a blow counts that is dealt with the whole body.
   const ARMS = 6, WHOLE = 1.6;
@@ -32,23 +36,24 @@
   // And how long he is seen leading the blow off before he thinks of his own.
   const LEADS = .15, STUNG = .2, FLUNG = .45;
 
-  /** Whether a blade can turn this blow off at all: no kick, hook or chain, no shield or shoulder thrown at him, and no bolt. */
-  const wardable = ({ room, unblockable, kind, with: thing }) => room !== null && !unblockable && !(kind === 'blunt' && room < 2) && !['scutum', 'round', 'arbalest'].includes(thing);
+  /** Whether a blade can turn this blow off at all: no kick, hook or chain, no shield or shoulder thrown at him unless he `bars` those, and no bolt. */
+  const wardable = ({ room, unblockable, kind, with: thing }, { bars = false } = {}) => room !== null && !unblockable && (bars || !(kind === 'blunt' && room < 2) && !['scutum', 'round', 'arbalest'].includes(thing));
 
-  /** Whether he sees it coming and has hands, feet and breath free. The end of a blow of his own can be given up. */
-  function ready(duel, f, by, breath) {
+  /** Whether he sees it coming and has hands, feet and breath free. The end of a blow of his own can be given up, and all of it if he `yields`. */
+  function ready(duel, f, by, breath, { calm, yields } = {}) {
     // A sword that a shield has just thrown back is nowhere near where he needs it.
-    const { action: a } = f, busy = a && (a.t < a.windup + a.active || !a.blow || a.fate === 'caught' && a.t < a.windup + FLUNG);
-    return !f.dead && !busy && f.stunnedUntil <= duel.time - RISES && f.lastHurt < duel.time - FLINCH && f.energy >= breath && Math.abs(angleDiff(f.facing, Math.atan2(by.y - f.y, by.x - f.x))) < 1.2;
+    const { action: a } = f, busy = a && (a.t < a.windup + a.active && !yields || !a.blow || !calm && a.fate === 'caught' && a.t < a.windup + FLUNG);
+    if (f.dead || busy || f.stunnedUntil > duel.time - (calm ? 0 : RISES) || f.energy < breath) return false;
+    return !!calm || f.lastHurt < duel.time - FLINCH && Math.abs(angleDiff(f.facing, Math.atan2(by.y - f.y, by.x - f.x))) < 1.2;
   }
 
   /** What becomes of both when a blow is turned off: seconds the picture holds, how far blade and bearer give, by how much the weapon is turned
    * aside, for how much longer its owner is open, and what it costs in breath and life. The weights are those of showcase-shield.js. */
   function weigh({ with: things, rides = 0, heavy, damage }, fighter, own) {
-    const kilos = [things ?? HOLDS[fighter]].flat().reduce((sum, thing) => sum + KILOS[thing], rides), load = kilos / (KILOS[HOLDS[own]] + (men[own].arms ?? ARMS)) * (heavy ? WHOLE : 1), hard = load > HEAVY;
+    const kilos = [things ?? HOLDS[fighter]].flat().reduce((sum, thing) => sum + KILOS[thing], rides), load = kilos / (KILOS[HOLDS[own]] + (men[own].arms ?? ARMS)) * (heavy ? WHOLE : 1), hard = load > (men[own].holds ?? HEAVY), { flings = 0 } = men[own];
     return {
       load, blade: true, iron: true, perfect: false, hold: Math.min(.12, .045 + .06 * load), give: Math.min(.36, .03 + .17 * load), slide: Math.min(.5, .30 * load ** 1.5),
-      back: 0, bounce: 1 / (1 + load), aside: hard ? ASIDE.heavy : ASIDE.light, late: hard ? .08 : .22,
+      back: flings, bounce: 1 / (1 + load), aside: hard ? ASIDE.heavy : ASIDE.light, late: (hard ? .08 : .22) + flings,
       breath: men[own].breath + Math.min(12, 8 * load), costs: hard ? Math.round(damage * COSTS) : 0
     };
   }
@@ -90,13 +95,19 @@
   function fence(duel, { dice, fighterOf, lineOf, foesOf, met }) {
     const own = f => men[fighterOf(f)];
 
+    // His own blow is still far from its man, and he has not begun one he would not give up for anything. Settled once for each that comes.
+    function gives({ action: own }, a, left, { yields }) {
+      if (!own?.blow || own.t >= own.windup || own.windup - own.t < left || own.around) return false;
+      return a.gives ??= dice() < yields;
+    }
+
     /** Whoever has no shield sees a blow coming. It is settled `LEAD` before the touch whether his sword is there in time. */
     function meet(by, rival) {
       const { action: a } = by, line = own(rival);
       if (!line || line.spare) return;
       const blow = lineOf(by), { meets = a.windup, guard } = blow;
-      if (!wardable(blow) || a.t < meets - LEAD) return;
-      const there = ready(duel, rival, by, line.breath);
+      if (!wardable(blow, line) || a.t < meets - LEAD) return;
+      const there = ready(duel, rival, by, line.breath, { calm: line.calm, yields: line.yields && gives(rival, a, meets - a.t, line) });
       // For a moment he may still make it.
       if (!there && a.t < meets - LAST) return;
       const lands = duel.time + meets - a.t, tries = there && dice() < line.ward;

@@ -8,7 +8,7 @@ import { chip, fetchedAll, open } from './showcase-harness.ts';
 
 interface Clip { name: string; contact?: number; seconds: number; travel?: number[][]; poses: { wings?: { open: number } }[] }
 const { of } = createRequire(import.meta.url)('../../tools/gladiator/clips.cjs') as { of: (fighter: string) => Clip[] };
-const { HadesShowcaseDemon: Demon, HadesShowcaseAttacks: Attacks, HadesShowcaseLineup: Lineup, HadesShowcaseBats: Bats, HadesSimCore: Core } = scope;
+const { HadesShowcaseDemon: Demon, HadesShowcaseAttacks: Attacks, HadesShowcaseLineup: Lineup, HadesShowcaseBats: Bats, HadesShowcaseWard: Ward, HadesSimCore: Core } = scope;
 const own = Attacks.lists.demon, away = (a: any, b: any) => Math.hypot(a.x - b.x, a.y - b.y), turned = (a: number) => Math.abs(Core.angleDiff(a, 0)), plain = (value: unknown) => JSON.parse(JSON.stringify(value));
 
 test('GIVEN the demon lord WHEN his clips are keyed THEN every power has one, his wings open wide for the ring of fire and one beat carries him back as far as the rules say', () => {
@@ -23,7 +23,7 @@ test('GIVEN one against two or three WHEN they fight THEN he uses all he has, fa
   for (const [sides, seed] of [['demon-knight,axe', 1], ['demon-sword,crossbow', 2], ['demon-hammer,wizard', 3], ['demon-blades,flail,axe', 4], ['demon-sword,wizard,flail', 5], ['demon-knight,crossbow', 6]] as const) {
     const { duel, men, step, draw, wits, stage } = await bout(sides, seed), [he, ...foes] = men;
     let flight: { to: any; until: number; hp: number } | undefined, leap: { x: number; y: number; until: number } | undefined;
-    while (duel.winner === null && duel.time < 120) {
+    while (duel.winner === null && duel.time < 240) {
       step((e: any) => {
         if (e.type === 'bats') {
           flight = { to: e.to, until: duel.time + e.lasts, hp: he.hp };
@@ -123,7 +123,7 @@ test('GIVEN a blow on its way WHEN he slips out of it THEN it goes where he stoo
   corner.duel.time = 20;
   assert.equal(corner.step(), undefined, 'nowhere to go');
   assert.equal(corner.rivals[0]!.action.fate, undefined);
-  const stunned = staged([{ x: 2 }], { dice: () => .4 });
+  const stunned = staged([{ x: 2 }], { dice: () => .1 });
   stunned.rivals[0]!.action = blow();
   assert.equal(stunned.step().how, 'bats');
   stunned.he.stunnedUntil = 99;
@@ -132,6 +132,104 @@ test('GIVEN a blow on its way WHEN he slips out of it THEN it goes where he stoo
   stunned.step();
   assert.deepEqual([stunned.he.x, stunned.duel.events.length], [0, 0], 'who is stunned before he is gone stays');
   assert.ok(duel.time === 20);
+});
+
+test('GIVEN several against him WHEN they fight THEN he turns off more than lands of all a sword can stop, out of blows of his own, from behind and shields too, flings them back and answers', async () => {
+  let turned = 0, landed = 0, cut = 0, answered = 0, behind = 0, flung = 0;
+  const barred = new Set<string>();
+  for (const [sides, seed] of [['demon-sword,crossbow', 1], ['demon-axe,knight', 2], ['demon-hammer,blades', 3], ['demon-sword,flail,axe', 4]] as const) {
+    const { duel, men, step } = await bout(sides, seed), [he] = men;
+    let parried: { by: number; at: number } | undefined;
+    while (duel.winner === null && duel.time < 120) {
+      const { facing } = he;
+      step((e: any, hit: any) => {
+        if (e.type === 'hit' && e.who === 0 && (!hit?.line || hit.line.room === null || Ward.wardable(hit.line, Ward.men.demon))) landed++;
+        if (e.type !== 'parry' || e.who !== 0) return;
+        if (e.shot) return void cut++;
+        const by = men[e.by];
+        turned++;
+        if (by.vx * e.dirX + by.vy * e.dirY < -1) flung++;
+        if (turnedFrom(facing, he, by) > 1.3) behind++;
+        const { with: thing, kind, room } = Attacks.lists[Attacks.fighterOf(by)][by.action.blow];
+        if (thing === 'scutum' || thing === 'round' || kind === 'blunt' && room < 2) barred.add(by.action.blow);
+        parried = { by: e.by, at: duel.time };
+      });
+      if (parried && he.action?.blow && he.action.rival === parried.by && duel.time - parried.at < .4) [answered, parried] = [answered + 1, undefined];
+    }
+  }
+  assert.ok(turned + cut > landed, `${turned} turned off and ${cut} shots cut, ${landed} landed`);
+  assert.ok(cut > 5 && answered > turned * .3 && behind > 0 && barred.size > 2, JSON.stringify({ cut, answered, turned, behind, barred: [...barred] }));
+  assert.ok(flung > turned * .5, `${flung} of ${turned} flung back`);
+});
+const turnedFrom = (facing: number, he: any, by: any) => turned(Math.atan2(by.y - he.y, by.x - he.x) - facing);
+
+test('GIVEN a blow of his own under way WHEN another comes sooner THEN he gives it up to turn that off, but not the ring of fire, nor what lands before it, and is asked once', () => {
+  let asked = 0;
+  const comes = (own: object | null, { luck = 0, more = {} }: { luck?: number; more?: object } = {}) => {
+    const by = { index: 1, x: 2, y: 0, action: blow({ t: .22 }) as any }, he = { index: 0, x: 0, y: 0, facing: Math.PI, dead: false, action: own, stunnedUntil: 0, lastHurt: 0, energy: 50, readyAt: 0, ...more } as any;
+    const duel = { time: 1, events: [], fighters: [he, by] };
+    const fence = Ward.fence(duel, { dice: () => { asked++; return luck; }, fighterOf: () => 'demon', lineOf: () => Attacks.lists.gladius.slash, foesOf: () => [he], met: [] });
+    return [fence.meet(by, he), fence.meet(by, he)].some(Boolean) || by.action.fate;
+  };
+  const early = { blow: 'cleave', t: .1, windup: .54, active: .1 };
+  assert.equal(comes(null), true, 'though he looks the other way');
+  assert.equal(comes(null, { more: { lastHurt: .95 } }), true, 'and has just been hurt');
+  assert.equal(comes({ ...early }), true);
+  asked = 0;
+  assert.notEqual(comes({ ...early }, { luck: .96 }), true, 'not every time');
+  assert.equal(asked, 1);
+  assert.notEqual(comes({ ...early, around: 3.8 }), true);
+  assert.notEqual(comes({ ...early, t: .5 }), true, 'his own is there first');
+  assert.notEqual(comes({ ...early, t: .6 }), true);
+  assert.notEqual(comes(null, { more: { stunnedUntil: 2 } }), true);
+});
+
+test('GIVEN a shot on its way to him WHEN he sees it THEN he cuts it out of the air once, unless fire gathers in his wings, luck is against him, it goes past or he is stunned by then', () => {
+  const shoot = ({ y = 0, dice = (): number => 0, own = null as object | null, stuns = false, gone = false } = {}) => {
+    const { he, duel, step } = staged([{ x: 8 }], { dice });
+    he.action = own;
+    duel.projectiles = [{ owner: 1, x: 3, y, vx: -20, vy: 0 }, { owner: 0, x: 1, y: 0, vx: -20, vy: 0 }] as never[];
+    const shots = duel.projectiles as any[], turn = step();
+    if (stuns) he.stunnedUntil = 99;
+    if (gone) duel.projectiles = [];
+    for (let i = 0; i < 12; i++) {
+      duel.time += 1 / 60;
+      shots[0].x -= 20 / 60;
+      step();
+    }
+    return [turn?.how, duel.events.filter(e => e.shot).length, duel.projectiles.length];
+  };
+  assert.deepEqual(shoot(), ['deflect', 1, 1], 'only that of a foe');
+  assert.deepEqual(shoot({ own: blow({ blow: 'cleave' }) }), ['deflect', 1, 1]);
+  assert.deepEqual(shoot({ own: blow({ blow: 'nova', around: 3.8, windup: .9 }) }), [undefined, 0, 2]);
+  assert.deepEqual(shoot({ y: 2, dice: () => .5 }), [undefined, 0, 2]);
+  assert.deepEqual(shoot({ dice: () => .99 }), [undefined, 0, 2]);
+  assert.deepEqual(shoot({ stuns: true }), ['deflect', 0, 2]);
+  assert.deepEqual(shoot({ gone: true }), ['deflect', 0, 0]);
+});
+
+test('GIVEN he has turned somebody off WHEN that man stands open THEN he answers at once, near with a sweep and farther with a thrust, and lets it be if he is dead, away or luck says no', () => {
+  const answers = (x: number, { dice = (): number => 0, dies = false, dazed = false } = {}) => {
+    const { he, rivals: [foe], duel, step, powers } = staged([{ x }], { dice });
+    // Nothing else he might think of just now.
+    Object.assign(he, { readyAt: 99 });
+    powers.answer(he, foe);
+    powers.answer(foe, he);
+    step();
+    if (dies) foe!.dead = true;
+    if (dazed) he.stunnedUntil = duel.time + .05;
+    step();
+    he.stunnedUntil = 0;
+    duel.time += .2;
+    step();
+    return powers.wish(he);
+  };
+  assert.equal(answers(2), 'reap');
+  assert.equal(answers(3), 'pierce');
+  assert.equal(answers(6), undefined);
+  assert.equal(answers(3, { dice: () => .95 }), undefined);
+  assert.equal(answers(3, { dies: true }), undefined);
+  assert.equal(answers(3, { dazed: true }), undefined);
 });
 
 test('GIVEN he was staggered among them WHEN he is himself again THEN he gets away at once, and nobody takes his balance for a while', () => {

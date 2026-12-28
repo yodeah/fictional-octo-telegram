@@ -143,14 +143,16 @@ const blows = {
 };
 for (const [name, blow] of Object.entries(blows)) Object.assign(blow, { weapon: 'demon', kit, shape: blow.shape ?? 'arc', name });
 
-// The knight's wards with one hand: the left one goes out behind him and the wing on that side opens a little for balance.
+// The knight's wards with one hand, and without any of his effort: he stands tall where the other crouches, chin up, the left hand behind his back
+// and the wings half open. Only the blade moves as fast.
 const mine = ([time, value]) => [time, value === ROOF[0] ? OVER[0] : value === ROOF[1] ? OVER[1] : value];
+const proud = { z: v => v + .24, lean: v => v * .4 - .09, nod: () => -.07, chest: v => v * .75 };
 const single = ({ keys, ...ward }) => ({
   ...ward, keys: {
-    ...Object.fromEntries(Object.entries(keys).filter(([key]) => !/^(both|slide|shield)/.test(key)).map(([key, track]) => [key, track.map(mine)])),
-    shieldX: [[.14, .06], [.28, -.06], [.44, .30]], shieldY: [[.14, -.84], [.28, -.92], [.44, -.70]], shieldZ: [[.14, 1.70], [.28, 1.78], [.44, 1.74]], shieldTurn: [[.14, -1.2], [.30, -1.3]], shieldTilt: [[.14, .80], [.30, .70]]
+    ...Object.fromEntries(Object.entries(keys).filter(([key]) => !/^(both|slide|shield)/.test(key)).map(([key, track]) => [key, track.map(mine).map(([time, value]) => [time, proud[key]?.(value) ?? value])])),
+    shieldX: [[.12, -.26], [.40, -.30], [.56, .30]], shieldY: [[.12, -.34], [.40, -.26], [.56, -.62]], shieldZ: [[.12, 1.44], [.40, 1.42], [.56, 1.62]], shieldTurn: [[.12, .6], [.40, .7]], shieldTilt: [[.12, -.2], [.40, -.2]]
   },
-  wings: { open: [[.10, .45], [.24, .55], [.44, .28]], lift: [[.10, .15], [.24, -.10], [.44, 0]] }
+  wings: { open: [[.10, .62], [.24, .78], [.46, .55]], lift: [[.10, .22], [.24, .10], [.46, .05]] }
 });
 const guards = Object.fromEntries(['brace', 'brace:right', 'brace:deflect', 'brace:high'].map(name => [name, single(knight.guards[name])]));
 Object.assign(guards, {

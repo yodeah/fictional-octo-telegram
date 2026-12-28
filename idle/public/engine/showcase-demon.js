@@ -8,10 +8,11 @@
   // veil, fire   how often a second he thinks of either while nobody is near; after: how often he goes out of sight once he has got away from them
   // hunts    how often a second his bats go after somebody who shoots at him from afar; storms: how often they save him from one
   // rests    seconds until he can do each of them again; first: from the beginning of a bout
+  // swats    how often he cuts a shot out of the air that would hit him; answers: how often whoever he has turned off gets a thrust or a sweep for it at once
   // poise    how much balance he finds back in a second beyond everyone's share: it takes more than one of them to stagger him. steady: for so many
   //          seconds after he was nobody staggers him again
   const men = {
-    demon: { escapes: .6, crowded: 1.4, veil: .9, after: .75, hunts: 1.6, storms: .8, fire: 1.6, rests: { bats: 6.5, wings: 6, veil: 9, fire: 4.5 }, first: { bats: 3, wings: 2, veil: 5, fire: .5 }, poise: 24, steady: 7 }
+    demon: { escapes: .2, swats: .85, answers: .8, crowded: 1.4, veil: .9, after: .75, hunts: 1.6, storms: .8, fire: 1.6, rests: { bats: 6.5, wings: 6, veil: 9, fire: 4.5 }, first: { bats: 3, wings: 2, veil: 5, fire: .5 }, poise: 24, steady: 7 }
   };
   // What he wears, under a name of this page's own: shots do less to a demon's hide and wings, and other people's fire and lightning less still.
   const HIDE = 'demonhide', TAKES = .62, FIREPROOF = .6;
@@ -28,6 +29,8 @@
   const FAINT = .13, FADES = .16, LOOKS = .85, TURNS = 1.7;
   // So much balance that nothing breaks it.
   const FIRM = -300;
+  // For how long before it arrives he raises the sword against a shot, how far beside him it may pass, how near it is as he cuts it, and how soon after a ward he answers and how far.
+  const RAISES = .14, WIDE = .75, TOUCH = 1.05, AFTER = .12, WITHIN = 4.2, CLOSE = 2.4;
   const WALL = .5, ELBOWS = 1.3;
   // How far off somebody who shoots has to be for the bats to go after him, and how far from him they come down.
   const HUNTS = 4.2, BESIDE = 2.7;
@@ -66,6 +69,44 @@
       own.rested.bats = 0;
       return dice() < line.storms;
     }
+    // A shot that is about to hit him, each looked at once.
+    const headed = (f, p) => {
+      const speed = Math.hypot(p.vx, p.vy), ahead = ((f.x - p.x) * p.vx + (f.y - p.y) * p.vy) / speed, aside = Math.abs((f.x - p.x) * p.vy - (f.y - p.y) * p.vx) / speed;
+      return duel.fighters[p.owner].team !== f.team && aside < WIDE && ahead > 0 && ahead - TOUCH < speed * RAISES;
+    };
+    function swat(f, own, { swats }) {
+      const { shot } = own, { action: a } = f;
+      if (shot && duel.time >= shot.at - 1e-6) {
+        own.shot = undefined;
+        const { p } = shot;
+        if (duel.projectiles.includes(p) && f.stunnedUntil <= duel.time) {
+          duel.projectiles = duel.projectiles.filter(one => one !== p);
+          const [dirX, dirY] = unit(p.vx, p.vy);
+          emit(duel, 'parry', { who: f.index, by: p.owner, shot: true, x: p.x, y: p.y, dirX, dirY });
+        }
+      }
+      const p = duel.projectiles.find(one => !own.asked.has(one) && headed(f, one));
+      if (!p) return;
+      own.asked.add(p);
+      if (a && a.t < a.windup + a.active && a.around || dice() >= swats) return;
+      const at = duel.time + Math.max(0, dist(f, p) - TOUCH) / Math.hypot(p.vx, p.vy);
+      own.shot = { p, at };
+      Object.assign(f, { action: null, readyAt: Math.max(f.readyAt, at + AFTER) });
+      return { who: f.index, how: 'deflect', at, by: p.owner, over: true };
+    }
+
+    /** He has turned off a blow of `foe`'s, who stands open: he does not let that pass. */
+    function answer(f, foe) {
+      const own = states[f.index];
+      if (own && dice() < men[fighterOf(f)].answers) own.answers = { foe, at: duel.time + AFTER };
+    }
+    function answers(f, own) {
+      const { foe, at } = own.answers, away = dist(f, foe);
+      if (duel.time < at) return;
+      own.answers = undefined;
+      if (!foe.dead && !f.action && away < WITHIN) strike(f, own, away < CLOSE ? 'reap' : 'pierce', foe);
+    }
+
     const slips = (f, blow) => blow && Object.assign(blow, { fate: 'slipped', at: { x: f.x, y: f.y, angle: blow.angle } });
 
     // Behind whoever shoots, if there is room, or else beside him.
@@ -194,6 +235,10 @@
       if (own.veil) return stalk(f, own);
       const { action: a } = f, rises = own.dazed && !dazed;
       own.dazed = dazed;
+      if (dazed) own.answers = undefined;
+      const cut = !dazed && f.safeUntil <= duel.time && swat(f, own, line);
+      if (cut) return cut;
+      if (own.answers) answers(f, own);
       if (a && a.t < a.windup + a.active || dazed || f.safeUntil > duel.time) return;
       const blow = threat(f, own), close = foesOf(f).filter(o => dist(f, o) < NEAR).length;
       // Back on his feet among them he does not wait for the next one.
@@ -253,7 +298,7 @@
       for (const [i, one] of lost.entries()) if (one && !duel.fighters[i].dead) duel.fighters[i].facing = one.facing + Math.sin((duel.time - one.since) * TURNS) * LOOKS * one.side;
     }
 
-    return { step, blind, look, wish, hidden, seenBy, firm };
+    return { step, blind, look, wish, hidden, seenBy, firm, answer };
   }
 
   window.HadesShowcaseDemon = { men, FLIGHT, FAINT, BACK, powers };
