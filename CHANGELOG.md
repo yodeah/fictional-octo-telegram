@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 16:00 +0100 · Corvin learns seven new attacks
+
+Right after a ward or a step Corvin answers with the point, along the weapon he has just turned aside. He can lunge farther than anyone expects with one hand, cut crosswise with the hilt before his brow, cut while he springs back, take his blade by the middle for a short stab, swing up from the sand, or turn once on his heel with all his weight behind the sword. His kick now knocks a raised shield down for a moment.
+
+**Check:** open [Corvin against Brutus](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=knight-hammer&view=3d) and wait for the turn on his heel and the long lunge; slow motion shows his left hand on the blade when Brutus gets close.
+
 ### 2026-12-28 15:32 +0100 · Corvin keeps his distance and steps out of the way
 
 Corvin now stays just outside the reach of a sword or an axe, where his longer blade still gets there, and circles in small steps behind his guard. When a hammer, a hook or a kick comes he springs back and it falls short; from a thrust or a blow from above he sometimes slips aside. His rivals wait for their moment and then come through, and if he starts too late he is hit.

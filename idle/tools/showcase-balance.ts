@@ -78,7 +78,8 @@ export async function play(rounds: number, only: string[] = [], size = 2): Promi
   const at = browser({ drawn: false, gl: chip().gl });
   const { HadesShowcaseLineup: Lineup, HadesShowcaseCast: Cast, HadesLiveCast: Live, HadesShowcaseBout: Bout } = at.scope;
   const pairings = (Lineup.roster({ ...await Cast.baked(), ...Lineup.modelled }, undefined, size).pairings as string[][][]).filter(sides => only.every(name => sides.flat().includes(name)));
-  const hall = Live.hall({ small: true, modelled: Object.keys(Lineup.modelled) });
+  // Everyone in 3D, which is the view that counts, and the only one there is once somebody comes who has no pictures.
+  const hall = Live.hall({ small: true, solid: true, modelled: Object.keys(Lineup.modelled) });
   let seed = 100;
   for (const sides of pairings) {
     const line = Lineup.lineOf(sides), four = line.map((one: { fighter: string; color: string }) => ({ fighter: one.fighter, team: one.color }));

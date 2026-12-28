@@ -14,7 +14,7 @@
     for (const [i, f] of duel.fighters.entries()) Object.assign(f, { hp: line[i].hp, maxHP: line[i].hp, charges: 0, maxCharges: 0 });
     const stage = Moves.direct(duel, cast), wits = Attacks.wits(duel, cast, duel.seed);
     const helpless = f => f.dead || f.stunnedUntil > duel.time, busy = f => helpless(f) || !!f.action || stage.guarding(f.index);
-    const { carry } = Steps.carrier(duel, cast, stage.moment);
+    const carry = Steps.carrier(duel, cast, stage.moment);
 
     // The lunges are made for more room than the game's fighters give each other: who is not striking keeps out of arm's
     // reach, until he has a mind to come in close. Friends step gently out of each other.

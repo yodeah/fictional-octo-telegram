@@ -58,8 +58,8 @@
       if (room && rival && a.t < a.windup * (lineOf(f, name).leap ? 1 : .8)) {
         // Whoever steps out of the way leaves the spot behind it was meant for.
         const his = a.at ? [0, 0] : states[rival.index].shift, x = (a.at ?? rival).x - his[0] - f.x + state.shift[0], y = (a.at ?? rival).y - his[1] - f.y + state.shift[1], cos = Math.cos(angle), sin = Math.sin(angle);
-        // What he will still jump himself is not missing.
-        const short = x * cos + y * sin - room, on = clamp(short - clamp(short, 0, a.leap ?? 0), -.8, .9), side = clamp(y * cos - x * sin, -.6, .6);
+        // What he will still jump himself is not missing, and what his feet still take him back is.
+        const [ends] = Steps.gone(clip.blows[name], clip.blows[name].contact) ?? [0], [now] = Steps.gone(clip.blows[name], time) ?? [0], short = x * cos + y * sin - (ends - now) - room, on = clamp(short - clamp(short, 0, a.leap ?? 0), -.8, .9), side = clamp(y * cos - x * sin, -.6, .6);
         state.aside = [on * cos - side * sin, on * sin + side * cos];
       }
       const i = Math.max(0, times.findLastIndex(t => t <= time)), next = Math.min(times.length - 1, i + 1);
@@ -144,8 +144,8 @@
         // Stopped sooner than usual, or by a shield that comes at it, the blade is on its way back the sooner.
         return [clip, since + ahead, undefined, [aside[0] * home, aside[1] * home]];
       }
-      const { seconds } = blows[name], moment = left > HOME ? Math.max(0, time - BACK * bounce * (1 - Math.exp(-age / QUICK))) : seconds - left;
-      return [name, moment, undefined, reach(f, states[f.index], name, moment), left > HOME ? ':back' : ':home'];
+      const { seconds } = blows[name], goes = left > (Ward.men[fighterOf(f)]?.home ?? HOME), moment = goes ? Math.max(0, time - BACK * bounce * (1 - Math.exp(-age / QUICK))) : seconds - left;
+      return [name, moment, undefined, reach(f, states[f.index], name, moment), goes ? ':back' : ':home'];
     }
 
     // The moment of his guard. Its clip says when the blow lands (`contact`); one that does not begins with the blow, and is stretched to be up by then.

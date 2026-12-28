@@ -23,14 +23,17 @@ const both = (name: string, at: number) => {
   return behind > .15 && behind < .25 && beside < .02;
 };
 
-test('GIVEN a sword for a hand and a half WHEN he waits, strikes, wards or is hit THEN both hands are on the grip, and the left one leaves it only for the charge and the kick', () => {
+test('GIVEN a sword for a hand and a half WHEN he waits, strikes, wards or is hit THEN both hands are on the grip, and the left one leaves it only for the charge, the lunge and the kick, and to take the blade by its middle', () => {
   for (const { name, poses } of own) for (const { joints } of poses) assert.ok(Object.values(joints).flat().every(v => typeof v !== 'number' || Number.isFinite(v)), name);
-  const held = own.filter(({ name }) => !/^(charge|kick|dead)/.test(name));
+  const held = own.filter(({ name }) => !/^(charge|kick|lunge|halfsword|dead)/.test(name));
   for (const { name, poses } of held) for (const [i, pose] of poses.entries()) {
     const { behind, beside } = grip(pose);
     assert.ok(behind > .15 && behind < .25 && beside < .02, `${name} ${i}: ${behind.toFixed(2)} behind, ${beside.toFixed(2)} beside`);
   }
-  for (const name of ['charge', 'kick']) assert.deepEqual([both(name, 0), both(name, clip(name).contact!), both(name, 9)], [true, false, true], name);
+  for (const name of ['charge', 'kick', 'lunge']) assert.deepEqual([both(name, 0), both(name, clip(name).contact!), both(name, 9)], [true, false, true], name);
+  const half = clip('halfsword'), there = grip(half.poses[half.times!.indexOf(half.contact!)]!);
+  assert.ok(there.behind < -.4 && there.behind > -.8 && there.beside < .03, `on the blade, ${-there.behind} before the other hand`);
+  assert.ok(both('halfsword', 0) && both('halfsword', 9));
   assert.ok(clips.solid.includes('knight') && own.every(one => one.ahead), 'no picture is asked of him');
 });
 

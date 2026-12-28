@@ -96,6 +96,26 @@ test('GIVEN he sees it too late WHEN he steps THEN he starts late, and not at al
   assert.equal(by.action.fate, undefined);
 });
 
+test('GIVEN a blow that passed him, a blow of his own just done or a cut he gives ground in WHEN it is asked for THEN he is told once, waits a little, and only cuts so with sand behind him', () => {
+  const { by, rival, feet, duel, seen } = scene({ blow: { heavy: true } });
+  seen();
+  assert.equal(feet.passed(by), false);
+  by.action.t = .51;
+  assert.deepEqual([feet.passed(by), feet.passed(by), feet.passed({ action: null })], [true, false, false]);
+  rival.action = {} as any;
+  feet.bides(rival);
+  rival.action = null;
+  const before = rival.readyAt;
+  feet.bides(rival);
+  assert.ok(rival.readyAt > before || rival.readyAt >= duel.time);
+  const wait = rival.readyAt;
+  feet.bides(rival);
+  assert.equal(rival.readyAt, wait);
+  assert.equal(feet.back(rival, by, .8), true);
+  rival.x = 8.2;
+  assert.equal(feet.back(rival, by, .8), false);
+});
+
 test('GIVEN a short weapon before him WHEN he holds his distance THEN he gives ground, goes round where the wall is near, and whoever waits long enough comes on, once', () => {
   const stage = (x: number, gap: number, y = 0, more: object = {}) => {
     const he = { index: 0, x, y, vx: 0, vy: 0, kit: { speed: 3.6 } } as any, rival = { index: 1, x: x + gap, y, vx: 0, vy: 0, kit: { speed: 3.9 }, ...more } as any, duel = { time: 0, arena: { a: 9, b: 7 }, fighters: [he, rival] };
@@ -122,6 +142,7 @@ test('GIVEN a short weapon before him WHEN he holds his distance THEN he gives g
 
 test('GIVEN a move that takes him somewhere WHEN it is played THEN he goes there and the foot he stands on stays on its spot', async () => {
   const { clips, limbs, pose, size } = await Model.load('knight'), low = .125;
+  assert.deepEqual(Object.keys(clips).filter(name => clips[name].travel).sort(), ['brace:back', 'brace:side', 'withdraw']);
   for (const [name, clip] of Object.entries(clips) as [string, any][]) if (clip.travel) {
     let last: number[][] = [];
     for (const [i, time] of clip.times.entries()) {
@@ -131,7 +152,7 @@ test('GIVEN a move that takes him somewhere WHEN it is played THEN he goes there
       last = feet as number[][];
     }
   }
-  const f = { index: 0, x: 0, y: 0 }, at = { now: undefined as any }, { carry } = Steps.carrier({ arena: { a: 9, b: 7, obstacles: [] }, fighters: [f] }, [{ blows: { 'brace:back': clips['brace:back'], 'brace:side': clips['brace:side'] } }], () => at.now);
+  const f = { index: 0, x: 0, y: 0 }, at = { now: undefined as any }, carry = Steps.carrier({ arena: { a: 9, b: 7, obstacles: [] }, fighters: [f] }, [{ blows: { 'brace:back': clips['brace:back'], 'brace:side': clips['brace:side'] } }], () => at.now);
   for (const now of [['brace:back', .1, 0, 1], ['brace:back', .5, 0, 1], undefined, ['idle', .1, 0, 2]]) { at.now = now; carry(); }
   assert.ok(Math.abs(f.x + .8) < .01 && Math.abs(f.y) < .01, `${f.x} ${f.y}`);
   at.now = ['brace:side', .5, Math.PI / 2, 3];

@@ -244,6 +244,7 @@ public/fight.html ── <script> tags ─────────────�
      where the two weapons touch on the strong half of his (`touch`), and what that does to both (`weigh`). His weapon is the page's own `longsword`, so that the game's 8% parry for a `greatsword` never comes on top.
    - `showcase-steps.js` is his feet, again a line per fighter in `men`. `band` is the distance he keeps from a man whose weapon is shorter: just beyond where the other can begin a blow, if he can still begin one there himself. `hold` keeps both
      there, until the other has waited long enough and comes through (`comes`). `feet().dodge` lets him step back or aside, and `carrier` moves whoever plays a clip that goes somewhere (`travel` in `FIGHTER.json`, from `travels` in `knight-moves.cjs`).
+     In the list of attacks `needs: 'open'` keeps `answer` for the moment after a ward or a step (`open` in `showcase-attacks.js`), and `gives` a cut on the way back for when there is sand behind him.
 
    **How a block works here.** The game decides in the instant a blow lands. On this page that is settled .14 s before the touch (`meet` in `showcase-attacks.js`), so
    that the shield can go and meet the blow:

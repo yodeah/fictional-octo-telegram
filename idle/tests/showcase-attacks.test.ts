@@ -24,7 +24,7 @@ test('GIVEN the list of attacks WHEN it is held against the plan THEN all seven 
       assert.ok((room === null || room > 1 && room < 3.4) && damage > 0 && stance > 0, `${fighter} ${name}`);
       assert.ok(['fold', 'turn', 'rock', 'drag', 'knee'].includes(hurt) && ['back', 'knees'].includes(falls), `${fighter} ${name}`);
       assert.ok(after.every((other: string) => other in own), `${fighter} ${name} follows something he has`);
-      assert.ok(Object.keys(likes).every(when => ['guarding', 'reeling', 'winding', 'far', 'near', 'pair'].includes(when)), `${fighter} ${name}`);
+      assert.ok(Object.keys(likes).every(when => ['guarding', 'reeling', 'winding', 'far', 'near', 'pair', 'open', 'above'].includes(when)), `${fighter} ${name}`);
     }
   }
   const { cleave, backhand } = lists.axe;

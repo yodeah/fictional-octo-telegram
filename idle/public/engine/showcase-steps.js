@@ -10,8 +10,9 @@
   // tardy        how often he sees it too late to be gone in time
   // breath       what a step costs him, and what he must have
   // gives        how fast he gives ground to keep his distance, in units a second
+  // bides        how long he waits behind his guard after a blow of his own, from and to, in seconds: a man who watches wards more
   const men = {
-    knight: { back: .62, side: .24, light: .14, tardy: .15, breath: 7, gives: 2.1 }
+    knight: { back: .4, side: .24, light: .14, tardy: .15, breath: 7, gives: 2.1, bides: [.1, .45] }
   };
   // How long before the blow lands he starts, and how long before it if he is late: `contact` of the clips, and what is left of them for a man who is not gone.
   const SOON = .28, LATE = .12;
@@ -40,7 +41,7 @@
 
   /** Those of one bout who use their feet like that. */
   function feet(duel, { dice, fighterOf, lineOf, foesOf, reaches, free }) {
-    const stepped = [], held = [], own = f => men[fighterOf(f)];
+    const stepped = [], held = [], struck = [], own = f => men[fighterOf(f)];
 
     // Whether a step that ends there ends on free sand.
     function clear(f, x, y) {
@@ -87,6 +88,18 @@
       if (a?.at && a.t <= a.windup + a.active) by.facing = a.angle = a.at.angle;
     }
 
+    /** Whether this is the step in which a blow of his goes past whoever has stepped out of its way. */
+    function passed({ action: a }) {
+      if (a?.fate !== 'slipped' || a.passed || a.t < a.windup + a.active || a.struck?.has(a.rival)) return false;
+      return a.passed = true;
+    }
+
+    /** Whether there is sand behind him to give so much ground on. */
+    function back(f, o, far) {
+      const [x, y] = unit(f.x - o.x, f.y - o.y);
+      return clear(f, f.x + x * far, f.y + y * far);
+    }
+
     /** He has done something else than step out of the way. */
     const rests = f => { stepped[f.index] = false; };
 
@@ -120,6 +133,13 @@
       }
     }
 
+    /** After a blow of his own he takes his guard again and waits for the other's. */
+    function bides(f) {
+      const line = own(f), was = struck[f.index];
+      struck[f.index] = !!f.action;
+      if (line && was && !f.action) f.readyAt = Math.max(f.readyAt, duel.time + line.bides[0] + dice() * (line.bides[1] - line.bides[0]));
+    }
+
     /** Whether whoever is held off has waited long enough. Once. */
     function comes(f) {
       if (!(held[f.index] < duel.time)) return false;
@@ -127,22 +147,22 @@
       return true;
     }
 
-    return { dodge, aim, rests, hold, comes };
+    return { dodge, aim, passed, back, rests, bides, hold, comes };
+  }
+
+  /** How far a clip has taken him by then, ahead and to his right, or nothing if it leaves him where he is. */
+  function gone({ times, travel } = {}, time) {
+    if (!travel) return;
+    const i = Math.max(0, times.findLastIndex(t => t <= time)), next = Math.min(times.length - 1, i + 1), part = next > i ? clamp((time - times[i]) / (times[next] - times[i]), 0, 1) : 0;
+    return travel[i].map((v, k) => v + (travel[next][k] - v) * part);
   }
 
   /** Takes everyone along whose move goes somewhere. `moment` says of each what he is at: [clip, time, way he faces, key], of which the key is another for every move. */
   function carrier(duel, cast, moment) {
     const under = [];
-    /** How far a move has taken him by then, ahead and to his right. */
-    function gone(index, name, time) {
-      const { times, travel } = cast[index].blows[name] ?? {};
-      if (!travel) return;
-      const i = Math.max(0, times.findLastIndex(t => t <= time)), next = Math.min(times.length - 1, i + 1), part = next > i ? clamp((time - times[i]) / (times[next] - times[i]), 0, 1) : 0;
-      return travel[i].map((v, k) => v + (travel[next][k] - v) * part);
-    }
-    function carry() {
+    return function carry() {
       for (const f of duel.fighters) {
-        const [name, time, angle, key] = moment(f.index) ?? [], at = name && gone(f.index, name, time);
+        const [name, time, angle, key] = moment(f.index) ?? [], at = name && gone(cast[f.index].blows[name], time);
         if (!at) { under[f.index] = undefined; continue; }
         const last = under[f.index]?.key === key ? under[f.index] : { at: [0, 0], angle }, ahead = at[0] - last.at[0], right = at[1] - last.at[1], cos = Math.cos(last.angle), sin = Math.sin(last.angle);
         f.x += ahead * cos - right * sin;
@@ -150,9 +170,8 @@
         constrain(duel.arena, f);
         under[f.index] = { key, at, angle: last.angle };
       }
-    }
-    return { carry, gone };
+    };
   }
 
-  window.HadesShowcaseSteps = { men, SOON, STRIDES, STARTS, band, feet, carrier };
+  window.HadesShowcaseSteps = { men, SOON, STRIDES, STARTS, band, feet, gone, carrier };
 })();

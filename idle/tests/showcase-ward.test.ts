@@ -34,7 +34,7 @@ for (const others of [OTHERS.slice(0, 3), OTHERS.slice(3)]) test(`GIVEN Corvin a
       if (!met) continue;
       const { by, who, spot, blow } = met, fighter = line[by].fighter, rule = Attacks.lists[fighter][blow];
       assert.ok(Ward.wardable(rule), blow);
-      assert.ok(held[who] - men[who].hp <= rule.damage * .3, `${blow} costs ${held[who] - men[who].hp}`);
+      assert.ok(held[who] - men[who].hp <= rule.damage * .5, `${blow} costs ${held[who] - men[who].hp}`);
       names.add(`${fighter} ${blow}`);
       gaps.push({ gap: apart(cast[by], cast[who]), where: `${fighter} ${blow} ${seed} at ${duel.time.toFixed(2)}` });
       const at = cast[by].drawn, [ahead, , up] = Shield.into({ x: at.x, y: at.y, angle: Math.atan2(men[who].y - men[by].y, men[who].x - men[by].x) }, spot);
@@ -78,9 +78,33 @@ test('GIVEN a blow that is about to be turned off WHEN somebody else has killed 
   assert.deepEqual([clash(false), clash(true), clash(false, .2)], [[['parry', true]], [], []]);
 });
 
+test('GIVEN Corvin against everyone WHEN many bouts are fought THEN he uses each of his fourteen blows, answers only out of a ward or a step, and cuts on the way back really going back', async () => {
+  const used: Record<string, number> = {};
+  let backs = 0;
+  for (const other of ['sword', 'hammer', 'blades']) for (let seed = 21; seed <= 26; seed++) {
+    const { duel, men: [he, rival], step } = await bout(`knight-${other}`, seed);
+    let last: any, open = -9, from = [0, 0];
+    while (duel.winner === null && duel.time < 60) {
+      step((e: any) => { if (e.blade && e.who === 0) open = duel.time; });
+      if (rival.action?.passed && rival.action.rival === 0) open = duel.time;
+      const { action: a } = he;
+      if (a?.blow && a !== last) {
+        used[a.blow] = (used[a.blow] ?? 0) + 1;
+        if (a.blow === 'answer') assert.ok(duel.time - open < 1.6, `an answer to nothing at ${duel.time}`);
+        from = [he.x, he.y];
+      }
+      if (a?.blow === 'withdraw' && a.t >= a.windup && a.t < a.windup + .015) { backs++; assert.ok(Math.hypot(he.x - from[0]!, he.y - from[1]!) > .35, `${duel.time}`); }
+      last = a;
+    }
+  }
+  assert.deepEqual(Object.keys(used).sort(), Object.keys(Attacks.lists.knight).sort());
+  assert.equal(Object.keys(used).length, 14);
+  assert.ok(used['answer']! > 8 && backs > 2, JSON.stringify({ used, backs }));
+});
+
 test('GIVEN light and heavy blows WHEN his blade takes them THEN light ones cost only breath and are thrown far aside, and heavy ones drive him back and still hurt', () => {
   const { gladius, axe, maul } = Attacks.lists, light = Ward.weigh(gladius.slash, 'gladius', 'knight'), axes = Ward.weigh(axe.cleave, 'axe', 'knight'), hammer = Ward.weigh(maul.slam, 'maul', 'knight');
-  assert.ok(light.costs === 0 && axes.costs > 0 && hammer.costs > axes.costs && hammer.costs < maul.slam.damage / 3);
+  assert.ok(light.costs === 0 && axes.costs > 0 && hammer.costs > axes.costs && hammer.costs < maul.slam.damage / 2);
   for (const key of ['load', 'hold', 'give', 'slide', 'breath']) assert.ok(light[key] < axes[key] && axes[key] <= hammer[key], key);
   assert.ok(light.aside > hammer.aside && light.late > hammer.late && light.slide < .05 && hammer.slide > .3);
 });

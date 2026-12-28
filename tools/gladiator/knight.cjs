@@ -189,6 +189,7 @@ const blows = {
     }
   }
 };
+Object.assign(blows, Object.fromEntries(Object.entries(learned.blows).map(([name, blow]) => [name, blow.travels ? learned.grounded(blow, guard) : blow])));
 for (const blow of Object.values(blows)) Object.assign(blow, { weapon: 'knight', kit, shape: 'arc' });
 
 // Warding: out of the roof the strong of his blade, the half next to the hilt, meets the blow at `contact`, before his body and at a slant, and leads it

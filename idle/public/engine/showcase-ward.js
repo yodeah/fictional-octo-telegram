@@ -6,24 +6,26 @@
   const STEP = 1 / 60;
 
   // ward     how often he tries to turn a blow off that he can (0 to 1), and how often of those he is too late
+  // quick    how much oftener that is with a blow that is wound up in less than `QUICK` seconds
   // breath   what he needs left to try, and what every ward costs him besides the weight of the blow
+  // home     how long before the end of a blow of his a shield has stopped he brings the sword back up: with two hands late and fast
   const men = {
-    knight: { ward: .8, tardy: .2, breath: 6 }
+    knight: { ward: .95, tardy: .16, quick: .30, breath: 5, home: .22 }
   };
   // Hands and forearms behind a sword that two hands hold, in kilograms, and how much more a blow counts that is dealt with the whole body.
   const ARMS = 6, WHOLE = 1.6;
   // From this load on a blow is not only turned aside: it drives him back and still costs him some of what it would have.
-  const HEAVY = .45, COSTS = .28;
+  const HEAVY = .45, COSTS = .45;
   // The strong of a blade, from the cross to its middle, in shares of the way from grip to point. The weak half can hold nothing.
   const STRONG = [.12, .50];
   // How far off his way whoever struck is turned with his weapon, and how much a touch at another moment than the usual is worth avoiding.
   const ASIDE = { light: .50, heavy: .22 }, UNUSUAL = 1.2, FINE = .004;
   // How long the blow has left to come when a man is seen to raise his sword too late.
-  const TOO_LATE = .05;
+  const TOO_LATE = .05, QUICK = .3;
   // For how long whoever has reeled is seen getting up, and has no sword to spare.
   const RISES = .16;
   // And how long he is seen leading the blow off before he thinks of his own.
-  const LEADS = .15;
+  const LEADS = .15, STUNG = .2;
 
   /** Whether a blade can turn this blow off at all: no kick, hook or chain, no shield or shoulder thrown at him, and no bolt. */
   const wardable = ({ room, unblockable, kind, with: thing }) => room !== null && !unblockable && !(kind === 'blunt' && room < 2) && !['scutum', 'round', 'arbalest'].includes(thing);
@@ -92,13 +94,13 @@
       // For a moment he may still make it.
       if (!there && a.t < meets - LAST) return;
       const lands = duel.time + meets - a.t, tries = there && dice() < line.ward;
-      a.fate = tries && dice() >= line.tardy ? 'turned' : 'late';
+      a.fate = tries && dice() >= line.tardy + (a.windup < QUICK ? line.quick : 0) ? 'turned' : 'late';
       if (!tries) return;
       const seen = { who: rival.index, how: guard ?? 'wall', by: by.index };
       rival.action = null;
       // The sword comes up, but the blow is quicker.
       if (a.fate === 'late') {
-        rival.readyAt = Math.max(rival.readyAt, lands + STEP);
+        rival.readyAt = Math.max(rival.readyAt, lands + STUNG);
         return { ...seen, at: lands + TOO_LATE };
       }
       a.windup = Math.max(meets, a.t + STEP);
@@ -109,7 +111,7 @@
       return { ...seen, at: duel.time + Math.ceil((a.windup - a.t) / STEP - 1e-6) * STEP };
     }
 
-    /** Tells of the blow in the step in which the two touch. */
+    /** Tells of the blow in the step in which the two touch, and whether that is now. */
     function land(by) {
       const { action: a } = by;
       if (a?.fate !== 'turned' || a.t < a.windup) return;
@@ -119,6 +121,7 @@
       rival.readyAt = Math.max(rival.readyAt, duel.time + LEADS);
       const [dirX, dirY] = unit(rival.x - by.x, rival.y - by.y);
       emit(duel, 'parry', { who: rival.index, by: by.index, blade: true, x: rival.x - dirX * .7, y: rival.y - dirY * .7, dirX, dirY });
+      return true;
     }
 
     return { meet, land };
