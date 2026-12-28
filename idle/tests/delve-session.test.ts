@@ -161,7 +161,7 @@ interface Element {
   type: unknown;
   props: {
     children?: unknown; className?: string; opening?: string; news?: string;
-    onClick?: () => void; onAgain?: () => void; onDone?: (sim: CatacombSim) => void;
+    onClick?: () => void; onAgain?: () => void; onExit?: () => void; onDone?: (sim: CatacombSim) => void;
   };
 }
 function elements(node: unknown): Element[] {
@@ -214,6 +214,20 @@ test('GIVEN a room left mid-fight WHEN Resume is pressed while the tab settles i
   press();
   await wait();
   assert.deepEqual(view.said, [null]);
+});
+
+test('GIVEN the news of a left room WHEN the player goes on and steps back to the stair THEN the old news is gone', async () => {
+  const { shade, session } = open();
+  const view = mount(shade, session);
+  await view.enterScreen();
+  view.resume()();
+  await wait();
+  assert.match(view.view()!.props.opening!, /fought without you/);
+  view.view()!.props.onExit!();
+  assert.equal(view.render().find(e => e.props.className === 'run-news'), undefined);
+  view.resume()();
+  await wait();
+  assert.equal(view.view()!.props.opening, '');
 });
 
 test('GIVEN a shade that falls in the left room WHEN the tab opens THEN the saved fall is shown and it can descend again', async () => {

@@ -9,6 +9,11 @@ import { enemies, enemyById } from '../src/rules/enemies.ts';
 import { advance, catchUp, huntInfo, OFFLINE_CAP, shadeHunt, startHunt } from '../src/rules/farm.ts';
 import { armors, item, sellPrice, shields, value, weapons } from '../src/rules/gear.ts';
 import { combatOf, equip, newShade, paths, PACK_SLOTS, slotsUsed, spendByPreset, type Shade } from '../src/rules/shade.ts';
+import { energyIn, ENERGY_HOURS, pkState, spendEnergy } from '../src/rules/energy.ts';
+import { startMining, queueForge } from '../src/rules/trades.ts';
+import { catchUpWithRaids } from '../src/rules/raid.ts';
+import type { SimApi } from '../src/rules/arena/index.ts';
+import { readShade } from '../src/rules/saveSafe.ts';
 import { buy, drinkLethe, restock, sell, utcDay } from '../src/rules/shop.ts';
 import { botAt, hoursToReach, makeBots } from '../src/rules/bots.ts';
 
@@ -136,6 +141,43 @@ test('catch-up is capped at 24 hours and ignores a clock moved back', () => {
   const report = catchUp(back, T0 - 3600e3);
   assert.equal(report.kills, 0);
   assert.equal(back.lastSeen, T0 - 3600e3);
+});
+
+test('GIVEN jobs, Energy and the shore begun a year ahead WHEN the clock is put right THEN each keeps only the time it had left', () => {
+  const year = 365 * 24 * 3600e3, ahead = T0 + year, sim = {} as SimApi;
+  const back = [catchUp, (s: Shade, now: number) => catchUpWithRaids(s, [], now, sim).report];
+  for (const turn of back) {
+    const s = fresh();
+    s.crossingChapter = 1;
+    s.quests = ['learn-smithing', 'second-anvil'];
+    s.pack = { 'scrap.1': 40 };
+    s.lastSeen = ahead;
+    assert.equal(startMining(s, 1, ahead), null);
+    s.creel = { tier: 1, started: ahead, struck: 2 };
+    assert.equal(queueForge(s, 1, 'sword', 5, ahead), null);
+    assert.equal(queueForge(s, 1, 'mace', 1, ahead), null);
+    assert.ok(spendEnergy(s, 2, ahead));
+    s.shore = ahead + 60e3;
+    s.pk!.markedUntil = ahead + 3600e3;
+    s.pk!.robbed[3] = ahead - 3600e3;
+    const report = turn(s, T0);
+    assert.deepEqual([report.seconds, report.kills, s.lastSeen], [0, 0, T0]);
+    assert.deepEqual([s.shore, s.pk!.markedUntil, s.pk!.robbed[3]], [T0 + 60e3, T0 + 3600e3, T0 - 3600e3]);
+    assert.equal(energyIn(s, T0), ENERGY_HOURS * 3600e3);
+    assert.equal(s.creel.started, T0);
+    assert.ok(readShade(JSON.stringify(s)), 'the save still opens');
+    const report2 = turn(s, T0 + ENERGY_HOURS * 3600e3);
+    assert.equal(report2.gathered['scrap.1'], 1800);
+    assert.deepEqual(report2.forged, { 'sword@1': 5, 'mace@1': 1 });
+    assert.equal(pkState(s, s.lastSeen).energy, 5);
+    assert.equal(startHunt(s, enemies[0]!, s.lastSeen), null);
+  }
+});
+
+test('GIVEN a shade with nothing waiting WHEN the clock goes back THEN only the time it was last seen changes', () => {
+  const s = fresh(), before = copy(s);
+  catchUp(s, T0 - 1000);
+  assert.deepEqual(s, { ...before, lastSeen: T0 - 1000 });
 });
 
 test('a full pack sells new loot to the Sutler', () => {

@@ -2,7 +2,7 @@
 // suffix on the weapon's key (rules/gear.ts) and a weapon holds one at a time.
 
 import { enchants, item, itemName, withEnchant, type EnchantId } from './gear.ts';
-import { addForged, addItem, carryLock, fits, note, removeItem, reworkForged, type Shade } from './shade.ts';
+import { addForged, addItem, carryLock, holds, note, removeItem, reworkForged, type Shade } from './shade.ts';
 
 export const ENCHANT_QUEST = 'rite';
 export const ENCHANT_MAGIC = 30;
@@ -37,8 +37,8 @@ export function enchant(shade: Shade, key: string, id: EnchantId, now: number): 
   removeItem(pack, plan.material, plan.scrap);
   if (!slot) {
     removeItem(pack, key);
-    if (!fits(pack, plan.result)) return 'Your pack is full.';
     addItem(pack, plan.result);
+    if (!holds(shade.pack, pack)) return 'Your pack is full.';
   }
   const forged = reworkForged(shade, key, !!slot);
   if (slot) shade.equip[slot] = plan.result;

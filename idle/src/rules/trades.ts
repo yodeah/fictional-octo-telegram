@@ -4,7 +4,7 @@ import { skillOpen } from './skillUnlocks.ts';
 import { item, itemName, MAX_PLUS, reinforceCost, reinforceScrap, socketed, withPlus, workedScrapPrice } from './gear.ts';
 import { errandDone, FORGE_QUEUE_QUEST, learnedPatterns } from './errands.ts';
 import { Rng } from './rng.ts';
-import { addForged, addItem, carryLock, fits, note, removeItem, reworkForged, type Shade } from './shade.ts';
+import { addForged, addItem, carryLock, fits, holds, note, removeItem, reworkForged, type Shade } from './shade.ts';
 
 export const MINING_INTERVAL = 6000;
 export const METAL_COST = 4;
@@ -175,7 +175,8 @@ export function reinforce(shade: Shade, key: string, now: number) {
     const pack = { ...shade.pack };
     removeItem(pack, plan.material, plan.cost);
     removeItem(pack, key);
-    if (!fits(pack, plan.result)) return 'Your pack is full.';
+    addItem(pack, plan.result);
+    if (!holds(shade.pack, pack)) return 'Your pack is full.';
   }
   const rng = new Rng(shade.rng);
   const broke = plan.risky && rng.chance(breakChance(plan.target));

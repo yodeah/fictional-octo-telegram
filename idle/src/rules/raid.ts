@@ -3,7 +3,7 @@
 // a raid. Folded into the same catch-up the farming runs through, so live play and offline time away
 // share one path and every raid sees your purse and level exactly as they stood at that moment.
 
-import { advance, emptyReport, offlineCap, type Report } from './farm.ts';
+import { advance, emptyReport, offlineCap, turnBack, type Report } from './farm.ts';
 import { boutResult, type BoutRequest, type SimApi } from './arena/index.ts';
 import { aggressionOf, botAt, raidsFrom, type Bot, type BotView } from './bots.ts';
 import { lineup, shadeFighter, type LineupSlot } from './build.ts';
@@ -147,7 +147,7 @@ export function catchUpWithRaids(shade: Shade, bots: Bot[], now: number, sim: Si
   const away = (now - shade.lastSeen) / 1000;
   const report = emptyReport(shade.level);
   const raids: RaidRecord[] = [];
-  if (away <= 0) { shade.lastSeen = now; return { report, raids }; }
+  if (away <= 0) { turnBack(shade, now); return { report, raids }; }
   const from = now - Math.min(away, offlineCap(shade)) * 1000;
   let t = from;
   for (const c of raidCandidates(bots, from, now)) {

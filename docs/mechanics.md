@@ -51,6 +51,8 @@ points (`shade.ts`).
 - XP a kill: `10 + 4L + 0.04L²` (L is the enemy's level). Slayer enemies pay 15% more.
 - Obols a kill: `1 + L / 2`, rolled between half and one and a half times.
 - Hunts run while the app is closed, up to 24 h; the Ferryman's Lantern (25,000 obols, from level 15, Sutler tab) raises that to 48 h.
+  A device clock set back gives nothing, and mining, fishing, the anvil, Energy, the Bloodmark and the shore
+  keep the time they had left (`turnBack`).
 - **Risky hunts:** a kill costing more than 75% of your life is risky, never locked, and pays 25% more
   XP and obols. The chance per kill to fall is 2% at 75%, 25% at 100% and then rises by 5 points for
   every 10 points more, to at most 90% (shown as Deadly from 50%). A fall keeps the XP, loses the
@@ -298,7 +300,9 @@ Eight metals. The number is the weapon, Ranged, Magic or Defence stat needed.
 
 ## Pack (`shade.ts`, `salvage.ts`)
 
-- 32 slots. Identical items share a slot, up to 999.
+- 32 slots. Identical items share a slot, up to 999. A Pack that runs over (gear returned by Lethe, kept
+  weapons and uniques) still takes more of a stack with room and any exchange that needs no further slot,
+  such as putting on gear or reinforcing; only what needs another slot is refused.
 - In the equipped gear preview, Turn left and Turn right step through eight angles. Walk shows
   the shade moving and turning. Selecting an angle stops the walk.
 - **Salvage** (optional): a further looted copy of a weapon, shield, hat or armor you already hold becomes

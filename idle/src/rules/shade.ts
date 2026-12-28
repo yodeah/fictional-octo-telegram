@@ -207,8 +207,13 @@ export function slotsUsed(pack: Record<string, number>): number {
 /** Whether qty more of an item fit in the pack. */
 export function fits(pack: Record<string, number>, key: string, qty = 1): boolean {
   const have = pack[key] ?? 0;
-  return slotsUsed(pack) - Math.ceil(have / STACK) + Math.ceil((have + qty) / STACK) <= PACK_SLOTS;
+  const more = Math.ceil((have + qty) / STACK) - Math.ceil(have / STACK);
+  return more <= 0 || slotsUsed(pack) + more <= PACK_SLOTS;
 }
+
+/** Whether an exchange may leave the Pack as `after`. One that already runs over must not grow, and may stay as it is. */
+export const holds = (before: Record<string, number>, after: Record<string, number>) =>
+  slotsUsed(after) <= Math.max(PACK_SLOTS, slotsUsed(before));
 
 export function addItem(pack: Record<string, number>, key: string, qty = 1) {
   pack[key] = (pack[key] ?? 0) + qty;
@@ -302,7 +307,7 @@ export function equip(shade: Shade, key: string, as?: 'reserve'): string | null 
   const after = { ...shade.pack };
   removeItem(after, key);
   for (const k of out) addItem(after, k);
-  if (slotsUsed(after) > PACK_SLOTS) return 'Your pack is full.';
+  if (!holds(shade.pack, after)) return 'Your pack is full.';
   removeItem(shade.pack, key);
   for (const k of out) addItem(shade.pack, k);
   shade.equip[slot] = key;

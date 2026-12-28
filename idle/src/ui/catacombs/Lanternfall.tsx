@@ -58,6 +58,7 @@ export function Catacombs({ game, say }: { game: Game; say: (message: string | n
     const done = () => {
       if (run.phase === 'over') perform(game, say, leaveDelve);
       setOpen(false);
+      setLeft('');
       scrollTo(0, 0);
     };
     return (

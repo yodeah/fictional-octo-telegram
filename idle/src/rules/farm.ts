@@ -4,6 +4,7 @@
 import { bestArm, dps, SWAP_SECONDS, type Combatant } from './combat.ts';
 import { MAX_LEVEL, maxHP, POINTS_PER_LEVEL, xpToNext } from './curve.ts';
 import { dropTable, enemies, enemyById, enemyCombatant, goldPerKill, xpPerKill, type Enemy, type LocationId } from './enemies.ts';
+import { pkState } from './energy.ts';
 import { gather } from './gathering.ts';
 import { forgeWork } from './trades.ts';
 import { HOOD_BONUS, itemName, sellPrice, slotOf, socketed, stacks } from './gear.ts';
@@ -413,10 +414,30 @@ export function travel(shade: Shade, id: LocationId, now: number): string | null
   return null;
 }
 
-/** Catches up on time away, capped at 24 hours (48 with the Lantern). A clock moved back gives nothing. */
+/** The clock was moved back to `now`: it gives nothing, and whatever was waiting for its moment keeps the time it had left. */
+export function turnBack(shade: Shade, now: number) {
+  const by = shade.lastSeen - now;
+  const earlier = (at: number) => Math.max(0, Math.round(at - by));
+  for (const job of [shade.mine, shade.creel, ...(shade.forge ?? [])]) {
+    if (!job) continue;
+    job.started = earlier(job.started);
+    if (job.nextAt !== undefined) job.nextAt = earlier(job.nextAt);
+  }
+  if (shade.shore) shade.shore = earlier(shade.shore);
+  if (shade.pk) {
+    const pk = pkState(shade, shade.lastSeen);
+    pk.energyAt = earlier(pk.energyAt);
+    pk.markedUntil = earlier(pk.markedUntil);
+    for (const [bot, at] of Object.entries(pk.robbed)) pk.robbed[Number(bot)] = earlier(at);
+  }
+  shade.lastSeen = now;
+}
+
+/** Catches up on time away, capped at 24 hours (48 with the Lantern). */
 export function catchUp(shade: Shade, now: number): Report {
   const away = (now - shade.lastSeen) / 1000;
   const report = emptyReport(shade.level);
+  if (away < 0) turnBack(shade, now);
   if (away > 0) advance(shade, Math.min(away, offlineCap(shade)), now, report);
   report.seconds = Math.max(0, away);
   shade.lastSeen = now;

@@ -3,7 +3,7 @@ import { skillOpen } from './skillUnlocks.ts';
 
 import { fishNames, MAX_TIER } from './gear.ts';
 import { Rng } from './rng.ts';
-import { addItem, fits, note, removeItem, type Shade } from './shade.ts';
+import { addItem, note, removeItem, type Shade } from './shade.ts';
 import { skillLevel } from './trades.ts';
 
 export const FISHING_INTERVAL = 8000;
@@ -22,7 +22,7 @@ export function startFishing(shade: Shade, tier: number, now: number): string | 
 /** Chance each fish burns: a third at the tier's own rank, none three ranks above it. */
 export const burnChance = (cooking: number, tier: number) => Math.max(0, .33 - .11 * (cooking - tier));
 
-/** Cooks every raw fish of a tier. Burnt fish are lost. */
+/** Cooks every raw fish of a tier. Burnt fish are lost. The meals never need more slots than the fish they were. */
 export function cook(shade: Shade, tier: number, now: number): string | null {
   if (!skillOpen(shade, 'cooking')) return 'Complete The Ashen Hearth to unlock Cooking.';
   const rank = skillLevel(shade.cookingXp);
@@ -32,7 +32,6 @@ export function cook(shade: Shade, tier: number, now: number): string | null {
   if (!qty) return 'You have no raw fish of that kind.';
   const pack = { ...shade.pack };
   removeItem(pack, raw, qty);
-  if (!fits(pack, done, qty)) return 'Make room in your pack before cooking.';
   const rng = new Rng(shade.rng);
   let cooked = 0;
   for (let i = 0; i < qty; i++) if (!rng.chance(burnChance(rank, tier))) cooked++;

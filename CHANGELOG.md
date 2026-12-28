@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 05:05 +0100 · Six more bugs fixed: full Packs, wrong clocks, Catacombs news
+
+When your device's clock ran ahead and was put right, mining, fishing, the anvil and Energy stood still until the wrong date came round; they now go on where they were. A Pack that runs over after Lethe no longer blocks putting on gear, reinforcing, enchanting, cooking or quest rewards, and no longer sells loot that still had room in its stack. The Catacombs no longer repeat the news that you left in the middle of a room.
+
+**Check:** drink Lethe with a full Pack, then put your gear back on: every piece goes on.
+
 ### 2026-12-28 04:37 +0100 · Varro with eight moves, and a showcase that starts at once
 
 Varro is made anew: upright behind his shield, sword in plain view, in red as well as blue, with a rising backhand, an overhead chop and a sideways blow with the shield's rim beside his slash, stab, bash, shove and kick. The showcase begins within seconds, as the fighters circle each other while their weapons still load. Life is now an arc at each fighter's feet, so nothing covers the fight.

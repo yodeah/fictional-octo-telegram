@@ -3,9 +3,12 @@ import { test } from 'node:test';
 import { fill, forgeNow as smith } from './fill.ts';
 import { catchUp, OFFLINE_CAP } from '../src/rules/farm.ts';
 import { gatheringBlocked, stopGathering } from '../src/rules/gathering.ts';
-import { startFishing } from '../src/rules/supplies.ts';
+import { cook, startFishing } from '../src/rules/supplies.ts';
 import { newShade, equip, slotsUsed, stowUnqualified, PACK_SLOTS } from '../src/rules/shade.ts';
 import { drinkLethe } from '../src/rules/shop.ts';
+import { completeErrand } from '../src/rules/errands.ts';
+import { enchant } from '../src/rules/enchant.ts';
+import { craftMasterwork } from '../src/rules/masterworks.ts';
 import { forgeWork, MINING_INTERVAL, queueForge, reinforce, startMining, skillLevel } from '../src/rules/trades.ts';
 
 test('mining and fishing pay directly offline, cap at 24 hours, and can be stopped', () => {
@@ -171,4 +174,58 @@ test('the first gathering cycle claims the last Pack slot consistently', () => {
   assert.deepEqual(s.pack, online.pack);
   assert.equal(s.pack['fish.1'], 3);
   assert.equal(s.pack['scrap.1'], undefined);
+});
+
+test('GIVEN a full Pack WHEN Lethe strips the gear and the training returns THEN the same gear can be put on again', () => {
+  const s = newShade('Reborn', 'blade', 0, 1);
+  s.stats = { a: 20, s: 20, d: 20, r: 1, m: 1 };
+  s.purse = 1e6;
+  s.pack = fill(PACK_SLOTS);
+  Object.assign(s.equip, { weapon: 'sword@2', armor: 'leather@2' });
+  assert.equal(drinkLethe(s), null);
+  assert.equal(slotsUsed(s.pack), PACK_SLOTS + 2);
+  s.stats = { a: 20, s: 20, d: 20, r: 1, m: 1 };
+  assert.equal(equip(s, 'sword@2'), null);
+  assert.equal(equip(s, 'spear@2'), null, 'an even exchange does not make it worse');
+  assert.equal(equip(s, 'leather@2'), null);
+  assert.equal(slotsUsed(s.pack), PACK_SLOTS);
+  s.pack['spear@1'] = 2;
+  assert.equal(equip(s, 'spear@1'), 'Your pack is full.', 'what it replaces needs a slot of its own');
+  assert.equal(s.equip.weapon, 'spear@2');
+});
+
+/** A shade of every trade whose Pack holds `goods` and enough other gear for `slots` in all. */
+function crammed(goods: Record<string, number>, slots: number) {
+  const s = newShade('Smith', 'blade', 0, 1);
+  s.quests = ['learn-smithing', 'learn-cooking', 'learn-fishing', 'rite'];
+  Object.assign(s, { purse: 1e6, level: 99, smithingXp: 1e5, cookingXp: 1e5, fishingXp: 1e5 });
+  s.stats.m = 40;
+  s.pack = { ...fill(slots - Object.keys(goods).length), ...goods };
+  return s;
+}
+
+test('GIVEN a Pack that runs over WHEN work swaps one item for another THEN it goes on, and is refused only if it needs a slot', () => {
+  const works: [Record<string, number>, (s: ReturnType<typeof crammed>) => string | null, string][] = [
+    [{ 'mace@3': 1, 'scrap.3': 9 }, s => reinforce(s, 'mace@3', 0), 'mace@3'],
+    [{ 'mace@3': 1, 'scrap.3': 9, essence: 9 }, s => enchant(s, 'mace@3', 'ember', 0), 'mace@3'],
+    [{ 'fish.1': 9 }, s => cook(s, 1, 0), ''],
+    [{ 'scrap.4': 20, 'food.3': 9 }, s => craftMasterwork(s, 'foundry@4', 0), 'scrap.4'],
+    [{ 'scrap.1': 20 }, s => completeErrand(s, 'toll', 0), 'scrap.1']
+  ];
+  for (const [goods, work, spare] of works) {
+    const s = crammed(goods, PACK_SLOTS + 1);
+    assert.equal(work(s), null);
+    assert.equal(slotsUsed(s.pack), PACK_SLOTS + 1);
+    if (!spare) continue;
+    // One more of what it takes stays behind, so the result needs a slot of its own.
+    const full = crammed({ ...goods, [spare]: goods[spare]! + 1 }, PACK_SLOTS), before = structuredClone(full);
+    assert.match(work(full)!, /pack is full|make room/i);
+    assert.deepEqual(full, before);
+  }
+});
+
+test('GIVEN a full Pack and a full stack of food WHEN the last fish is cooked THEN the meal takes the slot it leaves', () => {
+  const s = crammed({ 'fish.1': 1, 'food.1': 999 }, PACK_SLOTS);
+  assert.equal(cook(s, 1, 0), null);
+  assert.deepEqual([s.pack['fish.1'], s.pack['food.1'], slotsUsed(s.pack)], [undefined, 1000, PACK_SLOTS]);
 });

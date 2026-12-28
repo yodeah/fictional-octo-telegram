@@ -4,7 +4,7 @@
 import { skillOf } from './errands.ts';
 import { itemName } from './gear.ts';
 import { skillOpen, type SkillId } from './skillUnlocks.ts';
-import { addItem, fits, note, removeItem, type Shade } from './shade.ts';
+import { addItem, holds, note, removeItem, type Shade } from './shade.ts';
 
 export interface Masterwork { key: string; needs: Partial<Record<SkillId, number>>; materials: Record<string, number>; obols: number; xp: number }
 
@@ -33,8 +33,8 @@ export function craftMasterwork(shade: Shade, key: string, now: number): string 
   if (blocked) return blocked;
   const pack = { ...shade.pack };
   for (const [material, qty] of Object.entries(work.materials)) removeItem(pack, material, qty);
-  if (!fits(pack, key)) return 'Make room in your Pack for the masterwork.';
   addItem(pack, key);
+  if (!holds(shade.pack, pack)) return 'Make room in your Pack for the masterwork.';
   shade.pack = pack;
   shade.purse -= work.obols;
   shade.smithingXp = (shade.smithingXp ?? 0) + work.xp;
