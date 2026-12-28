@@ -1,16 +1,16 @@
-// Fire and heat in the showcase's arena: flames in the bowls, tongues that lick off the lava and out of the cracks, bubbles
-// that swell and burst, glowing air over everything hot, and ash. Only looks. Lengths are in screen units, as the layout's.
+// Fire and heat in the showcase's arena: flames in the bowls and the sparks they spit, tongues that lick off the lava and out
+// of the cracks, bubbles that swell and burst, glowing air over everything hot, and ash. The flames are simulated and painted
+// by tools/gladiator/flames.py and only played here. Only looks. Lengths are in screen units, as the layout's.
 (function () {
-  const COUNTS = { large: { licks: 14, wisps: 16, bubbles: 7, ash: 26 }, small: { licks: 6, wisps: 7, bubbles: 3, ash: 10 } };
+  const COUNTS = { large: { licks: 10, wisps: 16, bubbles: 6, ash: 26 }, small: { licks: 5, wisps: 7, bubbles: 3, ash: 10 } };
   const between = (low, high) => low + Math.random() * (high - low);
   const TURN = Math.PI * 2;
-  // From the edge of a flame to its heart: how wide each color is, and how far up it reaches.
-  const COLORS = [['#4a0f07', 1.3, 1], ['#dd430e', 1, 1], ['#ff9a24', .8, .72], ['#ffe79a', .55, .44]];
-  // Where a tongue stands on the foot, and how high it is.
-  const TONGUES = [[-.34, .5], [.35, .56], [-.17, .82], [.18, .74], [0, 1.05]], SCRAPS = 3;
+  // As in flames.py: a picture's size, where the coals are in it and how wide, how many there are of a flame, in how many
+  // columns, and how many a second. The first flames are for bowls, the last is for open lava and cracks.
+  const WIDE = 144, HIGH = 240, FOOT = 212, BED = 84, COUNT = 40, COLUMNS = 20, RATE = 24, BOWLS = 2;
+  // How wide the coals are for a flame's size, how many sparks a bowl spits, and how long one flies.
+  const COALS = 1.42, SPITS = 4, FLIGHT = 1.5;
   const GLOW = 64, WISP = [48, 128], POP = .8, SPARE = 30, ENOUGH = 5;
-  // Flames and bubbles keep away from the shore, whose stones stand in front of the lava.
-  const AROUND = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
   function sheet(width, height, paint) {
     const canvas = Object.assign(document.createElement('canvas'), { width, height });
@@ -35,34 +35,32 @@
     }
   });
 
-  // One flame, its foot at x, y: five tongues that dance on one foot, and scraps that tear off above them. It needs no
-  // memory, so it stands still when the clock does. `tall` is how many times its width it reaches.
-  function flame(ctx, x, y, size, clock, seed, tall = 1) {
-    const wind = Math.sin(clock * 1.7 + seed) * .1 + Math.sin(clock * 4.1 + seed * 2) * .05;
-    const leaf = (foot, wide, high, lean) => {
-      const tip = foot + lean;
-      ctx.moveTo(foot - wide, y);
-      ctx.bezierCurveTo(foot - wide * 1.25, y - high * .42, tip - wide * .1, y - high * .55, tip, y - high);
-      ctx.bezierCurveTo(tip + wide * .35, y - high * .62, foot + wide * 1.3, y - high * .4, foot + wide, y);
-      ctx.quadraticCurveTo(foot, y + wide * .7, foot - wide, y);
-    };
-    for (const [color, grown, reach] of COLORS) {
-      ctx.fillStyle = color;
+  // One flame, its foot at x, y. It needs no memory, so it stands still when the clock does. No two with different seeds are at
+  // the same picture, and half of them are the other way round.
+  function flame(ctx, { picture, dots }, kind, x, y, size, clock, seed, tall = 1) {
+    const at = Math.floor((clock + seed * .61) * RATE * (.92 + seed % 5 * .04)) % COUNT, row = kind * COUNT / COLUMNS + Math.floor(at / COLUMNS);
+    const unit = size * COALS / BED, wide = WIDE * unit, high = HIGH * unit * tall;
+    ctx.save();
+    ctx.translate(x, y);
+    if (Math.floor(seed) % 2) ctx.scale(-1, 1);
+    ctx.drawImage(picture, at % COLUMNS * WIDE * dots, row * HIGH * dots, WIDE * dots, HIGH * dots, -wide / 2, -FOOT * unit * tall, wide, high);
+    ctx.restore();
+  }
+
+  // Sparks that a bowl spits, up on the hot air and out. They too know from the clock alone where they are.
+  function spit(ctx, x, y, size, clock, seed, count) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < count; i++) {
+      const turn = clock / FLIGHT + i / SPITS + seed * .37, t = turn % 1, own = Math.sin(Math.floor(turn) * 12.9 + i * 78.2 + seed * 3.1);
+      const cx = x + size * (own * (.25 + t * .8) + Math.sin(clock * 3 + i * 2 + seed) * .16 * t), cy = y - size * (.5 + t * (2.6 + own * .7)), r = .022 * (1 - t * .6);
+      ctx.globalAlpha = Math.min(1, t * 6) * (1 - t);
+      ctx.fillStyle = t < .4 ? '#ffd98a' : '#ff8a34';
       ctx.beginPath();
-      TONGUES.forEach(([side, high], i) => {
-        const dance = 1 + .2 * Math.sin(clock * (6.3 + i * 1.1) + seed * 3 + i * 2) + .1 * Math.sin(clock * 13 + i * 4 + seed);
-        leaf(x + side * size * (.4 + .6 * reach), size * .17 * grown, size * high * tall * dance * reach * (grown > 1 ? 1.08 : 1), size * (wind * high * 1.4 + Math.sin(clock * 5 + i * 1.9 + seed) * .06) * reach);
-      });
-      for (let i = 0; i < SCRAPS && reach > .7; i++) {
-        const t = (clock * 1.1 + i / SCRAPS + seed * .37) % 1, r = size * .085 * Math.sin(t * Math.PI) * grown * reach;
-        const cx = x + size * (wind * (1.3 + t) + Math.sin(i * 5 + seed + Math.floor(clock * 1.1 + i / SCRAPS + seed * .37) * 2.4) * .2), cy = y - size * tall * (.78 + t * .75);
-        ctx.moveTo(cx, cy - r * 2.6);
-        ctx.quadraticCurveTo(cx + r * 1.1, cy - r, cx + r, cy);
-        ctx.arc(cx, cy, r, 0, Math.PI);
-        ctx.quadraticCurveTo(cx - r * 1.1, cy - r, cx, cy - r * 2.6);
-      }
+      ctx.ellipse(cx, cy, r, r * 1.9, own * .5, 0, TURN);
       ctx.fill();
     }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
   }
 
   function halo(ctx, glow, x, y, size, strength) {
@@ -73,17 +71,18 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  /** Of the `grates`, the `cracks` and the `lava` it gets places, x and y each; `small` for phones. */
-  function kindle({ grates, cracks, lava, small }) {
+  /** Of the `grates`, the `cracks`, the `lava` and where it lies `open` enough for a flame it gets places, x and y each; `small` for phones.
+   * `flames` is the sheet of flames, `dots` how large it is beside the large one. */
+  function kindle({ grates, cracks, lava, open, small, flames, dots }) {
+    const film = { picture: flames, dots };
     const many = small ? COUNTS.small : COUNTS.large, glow = paintGlow(), wisp = paintWisp();
-    const inside = lava.filter(([x, y]) => AROUND.every(([dx, dy]) => lava.some(place => place[0] === x + dx && place[1] === y + dy)));
     const some = kinds => kinds.filter(places => places.length);
     const crowded = (count, make) => Array.from({ length: count }, () => ({ x: 0, y: 0, size: 0, seed: 0, age: 0, life: 0, ...make }));
     // Whatever comes and goes: where it may, how long it lasts, and how large it is.
     const kinds = [
-      { all: crowded(many.licks), from: some([inside, inside, cracks]), life: [.9, 1.9], size: [.3, .7] },
+      { all: crowded(many.licks), from: some([open, open, cracks]), life: [1.6, 3.4], size: [.34, .85] },
       { all: crowded(many.wisps), from: some([lava, grates, cracks]), life: [2, 3.6], size: [1, 1.9] },
-      { all: crowded(many.bubbles), from: some([inside]), life: [1.2, 2.2], size: [.12, .26] }
+      { all: crowded(many.bubbles), from: some([open]), life: [1.2, 2.2], size: [.1, .2] }
     ];
     const [{ all: licks }, { all: wisps }, { all: bubbles }] = kinds;
     const ash = crowded(many.ash, { vx: 0, vy: 0 });
@@ -106,9 +105,11 @@
       one.size = place ? between(...size) : 0;
       if (!place) return;
       // Anywhere on open lava, but right in a crack.
-      const off = cracks.includes(place) ? .06 : .35;
+      const off = cracks.includes(place) ? .06 : .12;
       one.x = place[0] + between(-off, off);
       one.y = place[1] + between(-off, off);
+      // A crack is too narrow for more than a small one.
+      if (cracks.includes(place)) one.size *= .55;
       one.seed = between(0, 20);
     }
     // Ash comes down anywhere in the picture.
@@ -123,40 +124,32 @@
       flake.seed = between(0, 6);
     }
 
-    // It swells, and when it bursts there is a ring and a few drops.
+    // It swells under the lava's skin, thin and bright on top, and bursts with a flash and a few drops.
     function bubble(ctx, { x, y, size, seed, age, life }) {
       const t = age / life;
-      ctx.beginPath();
       if (t < POP) {
-        const r = size * Math.sin(t / POP * Math.PI / 2);
-        // A dome that sits in the lava: a glowing rim, a crust and the light on its back.
-        ctx.ellipse(x, y, r * 1.35, r * .62, 0, 0, TURN);
-        ctx.fillStyle = '#ffa63c';
+        const up = Math.sin(t / POP * Math.PI / 2), r = size * up;
+        halo(ctx, glow, x, y, r * 2.6, .55 * up);
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, r * .92, 0, Math.PI, TURN);
+        ctx.ellipse(x, y, r, r * .34, 0, 0, Math.PI);
+        ctx.fillStyle = '#b8380c';
         ctx.fill();
         ctx.beginPath();
-        ctx.ellipse(x, y, r, r * 1.05, 0, Math.PI, TURN);
-        ctx.ellipse(x, y, r, r * .42, 0, 0, Math.PI);
-        ctx.fillStyle = '#8f2508';
+        ctx.ellipse(x - r * .12, y - r * .4, r * .52, r * .36, -.35, 0, TURN);
+        ctx.fillStyle = '#f07a1e';
         ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(x, y - r * .1, r * .74, r * .7, 0, Math.PI * 1.12, Math.PI * 1.62);
-        ctx.strokeStyle = '#ff8a30';
-        ctx.lineWidth = r * .16;
-        ctx.stroke();
         return;
       }
-      const out = (t - POP) / (1 - POP), wide = size * (1 + out * .9);
-      ctx.ellipse(x, y, wide, wide * .6, 0, 0, TURN);
-      ctx.strokeStyle = '#ffc35a';
-      ctx.lineWidth = size * .28 * (1 - out);
-      ctx.stroke();
+      const out = (t - POP) / (1 - POP);
+      halo(ctx, glow, x, y, size * (3 + out * 2.4), 1 - out);
       ctx.beginPath();
       for (let i = 0; i < 5; i++) {
-        const side = (i - 2) * .55 + Math.sin(seed + i) * .3, r = size * .2 * (1 - out * .6), cx = x + side * size * out * 1.6, cy = y - size * (3.4 + Math.sin(seed * 3 + i)) * out * (1.15 - out);
+        const side = (i - 2) * .55 + Math.sin(seed + i) * .3, r = size * .17 * (1 - out * .7), cx = x + side * size * out * 1.6, cy = y - size * (3.4 + Math.sin(seed * 3 + i)) * out * (1.15 - out);
         ctx.moveTo(cx + r, cy);
-        ctx.arc(cx, cy, r, 0, TURN);
+        ctx.ellipse(cx, cy, r, r * 1.5, side * .5, 0, TURN);
       }
-      ctx.fillStyle = '#ff8a2a';
+      ctx.fillStyle = '#ffa040';
       ctx.fill();
     }
 
@@ -193,17 +186,19 @@
         grates.forEach(([x, y], i) => visible([x, y]) && halo(ctx, glow, x, y, 1.7, .5 + .18 * Math.sin(clock * 1.9 + i * 2)));
         for (const one of fewer(bubbles)) if (one.size) bubble(ctx, one);
         for (const { x, y, size, seed, age, life } of fewer(licks)) {
-          // Up quickly, and down to nothing.
-          const now = size * big * Math.min(1, age * 5, (life - age) * 3);
-          if (now < .02) continue;
-          halo(ctx, glow, x, y - now * .4, now * 1.5, .8);
-          flame(ctx, x, y, now, clock, seed, 1.25);
+          // It creeps up out of the lava and sinks back.
+          const up = Math.min(1, age * 1.6, (life - age) * 1.6), now = size * big * (.45 + .55 * up);
+          if (!size || up < .02) continue;
+          halo(ctx, glow, x, y - now * .5, now * 1.9, .75 * up);
+          ctx.globalAlpha = Math.min(1, up * 1.6);
+          flame(ctx, film, BOWLS, x, y, now, clock, seed, .7 + .4 * up);
+          ctx.globalAlpha = 1;
         }
         for (let i = 0; i < 2; i++) {
           const [x, y, power] = flares.slice(i * 3, i * 3 + 3);
           if (!(power > .04)) continue;
           halo(ctx, glow, x, y - power, 2.6 * power, .9);
-          flame(ctx, x, y, .4 + power * .5, clock, i * 3 + 1, .8 + power * 1.8);
+          flame(ctx, film, i, x, y, .4 + power * .5, clock, i * 3 + 1, .5 + power * .9);
         }
         ctx.globalCompositeOperation = 'lighter';
         for (const { x, y, size, seed, age, life } of fewer(wisps)) {
@@ -232,8 +227,10 @@
       },
       /** The fire of a bowl whose coals are at x, y. */
       bowl(ctx, x, y, size, clock, seed) {
-        halo(ctx, glow, x, y - size * .4, size * 1.5, .8 + .15 * Math.sin(clock * 9 + seed * 5));
-        flame(ctx, x, y, size, clock, seed, 1.15);
+        // Its light on the bowl and the air round it, never quite steady.
+        halo(ctx, glow, x, y - size * .9, size * 3.1, .62 + .1 * Math.sin(clock * 9 + seed * 5) + .07 * Math.sin(clock * 23 + seed));
+        flame(ctx, film, seed % BOWLS, x, y, size, clock, seed);
+        spit(ctx, x, y, size, clock, seed, Math.ceil(SPITS * fire.airy));
       }
     };
     return fire;

@@ -38,8 +38,8 @@ function page({ gl = true, broken = {}, missing = '', crowd = false }: { gl?: bo
     addEventListener(name: string, listener: (event: object) => unknown) { heard[name] = listener; }
   };
   const context = fakeGl(calls, broken), painted: Call[] = [];
-  // On the map there is one square of lava, at the bottom left.
-  const getImageData = (_x: number, _y: number, wide: number, high: number) => ({ data: Uint8Array.from({ length: wide * high * 4 }, (_, i) => i === wide * (high - 1) * 4 ? 255 : 0) });
+  // On the map there are two by two units of lava, at the bottom left.
+  const getImageData = (_x: number, _y: number, wide: number, high: number) => ({ data: Uint8Array.from({ length: wide * high * 4 }, (_, i) => i % 4 === 0 && i / 4 % wide < 8 && i / 4 >= wide * (high - 8) ? 255 : 0) });
   const brush = () => new Proxy({ getImageData } as Record<string, unknown>, {
     get: (target, key: string) => target[key] ?? ((...args: any[]) => { painted.push([key, ...args]); return { addColorStop() {} }; })
   });
@@ -156,8 +156,8 @@ test('GIVEN an address WHEN it names a step THEN that one is held for good, and 
 test('GIVEN a phone WHEN the arena loads THEN it takes the small pictures, tells how far it is and has its map', async () => {
   const at = page(), parts: number[] = [];
   const arena = await at.load({ small: true, progress: (part: number) => parts.push(part) });
-  assert.deepEqual(at.fetched.sort(), ['arena.json', 'beyond.webp', 'floor-small.webp', 'flow.webp', 'lava.webp', 'pieces-small.webp']);
-  assert.equal(parts.length, 6);
+  assert.deepEqual(at.fetched.sort(), ['arena.json', 'beyond.webp', 'flames-small.webp', 'floor-small.webp', 'flow.webp', 'lava.webp', 'pieces-small.webp']);
+  assert.equal(parts.length, 7);
   assert.equal(parts.at(-1), 1);
   assert.deepEqual(plain(at.scope.HadesData.maps[at.scope.HadesShowcaseArena.map]), { name: 'Fire pit', a: 10.2, b: 6.9, obstacles: [] });
   assert.deepEqual(plain(arena.layout.grates), [[1, 2]]);
@@ -183,7 +183,7 @@ test('GIVEN the layout WHEN pieces and fires are drawn THEN each is cut from its
     assert.deepEqual(cut, [10 * dots, 20 * dots, 100 * dots, 300 * dots, -4, -5, 1, 3]);
     const [one, other] = [0, .1].map(clock => { stage.pieces[2].draw(at.ctx, viewed({ clock })); return at.ctx.lines.splice(0) as Call[]; });
     assert.notDeepEqual(one, other, 'the fire moves');
-    assert.ok(one!.filter(([name]) => name === 'moveTo').some(([, x, y]) => Math.abs(x + 9) < .5 && y === -4), 'on its foot');
+    assert.ok(one!.some(([name, x, y]) => name === 'translate' && x === -9 && y === -4), 'on its foot');
   }
 });
 
@@ -193,7 +193,7 @@ test('GIVEN a graphics chip WHEN the arena is drawn THEN one triangle covers the
   const at = page(), arena = await at.load({ small: true });
   assert.equal(arena.alive, true);
   assert.deepEqual(plain(at.canvas.asked), ['webgl', { alpha: false, antialias: false, depth: false, stencil: false }]);
-  assert.ok(at.pictures.filter(picture => !picture.name.startsWith('pieces')).every(picture => picture.closed), 'what the chip has is given back');
+  assert.ok(at.pictures.filter(picture => !/^(pieces|flames)/.test(picture.name)).every(picture => picture.closed), 'what the chip has is given back');
   assert.equal(at.calls.filter(([name]) => name === 'generateMipmap').length, 1, 'only the lava repeats');
   arena.stage.back(at.ctx, viewed());
   assert.equal(draws(at.calls), 1);
@@ -333,8 +333,10 @@ test('GIVEN a map with lava far below WHEN the camera shows it THEN embers, smok
   const at = page(), arena = await at.load(), view = viewed({ x: 900, y: -500 });
   for (let i = 1; i <= 60; i++) arena.stage.back(at.ctx, { ...view, clock: 3 + i / 60 });
   at.ctx.drawn.length = 0;
-  const all = () => { arena.stage.back(at.ctx, view); arena.stage.front(at.ctx, view); return at.ctx.drawn.splice(0) as any[][]; };
-  const places = all().map(args => args.slice(-4)).map(([x, y, wide, high]) => [x + wide / 2, y + high / 2]);
+  const all = () => { at.ctx.lines.length = 0; arena.stage.back(at.ctx, view); arena.stage.front(at.ctx, view); return at.ctx.drawn.splice(0) as any[][]; };
+  const seen = all(), burning = (at.ctx.lines as Call[]).filter(([name]) => name === 'translate');
+  assert.ok(burning.length > 3 && burning.every(([, x, y]) => Math.abs(x + 14) < .7 && y > 18.5 && y < 20.2), 'flames where nothing but lava is around');
+  const places = seen.filter(([picture]) => picture.name !== 'flames.webp').map(args => args.slice(-4)).map(([x, y, wide, high]) => [x + wide / 2, y + high / 2]);
   assert.ok(places.length > 40);
   assert.ok(places.every(([x, y]) => Math.abs(x + 14.5) < 2 && y > 14 && y < 20.5), 'around its square');
   arena.ease(2);

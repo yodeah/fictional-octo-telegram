@@ -34,7 +34,7 @@
   }));
 
   // Smoke and, beside it, pale steam: a few soft balls each.
-  const paintPuffs = () => sheet(PUFF * 2, PUFF, g => ['128,108,112', '226,214,206'].forEach((rgb, i) => {
+  const paintPuffs = () => sheet(PUFF * 2, PUFF, g => ['74,56,58', '226,214,206'].forEach((rgb, i) => {
     for (const [x, y, r] of [[.5, .56, .36], [.34, .5, .26], [.66, .47, .28], [.48, .34, .25]]) {
       const at = [(i + x) * PUFF, y * PUFF], soft = g.createRadialGradient(...at, 0, ...at, r * PUFF);
       soft.addColorStop(0, `rgba(${rgb},.6)`);
@@ -113,7 +113,8 @@
       puff.size = place ? between(.8, 1.5) : 0;
       if (!place) return;
       puff.x = place[0];
-      puff.y = place[1];
+      // Above the flames, not in them.
+      puff.y = place[1] - 1.1;
       puff.vy = between(-.6, -.35);
     }
 

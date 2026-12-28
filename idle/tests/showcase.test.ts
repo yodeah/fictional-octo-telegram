@@ -56,7 +56,7 @@ test('GIVEN a file of a fighter that fails WHEN trying again THEN the arena is n
   at.ids['retry']!.click();
   await at.show.ready;
   // The dead come only once someone has painted them.
-  const files = 'dead' in at.show.arena.layout ? 7 : 6;
+  const files = 'dead' in at.show.arena.layout ? 8 : 7;
   assert.deepEqual([once, arena()], [files, files]);
   assert.ok(Math.abs(at.ids['bar']!.value - 1) < 1e-9);
 });

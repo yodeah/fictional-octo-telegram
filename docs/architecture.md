@@ -245,10 +245,14 @@ public/fight.html ── <script> tags ─────────────�
    bowls or stands, leaves its canvas clear where nothing is drawn, and sorts the page's cut-outs among the fighters. Without the option it draws
    what it always drew; `render-stage.test.ts` and the pinned traces hold that.
 
-   - `showcase-arena.js` loads the pictures, adds the map and makes the stage: cut-outs a fighter can walk behind, and the fire in the bowls.
-   - `showcase-fire.js` paints fire and heat: the bowls' flames, tongues on open lava and in cracks, bubbles that burst, glowing air over everything hot and
-     falling ash (at most 14 tongues, 7 bubbles, 16 curls of air and 26 flakes, on phones 6, 3, 7 and 10). They choose places the camera sees. A flame is worked out
-     from the clock alone, so it stands still in a pause. On computers the ground's shader also makes the air tremble over lava, grates and cracks.
+   - `showcase-arena.js` loads the pictures, adds the map and makes the stage: cut-outs a fighter can walk behind, and the fire in the bowls. Its `far` keeps the
+     camera 10% farther off than in the game (`render-camera.js`).
+   - `showcase-fire.js` has fire and heat: the bowls' flames and the sparks they spit, tongues on open lava and in cracks, bubbles that burst, glowing air over
+     everything hot and falling ash (at most 10 tongues, 6 bubbles, 16 curls of air and 26 flakes, on phones 5, 3, 7 and 10). They choose places the camera
+     sees, on the lava only where a flame covers nothing else (`poolsOf` in `showcase-arena.js`). The flames are pictures from `flames.webp`, 40 of each of
+     three, 24 a second. `tools/gladiator/flames.py` makes them in about 12 seconds: it lets hot gas rise, swirl and cool on a grid and paints it by its heat in
+     soft steps; `--strip FILE` shows some side by side. Both files must agree on the sizes. Which picture is shown comes from the clock alone, so a flame stands
+     still in a pause. On computers the ground's shader also makes the air tremble over lava, grates and cracks.
    - `showcase-blood.js` is the stage's `blood`. Where a stage has one, `render-effects.js` asks it for the drops of a wound (`shed`, by the kind of blow), their
      look in the air (`fly`) and on the floor (`drop`, `splats`), the pools (`lie`) and where a body lies (`reach`). The game's own arenas have none and keep theirs.
    - `showcase-ground.js` draws the arena on a second canvas underneath, in one WebGL pass: two copies of the lava texture slide along a flow map and

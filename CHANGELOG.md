@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 09:37 +0100 · Real flames in the lava arena
+
+The showcase's fires are new. Tall flames twist, split and tear off over the bowls and spit sparks, and smaller ones creep up out of the open lava. The camera stays a little farther back, so you see more of the arena around the fighters.
+
+**Check:** open [Astrid against Kalypso](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=axe-blades) and watch the bowls around the ring, also in slow motion.
+
 ### 2026-12-28 09:07 +0100 · Switch the showcase to 3D
 
 A new "3D fighters" button under the showcase's arena turns all six fighters into real 3D models and back, at any moment of the bout. Clashes now throw white-hot sparks and light up the fighters, hammers and falling bodies raise dust, and blood flies in finer drops. If your device falls below 60 frames a second, the arena leaves out effects step by step until it runs smoothly.

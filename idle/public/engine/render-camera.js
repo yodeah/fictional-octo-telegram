@@ -13,6 +13,8 @@
   const OUT = 1.6, IN = .35, HOLD = .8, BAND = Math.log(1.08);
   // And never more than 3% in one frame, however much bout time the frame holds.
   const MOST = .029;
+  // On a wide screen no stage is shown from farther than this.
+  const MOST_SEEN = .85;
 
   // The spots a pack's camera frames. Each creature stands between the champion and itself by its
   // weight, so one arriving or dying moves the framed area a little at a time.
@@ -103,8 +105,10 @@
       camera.y += ((y0 + y1) / 2 + .55 - camera.y) * near;
       return;
     }
-    const zoom = portrait ? Math.min(fit, duel.winner === null ? 2.85 : 2.45)
-      : clamp(fit, 1 / 1.1, duel.winner === null ? 1.29 : 1.18);
+    // A page's own stage may want more of itself in the picture, as far as it is painted.
+    const far = S.stage?.far ?? 1;
+    const zoom = Math.max(portrait ? 0 : MOST_SEEN, (portrait ? Math.min(fit, duel.winner === null ? 2.85 : 2.45)
+      : clamp(fit, 1 / 1.1, duel.winner === null ? 1.29 : 1.18)) / far);
     // Never pan far enough to show past the painted scenery.
     const roomX = Math.max(0, 12.4 - S.width / S.unit / zoom / 2), roomY = Math.max(0, 7.6 - S.height / S.unit / zoom / 2);
     const tx = clamp((left + right) / 2, -roomX, roomX);
@@ -122,7 +126,7 @@
     }
     if (kill && !reducedMotion) {
       // The slow motion slows the camera too, so it leans in on a kill faster.
-      const near = 1 - Math.exp(-dt * 9), by = portrait ? 3.5 : 1.6;
+      const near = 1 - Math.exp(-dt * 9), by = (portrait ? 3.5 : 1.6) / far;
       camera.x += (clamp(kill.x, -roomX - 3, roomX + 3) - camera.x) * near;
       camera.y += (clamp(kill.y * K - 1.2, -roomY - 2, roomY) - camera.y) * near;
       camera.zoom += (by - camera.zoom) * near;

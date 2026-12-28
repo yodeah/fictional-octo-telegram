@@ -6,8 +6,12 @@
   const K = .64, MAP = 'firepit';
   // Pixels a unit in the pictures of what can be walked behind, and how much smaller the phone's are.
   const FINE = 100, SMALL = .6;
+  // Dots a unit when the arena looks for open lava, and how many of them a flame needs to either side and above.
+  const GRAIN = 4, CLEAR = [2, 4];
   // Less than this tall, a piece hides nobody.
   const TALL = 1.6;
+  // How much farther off the camera stays than in the game: the arena is worth seeing.
+  const FAR = 1.1;
   const BOUNDS = [-15, -10, 30, 20], BEYOND = [-15, -20, 30, 40];
 
   // Its middle is empty, and nothing stops a body but the edge.
@@ -27,14 +31,22 @@
     };
   }
 
-  // Where there is lava, a place for every square unit of it, read from the map the ground flows by.
+  // Where there is lava, read from the map the ground flows by: a place for every square unit of it, and those over which
+  // nothing but lava can be seen as high and as wide as a flame, so that none burns in front of a column or on the shore.
   function poolsOf(flow) {
-    const [left, top, wide, high] = BEYOND, half = flow.width / 2;
+    const [left, top, across, down] = BEYOND, half = flow.width / 2, wide = across * GRAIN, high = down * GRAIN;
     const g = Object.assign(document.createElement('canvas'), { width: wide, height: high }).getContext('2d', { willReadFrequently: true });
     g.drawImage(flow, half, 0, half, flow.height, 0, 0, wide, high);
-    const { data } = g.getImageData(0, 0, wide, high), pools = [];
-    for (let i = 0; i < wide * high; i++) if (data[i * 4] > 200) pools.push([left + i % wide + .5, top + Math.floor(i / wide) + .5]);
-    return pools;
+    const { data } = g.getImageData(0, 0, wide, high), molten = (x, y) => x >= 0 && y >= 0 && x < wide && y < high && data[(y * wide + x) * 4] > 200;
+    const all = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!molten(x, y)) return false; return true; };
+    const lava = [], open = [];
+    for (let y = 0; y < high; y++) for (let x = 0; x < wide; x++) {
+      if (!molten(x, y)) continue;
+      const place = [left + (x + .5) / GRAIN, top + (y + .5) / GRAIN];
+      if (x % GRAIN === 1 && y % GRAIN === 1) lava.push(place);
+      if (all(x - CLEAR[0], y - CLEAR[1], x + CLEAR[0], y + 1)) open.push(place);
+    }
+    return { lava, open };
   }
 
   // ---- What it leaves out at each step (showcase-pace.js) ----
@@ -46,7 +58,7 @@
   /** Downloads the arena, `small` for phones, and opens its ground on `canvas`. `progress` hears how much is there, 0 to 1. */
   async function load(canvas, { small = false, progress = () => {} } = {}) {
     const size = small ? '-small' : '', dots = small ? SMALL : 1;
-    const files = { layout: 'arena.json', floor: `floor${size}.webp`, beyond: 'beyond.webp', flow: 'flow.webp', lava: 'lava.webp', pieces: `pieces${size}.webp` };
+    const files = { layout: 'arena.json', floor: `floor${size}.webp`, beyond: 'beyond.webp', flow: 'flow.webp', lava: 'lava.webp', pieces: `pieces${size}.webp`, flames: `flames${size}.webp` };
     const packed = {};
     let done = 0;
     async function bring(name, file) {
@@ -70,14 +82,14 @@
     const ground = await Ground.open(canvas, { read, lost: stand, sharpest: small ? 1.3 : 1.5, shimmer: !small, crowd, dots });
     if (!ground.alive) await stand();
 
-    const atlas = await read('pieces'), flow = await read('flow'), lava = poolsOf(flow);
+    const [atlas, flames, flow] = await Promise.all(['pieces', 'flames', 'flow'].map(read)), { lava, open } = poolsOf(flow);
     const life = Life.wake({ layout: packed.layout, lava, crowd, small });
     const onScreen = places => places.map(([x, y]) => [x, y * K]);
-    const fire = Fire.kindle({ grates: onScreen(grates), cracks: onScreen(cracks), lava, small });
+    const fire = Fire.kindle({ grates: onScreen(grates), cracks: onScreen(cracks), lava, open, small, flames, dots: small ? .5 : 1 });
     flow.close();
     let levels = levelsOf(0);
     const stage = {
-      sharpness: 1,
+      sharpness: 1, far: FAR,
       blood: Blood.pour(),
       sparks: Sparks.strike({ small }),
       pieces: [...pieces.map(piece => pieceOf(atlas, dots, piece)), ...bowls.map((bowl, i) => fireOf(fire, bowl, i)), ...life.pieces],

@@ -32,9 +32,10 @@ function load(part: 'fire' | 'blood') {
 }
 
 // A lake of nine by nine on the left, and a strip one wide where nothing may burn.
-const lake = Array.from({ length: 81 }, (_, i) => [-15 + i % 9, -4 + Math.floor(i / 9)]);
-function hearth({ small = false, lava = [...lake, [5, 0], [5, 1], [5, 2]], cracks = [[8, 2]], grates = [[0, 3]], scale = 40 } = {}) {
-  const { scope } = load('fire'), fire = scope.HadesShowcaseFire.kindle({ grates, cracks, lava, small });
+const lake = Array.from({ length: 81 }, (_, i) => [-15 + i % 9, -4 + Math.floor(i / 9)]), middle = lake.filter(([x, y]) => x! > -15 && x! < -7 && y! > -4 && y! < 4);
+const sheet = { name: 'flames' };
+function hearth({ small = false, lava = [...lake, [5, 0], [5, 1], [5, 2]], open = middle, cracks = [[8, 2]], grates = [[0, 3]], scale = 40 } = {}) {
+  const { scope } = load('fire'), fire = scope.HadesShowcaseFire.kindle({ grates, cracks, lava, open, small, flames: sheet, dots: small ? .5 : 1 });
   const view = { x: 20 * scale, y: 10 * scale, scale, width: 40 * scale, height: 20 * scale, clock: 3 };
   const mood = { heat: 0, flares: new Float32Array(6) };
   fire.step(view, mood);
@@ -45,32 +46,52 @@ function hearth({ small = false, lava = [...lake, [5, 0], [5, 1], [5, 2]], crack
     return marks;
   };
   return {
-    fire, view, mood, back: () => seen(ctx => fire.back(ctx)), front: () => seen(ctx => fire.front(ctx)), bowl: (clock: number) => seen(ctx => fire.bowl(ctx, 2, 3, 1, clock, 1)),
+    fire, view, mood, back: () => seen(ctx => fire.back(ctx)), front: () => seen(ctx => fire.front(ctx)), bowl: (clock: number, which = 0) => seen(ctx => fire.bowl(ctx, 2, 3, 1, clock, which)),
     pass(seconds: number, each: () => void = () => {}) { for (let i = 0; i < seconds * 60; i++) { view.clock += 1 / 60; fire.step(view, mood); each(); } }
   };
 }
-// Where a flame stands: each of its four colors begins with the outer tongue on the left.
-const feet = (marks: Mark[]) => marks.filter(({ name, fill }, i) => name === 'moveTo' && fill === '#dd430e' && marks[i - 1]!.name === 'beginPath').map(({ args }) => args);
+// The flames that were drawn: where each stands, how high it is and which part of the sheet it shows.
+const flames = (marks: Mark[]) => marks.flatMap(({ name, args, alpha }, i) => {
+  if (name !== 'drawImage' || args[0] !== sheet) return [];
+  const [x, y] = marks.slice(0, i).reverse().find(mark => mark.name === 'translate')!.args, [, left, top, wide, high, , up, , tall] = args;
+  return [{ x, y, alpha, tall, foot: up + tall * 212 / 240, cell: [left / wide, top / high] }];
+});
+const feet = (marks: Mark[]) => flames(marks).map(({ x, y }) => [x, y]);
 
-test('GIVEN a bowl WHEN its fire burns THEN it stands on the coals, dances with the clock and stands still when that does', () => {
+test('GIVEN a bowl WHEN its fire burns THEN it stands on the coals, plays its pictures round and round and stands still when the clock does', () => {
   const at = hearth(), one = at.bowl(1);
   assert.deepEqual(at.bowl(1), one);
-  assert.notDeepEqual(at.bowl(1.05), one);
-  const tips = (clock: number) => at.bowl(clock).filter(({ name }) => name === 'bezierCurveTo').map(({ args }) => args[5]);
-  for (const clock of [0, .4, 1.3, 7]) assert.ok(Math.min(...tips(clock)) < 2.2 && Math.min(...tips(clock)) > 1 && Math.max(...tips(clock)) <= 3);
-  assert.equal(new Set(one.filter(({ name }) => name === 'fill').map(({ fill }) => fill)).size, 4);
+  const shown = (clock: number, which = 0) => flames(at.bowl(clock, which))[0]!, cells = Array.from({ length: 240 }, (_, i) => shown(i / 60));
+  assert.ok(cells.every(({ x, y, foot }) => x === 2 && y === 3 && Math.abs(foot) < 1e-9));
+  assert.equal(new Set(cells.map(({ cell }) => cell.join())).size, 40);
+  assert.ok(cells.every(({ cell: [column, row] }) => Number.isInteger(column) && column! < 20 && (row === 0 || row === 1)));
+  // Its neighbor burns with the other flame, and the other way round.
+  assert.ok(shown(1, 1).cell[1]! >= 2 && shown(1, 1).cell[1]! < 4);
+  assert.deepEqual([0, 1].map(which => at.bowl(1, which).filter(({ name }) => name === 'scale').length), [0, 1]);
+});
+
+test('GIVEN a bowl WHEN the page can afford it THEN it spits sparks that rise and die, half as many at half, and none at last', () => {
+  const at = hearth(), sparks = (clock = 1) => at.bowl(clock).filter(({ name }) => name === 'ellipse');
+  assert.equal(sparks().length, 4);
+  const heights = Array.from({ length: 30 }, (_, i) => sparks(1 + i / 60)[0]!.args[1]);
+  assert.ok(heights.filter((y, i) => i && y < heights[i - 1]!).length >= 28 && heights.every(y => y < 3));
+  at.fire.airy = .5;
+  assert.equal(sparks().length, 2);
+  at.fire.airy = 0;
+  assert.equal(sparks().length, 0);
+  assert.equal(flames(at.bowl(1)).length, 1);
 });
 
 test('GIVEN a computer or a phone WHEN the lava burns for a while THEN flames stand on open lava and in cracks only, and bubbles burst', () => {
-  for (const [small, most] of [[false, 14], [true, 6]] as const) {
+  for (const [small, most] of [[false, 10], [true, 5]] as const) {
     const at = hearth({ small }), places: number[][] = [];
     let bursts = 0, domes = 0, highest = 0;
     at.pass(12, () => {
       const marks = at.back(), now = feet(marks);
       highest = Math.max(highest, now.length);
       places.push(...now);
-      bursts += marks.filter(({ fill, name }) => name === 'fill' && fill === '#ff8a2a').length;
-      domes += marks.filter(({ fill, name }) => name === 'fill' && fill === '#8f2508').length;
+      bursts += marks.filter(({ fill, name }) => name === 'fill' && fill === '#ffa040').length;
+      domes += marks.filter(({ fill, name }) => name === 'fill' && fill === '#b8380c').length;
     });
     assert.ok(highest <= most && highest > most / 2, `${highest} flames`);
     const inCrack = ([x, y]: number[]) => Math.abs(x! - 8) < .5 && Math.abs(y! - 2) < .1;
@@ -81,7 +102,7 @@ test('GIVEN a computer or a phone WHEN the lava burns for a while THEN flames st
 });
 
 test('GIVEN a surge or a flaring crack WHEN the ground is drawn THEN the air glows more and a jet of fire stands there', () => {
-  const at = hearth({ lava: [] }), glow = () => at.back().filter(({ name, args, light }) => name === 'drawImage' && light === 'lighter' && args[4] > args[3] * 1.5).reduce((sum, { alpha }) => sum + alpha, 0);
+  const at = hearth({ lava: [], open: [] }), glow = () => at.back().filter(({ name, args, light }) => name === 'drawImage' && light === 'lighter' && args[4] > args[3] * 1.5).reduce((sum, { alpha }) => sum + alpha, 0);
   at.pass(1);
   const calm = glow(), before = feet(at.back()).length;
   at.mood.heat = 1;
@@ -113,11 +134,11 @@ test('GIVEN a slow phone, an arena without fire or lava out of sight WHEN it is 
   at.fire.airy = 0;
   at.pass(.1);
   assert.deepEqual([at.back(), at.front()], [[], []]);
-  assert.ok(at.bowl(1).length > 20);
-  const cold = hearth({ lava: [], cracks: [[900, 900]], grates: [] });
+  assert.equal(flames(at.bowl(1)).length, 1);
+  const cold = hearth({ lava: [], open: [], cracks: [[900, 900]], grates: [] });
   cold.pass(2);
   assert.deepEqual(cold.back(), []);
-  const bare = hearth({ lava: [], cracks: [], grates: [] });
+  const bare = hearth({ lava: [], open: [], cracks: [], grates: [] });
   bare.pass(1);
   assert.deepEqual(bare.back(), []);
 });

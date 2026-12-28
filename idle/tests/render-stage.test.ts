@@ -5,7 +5,7 @@ import { fakeCanvas, renderPage, type Duel, type Page } from './render-harness.t
 
 interface View { x: number; y: number; scale: number; width: number; height: number; dpr: number; clock: number }
 interface Piece { depth: number; x0: number; x1: number; tall: boolean; draw: (ctx: any, view: View) => void }
-interface Stage { sharpness?: number; pieces: Piece[]; back: (ctx: any, view: View) => void; front?: (ctx: any, view: View) => void }
+interface Stage { sharpness?: number; far?: number; pieces: Piece[]; back: (ctx: any, view: View) => void; front?: (ctx: any, view: View) => void }
 
 const duelOf = (page: Page): Duel => page.sim.createBattle(['red', 'blue'].map((name, team) => ({ entry: { kit: 'murmillo', weapon: 'gladius', reserve: 'gladius', shield: 'scutum' }, name, team })), 3, 'temple');
 
@@ -57,6 +57,21 @@ test('GIVEN pieces before and behind a fighter WHEN they are drawn THEN they are
   assert.deepEqual(order.slice(order.indexOf('gate')), ['gate', 'fighter', 'fighter', 'rail', 'column', 'front']);
   assert.deepEqual(alphas, { gate: 1, rail: 1, column: .5 });
 });
+
+for (const [name, size] of [['a desktop', { width: 1180, height: 620 }], ['a tall phone', { width: 375, height: 560 }]] as const) {
+  test(`GIVEN a stage that wants more of itself seen on ${name} WHEN fighters stand close or far apart THEN the camera stays farther off, but never beyond what is painted`, () => {
+    const zoomAt = (apart: number, far?: number) => {
+      const page = renderPage(), canvas = fakeCanvas(page.trace, size.width, size.height), duel = duelOf(page);
+      page.render.init(canvas, { stage: { pieces: [], back() {}, far } });
+      duel.fighters.forEach((f, i) => Object.assign(f, { x: (i - .5) * apart, y: 0 }));
+      for (let i = 0; i < 240; i++) page.render.draw(duel, 1 / 30);
+      return page.scope.HadesDraw.camera.zoom;
+    };
+    assert.ok(Math.abs(zoomAt(2) / zoomAt(2, 1.1) - 1.1) < .01);
+    assert.equal(zoomAt(2, 1), zoomAt(2));
+    if (size.width > size.height) assert.ok(Math.abs(zoomAt(19, 1.3) - .85) < .001);
+  });
+}
 
 test('GIVEN a stage that asks for a coarser canvas WHEN the page resizes THEN only the canvas has fewer pixels and the blood stays', () => {
   const { page, canvas, own, duel } = staged();

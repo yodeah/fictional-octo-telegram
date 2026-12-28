@@ -57,6 +57,7 @@ rim, stands with the dead behind.
 | --- | --- |
 | `floor.webp`, `floor-small.webp` | `bounds` (30 × 20) at 100 and 60 pixels a unit: everything that stands still, bowls without their flames, stands without the dead |
 | `beyond.webp` | `beyond` (30 × 40) at 25 pixels a unit, for tall phones; joins the floor picture without a seam |
+| `flames.webp`, `flames-small.webp` | three flames of 40 pictures each, 20 to a row, 144 × 240 pixels a picture (72 × 120); from `flames.py`, not `arena.py` |
 | `flow.webp` | lossless, 30 × 40 units at 16 pixels a unit, two halves side by side. Left: red and green are the flow direction (.5 is still), blue a random phase. Right: red is lava, green cracks and grates, blue the light that lava and bowls throw on stone |
 | `lava.webp` | 512 × 512, repeats on both axes: bright veins between dark crusts |
 | `pieces.webp`, `pieces-small.webp` | cut-outs of all that a fighter can walk behind |
