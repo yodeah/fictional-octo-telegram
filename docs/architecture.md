@@ -300,7 +300,8 @@ public/fight.html ── <script> tags ─────────────�
    `index.json` has their sizes and where the foot is in each. Finished poses stay in `work/stage/`, so a stopped bake goes on, `--clips NAME` redoes one
    clip and `--pack` only writes the packs again.
 
-   **3D fighters.** The button "3D fighters" under the arena, or `view=3d` in the address, shows the same bout with models drawn by the graphics chip in every
+   **3D fighters.** This is the showcase's direction ([decision](showcase-plan.md#direction-real-time-3d)): new work goes into the models, and the baked pictures described above
+   stay as they are. The button "3D fighters" under the arena, or `view=3d` in the address, shows the same bout with models drawn by the graphics chip in every
    frame instead of baked pictures, for all six fighters. It can be thrown at any time during a bout; models and pictures are only fetched once somebody wants
    to see them. `tools/gladiator/live.py` makes the models, and `live_kit.py` says what each fighter wears, holds and lets hang:
 

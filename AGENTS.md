@@ -60,7 +60,9 @@ Compare the same seed and moment before and after.
 
 ## Arena art direction
 
-- Fighters, creatures and arenas stay painted by code, and we improve that art. Don't propose Blender or other 3D models, painted sprite sheets or Spine for them.
+- **The showcase goes real-time 3D.** I decided this on 2026-12-28. Build, tune and judge its fighters in 3D only (`view=3d`). Its 2.5D view, the pictures baked from
+  Blender, gets no more work: no bakes, fixes, checks or comparisons. Its fighters may be modelled in Blender (`tools/gladiator/`).
+- In the game itself, fighters, creatures and arenas stay painted by code, and we improve that art. Don't propose Blender or other 3D models, painted sprite sheets or Spine for them.
   I decided this on 2026-12-25; [docs/arena-look-plan.md](docs/arena-look-plan.md) has the reasons and the order of work.
 - Exception, 2026-12-27: I like the sculpted gladiators of `tools/gladiator/` (gladius, maul, flail and heavy crossbow, shown in `idle/public/showcase.html`) and their lava arena.
   Keep them and iterate on them there. They are not in the game itself until I say so.

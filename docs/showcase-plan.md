@@ -3,6 +3,17 @@
 For [showcase.html](../idle/public/showcase.html) only. The game's own arenas, fighters and rules do not change. How the page and the Blender tools work
 today is in [architecture.md](architecture.md) ("Sculpted Varro", "The new blows", "The showcase").
 
+## Direction: real-time 3D
+
+The user decided on 2026-12-28: the showcase's fighters are real-time 3D models, and the 2.5D view (pictures baked for eight sides) is dropped as a goal. This goes before
+everything below that says otherwise.
+
+- Build, tune and check in 3D only: `showcase.html?view=3d`. Nothing has to work or look right in 2.5D, and nothing waits for it.
+- No more picture bakes (`cast.py`). New or changed clips go into the models with `tools/gladiator/live.py`, a few minutes a fighter.
+- What stage 6 still lacks, Drusus' new attacks, is made for his model only.
+- The baked pictures and the button stay for now, as they are, for devices without WebGL 2. They may fall behind the models. The page still opens in 2.5D unless the address says `view=3d`.
+- The lava arena is a painted ground with cut-outs, and stays.
+
 ## Stages
 
 In this order. The prompt at the end works through them by itself, and picks up at the first open one whenever it is started again.

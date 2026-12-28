@@ -9,9 +9,12 @@ source: fighting-ideas.md
 ---
 
 **Goal:** in Astrid against Kalypso in the showcase, the shield is a solid, heavy thing. A light sword stops dead on it and springs back; the shield hardly gives.
-You can see it in one paused frame and feel it at normal speed, in 3D and in 2D.
+You can see it in one paused frame and feel it at normal speed.
 
-Open `idle/showcase.html?bout=axe-blades&view=3d`. The user's words: "it seems like you can just slash through it like it wasn't a real asset … a heavy shield meeting
+**3D only.** The user dropped the 2.5D view on 2026-12-28 ([decision](../docs/showcase-plan.md#direction-real-time-3d)). Work and judge in `view=3d`. Don't bake pictures, and don't
+adapt or check the 2.5D view; it only must not throw errors.
+
+Open `showcase.html?bout=axe-blades&view=3d`. The user's words: "it seems like you can just slash through it like it wasn't a real asset … a heavy shield meeting
 a light sword behaves differently".
 
 ## What happens now
@@ -69,8 +72,9 @@ Fix 1 to 4 first and look at them before adding any effects. Contact and recoil 
    shield is still low or turned away, and the blade goes past it. The hook drags the shield aside first, and the sweep goes under it.
 3. **Stop the blade on the wood.** Give each blow a `meets`: the moment in its clip when the blade first touches the shield (table above). For a caught blow `momentOf` ends the windup at
    `meets` instead of `contact`, so touch, event and pause fall on the same step. The clip never goes past `meets`.
-4. **Throw it back.** After the pause, play the clip backward from `meets` for about .08 to .12 s, fast at first, then pass into `idle`. Her hips and shoulders follow the blade back, her
-   feet stay planted. This needs no new pictures, so it works in 2D too. A caught first hit also ends the series: no second hit (`again`) of `cross` or `lunge`.
+4. **Throw it back.** After the pause, the blade springs off: start by playing the clip backward from `meets` for about .08 to .12 s, fast at first, then pass into `idle`. Kalypso's hips
+   and shoulders follow the blade back, her feet stay planted. If that looks like a film run backward, key a short recoil of its own for each guard (`blades.cjs`) and export it with
+   `python3 tools/gladiator/live.py blades`, a few minutes. A caught first hit also ends the series: no second hit (`again`) of `cross` or `lunge`.
 5. **Weigh both.** One small table: kilograms for each weapon and each shield. From the ratio come how far the shield gives, how far the attacker is thrown back, how long the picture holds
    and how far she slides. It replaces the fixed push of `blocked` on this page only. Starting points, to be tuned by eye:
 
@@ -81,9 +85,9 @@ Fix 1 to 4 first and look at them before adding any effects. Contact and recoil 
    | A perfect block | + .03 s | comes forward .08 | not at all | arm flung wide, open for her answer |
    | Later: maul | .11 s | .25, driven into her shoulder | .5 | rebounds a little |
 
-6. **Move the shield itself.** In 3D, add a quick push and a damped return to the shield's bone in `live-cast.js`, after the clip is posed, and take hand and forearm along so that no gap
-   opens. A blow off the middle turns it about its grip, at most about 12 degrees. The shoulder follows a moment later. In 2D, shift the picture by the same push.
-   Don't squash or slant the picture; the user dislikes that.
+6. **Move the shield itself.** Add a quick push and a damped return to the shield's bone in `live-cast.js`, after the clip is posed, and take hand and forearm along so that no gap
+   opens. A blow off the middle turns it about its grip, at most about 12 degrees. The shoulder follows a moment later, then the hips. Each bone's matrix stands on its own in arena
+   space, so whatever hangs on a moved bone has to be moved too. Don't squash or slant the whole body; the user dislikes that.
 7. **Mark the spot.** Sparks, flash and light start where the blade touches the shield. Wood gives a few splinters and few sparks; rim, bands and boss give a bright burst.
 
 ## Watch out for
@@ -95,14 +99,16 @@ Fix 1 to 4 first and look at them before adding any effects. Contact and recoil 
 - If too many blows are stopped, the bout gets dull. Aim for 20 to 30% of Kalypso's blows. She should answer a raised shield with hook and sweep, which already like a guard.
 - Blows that are caught must not leave blood, a hurt pose or a wound.
 - The pause holds the whole picture. Watch 2v2 for stutter when blows land close together.
-- Hold 60 fps and add no large downloads.
+- `live.test.ts` holds the models' clips equal to the baked pictures' index. If you change or add clips, let the models go ahead: compare only what the pictures still have, and keep the
+  checks on the models themselves.
+- Hold 60 fps in 3D on desktop and at phone size, and add no large downloads.
 - The dash is gone from the showcase. Don't bring it back.
 
 ## Done when
 
 - A test on the shipped models holds that in no caught blow of Kalypso's a blade gets more than .1 units past the face of the shield, from the touch to the end of the recoil.
 - A test over many bouts holds that no blockable blow hits Astrid through a shield that is up, ready and in front.
-- Before and after strips of the same seed, ten frames from 60 ms before the touch to 250 ms after, for lunge, cross and leap, in 3D and 2D, at 1280 × 860 and 375 × 740. In every frame the blade
+- Before and after strips of the same seed, ten frames from 60 ms before the touch to 250 ms after, for lunge, cross and leap, at 1280 × 860 and 375 × 740. In every frame the blade
   is on the attacker's side of the shield, and the sparks are where they touch.
 - At normal speed, someone who doesn't know the code can tell a sword on the shield from a sword in the body.
 - `docs/architecture.md` tells how a block works on this page. Balance, tests, changelog, push and live check follow [AGENTS.md](../AGENTS.md).

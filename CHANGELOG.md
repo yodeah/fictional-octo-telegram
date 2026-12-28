@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 11:24 +0100 · The showcase goes 3D
+
+From now on, the showcase's gladiators are improved as real 3D models. The older flat view stays behind its button but gets no more work. Next in line is Astrid's shield, which will stop a sword instead of letting it pass.
+
+**Check:** open [Astrid against Kalypso in 3D](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=axe-blades&view=3d). Nothing plays differently yet.
+
 ### 2026-12-28 10:42 +0100 · No more dashes in the lava arena
 
 Nobody in the showcase darts across the sand any more. Fighters walk in, block, duck, parry or take the hit, so you can follow every exchange. Everyone has more life to make up for it, bouts last about as long as before, and Cassius hits harder with bolt and dagger.
