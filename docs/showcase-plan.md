@@ -203,7 +203,7 @@ What the next stage must know: names of new functions and files, decisions taken
 
 - Made after a picture of the user's (not in git, don't publish it): long brown hair, beard and scar, black plate, a white bird with two necks, a pale left shoulder, a tan belt.
 - The black is lighter than in the picture: darker, he sank into the floor of the arena. His side's color is the cloth at hips and throat.
-- One on one he beats Drusus and Kalypso more than four times out of five and loses to Varro; over all he is even. Weak: from the side one sees a gap in his armpit while both arms are up.
+- One on one he wins three times out of four against Drusus and Kalypso, once out of four against Varro, and half the time against the others. Weak: from the side one sees a gap in his armpit while both arms are up.
 - He wards off with both hands on the grip (`brace`), at the game's 8% for a greatsword. There is no `caught:` clip yet: a shield that stops him sends him back in his blow.
 
 ### Stages 5 to 7

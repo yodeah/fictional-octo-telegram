@@ -1,6 +1,150 @@
-# Ash & Obol update log, up to 2026-12-22
+# Ash & Obol update log, up to 2026-12-23
 
 The start screen shows only [CHANGELOG.md](../CHANGELOG.md).
+
+### 2026-12-23 19:41 +0100 · Reinforce to hit harder, not to sell
+
+Reinforcing or enchanting a looted weapon no longer multiplies what the Sutler pays for it. A reworked weapon now sells for the plain weapon's price plus a little for the scrap reinforcing took, and nothing for an enchantment. Plain loot, forged gear and the obols you already have are unchanged.
+
+**Check:** reinforce a looted weapon in **Workshop**, then open it in **Pack** and compare its Sell value with a plain one of the same metal.
+
+### 2026-12-23 19:37 +0100 · Loot is worth more than the anvil
+
+The Sutler now pays far less for raw scrap, and gear you forged yourself sells for little more than its scrap, so forge to wear it. Looted and bought gear sells at the same price as before, and the obols you already have stay yours. A forged piece stays forged when you wear, reinforce or enchant it.
+
+**Check:** forge a piece in **Workshop**, open it in **Pack** and compare its Sell price with a looted one; the anvil says it too.
+
+### 2026-12-23 15:55 +0100 · Compare hunts at a glance
+
+Hunt rows are short now, with a larger portrait on its zone's painting, one line of rates, and the rarest unique you still lack from that enemy with its odds. The list sits above the location card, and tapping **Hunt** brings the running hunt into view. Fight and rest time and every drop are on the enemy's card.
+
+**Check:** open **Hunt**, compare the enemies, tap a name to see all of its drops, then start a hunt from low in the list.
+
+### 2026-12-23 15:42 +0100 · Undo a sale and lock what you love
+
+Every sale from the Pack can now be undone for a few seconds, and selling a rare, epic or legendary piece asks first. Lock an item on its page so it can't be sold or salvaged, and clear out copies with **Sell spares** or **Sell all spares**. A big stack of cheap scrap is now priced on its total, so it is worth something.
+
+**Check:** open **Pack**, sell something and tap **Undo**; open another item's page, tap **Lock** and go back to see the small lock and no Sell button.
+
+### 2026-12-23 15:23 +0100 · Catacombs doors fit a phone screen
+
+On a phone held upright, everything about a chosen Catacombs door is now on screen, with the portraits beside the words. The doors stay where they are when you tap them, because the arena and the panel under it keep their size whatever you choose.
+
+**Check:** on a phone, open **Catacombs**, press **Descend** and tap each door and the stair; you should not need to scroll.
+
+### 2026-12-23 15:10 +0100 · The fallen lie flat on the sand
+
+A beaten gladiator now lies with their shadow and blood under the body instead of at their feet. Their weapon drops flat beside them, whether it is a spear, greatsword, bow or staff, and a shield lies down with the arm.
+
+**Check:** open the **Fight Sim**, press **Begin duel** and look at the loser once the bout ends.
+
+### 2026-12-23 14:56 +0100 · Blows leave the mark of their weapon
+
+Where a blow lands you now see what struck: a thin slash for a cut, a bright point with a short streak for a thrust or a shot, and a flat flash with dust at the feet for a crushing blow. The old ring and star stay on magic only, so the wound shows.
+
+**Check:** open the **Fight Sim**, give one fighter a **Spear**, then a **Falx**, then a **War maul**, and watch the hits.
+
+### 2026-12-23 14:42 +0100 · See the anvil from Hunt
+
+While an order is on the anvil, **Hunt** shows one line under **What next** with the piece in hand and the time the order has left; tap it to open Smithing. If your Pack is full it reads **Anvil paused** and opens the Pack. With two orders queued, **Swap orders** trades their places: the piece in hand starts over.
+
+**Check:** with Smithing unlocked, start forging and open **Hunt**; with two orders, press **Swap orders** in the Workshop.
+
+### 2026-12-23 14:36 +0100 · The camera leans in on the killing blow
+
+When the blow that ends a bout lands, the camera now closes in on the falling gladiator for about a second, then eases back to show the arena. It happens in watched bouts, the live hunt, the Catacombs and the Fight Sim; kills that leave the bout running don't move the camera, and reduced motion turns it off.
+
+**Check:** open the **Fight Sim**, press **Begin duel** and watch the last blow.
+
+### 2026-12-23 13:25 +0100 · The Gloam shows fair fights first
+
+The **Gloam** now opens on the three targets with the best expected take, worked out from the trial bouts, in short rows: tap **Gear** to see what a rival carries, or **Show all** for the rest. **Your Sworn**, **The Ladder** and **Raided** fold away, and if every rival is likely to beat you, the list says so and points to the Pack.
+
+**Check:** with combat level 10 or more, open the **Gloam**, wait for "Sizing them up…" to finish and try **Show all**.
+
+### 2026-12-23 10:02 +0100 · See what a stat point does
+
+On **Shade**, each stat now says what one more point changes on your hunt, as XP an hour and life lost a kill, and how many points are missing for the next thing it opens: a weapon or armor metal, **Dash**, a spellbook, enchanting or a technique. With no points to spend, only the next unlock shows.
+
+**Check:** open **Shade** with a point to spend, press **+1** beside your weapon's stat and watch its lines change.
+
+### 2026-12-23 09:49 +0100 · Attack any Gloam target with your Sworn
+
+A switch above the **Gloam** targets lets you attack **Alone** or **With your Sworn**, 2v2 against the target and their own Sworn, with trial odds to match. A 2v2 win, on the list or the Ladder, pays you 60% of the obols and the same XP and Infamy.
+
+**Check:** with combat level 10 or more, recruit a Sworn in the **Gloam**, press **With your Sworn** and attack a target.
+
+### 2026-12-23 09:46 +0100 · The away report leads with your best find
+
+**While you were away** now opens with your rare, epic and legendary finds, painted in their frames, then your kills, XP and obols. Other loot and repeat raids by one rival fold into single lines, and the report ends with links to what is waiting while **Back to it** stays in view.
+
+**Check:** play until your shade is hunting, close the game for a few hours and open it again.
+
+### 2026-12-23 09:30 +0100 · The Gloam offers rivals near your level
+
+The **Gloam** target list now shows the shades closest to your combat level, lowest first, with at most three **Bloodmarked** ones among them; before, they could fill the whole list. Beating a marked rival now takes half again as many obols.
+
+**Check:** with a gladiator of combat level 10 or more, open the **Gloam** and compare the levels and the "win" obols under **Targets**.
+
+### 2026-12-23 08:42 +0100 · Every plan checked against the game
+
+Nothing in the game changes yet. Every planned improvement that can be built now has full instructions, checked against the game or measured first. Six were already done or no longer a problem, and one turned out to be a real fault: for mid-level shades the **Gloam** lists only Bloodmarked rivals, so that fix moves to the top.
+
+**Check:** open `ideas.md` and look at the first rows and the **Issue** column.
+
+### 2026-12-23 08:29 +0100 · What next looks in your Pack
+
+When a better weapon is already in your **Pack**, the **What next** card on **Hunt** now names it and offers **Equip** right there, instead of sending you to forge or buy one. While you hunt it also shows how many more kills an hour it gives.
+
+**Check:** keep a stronger weapon in the Pack than the one you hold, open **Hunt** and tap **Equip** on the card.
+
+### 2026-12-23 08:17 +0100 · Your save is harder to lose
+
+The game now keeps a **backup copy** of your gladiator and asks the browser not to clear the save. If the save cannot be read, you can restore the copy or a save code instead of starting from nothing. From level 10, **Hunt** now and then reminds you to copy a save code, and deleting a shade now stays deleted.
+
+**Check:** with a level 10 gladiator, open **Hunt** and tap **Copy a save code** in the note. The **Encyclopedia** page "Keeping your save safe" explains the backup.
+
+### 2026-12-23 08:10 +0100 · Back steps through the screens
+
+Your phone's **Back** button now returns to the screen you were on before, and no longer drops you at the title menu. With the menu, a watched bout, an enemy card, a shade's profile, a glimpse or the full-screen hunt open, Back closes only that.
+
+**Check:** go from **Hunt** to **Shade** to **Pack**, then press Back twice. Open the menu and press Back again.
+
+### 2026-12-23 08:04 +0100 · Clearer plans for what comes next
+
+Nothing in the game changes yet. Fifteen planned improvements now have full instructions, and the list of ideas shows how big each one is and whether it can start or waits for another. Crafting pay is among them: digging and selling scrap earns several times what hunting does.
+
+**Check:** open `ideas.md` and look at the **Issue** column.
+
+### 2026-12-23 07:55 +0100 · Plainer words in the Gloam
+
+A lost attack now says your rival **drove you off**, and a raid you win says you **drove off** the attacker. The Infamy board note no longer promises raiding as a future update.
+
+**Check:** open **Highscores**, choose **Infamy** and read the note under the table. Attack a shade in the **Gloam** (combat level 10) to see the new result lines.
+
+### 2026-12-23 07:53 +0100 · Sixteen ideas from a playtest
+
+Nothing in the game changes yet. A playthrough on phone and desktop turned up sixteen improvements, now queued: Back that steps through the screens, a real moment for level-ups and rare finds, safer selling, a bottom bar on phones and fairer obols from the forge are among them.
+
+**Check:** the list is in `ideas.md`, on the rows marked "playtest 2026-12-23".
+
+### 2026-12-23 07:49 +0100 · Solid fire on the garden column
+
+The bowl on the Elysian garden's middle column now burns with a solid orange flame like the braziers around it, not a washed-out white blob.
+
+**Check:** open the **Fight Sim**, choose the **Elysian garden** map and look at the top of the middle column.
+
+### 2026-12-23 07:45 +0100 · Changelog on the start screen
+
+The start screen now has a **Changelog** at the bottom, folded shut until you open it. Each update from here on is listed with its time, a short summary and how to check it.
+
+**Check:** open the start screen, scroll to the bottom and tap **Changelog**.
+
+### 2026-12-23 07:42 +0100 · Catacombs tuned for low levels
+
+Low-level melee champions find the Catacombs a little harder: below level 30, creatures hit them nearer to full strength. The **Grave Mending** boon heals 8, 12 and 17% after each room instead of 5, 8 and 12%.
+
+**Check:** in the **Catacombs** practice mode, pick a champion at level 10, take Grave Mending when it is offered and watch the health you get back after a room.
 
 ## 2026-12-22
 
