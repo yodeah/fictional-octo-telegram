@@ -1,8 +1,8 @@
 # How the swords are held, and how Corvin should fight
 
 Research of 2026-12-28 for the showcase (`idle/public/showcase.html`, 3D only), made at the user's request. It covers how a knight holds and wards with
-a longsword, how a legionary uses his gladius, what Corvin and Varro do instead today, and what should change. The work itself is
-[issue 265](../issues/265-corvin-sword-fighting.md). Nothing here is built yet.
+a longsword, how a legionary uses his gladius, what Corvin and Varro do today, and what was to change. The work itself is
+[issue 265](../issues/265-corvin-sword-fighting.md); it is built, except the last part about the other champions.
 
 Sources are numbered and listed at the [end](#sources). Modern fencers' essays are marked as such; they are practice, not proof.
 
@@ -57,24 +57,26 @@ A guard is a place to start from and pass through, not one to stay in [6][7].
 
 ## What they do today
 
-Measured on commit `0dae83d`: 24 duels against each opponent, seeds 500 to 523, distance between the two men's middles in arena units. One unit is about 0.7 m, if Corvin is 1.8 m tall.
+Since issue 265. Measured with `node tools/showcase-balance.ts 1v1 40 knight NAME`: 80 duels against each opponent, distance between the two men's middles in arena units. One unit is about 0.7 m, if Corvin is 1.8 m tall.
 
-| Against | Apart while neither strikes (median) | Corvin starts a blow at | The other starts at | Warded with the sword | Blows that hit him |
+| Against | Apart while neither strikes (median) | Corvin's blows begun where the other could not begin one | Blows at him: warded | dodged | hit |
 | --- | --- | --- | --- | --- | --- |
-| Varro | 2.55 | 2.34 | 2.34 | 43 | 855 |
-| Astrid | 2.53 | 2.31 | 2.33 | 15 | 665 |
-| Drusus | 2.40 | 2.33 | 2.34 | 18 | 869 |
-| Brutus | 2.54 | 2.40 | 2.39 | 3 | 473 |
-| Kalypso | 2.54 | 2.35 | 2.37 | 17 | 809 |
+| Varro | 3.14 | 32% | 23% | 13% | 64% |
+| Astrid | 3.22 | 30% | 19% | 19% | 60% |
+| Drusus | 2.64 | 0% | 11% | 11% | 75% |
+| Brutus | 2.82 | 0% | 19% | 13% | 65% |
+| Kalypso | 2.87 | 0% | 7% | 8% | 84% |
 
-1. **He keeps no distance.** `spread()` in `showcase-bout.js` has one figure for everybody (`APART` 2.9), and the game itself walks him in to 2.42 (`standoff`: reach 3.1 × .78). Varro may start a blow from 3.09, so Corvin nearly always stands within his reach. Only 6% of his blows against Varro (50 of 816) begin where Varro could not begin one.
-2. **His sword is hardly longer than the short one.** From grip to point: Corvin 1.42, Varro 1.31, Kalypso 1.14. In life Corvin's would be about 1.28 m, which is right. Varro's blade would be about 82 cm, far more than any gladius.
-3. **He almost never wards.** The game rolls 8% for a `greatsword`, against light blows only (`PARRY` in `sim-damage.js`). His `brace` begins as the blow lands, and no blade touches the other.
-4. **He holds the sword low in one hand**, point before the other man's knees, left hand empty. That is close to a fool's guard, but one-handed and never anything else.
-5. **He cannot step back or dodge.** Only Kalypso can (`brace:duck`, 22% of high blows).
-6. **Varro's sword points behind him** (`bladeTurn` 2.45, about 140° off the way he faces). It was put there to be seen from every side in the old 2.5D pictures. In 3D that reason is gone.
+1. **He keeps his distance** from sword and axe. Drusus' chain, Brutus' haft and Kalypso's leap reach as far as he does, so there is none to keep.
+2. **His sword is longer than the short one.** From grip to point: Corvin 1.52, Varro 1.31, Kalypso 1.14. Varro's blade would be about 82 cm in life, far more than any gladius; it stays so.
+3. **He wards with the strong of the blade,** blade on blade. What gets through is mostly what no blade stops (kicks, hooks, chain, bolts) or comes while he strikes himself.
+4. **He holds the sword in both hands,** up in the roof guard, and passes through ox and plough. One hand only for lunge, charge and kick; in the half-sword thrust the left takes the blade.
+5. **He steps back or aside,** if he has breath, free feet and room behind him.
+6. **Varro's sword is low at his right hip, point forward** past the edge of his shield. His blade turns a light blow only when the shield is away, and then seldom.
 
-## What should change
+Before that he stood at 2.55 from Varro, began 6% of his blows out of the other's reach and warded 5% at most.
+
+## What was to change
 
 The rule is for **whoever fights with a two-handed sword**, not for Corvin by name. He is the only one so far. Exact work, numbers and checks: [issue 265](../issues/265-corvin-sword-fighting.md).
 

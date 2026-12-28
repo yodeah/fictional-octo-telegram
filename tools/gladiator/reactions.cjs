@@ -163,9 +163,9 @@ const deaths = {
 };
 
 // Dazed on his feet: the trunk rolls round over knees that keep giving, and what he holds drags.
-const daze = kit => {
+const daze = (kit, reel = moves.reel) => {
   const t = Array.from({ length: 9 }, (_, i) => i * .125), wave = (far, late, turns = 1, rests = 0) => t.map(at => [at * 1.1, rests + far * Math.sin((at * turns - late) * 2 * Math.PI)]);
-  const last = Object.fromEntries(Object.entries(moves.reel.gives).map(([key, track]) => [key, track.at(-1)[1]]));
+  const last = Object.fromEntries(Object.entries(reel.gives).map(([key, track]) => [key, track.at(-1)[1]]));
   const sways = {
     x: [.07, 0], z: [.05, .1, 2], hips: [.12, .1], chest: [.24, .18], lean: [.13, .22], bank: [.16, .02], nod: [.05, .3], handTurn: [.18, .3], handLift: [.08, .3], bladeTurn: [.2, .38], bladeLift: [.1, .3],
     shieldX: [.05, .28], shieldZ: [.06, .30, 2], shieldTilt: [.10, .35], handZ: [.05, .3, 2], heft: [.06, .36], bowZ: [.05, .3, 2], bowLift: [.10, .34], bowTurn: [.12, .3]
@@ -183,4 +183,4 @@ function samples(weapon, prefix = `${weapon}:`, own = {}) {
     clip.name.endsWith(':stun') || clip.name === 'stun' ? { ...clip, loop: true, times: undefined } : clip));
 }
 
-module.exports = { samples, moves, deaths };
+module.exports = { samples, moves, deaths, daze };

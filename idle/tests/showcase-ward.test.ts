@@ -102,6 +102,53 @@ test('GIVEN Corvin against everyone WHEN many bouts are fought THEN he uses each
   assert.ok(used['answer']! > 8 && backs > 2, JSON.stringify({ used, backs }));
 });
 
+test('GIVEN Varro WHEN he waits, runs or guards THEN his hand is low by his right hip, the point is forward past the edge of his shield, and the blade never leaves him for the back', async () => {
+  const model = await Model.load('gladius'), { half } = Shield.boards.gladius, pose = new Float32Array(model.size);
+  for (const name of ['idle', 'run', 'brace', 'brace:deflect', 'brace:high']) for (let i = 0; i < 12; i++) {
+    const { loop, seconds, contact } = model.clips[name], m = model.pose(name, contact ?? (loop ? i / 12 * (seconds ?? 1) : seconds * i / 12), pose), [grip, point] = model.edges[0].map((spot: Spot) => Model.carried(m, model.hands[0], spot)) as [Spot, Spot];
+    const { at, bone } = Shield.boards.gladius, middle = Model.carried(m, bone, at), way = less(point, grip);
+    assert.ok(way[0]! / size(way) > .9 && way[2]! > -.1, `${name} ${i}: points ${way.map(v => v.toFixed(2))}`);
+    assert.ok(grip[2] < 1.75 && grip[0] > -.7 && grip[1] < -.3, `${name} ${i}: hand at ${grip.map(v => v.toFixed(2))}`);
+    assert.ok(name === 'brace:high' || point[1] < middle[1] - half[0] * .6, `${name} ${i}: point ${point[1].toFixed(2)} beside the middle of the board at ${middle[1].toFixed(2)}`);
+  }
+});
+
+test('GIVEN Varro with his shield hauled out of the way WHEN a light blow comes THEN now and then his blade meets it in one hand, and never a heavy one or one the shield is there for', async () => {
+  const rule = Ward.men.gladius, usual = rule.ward, count = async (ward: number) => {
+    const gaps: number[] = [];
+    rule.ward = ward;
+    for (const other of ['blades', 'crossbow', 'knight']) for (let seed = 1; seed <= 5; seed++) {
+      const fight = await bout(`${other}-sword`, seed), { duel, men, cast, stage } = fight;
+      while (duel.winner === null && duel.time < 45) {
+        let by: any;
+        fight.frame(e => { if (e.blade && e.who === 1) by = men[0].action; });
+        if (!by) continue;
+        const line = Attacks.lists[Attacks.fighterOf(men[0])][by.blow];
+        assert.ok(!line.heavy && Ward.wardable(line), by.blow);
+        assert.equal(stage.showing(1), 'brace:blade');
+        assert.equal(cast[1].shown.at(-1)!.bears!.hands, 1);
+        gaps.push(apart(cast[0], cast[1]));
+      }
+    }
+    return gaps;
+  };
+  try {
+    assert.equal(usual, .15);
+    assert.equal((await count(0)).length, 0);
+    const gaps = await count(1);
+    assert.ok(gaps.length > 10 && gaps.every(gap => gap < .06), gaps.map(gap => gap.toFixed(2)).join());
+  } finally { rule.ward = usual; }
+  // Someone with a shield does not ward as Corvin does, and a blow is only asked about once.
+  const by = { index: 0, x: 0, y: 0, action: { t: .2, windup: .3, blow: 'slash', rival: 1 } as Record<string, unknown> }, rival = { index: 1, x: 2, y: 0, facing: Math.PI, energy: 90, stunnedUntil: 0, lastHurt: -9, action: null };
+  const fence = (fighter: string, dice = 0) => Ward.fence({ time: 1, fighters: [by, rival] }, { dice: () => dice, fighterOf: (f: unknown) => f === by ? 'gladius' : fighter, lineOf: () => Attacks.lists.gladius.slash, foesOf: () => [rival], met: [] });
+  assert.equal(fence('gladius').meet(by, rival), undefined);
+  assert.equal(fence('axe').spare(by, rival), undefined);
+  assert.equal(fence('gladius', .5).spare(by, rival), undefined);
+  assert.equal(fence('gladius').spare(by, rival), undefined, 'asked already');
+  by.action = { t: .2, windup: .3, blow: 'slash', rival: 1 };
+  assert.deepEqual([fence('gladius').spare(by, rival).how, by.action['fate']], ['blade', 'turned']);
+});
+
 test('GIVEN light and heavy blows WHEN his blade takes them THEN light ones cost only breath and are thrown far aside, and heavy ones drive him back and still hurt', () => {
   const { gladius, axe, maul } = Attacks.lists, light = Ward.weigh(gladius.slash, 'gladius', 'knight'), axes = Ward.weigh(axe.cleave, 'axe', 'knight'), hammer = Ward.weigh(maul.slam, 'maul', 'knight');
   assert.ok(light.costs === 0 && axes.costs > 0 && hammer.costs > axes.costs && hammer.costs < maul.slam.damage / 2);

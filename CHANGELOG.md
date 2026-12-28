@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 16:20 +0100 · Varro points his sword at you
+
+Varro now holds his gladius low at his right hip with the point forward, just past the edge of his tall shield, and keeps it there when he runs, blocks and rams. The shield still does the guarding. Only when it has been hooked or kicked out of the way does his blade now and then turn a light blow aside.
+
+**Check:** open [Corvin against Varro](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=knight-sword&view=3d) and look at Varro's right hand while he waits, runs and strikes.
+
 ### 2026-12-28 16:00 +0100 · Corvin learns seven new attacks
 
 Right after a ward or a step Corvin answers with the point, along the weapon he has just turned aside. He can lunge farther than anyone expects with one hand, cut crosswise with the hilt before his brow, cut while he springs back, take his blade by the middle for a short stab, swing up from the sand, or turn once on his heel with all his weight behind the sword. His kick now knocks a raised shield down for a moment.

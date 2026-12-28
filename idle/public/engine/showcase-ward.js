@@ -9,8 +9,11 @@
   // quick    how much oftener that is with a blow that is wound up in less than `QUICK` seconds
   // breath   what he needs left to try, and what every ward costs him besides the weight of the blow
   // home     how long before the end of a blow of his a shield has stopped he brings the sword back up: with two hands late and fast
+  // spare    his shield does this for him: the blade only turns what weighs less than so much, and only while the shield is not there
+  // hands    how many hold the weapon, two if it does not say; `arms` is what they weigh behind it, in kilograms
   const men = {
-    knight: { ward: .95, tardy: .16, quick: .30, breath: 5, home: .22 }
+    knight: { ward: .95, tardy: .16, quick: .6, breath: 5, home: .22 },
+    gladius: { ward: .15, spare: .5, breath: 4, hands: 1, arms: 3.5 }
   };
   // Hands and forearms behind a sword that two hands hold, in kilograms, and how much more a blow counts that is dealt with the whole body.
   const ARMS = 6, WHOLE = 1.6;
@@ -39,7 +42,7 @@
   /** What becomes of both when a blow is turned off: seconds the picture holds, how far blade and bearer give, by how much the weapon is turned
    * aside, for how much longer its owner is open, and what it costs in breath and life. The weights are those of showcase-shield.js. */
   function weigh({ with: things, rides = 0, heavy, damage }, fighter, own) {
-    const kilos = [things ?? HOLDS[fighter]].flat().reduce((sum, thing) => sum + KILOS[thing], rides), load = kilos / (KILOS[HOLDS[own]] + ARMS) * (heavy ? WHOLE : 1), hard = load > HEAVY;
+    const kilos = [things ?? HOLDS[fighter]].flat().reduce((sum, thing) => sum + KILOS[thing], rides), load = kilos / (KILOS[HOLDS[own]] + (men[own].arms ?? ARMS)) * (heavy ? WHOLE : 1), hard = load > HEAVY;
     return {
       load, blade: true, iron: true, perfect: false, hold: Math.min(.12, .045 + .06 * load), give: Math.min(.36, .03 + .17 * load), slide: Math.min(.5, .30 * load ** 1.5),
       back: 0, bounce: 1 / (1 + load), aside: hard ? ASIDE.heavy : ASIDE.light, late: hard ? .08 : .22,
@@ -87,7 +90,7 @@
     /** Whoever has no shield sees a blow coming. It is settled `LEAD` before the touch whether his sword is there in time. */
     function meet(by, rival) {
       const { action: a } = by, line = own(rival);
-      if (!line) return;
+      if (!line || line.spare) return;
       const blow = lineOf(by), { meets = a.windup, guard } = blow;
       if (!wardable(blow) || a.t < meets - LEAD) return;
       const there = ready(duel, rival, by, line.breath);
@@ -103,12 +106,29 @@
         rival.readyAt = Math.max(rival.readyAt, lands + STUNG);
         return { ...seen, at: lands + TOO_LATE };
       }
+      return turn(by, rival, meets, seen.how);
+    }
+
+    /** Whoever has a shield, but not where the blow comes, now and then has his blade there: asked once for every blow. */
+    function spare(by, rival) {
+      const { action: a } = by, line = own(rival), blow = lineOf(by);
+      if (!line?.spare || a.asked) return;
+      a.asked = true;
+      if (!wardable(blow) || blow.heavy || weigh(blow, fighterOf(by), fighterOf(rival)).load > line.spare || !ready(duel, rival, by, line.breath) || dice() >= line.ward) return;
+      a.fate = 'turned';
+      rival.action = null;
+      return turn(by, rival, blow.meets ?? a.windup, 'blade');
+    }
+
+    // The two weapons will touch: whoever struck gets no farther, and the other looks at him until then.
+    function turn(by, rival, meets, how) {
+      const { action: a } = by;
       a.windup = Math.max(meets, a.t + STEP);
       // It ends on his blade, so whoever stands beside him gets nothing either.
       a.spared = new Set(foesOf(by).filter(o => o !== rival).map(o => o.index));
       a.struck = new Set([...a.spared, rival.index]);
       met[rival.index] = { by, action: a };
-      return { ...seen, at: duel.time + Math.ceil((a.windup - a.t) / STEP - 1e-6) * STEP };
+      return { who: rival.index, how, by: by.index, at: duel.time + Math.ceil((a.windup - a.t) / STEP - 1e-6) * STEP };
     }
 
     /** Tells of the blow in the step in which the two touch, and whether that is now. */
@@ -124,7 +144,7 @@
       return true;
     }
 
-    return { meet, land };
+    return { meet, spare, land };
   }
 
   window.HadesShowcaseWard = { men, STRONG, wardable, ready, weigh, nearest, strong, touch, fence };

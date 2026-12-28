@@ -105,7 +105,7 @@
         return [name, time, undefined, reach(f, state, name, time)];
       }
       // Whoever wards with a blade is over his last wound by then.
-      const wards = state.coming && !Shield.boards[fighterOf(f)] && now < state.guarded + PLANTED && state.guarded - Shield.LEAD > (hurt?.at ?? 0);
+      const wards = state.coming && !boardOf(f, state) && now < state.guarded + PLANTED && state.guarded - Shield.LEAD > (hurt?.at ?? 0);
       if (hurt && !wards && age < clip.blows[hurt.clip].seconds) return [hurt.clip, age, facing];
       if (state.roseAt > now - RISE) return ['hurt:fold', .27 + (now - state.roseAt), facing];
       if (now < state.guarded + clip.blows[state.guard].seconds - standsAt(f.index)) return [state.guard, warding(f.index), state.toward ?? facing];
@@ -155,16 +155,19 @@
       return away > 0 && !cast[index].blows[guard].contact ? up * Math.max(0, 1 - away / Shield.LEAD) : Math.max(0, up - away);
     }
 
-    // Where his sword goes to cross the blow he wards off, and how that drives it back (live-ward.js), if he is at it.
-    function crossing(f, state) {
+    // The shield he guards himself with just now: none if he has none, or wards with his blade.
+    const boardOf = (f, { guard }) => guard === 'brace:blade' ? undefined : Shield.boards[fighterOf(f)];
+
+    // Where his sword goes to cross the blow he wards off, and how that drives it back (live-ward.js), if he is at it; if not, `bears` is all he has to bear.
+    function crossing(f, state, bears) {
       const now = duel.time, away = now - state.guarded, { shove, coming } = state;
-      if (f.dead || state.name !== state.guard) return;
+      if (f.dead || state.name !== state.guard) return bears;
       // The two still move, so he follows the blow with his eyes until they touch.
       if (coming && coming.by.action === coming.action && coming.action.fate === 'turned' && away < 0) state.crossed = meeting(coming.by, f, true).on;
-      if (!state.crossed) return;
+      if (!state.crossed) return bears;
       const share = away < 0 ? 1 + away / Shield.LEAD : 1 - (away - STAYS) / (LEAVES - STAYS);
-      if (share <= 0) return;
-      return { on: state.crossed.map(v => v * soft(Math.min(1, share))), ...shove?.way && { give: shove.give, way: shove.way, age: now - shove.at } };
+      if (share <= 0) return bears;
+      return { hands: Ward.men[fighterOf(f)].hands, on: state.crossed.map(v => v * soft(Math.min(1, share))), ...shove?.way && { give: shove.give, way: shove.way, age: now - shove.at } };
     }
 
     // What his shield has to bear just now (live-weight.js), if anything.
@@ -174,7 +177,7 @@
       state.lowAt = now;
       const away = now - state.guarded;
       const high = state.roof && !f.dead ? soft(clamp(away < 0 ? 1 + away / Shield.LAST : (PLANTED - away) / LIFTS, 0, 1)) : 0;
-      const board = Shield.boards[fighterOf(f)], { shove } = state, age = shove ? now - shove.at : 9;
+      const board = Shield.boards[fighterOf(f)], shove = state.shove?.way ? undefined : state.shove, age = shove ? now - shove.at : 9;
       if (!board || age > .8 && !state.low && !high) return;
       return { board, ...shove, age, low: soft(state.low), high };
     }
@@ -209,7 +212,7 @@
       // Whatever happens, he is never without a picture.
       if (!clip.loaded(name)) [name, at, angle] = ['idle', duel.time * .8, facing];
       const view = angle === undefined ? state.view : sideOf(f, state, angle), frame = clip.frameOf(name, at);
-      const image = clip.picture(view, name, frame, at, { part, bears: crossing(f, state) ?? burden(f, state) }) ?? state.last;
+      const image = clip.picture(view, name, frame, at, { part, bears: crossing(f, state, burden(f, state)) }) ?? state.last;
       if (!image || image.gone) return;
       state.last = image;
       const [hips, ahead, aside, high] = clip.markAt?.(name, at) ?? clip.marks[name][frame], turn = view * TURN / 16, air = height(state) * Z;
@@ -268,7 +271,7 @@
       const state = states[f.index], own = states[victim.index], name = blowOf(f), his = cast[f.index].model, hers = cast[victim.index].model, usual = usualOf(f, name);
       if (!his || !hers) return { time: usual, u: 0, v: 0, iron: false };
       const place = (man, { shift: [x, y] }, [ahead, aside], angle) => ({ x: man.x + ahead - (drawn ? x : 0), y: man.y + aside - (drawn ? y : 0), angle });
-      const left = resting(f, state), angle = state.view * TURN / 16, board = Shield.boards[fighterOf(victim)], pose = hers.pose(own.guard, standsAt(victim.index), new Float32Array(hers.size));
+      const left = resting(f, state), angle = state.view * TURN / 16, board = boardOf(victim, own), pose = hers.pose(own.guard, standsAt(victim.index), new Float32Array(hers.size));
       const mine = time => { const [x, y] = reach(f, state, name, time); return place(f, state, [left[0] + x, left[1] + y], angle); };
       const spot = place(victim, own, resting(victim, own), own.toward ?? victim.facing), when = { from: usual - EARLY, to: cast[f.index].blows[name].contact + LATE, usual };
       if (!board) return Ward.touch(his, name, mine, hers, pose, spot, when);

@@ -289,7 +289,8 @@
         return Shield.ready(duel, rival, by) ? { who: rival.index, how: 'low', at: duel.time + drags } : undefined;
       }
       if (a.t < meets - Shield.LEAD) return;
-      const there = Shield.ready(duel, rival, by);
+      const there = Shield.ready(duel, rival, by), turned = there ? undefined : fence.spare(by, rival);
+      if (turned) return turned;
       // For a moment he may still make it.
       if (!there && a.t < meets - Shield.LAST) return;
       a.fate = there ? 'caught' : 'late';

@@ -240,7 +240,7 @@ public/fight.html ── <script> tags ─────────────�
      The game's own fights keep their dashes. `1v1` as its first word plays duels.
    - `showcase-shield.js` knows shields: when one is ready, how far each reaches and stands out (measured on the models, `boards`), where a blade meets it (`touch`)
      and what the weights on either side do (`weigh`, with the kilograms of `tools/gladiator/weights.cjs`).
-   - `showcase-ward.js` is fighting without a shield, a line of numbers per fighter in `men` (so far `knight`): whether he is free to turn a blow off with his blade, by chance or too late (`fence`),
+   - `showcase-ward.js` is fighting without a shield, a line of numbers per fighter in `men` (`knight`, and `gladius` for the moments his shield is away): whether he is free to turn a blow off with his blade, by chance or too late (`fence`),
      where the two weapons touch on the strong half of his (`touch`), and what that does to both (`weigh`). His weapon is the page's own `longsword`, so that the game's 8% parry for a `greatsword` never comes on top.
    - `showcase-steps.js` is his feet, again a line per fighter in `men`. `band` is the distance he keeps from a man whose weapon is shorter: just beyond where the other can begin a blow, if he can still begin one there himself. `hold` keeps both
      there, until the other has waited long enough and comes through (`comes`). `feet().dodge` lets him step back or aside, and `carrier` moves whoever plays a clip that goes somewhere (`travel` in `FIGHTER.json`, from `travels` in `knight-moves.cjs`).
@@ -262,6 +262,8 @@ public/fight.html ── <script> tags ─────────────�
    **How a ward works.** The same, for a man with a line in `showcase-ward.js` and no shield. If he is free, faces the blow and has breath, `ward` is how often he tries and `tardy` how often he is then too late: his sword is seen
    coming up, and he is hit. Otherwise the blow is `turned`: his clip (`brace`, `brace:right`, `brace:deflect`, `brace:high`, by `guard` in the list of attacks) has his sword up at its `contact`, the weapons meet on the strong half of
    the blade, and `stop` turns the striker aside with his weapon while he is open. A heavy blow drives the sword and its bearer back and costs him some life, never the last of it. Kicks, hooks, the chain, shields, shoulders and bolts cannot be warded.
+   Varro has a shield for that. Only when it is hooked away, hangs low or is on the wrong side may his blade turn a light blow (`spare`: 15% of those, up to a weight), in his right hand alone (`hands`) and
+   with a clip of its own, `brace:blade`, in which the shield stays down.
 
    **How a step out of the way works.** It is settled .28 s before the blow lands, before any ward. The blow is then `slipped`: it stays aimed at the spot where he stood (`at`), reaches a hand's breadth beyond it and no farther, and the game's own hit test
    decides. So he is missed because he is gone, and hit if he started too late. He steps only on free feet, with breath, with free sand behind him, and never twice without doing something else in between.
@@ -322,10 +324,12 @@ public/fight.html ── <script> tags ─────────────�
    and a clip's `again` is the moment of a second hit. `lying.cjs` lays the dead, their shields and weapons flat on the sand. `unbaked` in `clips.cjs` names the fighters whose pictures are older
    than the newest shared clips; strike a name off when he is baked. `solid` names those who never will be.
 
+   Varro (`gladius`: `legionary.py`, `gladius.cjs`) holds his sword low at his right hip, point forward past the edge of the shield. All his clips are `ahead` of his pictures in `clips.cjs`: the pictures still have it behind him.
+
    Corvin (`knight`: `knight.py`, `knight.cjs`) was made as a model from the start, mostly out of what was there: the man's body, Varro's greaves, Brutus' boots and belt and Astrid's
    shoulder plates, painted over by `blackened`, Kalypso's blade maker, and everybody's reactions. He fights with both hands on the sword, out of the roof guard at his right shoulder
-   ([why](sword-handling.md)): `both` in a key is how far the left hand is on the grip, `slide` behind the right one (`skeleton` in `blows.cjs`), and it leaves it only for the charge and
-   the kick. At rest he passes through ox and plough. That loop says how long it takes (`seconds`): the page then begins it anew each time he comes to rest, and a blow or guard out of it takes
+   ([why](sword-handling.md)): `both` in a key is how far the left hand is on the grip, `slide` behind the right one (`skeleton` in `blows.cjs`), and it leaves it only for the charge, the lunge and
+   the kick, and in `halfsword` to take the blade by its middle. At rest he passes through ox and plough. That loop says how long it takes (`seconds`): the page then begins it anew each time he comes to rest, and a blow or guard out of it takes
    a little longer to pass into (`LEAVES` in `live-cast.js`). The length of his blade is in `sword()` in `knight.py`, `edges` in `live_kit.py`, `LENGTH` in `knight.cjs`, and `room` and `reaches` in `showcase-attacks.js`.
 
    `cast.py` bakes one fighter (about 25 minutes on an M1, one at a time on 8 GB) to `idle/public/sprites/showcase/`.

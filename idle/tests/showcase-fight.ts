@@ -2,7 +2,7 @@
 import { browser } from './showcase-harness.ts';
 
 export interface Drawn { matrices: Float32Array; angle: number; paths: unknown[]; x: number; y: number }
-export interface Bears { give?: number; age: number; low: number; high: number; on?: number[] }
+export interface Bears { give?: number; age: number; low: number; high: number; on?: number[]; hands?: number }
 export interface Shown { name: string; at: number; part?: string; bears?: Bears }
 export const FRAME = 1 / 60, K = .64;
 export const { scope } = browser({ drawn: false });

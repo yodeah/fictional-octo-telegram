@@ -113,8 +113,9 @@ const sheets = new URL('../public/sprites/showcase/', import.meta.url);
 const baked = JSON.parse(readFileSync(new URL('cast.json', sheets), 'utf8')) as Record<string, string[]>;
 for (const [fighter, teams] of Object.entries(baked)) test(`GIVEN the baked ${fighter} WHEN his sheets are held against his moves THEN every pose is there from every side`, () => {
   const index = JSON.parse(readFileSync(new URL(`${fighter}/index.json`, sheets), 'utf8'));
-  // What only the models have by now was never baked, or in another shape.
-  const all = clips[fighter] ?? of(fighter), own = all.filter(c => !c.ahead), old = (name: string) => own.some(c => c.name === name), kinds = [...new Set(own.map(c => c.sheet))];
+  // What only the models have by now was never baked, or in another shape: of Varro that is everything, and only his files are looked at.
+  const all = clips[fighter] ?? of(fighter), own = all.filter(c => !c.ahead), old = (name: string) => own.some(c => c.name === name), kinds = [...new Set(Object.keys(index.sheets).map(key => key.slice(key.indexOf('-') + 1)))];
+  assert.ok(own.length > 8 || fighter === 'gladius' && !own.length, `${own.length} moves as they were baked`);
   assert.ok(['stand', 'blows', 'struck'].every(kind => kinds.includes(kind)));
   assert.deepEqual([index.directions / index.step, index.teams], [8, teams]);
   const kept = (list: object) => Object.fromEntries(Object.entries(list).filter(([name]) => old(name)));
@@ -129,5 +130,5 @@ for (const [fighter, teams] of Object.entries(baked)) test(`GIVEN the baked ${fi
       assert.equal(lengths.reduce((sum, length) => sum + length, 4 + count * 4), pack.length, 'the pack is whole');
     }
   }
-  for (const [name, { impact }] of Object.entries(index.blows as Record<string, Clip>)) assert.deepEqual(impact, all.find(c => c.name === name)!.impact);
+  if (own.length) for (const [name, { impact }] of Object.entries(index.blows as Record<string, Clip>)) assert.deepEqual(impact, all.find(c => c.name === name)!.impact);
 });

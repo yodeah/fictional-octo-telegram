@@ -153,7 +153,7 @@ test('GIVEN an address that asks for 3D WHEN the showcase opens THEN they fight 
 
 test('GIVEN slower and slower steps WHEN models are drawn THEN they are coarser first and then throw no shadow on themselves', async () => {
   const drawnAt = async (step: number, width = 1200) => {
-    const own = chip(), at = await begin({ gl: own.gl, search: `?bout=sword-blades&view=3d&step=${step}`, width }), from = own.count('drawElements'), before = own.count('texSubImage2D');
+    const own = chip(), at = await begin({ gl: own.gl, search: `?bout=hammer-blades&view=3d&step=${step}`, width }), from = own.count('drawElements'), before = own.count('texSubImage2D');
     await at.play(1);
     const frames = own.calls.filter(([name, place]) => name === 'uniform4f' && place === 'frame').length;
     assert.ok(frames > 0);
