@@ -15,7 +15,7 @@
   // A man walks this far from one step to the next, and a blow this hard shakes dust out of the floor.
   const STEP = .95, HARD = .7;
   // Whose clothes are iron enough to spark.
-  const CLAD = ['gladius', 'axe', 'flail', 'heavycrossbow'];
+  const CLAD = ['gladius', 'axe', 'flail', 'heavycrossbow', 'greatsword'];
   const DARK = [0, 0, 0, 0];
   // A blow stops the fight for a moment: whatever flies out of it is already on its way by then, up to so many seconds.
   const AHEAD = .07;

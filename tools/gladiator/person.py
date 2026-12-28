@@ -231,7 +231,8 @@ def skin(s, fields, clad=None):
     def paint(v, n, open_, face=False):
         color = np.clip(body.flesh(s, v, n, open_) * s.face['skin'], 0, 1)
         if not face:
-            return color
+            # Hands in iron are painted like it.
+            return s.face['glove'](v, n, open_) if 'glove' in s.face else color
         if callable(clad):
             color = clad(s, fields, v, color)
         elif clad is not None:

@@ -221,6 +221,16 @@ function skeleton(c, y = 0) {
       right = add(left, aim, -c.slide);
     }
   }
+  // A hand and a half: `both`, 0 to 1, is how far the left hand has come to the grip, `slide` along it from the right one.
+  if (c.both) {
+    let [one, other] = [right, left];
+    for (let i = 0; i < 12; i++) {
+      one = within(one, shoulderR);
+      other = within(add(one, aim, c.slide), shoulderL);
+      one = add(other, aim, -c.slide);
+    }
+    [right, left] = [[right, one], [left, other]].map(([free, held]) => free.map((v, i) => v + (held[i] - v) * c.both));
+  }
   // Arms nobody holds up any more fall open from the shoulder.
   if (c.sprawl) {
     const { by, right: outR, left: outL } = c.sprawl;
@@ -242,10 +252,11 @@ function skeleton(c, y = 0) {
 
 // For a fighter with a blade in either hand, whose whole body can turn about a spot on the sand (`spin`, `spinX`, `spinY`).
 // `off` is where the left blade points and `look` where the head does: it stays on the other man as long as the neck allows.
-function twirled(j, { spin, spinX, spinY, shieldTurn, shieldTilt }) {
+// A left hand that comes to the grip of the right one (`both`) turns until it lies along it.
+function twirled(j, { spin, spinX, spinY, shieldTurn, shieldTilt, both = 0 }) {
   const cos = Math.cos(spin), sin = Math.sin(spin), turn = ([x, y, z]) => [x * cos - y * sin, x * sin + y * cos, z];
   const about = ([x, y, z]) => { const [u, v] = turn([x - spinX, y - spinY, 0]); return [u + spinX, v + spinY, z]; };
-  const off = way(shieldTurn, shieldTilt), looks = spin - 1.1 * Math.sin(spin), flat = [.35, .25, .9];
+  const off = unit(add(way(shieldTurn, shieldTilt).map(v => v * (1 - both)), unit(j.aim), both)), looks = spin - 1.1 * Math.sin(spin), flat = [.35, .25, .9];
   return {
     ...Object.fromEntries(Object.entries(j).map(([name, spot]) => [name, (name === 'aim' ? turn : about)(spot)])),
     off: turn(off), offSide: turn(unit(add(flat, off, -dot(flat, off)))), look: [Math.cos(looks), Math.sin(looks), 0]

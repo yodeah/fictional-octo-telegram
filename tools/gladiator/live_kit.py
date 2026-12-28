@@ -17,6 +17,7 @@ import brawler
 import flail
 import gear
 import kalypso
+import knight
 import legionary
 import shieldmaiden
 from sdf import unit, vec
@@ -127,6 +128,10 @@ def maiden(s, fields, pose):
     return {**named([*shieldmaiden.skirt(s, fields), shieldmaiden.tassets(s, fields), *shieldmaiden.cloak(s, fields), shieldmaiden.loose_hair(s, pose)]), 'Braid': [np.array(lines)]}
 
 
+def black(s, fields, pose):
+    return named([knight.cloth(s, fields), knight.tassets(s, fields), knight.mane(s, fields)])
+
+
 def brute(s, fields, pose):
     return named([*brawler.kilt(s, fields, swaying(pose)), brawler.crest(s, pose)])
 
@@ -207,6 +212,15 @@ KITS = {
                  # Eighteen ropes of 26 rings, three to a strand; each strand has bones of its own.
                  'Dreads': lambda count: ((np.repeat(np.arange(count // 208), 208) // 3).astype(float), np.tile(np.repeat(np.linspace(0, 1, 26), 8), count // 208) * np.array((1, .86, .70))[np.repeat(np.arange(count // 208), 208) % 3], count // 624, 5, False)},
         'edges': [(0, 0, 1.14), (1, 0, .68)], 'wakes': WAKES
+    },
+    'knight': {
+        # The left hand comes to the grip and leaves it, so it always goes where the pose has it.
+        'held': lambda s, pose: [grip(s, pose)], 'hands': 'R', 'both': 'L', 'shield': None, 'hanging': black,
+        'pieces': {name: 0 for name in ('Blade', 'Cross', 'Grip')},
+        'nets': {'Loincloth': woven(168, True, 12, 4), 'Pteruges': strips(18, 8),
+                 # Three locks to a strand, each of 22 rings.
+                 'Mane': lambda count: ((np.repeat(np.arange(count // 176), 176) // 3).astype(float), np.tile(np.repeat(np.linspace(0, 1, 22), 8), count // 176), count // 528, 4, False)},
+        'edges': [(0, 0, 1.42), None], 'wakes': WAKES
     },
     'axe': {
         'held': lambda s, pose: [grip(s, pose), shield(s, .03)], 'hands': 'RL', 'shield': 1, 'hanging': maiden,

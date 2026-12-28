@@ -228,9 +228,10 @@ public/fight.html ── <script> tags ─────────────�
      the weapons reach (`arm`).
    - `showcase-picker.js` (and `.css`) is the choice of teams, laid over the page: `teams` knows who stands where, `picker` drags, taps and shows them. Chosen teams
      fight again and again; "Surprise me" takes a new line-up each time. While it is open, or others arm, the bout stands still (`frame` in `showcase.js`). Its
-     pictures, `sprites/showcase/faces.webp`, are cut from the packs by `tools/gladiator/faces.py`: run it again after a bake.
+     pictures, `sprites/showcase/faces.webp`, are cut from the packs by `tools/gladiator/faces.py`: run it again after a bake. Who has no packs is sculpted for it there.
    - `showcase-lineup.js` says who there is (`men`, with one health for teams, `hp`, and one for a duel, `alone`), reads `?bout=` and gives every bout the next pairing. `sprites/showcase/cast.json` lists the fighters that
-     are baked, with their colors: add a new one there. The next bout's packs load while this one fights.
+     are baked, with their colors: add a new one there. The next bout's packs load while this one fights. `modelled` names those who were never baked and exist
+     as 3D models only (Corvin): whoever chooses one switches the page to 3D, and by themselves they come only while it is in 3D.
    - A bout starts with everybody's `stand` pack, small on every screen: they walk in and circle, and `wits.armed` allows no attack until `struck` and `blows` are
      there. Then come `more`, the large pictures man by man where the screen shows them, and the next line-up.
    - `showcase-feet.js` draws ring, life and name at each man's feet; the overhead bars are off (`lifeBars: false` in `Render.draw`).
@@ -307,7 +308,11 @@ public/fight.html ── <script> tags ─────────────�
    `cloth.cjs` lets a few points hang from the keyed body over the whole clip, late to start and late to stop, and `hanging.py` shapes cloth, braids and
    rags from them. Kalypso (`blades`: `kalypso.py`, `blades.cjs`) shares that body and cloth; she holds a blade in either hand and can turn as a whole (`spin`),
    and a clip's `again` is the moment of a second hit. `lying.cjs` lays the dead, their shields and weapons flat on the sand. `unbaked` in `clips.cjs` names the fighters whose pictures are older
-   than the newest shared clips; strike a name off when he is baked.
+   than the newest shared clips; strike a name off when he is baked. `solid` names those who never will be.
+
+   Corvin (`knight`: `knight.py`, `knight.cjs`) was made as a model from the start, mostly out of what was there: the man's body, Varro's greaves, Brutus' boots and belt and Astrid's
+   shoulder plates, painted over by `blackened`, Kalypso's blade maker, and everybody's reactions. His sword is for one hand or two: `both` in a key brings the left hand to the
+   grip, `slide` behind the right one (`skeleton` in `blows.cjs`), and he is the only one so far whose hands part and meet within a blow.
 
    `cast.py` bakes one fighter (about 25 minutes on an M1, one at a time on 8 GB) to `idle/public/sprites/showcase/`.
    A `.pack` holds one of 8 sides, one kind of clip (`stand`, `blows`, `struck`, and `more`, which loads behind the first bout) and one team's cloth: the number of
@@ -317,7 +322,7 @@ public/fight.html ── <script> tags ─────────────�
 
    **3D fighters.** This is the showcase's direction ([decision](showcase-plan.md#direction-real-time-3d)): new work goes into the models, and the baked pictures described above
    stay as they are. The button "3D fighters" under the arena, or `view=3d` in the address, shows the same bout with models drawn by the graphics chip in every
-   frame instead of baked pictures, for all six fighters. It can be thrown at any time during a bout; models and pictures are only fetched once somebody wants
+   frame instead of baked pictures, for all seven fighters. It can be thrown at any time during a bout; models and pictures are only fetched once somebody wants
    to see them. `tools/gladiator/live.py` makes the models, and `live_kit.py` says what each fighter wears, holds and lets hang:
 
    ```bash
@@ -325,14 +330,14 @@ public/fight.html ── <script> tags ─────────────�
    python3 tools/gladiator/live.py axe blades --mesh   # only the shape again, much faster
    ```
 
-   It builds the sculpture once in an open stance, thins it to about 63,000 triangles and hangs every vertex on up to four bones: the skeleton
+   It builds the sculpture once in an open stance, thins it to 47,000 to 86,000 triangles and hangs every vertex on up to four bones: the skeleton
    `person.py` bends the body by, one for each hand's weapon, and nets of bones for skirt, sashes, hair and plume, fitted to the cloth the pictures' own code
    shapes for each pose. `models/FIGHTER.bin` holds 28 bytes a vertex, the triangles, then twelve 16-bit numbers for each bone in each pose; `FIGHTER.json` has
    the clips with the same times, contacts and marks as the pictures (`live.test.ts` holds them together: export again after a change to the clips). Clips the models have and the pictures don't, or have in an
    older form, are named in `ahead` in `clips.cjs`; `live.test.ts` holds those against the keys instead.
    Paint and shade lie on the vertices: there are no textures.
    A shin and a forearm share the axis across the joint with the half above (`hinged` in `body.py`), and an elbow is carried along by its arm (`elbowOf` in `blows.cjs`), so neither jumps
-   to the other side however far it bends. `live-limbs.test.ts` holds every limb of all six at 300 moments of every clip.
+   to the other side however far it bends. `live-limbs.test.ts` holds every limb of all seven at 300 moments of every clip.
 
    - `live-model.js` reads that and works out the bones for any moment between two poses, the smear behind a blade and the room a fighter takes.
    - `live-limbs.js` is how arms, legs and weapons get from one pose to another, between two poses of a clip and from one move into the next: each turns about its joint
@@ -345,7 +350,7 @@ public/fight.html ── <script> tags ─────────────�
      phone gives back a graphics chip it took away.
    - `live-cast.js` stands between the page and `showcase-cast.js` and hands out fighters who can be either. A model's picture is one object with `live: true`:
      the renderer makes its floor shadow anew in every frame, and afterimages keep a `still()` of it. `turns` and `markAt` tell `showcase-moves.js` that he may
-     face any way and stand between two poses. Movements pass into each other in 0.09 s (`live-limbs.js`). Without WebGL 2 the pictures stay. From step 2 of `showcase-pace.js` on
+     face any way and stand between two poses. Movements pass into each other in 0.09 s (`live-limbs.js`). Without WebGL 2 the pictures stay, and whoever has none (`modelled`) cannot come: the page says why. From step 2 of `showcase-pace.js` on
      models are drawn less fine, from step 3 without a shadow on themselves, from step 5 coarser still.
 
 3. Edit shapes and materials in the `sprites-*.js` files (listed under the engine above). Start with

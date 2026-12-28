@@ -68,13 +68,24 @@
       hook: { room: 2.1, leap: .4, drags: .187, damage: 16, stance: 26, unblockable: true, opens: 1.1, stops: true, hurt: 'turn', falls: 'knees', likes: { guarding: 2, near: 1.5 } },
       leap: { room: 2.4, leap: 2, meets: .443, with: ['sword', 'dagger'], rides: 2.4, from: 2.7, damage: 23, stance: 44, hurt: 'rock', falls: 'back', guard: 'high', likes: { far: 2.5 } },
       sweep: { room: 1.9, leap: .5, damage: 9, stance: 34, unblockable: true, stops: true, low: true, hurt: 'knee', falls: 'back', kind: 'blunt', likes: { near: 2, winding: 2 } }
+    },
+    // Both hands for cleave, sweep, pommel and the second half of `double`; one for the rest.
+    knight: {
+      cleave: { room: 2.7, damage: 34, stance: 50, heavy: true, hurt: 'rock', falls: 'knees', guard: 'high', likes: { reeling: 3, far: 1.3 }, after: ['charge', 'pommel'] },
+      sweep: { room: 2.7, damage: 25, stance: 36, hits: 2, hurt: 'turn', falls: 'back', likes: { pair: 5 }, after: ['thrust'] },
+      double: { room: 2.65, damage: 12, stance: 22, hurt: 'turn', then: { damage: 18, stance: 34, hurt: 'rock' }, falls: 'back', likes: { reeling: 1.5 }, after: ['kick'] },
+      thrust: { room: 2.95, damage: 19, stance: 24, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { far: 2, winding: 1.3 } },
+      pommel: { room: 1.75, leap: .5, damage: 11, stance: 38, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2, winding: 2 } },
+      charge: { room: 1.5, leap: .8, rides: 4, damage: 12, stance: 44, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { guarding: 2, winding: 1.5 } },
+      kick: { room: 2.1, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, guarding: 1.5 } }
     }
   };
   // How far each may be from his man to begin anything, for the game's own choice of the moment. `alt` is the farthest.
   const reaches = {
     gladius: { weapon: 'gladius', reach: 2.95, alt: { reach: 2.8 } }, maul: { weapon: 'maul', reach: 2.6, radius: 1.2, alt: { reach: 1.9 } },
     flail: { weapon: 'flail', reach: 3.2, alt: { reach: 2.75 } }, arbalest: { weapon: 'heavycrossbow', reach: 9.8, alt: {} },
-    axe: { weapon: 'axe', reach: 3, alt: { reach: 2.7 } }, blades: { weapon: 'sword', reach: 3.1, alt: { reach: 4.5, lunge: 0 } }
+    axe: { weapon: 'axe', reach: 3, alt: { reach: 2.7 } }, blades: { weapon: 'sword', reach: 3.1, alt: { reach: 4.5, lunge: 0 } },
+    knight: { weapon: 'greatsword', reach: 3.1, alt: { reach: 2.8 } }
   };
   const who = Object.fromEntries(Object.entries(reaches).map(([fighter, { weapon }]) => [weapon, fighter]));
   const fighterOf = f => who[f.weapon];

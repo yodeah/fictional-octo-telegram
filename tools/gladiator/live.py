@@ -38,23 +38,25 @@ BUDGET = {'Body': 16000, 'Shield face': 6500, 'Shield back': 300, 'Shield rim': 
 BUDGET.update({'Mail': 7000, 'Cloak': 2600, 'Cloak lining': 1300, 'Collar': 3200, 'Scarf': 1500, 'Braid': 2600, 'Hair plait': 420, 'Mantle': 4600, 'Mantle hide': 1300, 'Horn': 460, 'Crest': 2800,
                'Coat': 7000, 'Coif': 2200, 'Sleeve': 1700, 'Helmet tail': 700, 'Hose': 2400, 'Harness': 900, 'Haft': 360, 'Axe head': 1100, 'Maul head': 1200, 'Maul bands': 1100, 'Handle': 420, 'Link': 90, 'Flail head': 1300,
                'Stock': 1300, 'Stirrup': 500, 'Limbs': 700, 'String': 120, 'Bolt': 220, 'Quiver bolts': 500})
+# The knight's: the bird on his chest is cut out of the sheet, so its outline is worth more than anything round it.
+BUDGET.update({'Breastplate': 5200, 'Emblem': 4200, 'Gorget': 1500, 'Besagew': 1500, 'Arm plate': 1500, 'Mane': 5200, 'Hair lock': 340, 'Beard': 2000, 'Cross': 900})
 SHARE, LEAST = .10, 240
 # How much thinner a thigh is under what hangs over it, and trousers under mail.
 SLIM, SLIMMER = .035, .075
 # Whose pattern is finer than the light mesh: it takes the middle of what is round each of its points.
 FINE = {'axe': ('Mail', 'Pteruges'), 'arbalest': ('Coat', 'Coif')}
-HEAD = ('Helmet bowl', 'Helmet cheeks', 'Horn', 'Brim', 'Visor', 'Crest box', 'Shade', 'Eye', 'Eyeball', 'Hair', 'Hair plait', 'Hair wisp')
+HEAD = ('Helmet bowl', 'Helmet cheeks', 'Horn', 'Brim', 'Visor', 'Crest box', 'Shade', 'Eye', 'Eyeball', 'Hair', 'Hair plait', 'Hair wisp', 'Hair lock', 'Beard')
 # Hard little pieces that must not bend, those that lie on the trunk whatever the legs do, and those the arms do not move either.
 STIFF = ('Buckle', 'Obol', 'Medallion', 'Knot', 'Knee plate', 'Greave', 'Harness buckle', 'Pouch', 'Mantle clasp', 'Spaulder guard')
-CHEST = ('Collar', 'Scarf', 'Mantle hide', 'Mantle clasp', 'Spaulder guard', 'Coif', 'Harness', 'Harness buckle')
+CHEST = ('Breastplate', 'Emblem', 'Gorget', 'Collar', 'Scarf', 'Mantle hide', 'Mantle clasp', 'Spaulder guard', 'Coif', 'Harness', 'Harness buckle')
 TRUNK = ('Belt', 'Buckle', 'Baldric', 'Obol', 'Top', 'Leather', 'Sash strap', 'Medallion', 'Sash wound', 'Belt rope', 'Knot', 'Mail', 'Coat', 'Pouch', *CHEST)
 # Plates on a shoulder go with the upper arm.
-PLATES = {'axe': ('Spaulder',), 'flail': ('Pauldron',), 'arbalest': ('Spaulder',)}
+PLATES = {'axe': ('Spaulder',), 'flail': ('Pauldron',), 'arbalest': ('Spaulder',), 'knight': ('Spaulder', 'Besagew')}
 
 
 def options(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('fighters', nargs='+', choices=['gladius', 'blades', 'axe', 'maul', 'flail', 'arbalest'])
+    p.add_argument('fighters', nargs='+', choices=['gladius', 'blades', 'axe', 'maul', 'flail', 'arbalest', 'knight'])
     p.add_argument('--output', type=Path, default=ROOT / 'idle/public/models')
     p.add_argument('--mesh', action='store_true', help='make only the model again and keep the motion there is')
     p.add_argument('--share', type=int)

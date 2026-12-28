@@ -1,5 +1,5 @@
 // Every clip of every fighter in the showcase, by the name it is baked under.
-const close = require('./close.cjs'), flail = require('./flail.cjs'), arbalest = require('./arbalest.cjs'), axe = require('./axe.cjs'), gladius = require('./gladius.cjs'), maul = require('./maul.cjs'), blades = require('./blades.cjs'), reactions = require('./reactions.cjs');
+const close = require('./close.cjs'), flail = require('./flail.cjs'), arbalest = require('./arbalest.cjs'), axe = require('./axe.cjs'), gladius = require('./gladius.cjs'), maul = require('./maul.cjs'), blades = require('./blades.cjs'), knight = require('./knight.cjs'), reactions = require('./reactions.cjs');
 
 // Which sheet a clip is on: what he stands and goes in, what he strikes with, and what is done to him. A bout asks for the
 // last only now and then, and for `more`, his attacks beside the main ones, while the first bout runs.
@@ -15,8 +15,11 @@ const makers = {
   flail: () => [...flail.samples(), ...close.samples().filter(clip => clip.name.startsWith('flail:')), ...reactions.samples('flail')],
   arbalest: () => [...arbalest.samples(), ...close.samples().filter(clip => clip.name.startsWith('arbalest:')), ...reactions.samples('arbalest', 'arbalest:', { kick: null, ...arbalest.wounds })],
   axe: () => [...axe.samples(), ...reactions.samples('axe', 'axe:', { kick: null, ...axe.guards, ...axe.wounds })],
-  blades: () => blades.samples()
+  blades: () => blades.samples(),
+  knight: () => knight.samples()
 };
+// Who is there as a 3D model only and has no pictures (docs/showcase-plan.md).
+const solid = ['knight'];
 // Whose pictures are older than these moves: strike a name off with his next bake.
 const unbaked = ['flail'], added = /:hurt:(drag|knee)$/;
 const known = {}, madeFor = fighter => known[fighter] ??= makers[fighter]().filter(clip => !(unbaked.includes(fighter) && added.test(clip.name)));
@@ -34,7 +37,7 @@ const round = v => Math.round(v * 100) / 100 + 0;
 const of = fighter => madeFor(fighter).map(clip => {
   const name = clip.name.slice(fighter.length + 1);
   const marks = clip.poses.map(({ joints: { hipL, hipR, head } }) => [(hipL[0] + hipR[0]) / 2, ...head].map(round));
-  return { ...clip, name, sheet: sheetOf(name, fighter), marks, ahead: !!ahead[fighter]?.test(name) };
+  return { ...clip, name, sheet: sheetOf(name, fighter), marks, ahead: solid.includes(fighter) || !!ahead[fighter]?.test(name) };
 });
 
-module.exports = { all, asked, of };
+module.exports = { all, asked, of, solid };

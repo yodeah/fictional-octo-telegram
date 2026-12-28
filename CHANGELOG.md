@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 14:05 +0100 · Corvin, the black knight
+
+A seventh gladiator joins the showcase: Corvin, long-haired and scarred, in black plate with a white bird on his chest. He carries a hand-and-a-half sword in one hand for thrusts and quick cuts, and takes it in both for the great overhead cleave, the wide sweep and a pommel to the face. He exists in 3D only, so choosing him brings everyone else into 3D too.
+
+**Check:** open [the showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html), drag Corvin into a team and watch his left hand come to the grip before a heavy blow, best in slow motion.
+
 ### 2026-12-28 13:13 +0100 · Legs, arms and weapons keep their shape
 
 In the 3D showcase, Astrid's legs and axe no longer shrink or flip for a moment as she runs, kicks or swings, and her feet point where her knees do. Her kick now drives the sole into Kalypso, and the axe comes all the way home after a cleave. The other five gladiators move on the same better joints.

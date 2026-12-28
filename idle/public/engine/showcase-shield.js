@@ -8,9 +8,9 @@
   // For so long after a hit nobody has his guard together again.
   const FLINCH = .25;
   // The one table of weights, in kilograms, as the moves are made with them (tools/gladiator/weights.cjs). Behind a shield is an arm.
-  const KILOS = { gladius: 1.4, scutum: 11, maul: 13, flail: 1.6, ball: 4.2, round: 4.5, arbalest: 12, axe: 3, sword: 1.5, dagger: .6 }, ARM = 3;
+  const KILOS = { gladius: 1.4, scutum: 11, maul: 13, flail: 1.6, ball: 4.2, round: 4.5, arbalest: 12, axe: 3, sword: 1.5, longsword: 2.4, dagger: .6 }, ARM = 3;
   // What a fighter strikes with, if the blow does not say `with`.
-  const HOLDS = { gladius: 'gladius', maul: 'maul', flail: 'ball', arbalest: 'dagger', axe: 'axe', blades: 'sword' };
+  const HOLDS = { gladius: 'gladius', maul: 'maul', flail: 'ball', arbalest: 'dagger', axe: 'axe', blades: 'sword', knight: 'longsword' };
 
   /** Whether his shield is up and between him and the other, and he has his hands and his breath free to hold it there. */
   function ready(duel, f, by) {

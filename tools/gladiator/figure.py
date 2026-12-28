@@ -9,6 +9,7 @@ import brawler
 import flail
 import gear
 import kalypso
+import knight
 import legionary
 import shieldmaiden
 from sdf import unit, vec
@@ -17,7 +18,8 @@ from sdf import unit, vec
 OUTFITS = {'gladius': (legionary.dress, legionary.carry, legionary.BUILD, None), 'maul': (brawler.dress, brawler.carry, brawler.BUILD, brawler.marked),
            'flail': (flail.dress, flail.carry, flail.BUILD, None), 'arbalest': (arbalest.dress, arbalest.carry, arbalest.BUILD, arbalest.under),
            'axe': (shieldmaiden.dress, shieldmaiden.carry, shieldmaiden.BUILD, shieldmaiden.under),
-           'blades': (kalypso.dress, kalypso.carry, kalypso.BUILD, kalypso.under)}
+           'blades': (kalypso.dress, kalypso.carry, kalypso.BUILD, kalypso.under),
+           'knight': (knight.dress, knight.carry, knight.BUILD, knight.under)}
 SHIELD = ('Shield face', 'Shield back', 'Shield rim', 'Boss', 'Grip bar')
 
 
@@ -83,6 +85,7 @@ STRAPS = {'Pauldron': 'pauldron', 'Manica': 'manica', 'Baldric': 'baldric', 'Obo
           'Helmet': 'helmet', 'Plume': 'helmet', 'Brim': 'helmet', 'Crest': 'helmet',
           'Visor': 'helmet', 'Shade': 'helmet', 'Eye': 'helmet', 'Horn': 'helmet', 'Mantle': 'mantle', 'Harness': 'harness', 'Coat': 'coat', 'Sleeve': 'coat', 'Coif': 'helmet',
           'Spaulder': 'spaulder', 'Quiver': 'quiver', 'Boot': 'greave',
+          'Breastplate': 'harness', 'Emblem': 'harness', 'Gorget': 'harness', 'Besagew': 'spaulder',
           'Mail': 'mail', 'Collar': 'collar', 'Scarf': 'collar', 'Pouch': 'belt'}
 
 

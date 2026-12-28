@@ -13,6 +13,7 @@ everything below that says otherwise.
 - What stage 6 still lacks, Drusus' new attacks, is made for his model only.
 - The baked pictures and the button stay for now, as they are, for devices without WebGL 2. They may fall behind the models. The page still opens in 2.5D unless the address says `view=3d`.
 - The lava arena is a painted ground with cut-outs, and stays.
+- New fighters are models only. Corvin (`knight`) is the first: no packs, no entry in `cast.json`, but one in `modelled` (`showcase-lineup.js`) and `solid` (`clips.cjs`).
 
 ## Stages
 
@@ -116,9 +117,10 @@ Shared work, done here once:
 
 **The attack contract**, for `tools/gladiator/` and the page alike
 
-- A fighter is named by his folder: `gladius`, `maul`, `flail`, `arbalest`, `axe` (Astrid) and `blades` (Kalypso).
+- A fighter is named by his folder: `gladius`, `maul`, `flail`, `arbalest`, `axe` (Astrid), `blades` (Kalypso) and `knight` (Corvin).
 - Clip names. `axe`: `cleave`, `backhand`, `hook`, `bash`, `kick`. `blades`: `lunge`, `cross`, `hook`, `leap`, `sweep`. New for `gladius`: `rising`, `chop`, `rim`. `maul`: `side`,
   `up`, `jab`. `flail`: `smash`, `bash`, `whirl`. `arbalest`: `dagger`, `backslash`, `shove`, `kick`, `snap`.
+  `knight`: `cleave`, `sweep` and `pommel` with both hands, `thrust`, `charge` and `kick` with one, `double` first with one and then with both.
 - Guards are `brace` (against blades) and, where a fighter has them, `brace:deflect` (thrusts, bolts), `brace:high` (hammers, overhead blows), `brace:spin` and `brace:duck`. A guard with a `contact` meets the blow at that moment of its clip.
 - `caught:NAME` is what becomes of the blow NAME when a shield stops it, for the 3D models only ([how a block works](architecture.md)). Only Kalypso has them so far.
 - The clip sets the time: `contact` is the page's windup, `seconds` its end. A second blow in the same clip has its moment in `again` (seconds).
@@ -196,6 +198,13 @@ him gets a blade for close quarters in the same way.
 ## Handover
 
 What the next stage must know: names of new functions and files, decisions taken for the user, what is missing. Newest first, at most ten lines a stage.
+
+### Corvin, the black knight (2026-12-28)
+
+- Made after a picture of the user's (not in git, don't publish it): long brown hair, beard and scar, black plate, a white bird with two necks, a pale left shoulder, a tan belt.
+- The black is lighter than in the picture: darker, he sank into the floor of the arena. His side's color is the cloth at hips and throat.
+- One on one he beats Drusus and Kalypso more than four times out of five and loses to Varro; over all he is even. Weak: from the side one sees a gap in his armpit while both arms are up.
+- He wards off with both hands on the grip (`brace`), at the game's 8% for a greatsword. There is no `caught:` clip yet: a shield that stops him sends him back in his blow.
 
 ### Stages 5 to 7
 

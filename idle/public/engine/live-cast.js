@@ -88,12 +88,14 @@
   }
 
   /** Where the fighters wait. `solid` says whether they come as models or as pictures, `show` changes that at any time, also
-   * in the middle of a bout, and only then fetches what it needs. Whoever asks for a fighter need not know which he is. */
-  function hall({ solid = false, density = () => 60, step = () => 0, ...options } = {}) {
+   * in the middle of a bout, and only then fetches what it needs. Whoever asks for a fighter need not know which he is.
+   * `modelled` are the folders of those there are no pictures of: they are always models. */
+  function hall({ solid = false, modelled: only = [], density = () => 60, step = () => 0, ...options } = {}) {
     const pictures = Cast.hall(options), men = [];
     // What the slower steps (showcase-pace.js) leave out: first some sharpness, which nobody sees on a phone, then the shadows a man throws on himself.
     const shadows = () => step() < 3, finer = () => step() < 2 && !options.small ? FINER : step() < 5 ? FINE : COARSE;
     let paint;
+    const flat = one => !solid && !only.includes(one.fighter), flats = cast => cast.filter(flat);
 
     // The graphics chip is only woken once somebody wants to see models.
     const able = () => (paint ??= Paint.open() ?? null) !== null;
@@ -105,23 +107,23 @@
     }
 
     // Asks each time what he is now.
-    function either(one, live, flat) {
-      const man = { one, live, flat };
+    function either(one, live, pictured) {
+      const man = { one, live, flat: pictured }, real = () => !flat(one);
       const viewOf = angle => (Math.round(angle / TURN * 8) % 8 + 8) % 8 * 2;
-      const moves = () => man.live.model.clips, told = () => solid ? man.live ?? man.flat : man.flat;
+      const moves = () => man.live.model.clips, told = () => real() ? man.live ?? man.flat : man.flat;
       man.clips = {
-        get turns() { return solid ? true : undefined; },
-        get markAt() { return solid ? man.live.markAt : undefined; },
+        get turns() { return real() ? true : undefined; },
+        get markAt() { return real() ? man.live.markAt : undefined; },
         // The models have moves the pictures do not (docs/showcase-plan.md), but what both have takes the same time.
-        get blows() { return told().blows; }, get marks() { return told().marks; }, get model() { return solid ? man.live.model : undefined; }, viewOf,
+        get blows() { return told().blows; }, get marks() { return told().marks; }, get model() { return real() ? man.live.model : undefined; }, viewOf,
         has: name => name in man.clips.marks,
-        loaded: name => solid ? name in moves() : man.flat.loaded(name),
-        frameOf: (name, at) => solid ? Model.between(moves()[name], at)[0] : man.flat.frameOf(name, at),
+        loaded: name => real() ? name in moves() : man.flat.loaded(name),
+        frameOf: (name, at) => real() ? Model.between(moves()[name], at)[0] : man.flat.frameOf(name, at),
         // A model may face any way, a picture only eight.
-        picture: (view, name, frame, at, how) => solid ? man.live.picture(view, name, frame, at, how) : man.flat.picture(viewOf(view * TURN / 16), name, frame),
-        ready: (view, name) => solid ? Promise.resolve() : man.flat.ready(view, name),
-        here: (view, name) => solid || man.flat.here(view, name),
-        expect: (view, name, first) => { if (!solid) man.flat.expect(viewOf(view * TURN / 16), name, first); },
+        picture: (view, name, frame, at, how) => real() ? man.live.picture(view, name, frame, at, how) : man.flat.picture(viewOf(view * TURN / 16), name, frame),
+        ready: (view, name) => real() ? Promise.resolve() : man.flat.ready(view, name),
+        here: (view, name) => real() || man.flat.here(view, name),
+        expect: (view, name, first) => { if (!real()) man.flat.expect(viewOf(view * TURN / 16), name, first); },
         light(flash) { man.live?.light(flash); },
         /** Whether his pictures are the large ones, and how many pixels of them are unpacked. */
         get sharp() { return man.flat?.sharp ?? false; },
@@ -137,10 +139,13 @@
 
     async function load(cast, progress = () => {}) {
       solid &&= able();
-      const own = await (solid ? modelled(cast, progress) : painted(cast, progress));
+      const [some, others] = [flats(cast), cast.filter(one => !flat(one))], parts = [0, 0];
+      if (others.length && !able()) throw Object.assign(new Error('no WebGL 2'), { told: 'These fighters need 3D graphics (WebGL 2), which this browser does not offer.' });
+      const tell = (i, { length }) => part => { parts[i] = part * length / cast.length; progress(parts[0] + parts[1]); };
+      const made = await Promise.all([some.length ? painted(some, tell(0, some)) : [], modelled(others, tell(1, others))]);
       // Somebody may have asked for the other way while they came.
       await whole(() => solid);
-      return own;
+      return cast.map(one => made[some.includes(one) ? 0 : 1].shift());
     }
     const painted = async (cast, progress) => (await pictures.load(cast, progress)).map((flat, i) => either(cast[i], undefined, flat));
     async function modelled(cast, progress) {
@@ -155,7 +160,7 @@
 
     // Until nobody here lacks what he needs to be seen that way. Others may come in meanwhile.
     async function whole(way) {
-      for (let lacking; (lacking = men.filter(man => way() ? !man.live : !man.flat)).length;) await complete(lacking, way());
+      for (let lacking; (lacking = men.filter(man => way() || only.includes(man.one.fighter) ? !man.live : !man.flat)).length;) await complete(lacking, way());
     }
     async function complete(lacking, wanted) {
       const cast = lacking.map(man => man.one);
@@ -164,11 +169,11 @@
         for (const [i, man] of lacking.entries()) man.live = made[i];
         return;
       }
-      const flat = await pictures.load(cast);
+      const own = await pictures.load(cast);
       await pictures.arm(cast);
       await pictures.rest(cast);
-      await Promise.all(flat.flatMap(clips => ['idle', 'run'].map(name => clips.ready(0, name))));
-      for (const [i, man] of lacking.entries()) man.flat = flat[i];
+      await Promise.all(own.flatMap(clips => ['idle', 'run'].map(name => clips.ready(0, name))));
+      for (const [i, man] of lacking.entries()) man.flat = own[i];
     }
 
     /** Shows everyone as models, or as pictures again, once all is there. False where models cannot be drawn. */
@@ -181,12 +186,13 @@
 
     return {
       load, show,
-      arm: async (cast, progress) => { if (!solid) await pictures.arm(cast, progress); },
-      rest: async cast => { if (!solid) await pictures.rest(cast); },
-      sharpen: async one => { if (!solid) await pictures.sharpen(one); },
+      arm: async (cast, progress) => { if (flats(cast).length) await pictures.arm(flats(cast), progress); },
+      rest: async cast => { if (flats(cast).length) await pictures.rest(flats(cast)); },
+      sharpen: async one => { if (flat(one)) await pictures.sharpen(one); },
       keep: (...casts) => pictures.keep(...casts),
       get held() { return pictures.held; },
-      get solid() { return solid; }
+      /** Whether they are models, as far as this browser can draw them. */
+      get solid() { return solid &&= able(); }
     };
   }
 

@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { fakeCanvas } from './render-harness.ts';
 import { browser, fetchedAll, open, plain } from './showcase-harness.ts';
 
+// Everyone there are pictures of.
 const everyone = ['arbalest', 'axe', 'blades', 'flail', 'gladius', 'maul'];
 /** Plays until this bout is over and the next one stands. */
 async function through(at: any) {
@@ -14,9 +15,9 @@ async function through(at: any) {
   return { duel, past: wits.past as string[][], line, winner: duel.winner as number };
 }
 
-test('GIVEN the list of attacks WHEN it is held against the plan THEN all six have at least four of their own, each with all it needs', async () => {
+test('GIVEN the list of attacks WHEN it is held against the plan THEN all seven have at least four of their own, each with all it needs', async () => {
   const { lists, shared } = browser().scope.HadesShowcaseAttacks;
-  assert.deepEqual(Object.keys(lists).sort(), everyone);
+  assert.deepEqual(Object.keys(lists).sort(), [...everyone, 'knight'].sort());
   for (const [fighter, own] of Object.entries<any>(lists)) {
     assert.ok(Object.keys(own).filter(name => name !== shared).length >= 4, fighter);
     for (const [name, { room, damage, stance, hurt, falls, after = [], likes = {} }] of Object.entries<any>(own)) {

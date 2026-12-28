@@ -1,8 +1,8 @@
 // Fast bouts of the showcase without drawing, to tune its fighters: node tools/showcase-balance.ts [1v1] [bouts a pairing, 2] [fighter names…]
-// It plays every pairing the page can show, two against two or with `1v1` duels, on the shipped indexes, and prints how often each fighter and color wins, how long
+// It plays every pairing the page can show, two against two or with `1v1` duels, on the shipped indexes and, for whoever has none, his model, and prints how often each fighter and color wins, how long
 // the bouts last, how often each attack was used, how often in a row, how many blows a shield stopped, and how many
 // landed where nobody saw them land.
-import { browser } from '../tests/showcase-harness.ts';
+import { browser, chip } from '../tests/showcase-harness.ts';
 
 export interface Tally {
   bouts: number; colors: [number, number]; lengths: number[]; hits: number; strayed: number;
@@ -33,10 +33,10 @@ export function strays(by: Man, to: Man): boolean {
 /** Plays `rounds` bouts of every pairing in which all of `only` (names of the line-up) take part, with `size` men a side. */
 export async function play(rounds: number, only: string[] = [], size = 2): Promise<Tally> {
   const tally: Tally = { bouts: 0, colors: [0, 0], lengths: [], hits: 0, strayed: 0, fighters: {} };
-  const at = browser({ drawn: false });
-  const { HadesShowcaseLineup: Lineup, HadesShowcaseCast: Cast, HadesShowcaseBout: Bout } = at.scope;
-  const pairings = (Lineup.roster(await Cast.baked(), undefined, size).pairings as string[][][]).filter(sides => only.every(name => sides.flat().includes(name)));
-  const hall = Cast.hall({ small: true });
+  const at = browser({ drawn: false, gl: chip().gl });
+  const { HadesShowcaseLineup: Lineup, HadesShowcaseCast: Cast, HadesLiveCast: Live, HadesShowcaseBout: Bout } = at.scope;
+  const pairings = (Lineup.roster({ ...await Cast.baked(), ...Lineup.modelled }, undefined, size).pairings as string[][][]).filter(sides => only.every(name => sides.flat().includes(name)));
+  const hall = Live.hall({ small: true, modelled: Object.keys(Lineup.modelled) });
   let seed = 100;
   for (const sides of pairings) {
     const line = Lineup.lineOf(sides), four = line.map((one: { fighter: string; color: string }) => ({ fighter: one.fighter, team: one.color }));
@@ -67,6 +67,7 @@ export async function play(rounds: number, only: string[] = [], size = 2): Promi
         for (const name of blows) own.blows[name] = (own.blows[name] ?? 0) + 1;
       }
     }
+    for (const clips of cast) clips.leave();
   }
   return tally;
 }

@@ -1,32 +1,12 @@
 // The showcase's fighters in 3D: the shipped models, how they move, and the page that switches between them and the pictures,
 // on a graphics chip that draws nothing and writes down what it was asked.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
-import { browser, fetchedAll, plain, settle } from './showcase-harness.ts';
+import { browser, chip, fetchedAll, plain, settle } from './showcase-harness.ts';
 
-type Call = [name: string, ...args: any[]];
 const moves = createRequire(import.meta.url)('../../tools/gladiator/clips.cjs') as { of: (fighter: string) => { name: string; ahead: boolean; times?: number[]; contact?: number; seconds: number }[] };
-
-/** Uniforms are read from the shaders' own text, so a name the page gets wrong is missing here too. */
-function chip({ links = true } = {}) {
-  const calls: Call[] = [], texts = new Map<object, string>(), parts = new Map<object, object[]>();
-  const uniforms = (made: object) => (parts.get(made) ?? []).flatMap(shader => [...texts.get(shader)!.matchAll(/^\s*uniform\s+(?:highp\s+)?\w+\s+([^;]+);/gm)].flatMap(found => found[1]!.split(',').map(name => name.trim())));
-  const own: Record<string, (...args: any[]) => unknown> = {
-    createShader: () => ({}), createProgram: () => ({}), createTexture: () => ({}), createBuffer: () => ({}), createVertexArray: () => ({}), createFramebuffer: () => ({}),
-    shaderSource: (shader, text) => { texts.set(shader, text); },
-    attachShader: (made, shader) => { parts.set(made, [...parts.get(made) ?? [], shader]); },
-    getProgramParameter: (made, what) => what === 'LINK_STATUS' ? links : uniforms(made).length,
-    getProgramInfoLog: () => 'no such chip',
-    getActiveUniform: (made, i) => ({ name: uniforms(made)[i] }),
-    getUniformLocation: (_made, name) => name
-  };
-  const gl = new Proxy({}, {
-    get: (target, key: string) => key in target ? Reflect.get(target, key) : /^[A-Z]/.test(key) ? key : (...args: any[]) => { calls.push([key, ...args]); return own[key]?.(...args); }
-  });
-  return { gl, calls, count: (name: string) => calls.filter(call => call[0] === name).length };
-}
 
 async function begin({ search = '?bout=sword-blades&view=3d', ...options }: Parameters<typeof browser>[0] = {}) {
   const at = browser({ search, ...options });
@@ -38,10 +18,13 @@ async function begin({ search = '?bout=sword-blades&view=3d', ...options }: Para
 }
 const until = async (done: () => boolean) => { for (let i = 0; i < 4000 && !done(); i++) await settle(); assert.ok(done()); };
 
-for (const fighter of ['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades']) test(`GIVEN the shipped model of ${fighter} WHEN it is read THEN it has every move of the pictures and stands where they do`, async () => {
+for (const fighter of ['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades', 'knight']) test(`GIVEN the shipped model of ${fighter} WHEN it is read THEN it has every move of the pictures and stands where they do`, async () => {
   const { scope } = browser(), model = await scope.HadesLiveModel.load(fighter);
   assert.equal(await scope.HadesLiveModel.load(fighter), model);
-  const index = JSON.parse(readFileSync(new URL(`../public/sprites/showcase/${fighter}/index.json`, import.meta.url), 'utf8'));
+  // Who was never baked has no pictures to be held against.
+  const baked = new URL(`../public/sprites/showcase/${fighter}/index.json`, import.meta.url);
+  assert.equal(existsSync(baked), !(fighter in scope.HadesShowcaseLineup.modelled));
+  const index = existsSync(baked) ? JSON.parse(readFileSync(baked, 'utf8')) : { marks: {}, blows: {}, sheets: {} };
   // The models go ahead of the pictures: they have moves of their own, and some in another shape.
   const own = moves.of(fighter), ahead = (name: string) => own.find(clip => clip.name === name)!.ahead;
   assert.deepEqual(Object.keys(model.clips).sort(), own.map(clip => clip.name).sort());

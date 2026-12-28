@@ -3,7 +3,7 @@
 (function () {
   const {
     HadesRender: Render, HadesDraw: { state: drawn },
-    HadesShowcaseArena: Arena, HadesShowcaseBout: Bout, HadesShowcaseCast: Cast, HadesShowcaseFeet: Feet, HadesShowcaseLineup: Lineup, HadesLiveCast: Live, HadesShowcasePace: Pace, HadesShowcasePicker: Picker
+    HadesShowcaseArena: Arena, HadesShowcaseBout: Bout, HadesShowcaseCast: Cast, HadesShowcaseFeet: Feet, HadesShowcaseLineup: Lineup, HadesLiveCast: Live, HadesLiveModel: Model, HadesShowcasePace: Pace, HadesShowcasePicker: Picker
   } = window;
   const $ = id => document.getElementById(id);
   const { STEP } = Bout, SLOW = .3, AFTER = 4.6, PATIENCE = 2000;
@@ -85,7 +85,7 @@
   // The next four, ready to walk in and to fight, so that a new bout starts the moment it is asked for.
   async function invite() {
     const mine = choice;
-    turn ??= Lineup.lineOf(roster.next());
+    turn ??= draws();
     if (turn.map(one => one.man).join() === troupe.line.map(one => one.man).join()) {
       turn = undefined;
       return;
@@ -239,7 +239,15 @@
     $('solid').setAttribute('aria-pressed', String(hall.solid));
   }
 
-  /** Changes between pictures and models while they fight, and keeps it in the address. */
+  // Keeps it in the address whether they are models.
+  function remember() {
+    if (hall.solid) wishes.set('view', '3d');
+    else wishes.delete('view');
+    // The commas between two of a team stay as they are.
+    history.replaceState(null, '', `${location.pathname}?${wishes}`.replaceAll('%2C', ',').replace(/\?$/, ''));
+  }
+
+  /** Changes between pictures and models while they fight. */
   async function reshape() {
     const wanted = !hall.solid;
     label(wanted ? 'Loading 3D…' : 'Loading 2D…', true);
@@ -251,10 +259,7 @@
     label();
     pace.again();
     ease();
-    if (wanted) wishes.set('view', '3d');
-    else wishes.delete('view');
-    // The commas between two of a team stay as they are.
-    history.replaceState(null, '', `${location.pathname}?${wishes}`.replaceAll('%2C', ',').replace(/\?$/, ''));
+    remember();
     // What is still to come for pictures is not what models need.
     tried.clear();
     behind();
@@ -304,21 +309,23 @@
       const progress = (i, whole) => part => { parts[i] = part * whole; bar.value = parts[0] + parts[1]; };
       laid = progress(0, share);
       const gladiators = async () => {
-        baked ??= await Cast.baked();
+        baked ??= { ...await Cast.baked(), ...Lineup.modelled };
         if (!due) {
           roster = wanted ? Lineup.roster(baked, wanted) : rosters[size] ??= Lineup.roster(baked, undefined, size);
-          due = Lineup.lineOf(roster.next());
+          due = draws();
           announce(due);
         }
         // Whoever has left makes room, and no longer keeps the others waiting.
         for (const clips of old) clips.leave();
+        // Who exists as a model only brings the others along into 3D.
+        if (flatless(due) && !hall.solid && await hall.show(true)) remember();
         hall.keep(castOf(due));
         now = { line: due, cast: await hall.load(castOf(due), progress(1, 1 - share)) };
       };
       await Promise.all([gladiators(), lay()]);
       await dress(now);
-    } catch {
-      $('loading').textContent = 'The gladiators could not be loaded.';
+    } catch (error) {
+      $('loading').textContent = error.told ?? 'The gladiators could not be loaded.';
       $('retry').hidden = $('teams').disabled = false;
       return;
     }
@@ -340,6 +347,10 @@
     begin();
   }
 
+  const flatless = line => line.some(one => Lineup.modelled[one.fighter]);
+  // Whose turn it is. Unless they were chosen, those without pictures take part only while the others are models too.
+  const draws = () => Lineup.lineOf(roster.next(sides => hall.solid || !flatless(Lineup.lineOf(sides))));
+
   // New teams, and a new count of who won. Those who were chosen fight again and again; without them, others come each time.
   function choose(sides, many) {
     [wanted, size, due] = [sides, many, undefined];
@@ -349,7 +360,7 @@
   }
 
   hall = Live.hall({
-    small, budget: small ? 24 : 70, solid: wishes.get('view') === '3d',
+    small, budget: small ? 24 : 70, modelled: Object.keys(Lineup.modelled), solid: wishes.get('view') === '3d',
     // How many pixels of the canvas an arena unit is right now, whatever the camera does.
     density: () => drawn.unit * drawn.ctx.getTransform().a, step: () => pace.step
   });
@@ -357,7 +368,12 @@
     fight: sides => choose(sides, sides[0].length),
     surprise: many => choose(undefined, many),
     // They come while somebody still looks at them, so that the bout begins the sooner. What fails is asked for again then.
-    ready: sides => { hall.load(castOf(Lineup.lineOf(sides))).catch(() => {}); }
+    ready: sides => {
+      const line = Lineup.lineOf(sides);
+      // Nobody's pictures are fetched for a bout that will be in 3D.
+      if (flatless(line) && !hall.solid) for (const { fighter } of line) Model.load(fighter).catch(() => {});
+      else hall.load(castOf(line)).catch(() => {});
+    }
   });
   $('again').addEventListener('click', next);
   $('slow').addEventListener('click', toggle);

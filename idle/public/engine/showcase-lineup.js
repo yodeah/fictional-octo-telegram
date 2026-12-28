@@ -9,8 +9,11 @@
     hammer: { fighter: 'maul', names: ['Brutus', 'Gallus'], arms: 'War hammer', weapon: 'maul', shield: 'none', pace: 3.7, hp: 470, alone: 625 },
     sword: { fighter: 'gladius', names: ['Varro', 'Crixus'], arms: 'Sword & tall shield', weapon: 'gladius', shield: 'scutum', pace: 3.9, hp: 445, alone: 400 },
     axe: { fighter: 'axe', names: ['Astrid', 'Sigrun'], arms: 'Axe & round shield', weapon: 'axe', shield: 'round', pace: 3.8, hp: 345, alone: 355 },
-    blades: { fighter: 'blades', names: ['Kalypso', 'Thais'], arms: 'Sword & dagger', weapon: 'sword', shield: 'none', pace: 4.4, hp: 460, alone: 420 }
+    blades: { fighter: 'blades', names: ['Kalypso', 'Thais'], arms: 'Sword & dagger', weapon: 'sword', shield: 'none', pace: 4.4, hp: 460, alone: 420 },
+    knight: { fighter: 'knight', names: ['Corvin', 'Roderic'], arms: 'Hand-and-a-half sword', weapon: 'greatsword', shield: 'none', pace: 3.6, hp: 530, alone: 605 }
   };
+  // Who was never baked into pictures and exists as a 3D model only, with his colors as cast.json has them for the others.
+  const modelled = { knight: ['red', 'blue'] };
   const USUAL = [['crossbow', 'flail'], ['hammer', 'sword']], DUEL = [['blades'], ['crossbow']], COLORS = ['red', 'blue'];
 
   /** ?bout=flail-crossbow puts others in the ring: one or two men a side, by those names. Null if nobody can make sense of it. */
@@ -45,9 +48,9 @@
     return {
       /** Every bout of that size there can be. */
       pairings: every,
-      /** The sides of the next bout: the usual ones first, then whatever has been seen least. */
-      next() {
-        const sides = begun && every.length ? every.reduce((a, b) => seen(b) < seen(a) ? b : a) : first;
+      /** The sides of the next bout: the usual ones first, then whatever has been seen least of the bouts that `fits` allows. */
+      next(fits = () => true) {
+        const open = every.filter(fits), sides = begun && open.length ? open.reduce((a, b) => seen(b) < seen(a) ? b : a) : first;
         begun = true;
         for (const [key] of keysOf(sides)) told.set(key, count(key) + 1);
         return sides;
@@ -55,5 +58,5 @@
     };
   }
 
-  window.HadesShowcaseLineup = { USUAL, men, sidesOf, lineOf, roster };
+  window.HadesShowcaseLineup = { USUAL, men, modelled, sidesOf, lineOf, roster };
 })();
