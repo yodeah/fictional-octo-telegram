@@ -3,7 +3,7 @@
 (function () {
   const {
     HadesRender: Render, HadesDraw: { state: drawn },
-    HadesShowcaseArena: Arena, HadesShowcaseBout: Bout, HadesShowcaseCast: Cast, HadesShowcaseFeet: Feet, HadesShowcaseLineup: Lineup, HadesShowcasePace: Pace
+    HadesShowcaseArena: Arena, HadesShowcaseBout: Bout, HadesShowcaseCast: Cast, HadesShowcaseFeet: Feet, HadesShowcaseLineup: Lineup, HadesShowcasePace: Pace, HadesShowcasePicker: Picker
   } = window;
   const $ = id => document.getElementById(id);
   const { STEP } = Bout, SLOW = .3, AFTER = 4.6, PATIENCE = 2000;
@@ -14,9 +14,16 @@
   const wishes = new URLSearchParams(location.search), asked = Lineup.sidesOf(wishes.get('bout'));
   // ?step=3 leaves out as much of the arena as a slow phone would; without it the page finds its own step.
   const pace = Pace.watch(Pace.asked(wishes.get('step')));
-  let arena, hall, roster, bout, duel, stage, wits, seed = 11, owed = 0, pause = 0, slow = 0, over = 0, slowed = false, last = 0;
+  let arena, floor, hall, baked, roster, bout, duel, stage, wits, seed = 11, owed = 0, pause = 0, slow = 0, over = 0, slowed = false, last = 0;
   // Who fights now ({ line, cast }), who comes next once they are there, whose turn that is, and whether they are being fetched.
-  let troupe = { line: Lineup.lineOf(asked ?? Lineup.USUAL) }, coming, turn, fetching = false, turning = false, small = false;
+  let troupe = { line: Lineup.lineOf(asked ?? Lineup.USUAL) }, coming, turn, fetching = false, turning = false;
+  // Who was chosen, or how many a side of whoever's turn it is; who has to be there before the bout can begin; which choice
+  // this is, so that what is still under way for an older one is dropped; whether they are still arming;
+  // whether the page draws yet; and when the bout last asked for has begun.
+  let wanted = asked, size = 2, due, choice = 0, starting = false, running = false, ready;
+  const rosters = {};
+  // The small pictures do wherever the large ones would only be shrunk again; everywhere else they come first.
+  const wide = window.innerWidth, density = Math.min(wide, 1240) / 23.6 * 1.29 * Math.min(window.devicePixelRatio, 2), small = wide < 700 || density < 75;
   // What has been fetched, or given up, during this bout, and when to ask for the weapons again.
   const tried = new Set();
   let again = 0;
@@ -26,6 +33,7 @@
     bout = Bout.start(troupe.line, troupe.cast, seed++);
     ({ duel, stage, wits } = bout);
     owed = pause = slow = over = 0;
+    starting = false;
     Render.reset();
     $('result').hidden = true;
     for (const f of duel.fighters) $('cards').children[f.index].dataset.fallen = 'false';
@@ -42,18 +50,19 @@
   /** The next bout: whoever's turn it is if they are there by now, otherwise the same four again. */
   async function next() {
     if (turning) return;
-    const old = troupe, now = coming ?? old;
+    const old = troupe, mine = choice, now = coming ?? old;
     if (!dressed(now)) {
       turning = true;
       await dress(now);
       turning = false;
+      if (mine !== choice) return;
     }
     if (now !== old) {
       troupe = now;
       coming = turn = undefined;
       for (const clips of old.cast) clips.leave();
       hall.keep(castOf(now.line));
-      announce();
+      announce(now.line);
     }
     begin();
   }
@@ -74,16 +83,17 @@
 
   // The next four, ready to walk in and to fight, so that a new bout starts the moment it is asked for.
   async function invite() {
+    const mine = choice;
     turn ??= Lineup.lineOf(roster.next());
     if (turn.map(one => one.man).join() === troupe.line.map(one => one.man).join()) {
       turn = undefined;
       return;
     }
     const four = { line: turn, cast: await hall.load(castOf(turn)) };
-    await hall.arm(castOf(turn));
+    await hall.arm(castOf(four.line));
     // A phone would throw their pictures away again before the bout is over: there `finish` unpacks them.
     if (!small) await dress(four);
-    coming = four;
+    if (mine === choice) coming = four;
   }
 
   // Goes on all of them while they fight. Nothing here ever stops the bout; what fails twice is left until the next one,
@@ -91,10 +101,11 @@
   async function behind() {
     if (fetching) return;
     fetching = true;
-    for (let one; (one = errands().find(([name]) => !tried.has(name)));) {
-      const [name, run] = one;
+    for (let one; !starting && (one = errands().find(([name]) => !tried.has(name)));) {
+      const [name, run] = one, mine = troupe;
       tried.add(name);
-      await run().catch(run).catch(() => { if (name === 'arm') again = performance.now() + PATIENCE; });
+      // Nobody is fetched again for a bout that is over.
+      await run().catch(() => mine === troupe && !starting ? run() : undefined).catch(() => { if (name === 'arm') again = performance.now() + PATIENCE; });
     }
     fetching = false;
   }
@@ -138,8 +149,10 @@
     $('verdict').textContent = winners.length > 1 ? 'stand over the fallen' : 'stands over the fallen';
     $('result').dataset.team = duel.winner;
     $('result').hidden = false;
-    $('score').textContent = `${wins[0]} : ${wins[1]}`;
+    tally();
   }
+
+  const tally = () => { $('score').textContent = `${wins[0]} : ${wins[1]}`; };
 
   function advance(real) {
     if (pause > 0) { pause -= real; return 0; }
@@ -192,6 +205,12 @@
   }
 
   function frame(now) {
+    requestAnimationFrame(frame);
+    // While somebody chooses, or the next ones arm, the bout stands still behind them.
+    if (starting || picker.open) {
+      last = now;
+      return;
+    }
     count(now);
     if (again && now > again) {
       again = 0;
@@ -205,7 +224,6 @@
     const work = performance.now() - began;
     spent += work;
     if (pace.tell(gap, work)) ease();
-    requestAnimationFrame(frame);
   }
 
   function toggle() {
@@ -216,8 +234,7 @@
   const namesOf = men => men.map(man => man.name).join(' & ');
 
   // A card under the arena for each man, and none for places nobody fills. The page is called after them.
-  function announce() {
-    const { line } = troupe;
+  function announce(line) {
     for (const [i, card] of [...$('cards').children].entries()) {
       const one = line[i];
       card.hidden = !one;
@@ -231,47 +248,86 @@
     $('about').content = `Over the lava of the underworld: ${arms(red)} against ${arms(blue)}.`;
   }
 
+  // The arena, asked for once; what failed is asked for again.
+  let laid = () => {};
+  const lay = () => floor ??= Arena.load($('ground'), { small, progress: part => laid(part) }).then(one => { arena = one; }, error => {
+    floor = undefined;
+    throw error;
+  });
+
+  /** Brings those who were chosen, or whose turn it is, and begins their bout. */
   async function open() {
-    $('again').disabled = $('slow').disabled = true;
-    $('retry').hidden = true;
+    choice++;
+    starting = true;
+    $('again').disabled = $('slow').disabled = $('teams').disabled = true;
+    $('gate').hidden = false;
+    $('late').hidden = $('result').hidden = $('retry').hidden = true;
     $('loading').textContent = 'The gladiators are arming…';
+    const old = troupe.cast ?? [];
+    let now;
     try {
-      // The small pictures do wherever the large ones would only be shrunk again; everywhere else they come first.
-      const wide = window.innerWidth, density = Math.min(wide, 1240) / 23.6 * 1.29 * Math.min(window.devicePixelRatio, 2);
-      small = wide < 700 || density < 75;
       const bar = $('bar'), parts = [0, 0], share = arena ? 0 : ARENA;
       const progress = (i, whole) => part => { parts[i] = part * whole; bar.value = parts[0] + parts[1]; };
-      // What came the first time is still there when trying again.
-      const floor = async () => { arena ??= await Arena.load($('ground'), { small, progress: progress(0, share) }); };
+      laid = progress(0, share);
       const gladiators = async () => {
-        if (!roster) {
-          roster = Lineup.roster(await Cast.baked(), asked);
-          troupe = { line: Lineup.lineOf(roster.next()) };
-          announce();
+        baked ??= await Cast.baked();
+        if (!due) {
+          roster = wanted ? Lineup.roster(baked, wanted) : rosters[size] ??= Lineup.roster(baked, undefined, size);
+          due = Lineup.lineOf(roster.next());
+          announce(due);
         }
-        hall ??= Cast.hall({ small, budget: small ? 24 : 70 });
-        troupe.cast = await hall.load(castOf(troupe.line), progress(1, 1 - share));
+        // Whoever has left makes room, and no longer keeps the others waiting.
+        for (const clips of old) clips.leave();
+        hall.keep(castOf(due));
+        now = { line: due, cast: await hall.load(castOf(due), progress(1, 1 - share)) };
       };
-      await Promise.all([gladiators(), floor()]);
-      await dress(troupe);
+      await Promise.all([gladiators(), lay()]);
+      await dress(now);
     } catch {
       $('loading').textContent = 'The gladiators could not be loaded.';
-      $('retry').hidden = false;
+      $('retry').hidden = $('teams').disabled = false;
       return;
     }
+    troupe = now;
+    due = coming = turn = undefined;
     $('gate').hidden = true;
-    $('again').disabled = $('slow').disabled = false;
-    arena.ease(pace.step);
-    arena.stage.pieces.push(Feet.mark(() => duel));
-    Render.init($('arena'), { stage: arena.stage });
+    $('again').disabled = $('slow').disabled = $('teams').disabled = false;
+    if (!running) {
+      running = true;
+      arena.ease(pace.step);
+      arena.stage.pieces.push(Feet.mark(() => duel));
+      Render.init($('arena'), { stage: arena.stage });
+      last = since = performance.now();
+      requestAnimationFrame(frame);
+    }
     begin();
-    last = since = performance.now();
-    requestAnimationFrame(frame);
   }
 
-  announce();
+  // New teams, and a new count of who won. Those who were chosen fight again and again; without them, others come each time.
+  function choose(sides, many) {
+    [wanted, size, due] = [sides, many, undefined];
+    wins.fill(0);
+    tally();
+    ready = open();
+  }
+
+  hall = Cast.hall({ small, budget: small ? 24 : 70 });
+  const picker = Picker.picker({
+    fight: sides => choose(sides, sides[0].length),
+    surprise: many => choose(undefined, many),
+    // They come while somebody still looks at them, so that the bout begins the sooner. What fails is asked for again then.
+    ready: sides => { hall.load(castOf(Lineup.lineOf(sides))).catch(() => {}); }
+  });
   $('again').addEventListener('click', next);
   $('slow').addEventListener('click', toggle);
-  $('retry').addEventListener('click', () => { window.HadesShowcase.ready = open(); });
-  window.HadesShowcase = { ready: open(), get duel() { return duel; }, get cast() { return troupe.cast; }, get line() { return troupe.line; }, get coming() { return coming; }, get wits() { return wits; }, get arena() { return arena; }, get hall() { return hall; }, get busy() { return fetching; }, pace, showing: i => stage.showing(i) };
+  $('teams').addEventListener('click', () => picker.show($('gate').hidden));
+  $('retry').addEventListener('click', () => { ready = open(); });
+  if (asked) {
+    announce(troupe.line);
+    ready = open();
+  } else {
+    picker.show(false);
+    lay().catch(() => {});
+  }
+  window.HadesShowcase = { get ready() { return ready; }, get duel() { return duel; }, get cast() { return troupe.cast; }, get line() { return troupe.line; }, get coming() { return coming; }, get wits() { return wits; }, get arena() { return arena; }, get hall() { return hall; }, get busy() { return fetching; }, pace, showing: i => stage.showing(i) };
 })();

@@ -11,7 +11,7 @@
     axe: { fighter: 'axe', names: ['Astrid', 'Sigrun'], arms: 'Axe & round shield', weapon: 'axe', shield: 'round', pace: 3.8, hp: 380 },
     blades: { fighter: 'blades', names: ['Kalypso', 'Thais'], arms: 'Sword & dagger', weapon: 'sword', shield: 'none', pace: 4.4, hp: 300 }
   };
-  const USUAL = [['crossbow', 'flail'], ['hammer', 'sword']], COLORS = ['red', 'blue'];
+  const USUAL = [['crossbow', 'flail'], ['hammer', 'sword']], DUEL = [['blades'], ['crossbow']], COLORS = ['red', 'blue'];
 
   /** ?bout=flail-crossbow puts others in the ring: one or two men a side, by those names. Null if nobody can make sense of it. */
   function sidesOf(text) {
@@ -26,13 +26,13 @@
     return line;
   }
 
-  /** Whose turn it is, bout after bout. `baked` says in which colors each fighter exists, `asked` are the sides of the address. */
-  function roster(baked, asked) {
+  /** Whose turn it is, bout after bout, with `size` a side. `baked` says in which colors each fighter exists, `asked` are the sides somebody chose. */
+  function roster(baked, asked, size = 2) {
     const here = Object.keys(men).filter(man => baked[men[man].fighter]);
     if (asked?.flat().every(man => here.includes(man))) return { pairings: [asked], next: () => asked };
     const wears = (man, team) => baked[men[man].fighter].includes(COLORS[team]);
-    const pairs = team => here.filter(man => wears(man, team)).flatMap((a, i, all) => all.slice(i + 1).map(b => [a, b]));
-    const every = pairs(0).flatMap(red => pairs(1).filter(blue => !blue.some(man => red.includes(man))).map(blue => [red, blue]));
+    const parties = team => here.filter(man => wears(man, team)).flatMap((a, i, all) => size === 1 ? [[a]] : all.slice(i + 1).map(b => [a, b]));
+    const first = size === 1 ? DUEL : USUAL, every = parties(0).flatMap(red => parties(1).filter(blue => !blue.some(man => red.includes(man))).map(blue => [red, blue]));
     const told = new Map(), count = key => told.get(key) ?? 0;
     // What makes a bout seem seen already: the same four, two who stood together, two who met, a man in the same color.
     const keysOf = sides => {
@@ -43,11 +43,11 @@
     const seen = sides => keysOf(sides).reduce((sum, [key, weight]) => sum + count(key) * weight, 0);
     let begun = false;
     return {
-      /** Every two against two there can be. */
+      /** Every bout of that size there can be. */
       pairings: every,
-      /** The sides of the next bout: the usual four first, then whatever has been seen least. */
+      /** The sides of the next bout: the usual ones first, then whatever has been seen least. */
       next() {
-        const sides = !begun ? USUAL : every.length ? every.reduce((a, b) => seen(b) < seen(a) ? b : a) : USUAL;
+        const sides = begun && every.length ? every.reduce((a, b) => seen(b) < seen(a) ? b : a) : first;
         begun = true;
         for (const [key] of keysOf(sides)) told.set(key, count(key) + 1);
         return sides;

@@ -210,8 +210,8 @@ public/fight.html ── <script> tags ─────────────�
    ```
 
    **The showcase** ([showcase.html](http://localhost:8164/showcase.html)) is the page to send to someone who has never
-   seen the game: heavy crossbow and flail against war maul and gladius, bouts that restart by themselves, and none of
-   the game's painted fighters. Nothing in the game links to it. `?bout=flail-crossbow` names others: one or two a
+   seen the game: they drag the sculpted fighters into two teams of one or two and watch them fight, bout after bout, with none of
+   the game's painted fighters. Nothing in the game links to it. `?bout=flail-crossbow` skips the choice: one or two a
    side out of `crossbow`, `flail`, `hammer`, `sword`, `axe` and `blades`. Three scripts of its own run on the unchanged engine:
 
    - `showcase-cast.js` downloads the packs of the fighters shown (the 60% ones on phones and wherever the screen could
@@ -226,6 +226,9 @@ public/fight.html ── <script> tags ─────────────�
      follows. When the sim starts an attack, `wits` puts one of the list in its place, with dice of its own, never the same three times in a row, and only
      attacks whose pictures are there. The clip sets windup and end (`contact`, `seconds`), `again` a second hit. **On this page only** it also changes how far
      the weapons reach (`arm`).
+   - `showcase-picker.js` (and `.css`) is the choice of teams, laid over the page: `teams` knows who stands where, `picker` drags, taps and shows them. Chosen teams
+     fight again and again; "Surprise me" takes a new line-up each time. While it is open, or others arm, the bout stands still (`frame` in `showcase.js`). Its
+     pictures, `sprites/showcase/faces.webp`, are cut from the packs by `tools/gladiator/faces.py`: run it again after a bake.
    - `showcase-lineup.js` says who there is (`men`), reads `?bout=` and gives every bout the next pairing. `sprites/showcase/cast.json` lists the fighters that
      are baked, with their colors: add a new one there. The next bout's packs load while this one fights.
    - A bout starts with everybody's `stand` pack, small on every screen: they walk in and circle, and `wits.armed` allows no attack until `struck` and `blows` are

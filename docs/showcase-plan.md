@@ -195,6 +195,8 @@ What the next stage must know: names of new functions and files, decisions taken
   Cassius' run keeps its long steps: the page moves everybody's feet by the same stride.
 - Stage 7 is live: line-ups, a start in about 6 seconds at 1 MB/s, life at the feet, even bouts (`node tools/showcase-balance.ts` in `idle/`). Missing: a new balance once Drusus is
   done, and numbers from the iPhone.
+- The page asks who fights (`showcase-picker.js`): 1 v 1 or 2 v 2 by drag and drop. After a bake run `tools/gladiator/faces.py` for the cards.
+- A first bout of four men weighs about 36 MB on a phone, over the 30 of the plan; of two, about half.
 - The coloured attack wedges on the floor are off on this page: they covered the arena. About 3% of the blows land on somebody the picture does not quite reach.
 - A phone unpacks the next line-up only when the bout is over, and looks ahead by three pictures: more was thrown away unseen.
 

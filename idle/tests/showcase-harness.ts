@@ -6,18 +6,23 @@ import { runInContext } from 'node:vm';
 import { fakeCanvas, renderPage } from './render-harness.ts';
 
 const folder = new URL('../public/', import.meta.url);
-type Listener = () => void;
+type Happening = Partial<Record<'clientX' | 'clientY' | 'pointerId' | 'button' | 'detail', number>>;
+type Listener = (e: Happening & { type: string }) => void;
 
 /** Something on the page: a button, a line of text, a list. */
 class Element {
-  textContent = ''; content = ''; hidden = false; disabled = false; value = 0;
+  textContent = ''; content = ''; hidden = false; disabled = false; inert = false; value = 0; box = { left: 0, top: 0, right: 0, bottom: 0 };
   style: Record<string, string> = {}; dataset: Record<string, unknown> = {}; attributes = new Map<string, string>();
   children: Element[];
   private listeners = new Map<string, Listener>();
   constructor(children = 0) { this.children = Array.from({ length: children }, () => new Element()); }
   setAttribute(name: string, value: string) { this.attributes.set(name, value); }
   addEventListener(name: string, listener: Listener) { this.listeners.set(name, listener); }
-  click() { this.listeners.get('click')!(); }
+  /** Something happens to it, such as a finger that moves. */
+  fire(type: string, e: Happening = {}) { this.listeners.get(type)!({ type, pointerId: 1, button: 0, detail: 1, ...e }); }
+  click() { this.fire('click'); }
+  getBoundingClientRect() { return this.box; }
+  setPointerCapture() {}
 }
 
 interface Blow { times: number[]; contact?: number; seconds: number; again?: number; impact?: { push: number; stagger: number; lift: number; freeze: number } }
@@ -65,12 +70,19 @@ function stuffed(fighter: string, sheet: string): Uint8Array {
 }
 
 /** The page on the real engine and the shipped indexes. `broken` is part of a file name that can't be fetched, `full` gives
- * everyone every attack, in both colors, and `drawn: false` leaves the drawing out, for many bouts. */
-export function browser({ width = 1200, dots = 2, broken = '', search = '', full = false, drawn = true, blueOnly = '' } = {}) {
+ * everyone every attack, in both colors, and `drawn: false` leaves the drawing out, for many bouts. Without a bout in the
+ * address the page asks for the fighters first: it is told to take whoever's turn it is, unless the test is to `choose`. */
+export function browser({ width = 1200, dots = 2, broken = '', search = '', full = false, drawn = true, blueOnly = '', choose = false } = {}) {
   const page = renderPage(), scope = page.scope as any;
-  const ids = Object.fromEntries(['again', 'slow', 'retry', 'loading', 'gate', 'bar', 'result', 'winner', 'verdict', 'score', 'fps', 'about', 'late', 'weapons'].map(id => [id, new Element()]));
+  const ids = Object.fromEntries(['again', 'slow', 'retry', 'loading', 'gate', 'bar', 'result', 'winner', 'verdict', 'score', 'fps', 'about', 'late', 'weapons', 'teams', 'page', 'picker', 'size1', 'size2', 'hint', 'ghost', 'back', 'surprise', 'fight'].map(id => [id, new Element()]));
   ids['cards'] = new Element(4);
   for (const card of ids['cards'].children) card.children = [new Element(), new Element()];
+  // The picker: two teams with two places each beside each other, and the six fighters below them, 100 pixels apart.
+  for (const [id, many, left, top] of [['red', 2, 0, 0], ['blue', 2, 300, 0], ['pool', 6, 0, 300]] as const) {
+    ids[id] = new Element(many);
+    for (const [i, node] of ids[id].children.entries()) Object.assign(node, { children: [new Element(), new Element(), new Element()], box: { left: left + i * 100, top, right: left + i * 100 + 90, bottom: top + 90 } });
+  }
+  ids['picker']!.hidden = true;
   const canvas = fakeCanvas(page.trace, 900, 470);
   const frames: ((now: number) => void)[] = [], fetched: string[] = [], bitmaps = { made: 0, closed: 0 }, on = { broken, blind: false };
   let now = 0;
@@ -105,8 +117,9 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
   const run = (name: string) => {
     const file = new URL(`engine/${name}.js`, folder);
     runInContext(readFileSync(file, 'utf8'), scope, { filename: file.href });
+    if (name === 'showcase' && !ids['picker']!.hidden && !choose) ids['surprise']!.click();
   };
-  for (const part of ['pace', 'ground', 'crowd', 'life', 'arena', 'cast', 'lineup', 'feet', 'attacks']) run(`showcase-${part}`);
+  for (const part of ['pace', 'ground', 'crowd', 'life', 'arena', 'cast', 'lineup', 'picker', 'feet', 'attacks']) run(`showcase-${part}`);
   run('showcase-moves');
   run('showcase-bout');
   if (!drawn) Object.assign(scope.HadesRender, { draw() {}, onEvent() {} });

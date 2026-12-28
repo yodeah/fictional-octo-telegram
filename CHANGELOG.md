@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 07:06 +0100 · Choose your fighters in the showcase
+
+The showcase now asks who shall fight. Pick 1 v 1 or 2 v 2, drag the six fighters into the red and the blue team, or just tap them, and press Fight. "Surprise me" picks for you, and "Fighters" under the arena brings you back to choose again.
+
+**Check:** open [the showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html), drag Astrid into red and Kalypso into blue, and let them fight.
+
 ### 2026-12-28 05:55 +0100 · Cassius draws a dagger when you get close
 
 In the showcase the crossbowman no longer keeps shooting at someone in front of his nose. He lets the crossbow hang from one hand, steps back, draws the dagger from his belt and stabs, or slashes back across. He can also kick, shove with the crossbow and shoot from the hip.

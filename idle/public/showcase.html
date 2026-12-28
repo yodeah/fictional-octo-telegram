@@ -8,6 +8,7 @@
   <meta id="about" name="description" content="Gladiators fight two against two over the lava of the underworld.">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./engine/style.css">
+  <link rel="stylesheet" href="./engine/showcase-picker.css">
   <style>
     body { display: grid; min-height: 100dvh; }
     main { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 1240px; min-width: 0; padding: 14px max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
@@ -92,6 +93,7 @@
   <script src="./engine/showcase-arena.js" defer></script>
   <script src="./engine/showcase-cast.js" defer></script>
   <script src="./engine/showcase-lineup.js" defer></script>
+  <script src="./engine/showcase-picker.js" defer></script>
   <script src="./engine/showcase-feet.js" defer></script>
   <script src="./engine/showcase-attacks.js" defer></script>
   <script src="./engine/showcase-moves.js" defer></script>
@@ -99,7 +101,7 @@
   <script src="./engine/showcase.js" defer></script>
 </head>
 <body>
-  <main>
+  <main id="page">
     <header>
       <h1>Ash &amp; Obol</h1>
       <p>They died in the arena. Below, they fight on, until only one side stands.</p>
@@ -124,8 +126,44 @@
     <div class="deck">
       <button id="again" type="button" class="primary" disabled>New bout</button>
       <button id="slow" type="button" aria-pressed="false" disabled>Slow motion</button>
+      <button id="teams" type="button" disabled>Fighters</button>
       <p>Bouts won: <span id="score" aria-label="Red to blue">0 : 0</span> <small id="fps"></small></p>
     </div>
   </main>
+  <section id="picker" aria-labelledby="choose" hidden>
+    <div class="table">
+      <h1 id="choose">Choose your fighters</h1>
+      <div class="sizes" role="group" aria-label="Fighters in a team">
+        <button id="size1" type="button" aria-pressed="false">1 v 1</button>
+        <button id="size2" type="button" aria-pressed="true">2 v 2</button>
+      </div>
+      <div class="sides">
+        <div id="red" class="side" role="group" aria-label="Red team">
+          <button type="button"><i hidden></i><span></span></button>
+          <button type="button"><i hidden></i><span></span></button>
+        </div>
+        <b class="versus" aria-hidden="true">VS</b>
+        <div id="blue" class="side" role="group" aria-label="Blue team">
+          <button type="button"><i hidden></i><span></span></button>
+          <button type="button"><i hidden></i><span></span></button>
+        </div>
+      </div>
+      <p id="hint" role="status"></p>
+      <div id="pool" role="group" aria-label="The fighters">
+        <button type="button"><i></i><strong></strong><span></span></button>
+        <button type="button"><i></i><strong></strong><span></span></button>
+        <button type="button"><i></i><strong></strong><span></span></button>
+        <button type="button"><i></i><strong></strong><span></span></button>
+        <button type="button"><i></i><strong></strong><span></span></button>
+        <button type="button"><i></i><strong></strong><span></span></button>
+      </div>
+      <div class="go">
+        <button id="back" type="button" hidden>Back</button>
+        <button id="surprise" type="button">Surprise me</button>
+        <button id="fight" type="button" class="primary" disabled>Fight!</button>
+      </div>
+    </div>
+    <i id="ghost" hidden></i>
+  </section>
 </body>
 </html>
