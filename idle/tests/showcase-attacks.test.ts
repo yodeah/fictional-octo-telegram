@@ -216,8 +216,8 @@ test('GIVEN a guard for each kind of blow WHEN one is warded off THEN he shows t
   assert.ok(stage.guarding(0));
   duel.time += cast[0].blows['brace:high'].seconds + .01;
   assert.ok(!stage.guarding(0));
-  stage.guard(1, 'high');
-  assert.equal(await shows(two), 'brace', 'the hammer has only one');
+  stage.guard(1, 'duck');
+  assert.equal(await shows(two), 'brace', 'a man with a hammer does not duck');
 });
 
 test('GIVEN someone quick WHEN a high blow comes THEN she ducks some of them, never a low one, and is safe while it passes', async () => {

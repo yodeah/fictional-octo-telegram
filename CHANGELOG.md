@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 05:14 +0100 · Brutus with his own face and six blows
+
+In the showcase Brutus no longer looks like Varro's twin: bare chest, mohawk, leather and a hammer as big as his head, in red and in blue. He slams it into the ground, sweeps it round, swings it up from the sand under the chin, jabs with the iron butt, shoves and kicks. Life totals are set anew, so either side wins about as often.
+
+**Check:** open [Brutus against Varro](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=hammer-sword) and wait for the swing from below.
+
 ### 2026-12-28 05:05 +0100 · Six more bugs fixed: full Packs, wrong clocks, Catacombs news
 
 When your device's clock ran ahead and was put right, mining, fishing, the anvil and Energy stood still until the wrong date came round; they now go on where they were. A Pack that runs over after Lethe no longer blocks putting on gear, reinforcing, enchanting, cooking or quest rewards, and no longer sells loot that still had room in its stack. The Catacombs no longer repeat the news that you left in the middle of a room.

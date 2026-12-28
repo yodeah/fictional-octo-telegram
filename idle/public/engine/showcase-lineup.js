@@ -4,10 +4,10 @@
   // needs more of it with nobody in front of him. The second name is for a bout against his own like. `fighter` is his
   // folder in sprites/showcase.
   const men = {
-    crossbow: { fighter: 'arbalest', names: ['Cassius', 'Lucius'], arms: 'Heavy crossbow', weapon: 'heavycrossbow', shield: 'none', pace: 3.4, hp: 360, alone: 480 },
-    flail: { fighter: 'flail', names: ['Drusus', 'Cato'], arms: 'Flail & round shield', weapon: 'flail', shield: 'round', pace: 3.9, hp: 360 },
-    hammer: { fighter: 'maul', names: ['Brutus', 'Gallus'], arms: 'War hammer', weapon: 'maul', shield: 'none', pace: 3.7, hp: 460 },
-    sword: { fighter: 'gladius', names: ['Varro', 'Crixus'], arms: 'Sword & tall shield', weapon: 'gladius', shield: 'scutum', pace: 3.9, hp: 350 },
+    crossbow: { fighter: 'arbalest', names: ['Cassius', 'Lucius'], arms: 'Heavy crossbow', weapon: 'heavycrossbow', shield: 'none', pace: 3.4, hp: 310, alone: 410 },
+    flail: { fighter: 'flail', names: ['Drusus', 'Cato'], arms: 'Flail & round shield', weapon: 'flail', shield: 'round', pace: 3.9, hp: 350 },
+    hammer: { fighter: 'maul', names: ['Brutus', 'Gallus'], arms: 'War hammer', weapon: 'maul', shield: 'none', pace: 3.7, hp: 410 },
+    sword: { fighter: 'gladius', names: ['Varro', 'Crixus'], arms: 'Sword & tall shield', weapon: 'gladius', shield: 'scutum', pace: 3.9, hp: 430 },
     axe: { fighter: 'axe', names: ['Astrid', 'Sigrun'], arms: 'Axe & round shield', weapon: 'axe', shield: 'round', pace: 3.8, hp: 380 },
     blades: { fighter: 'blades', names: ['Kalypso', 'Thais'], arms: 'Sword & dagger', weapon: 'sword', shield: 'none', pace: 4.4, hp: 300 }
   };

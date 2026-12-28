@@ -163,6 +163,11 @@ const SHAFT = 1.14 * 1.38;
 
 // The maul's circle stands upright, turned a little so that it clears his leg on the way back.
 const circle = (plane, heft) => [Math.cos(heft) * Math.cos(plane), Math.cos(heft) * Math.sin(plane) + Math.max(0, -Math.sin(heft)) * plane * 1.6, Math.sin(heft)];
+// Which way the face of a hammer looks that is swung freely (`yaw` for `plane`): `roll` 0 up and down, a right angle across.
+const faceOf = ({ yaw, heft, roll }) => {
+  const [up, over] = [Math.cos(roll), Math.sin(roll)];
+  return [-up * Math.cos(yaw) * Math.sin(heft) - over * Math.sin(yaw), -up * Math.sin(yaw) * Math.sin(heft) + over * Math.cos(yaw), up * Math.cos(heft)];
+};
 const within = (hand, shoulder) => {
   const span = sub(hand, shoulder), far = size(span), most = (UPPER + FORE) * .98;
   return far > most ? add(shoulder, span, most / far) : hand;
@@ -180,7 +185,7 @@ function skeleton(c, y = 0) {
   const pair = (middle, turn, half, tilt) => [-1, 1].map(side => add(middle, [-Math.sin(turn) * half * side, Math.cos(turn) * half * side, -tilt * half * side]));
   const [hipL, hipR] = pair(hips, c.hips, .21, 0);
   const [shoulderL, shoulderR] = pair(add(chest, [0, 0, .11]), c.chest, .48, c.bank);
-  const aim = c.bowX !== undefined ? way(c.bowTurn, c.bowLift) : c.heft === undefined ? way(c.bladeTurn, c.bladeLift) : circle(c.plane, c.heft);
+  const aim = c.bowX !== undefined ? way(c.bowTurn, c.bowLift) : c.heft === undefined ? way(c.bladeTurn, c.bladeLift) : c.yaw === undefined ? circle(c.plane, c.heft) : way(c.yaw, c.heft);
   let right = c.heft === undefined ? add(shoulderR, way(c.handTurn, c.handLift), c.reach) : [c.anchor + c.handX, c.handY, c.handZ];
   let left = [c.anchor + c.shieldX, c.shieldY, c.shieldZ];
   let bow = c.bowX !== undefined && { at: [c.anchor + c.bowX, c.bowY, c.bowZ], ...bowAxes(c) };
@@ -316,6 +321,7 @@ function animate(name) {
 
   // What the maul's face looks toward, always along its circle; a blade turns its edge into the cut.
   function facing(time, aim, c) {
+    if (rests.yaw !== undefined) return faceOf(c);
     if (heavy) return unit(sub(circle(c.plane, c.heft - .05), circle(c.plane, c.heft + .05)));
     const looks = blow.face ?? kit.face ?? flat, rest = unit(add(looks, aim, -dot(looks, aim)));
     // A trace of the guard's own side, so that a blade standing still has one too.
@@ -398,4 +404,4 @@ function describe(list) {
   });
 }
 
-module.exports = { samples, describe, skeleton, circle, animate, speedOf, blows, guard, hammerGuard, kits, BOW, curve, way, add, sub, unit, size };
+module.exports = { samples, describe, skeleton, circle, faceOf, animate, speedOf, blows, guard, hammerGuard, kits, BOW, curve, way, add, sub, unit, size };

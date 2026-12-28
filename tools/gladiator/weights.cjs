@@ -5,6 +5,8 @@ const worn = { helmet: 5, pauldron: 4, manica: 3, baldric: 2, belt: 6, greave: 3
 // The flail man goes light under a pelt and horns; the crossbowman carries a coat of scales, a kettle hat and his bolts.
 const wardrobe = {
   murmillo: worn,
+  // Next to nothing on his chest: a strap, a broad belt with an iron plate, bracers and boots.
+  maul: { harness: 2, belt: 8, manica: 2, greave: 3 },
   flail: { helmet: 6, mantle: 7, harness: 3, manica: 4, belt: 5, greave: 3 },
   arbalest: { helmet: 6, coat: 15, spaulder: 7, quiver: 5, belt: 4, greave: 4 },
   axe: { mail: 10, collar: 4, spaulder: 4, harness: 2, belt: 5, greave: 3 },

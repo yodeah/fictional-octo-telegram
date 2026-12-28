@@ -93,18 +93,18 @@ test('GIVEN fighters who left WHEN the next ones walk in THEN their open picture
   await hall.load([one]);
   await hall.sharpen(one);
   await hall.sharpen(one);
-  assert.equal(files(), was + 24, 'he is still there, and gets his large pictures once');
+  assert.equal(files(), was + 32, 'he is still there, and gets his large pictures once');
   hall.keep([one], [{ fighter: 'flail', team: 'red' }]);
   await hall.arm([one]);
-  assert.equal(files(), was + 24);
+  assert.equal(files(), was + 32);
   hall.keep([{ fighter: 'flail', team: 'red' }]);
   assert.equal(hall.held, 0);
   await hall.load([one]);
-  assert.equal(files(), was + 24 + 9, 'and now he has to be fetched again');
+  assert.equal(files(), was + 32 + 9, 'and now he has to be fetched again');
   const late = hall.arm([one]).catch((error: Error) => error.message);
   hall.keep();
   assert.equal(await late, 'He has left');
-  assert.ok(files() <= was + 24 + 9 + 6, 'nothing more is asked for him');
+  assert.ok(files() <= was + 32 + 9 + 6, 'nothing more is asked for him');
 });
 
 test('GIVEN a connection that fails while they fight WHEN the rest is fetched THEN it is tried twice, nobody is told and the same four fight again', async () => {

@@ -28,11 +28,11 @@
     },
     maul: {
       slam: { room: 2.85, reach: 2.6, radius: 1.2, damage: 41, stance: 52, heavy: true, hurt: 'rock', falls: 'back', kind: 'blunt', guard: 'high', likes: { reeling: 2, far: 1.5 } },
-      side: { room: 2.7, damage: 38, stance: 46, heavy: true, hits: 2, hurt: 'turn', falls: 'back', kind: 'blunt', likes: { pair: 5 }, after: ['jab', 'shove'] },
-      up: { room: 2.3, damage: 35, stance: 44, heavy: true, lift: .85, hurt: 'rock', falls: 'back', kind: 'blunt', likes: { reeling: 2 }, after: ['slam', 'side'] },
-      jab: { room: 1.9, leap: .5, damage: 16, stance: 28, hurt: 'fold', falls: 'knees', kind: 'blunt', guard: 'deflect', stops: true, likes: { near: 2, winding: 3 } },
-      shove: { room: 1.5, leap: .5, damage: 8, stance: 28, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2, winding: 2 } },
-      kick: { room: 1.6, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5 } }
+      side: { room: 2.8, damage: 38, stance: 46, heavy: true, hits: 2, hurt: 'turn', falls: 'back', kind: 'blunt', likes: { pair: 5 }, after: ['jab', 'shove'] },
+      up: { room: 2.5, damage: 35, stance: 44, heavy: true, lift: .85, hurt: 'rock', falls: 'back', kind: 'blunt', likes: { reeling: 2 }, after: ['slam', 'side'] },
+      jab: { room: 2.1, leap: .5, damage: 16, stance: 28, hurt: 'fold', falls: 'knees', kind: 'blunt', guard: 'deflect', stops: true, likes: { near: 2, winding: 3 } },
+      shove: { room: 1.55, leap: .5, damage: 8, stance: 28, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2, winding: 2 } },
+      kick: { room: 2.1, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5 } }
     },
     flail: {
       strike: { room: 2.8, damage: 23, stance: 34, block: .06, hurt: 'rock', falls: 'back', kind: 'blunt', likes: { far: 1.3 } },
