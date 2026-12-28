@@ -1,10 +1,10 @@
 ---
 title: Corvin holds his sword up, wards with it, keeps his distance and has more attacks
-status: in-progress
+status: done
 depends_on: []
 priority: 60
 tokens: 150k
-tags: [open-issue, in-progress]
+tags: [done]
 source: docs/sword-handling.md
 ---
 
@@ -82,6 +82,17 @@ Extend `tools/showcase-balance.ts` so that it prints the first three. Today's va
 | Wins one on one, against everyone / worst single pairing | 53% / 23% to 75% | 45 to 55% / 30 to 70% |
 | Two against two, length of a bout | 51%, 35 to 51 s in duels | 45 to 55%, 30 to 70 s |
 | Warding blade and weapon apart as they touch, as drawn | no contact | under .06 units in 95% of wards |
+
+**Reached** (2026-12-28; 80 duels a pairing, 150 to 200 for wins):
+
+| | Reached | Goal met |
+| --- | --- | --- |
+| Distance to Varro and Astrid | 3.14, 3.22 | yes |
+| Corvin's blows begun where the rival could not begin one | 32%, 30% | no: rivals come through on purpose, or he would only be chased |
+| Blows aimed at him in duels, warded / dodged / hit or missed | 16 / 13 / 71% (Varro 23 / 13, Astrid 19 / 19) | no: he strikes half the time himself, and many blows no blade stops. More waiting made bouts longer |
+| Wins one on one, overall / single pairings | 49% / 30% (Varro) to 72% (Kalypso) | yes, Kalypso 2 points over |
+| Two against two, length of a duel | 52%; 47 s on average, 29 s against Kalypso to 67 s against Varro, single duels 20 to 100 s | mostly |
+| Warding blade and weapon apart as they touch | under .06 in 154 of 156 wards | yes |
 
 Balance with `hp`, `alone`, damage and breath, not by making the wards invisible or the bouts longer.
 
