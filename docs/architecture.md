@@ -265,6 +265,11 @@ public/fight.html ── <script> tags ─────────────�
    Varro has a shield for that. Only when it is hooked away, hangs low or is on the wrong side may his blade turn a light blow (`spare`: 15% of those, up to a weight), in his right hand alone (`hands`) and
    with a clip of its own, `brace:blade`, in which the shield stays down.
 
+   **What a stagger is worth** (`showcase-openings.js`). As somebody's balance breaks (the game's `stagger`, 1.05 s), the rival who can be there first goes for him: he sees his own blow through, breaks off its end, finds the breath
+   and takes the hardest blow that still lands in time (`left`, `choose` in `showcase-attacks.js`). The first hit in that time is the critical one: 1.4 times as hard on top of the game's 15%, by another armor that the victim wears
+   only during the game's step (`expose`); it throws him farther, holds the picture longer, and he shows the wound and is then free again. On this page only that blow and one in the back are called critical, not the game's dice.
+   Kicks, stumbles and falls that are no `stagger` open nobody.
+
    **How a step out of the way works.** It is settled .28 s before the blow lands, before any ward. The blow is then `slipped`: it stays aimed at the spot where he stood (`at`), reaches a hand's breadth beyond it and no farther, and the game's own hit test
    decides. So he is missed because he is gone, and hit if he started too late. He steps only on free feet, with breath, with free sand behind him, and never twice without doing something else in between.
    - `showcase.js` runs the bout with the game's `createBattle` and `step`. **On this page only** the bout holds idle rivals apart and friends out of each other's way,

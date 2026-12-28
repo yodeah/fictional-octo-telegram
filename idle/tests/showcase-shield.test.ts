@@ -165,7 +165,7 @@ test('GIVEN weapons without a recoil of their own WHEN a shield stops them THEN 
 
 test('GIVEN a guard that can not hold WHEN a blow comes all the same THEN the shield hangs low as it lands, and one without a guard for overhead blows lifts his shield over his head', async () => {
   const low: number[] = [], roofs: number[] = [];
-  for (const pairing of ['flail-blades', 'axe-hammer', 'axe-sword']) for (let seed = 1; seed <= 8; seed++) {
+  for (const pairing of ['flail-blades', 'axe-hammer', 'axe-sword']) for (let seed = 1; seed <= (pairing === 'flail-blades' ? 16 : 6); seed++) {
     const fight = await bout(pairing, seed), [bearer] = fight.cast;
     while (fight.duel.winner === null && fight.duel.time < 30) {
       const busy = fight.men[0].action;

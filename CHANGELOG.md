@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 16:50 +0100 · Stunned fighters get punished
+
+When a fighter in the showcase is staggered, his nearest rival now breaks off, steps in and lands the hardest blow he can before the stun ends. That one blow is critical: it hits much harder, throws the victim back, and often ends the bout. The victim now visibly reels from it, and everyone has more health so that fights last as long as before.
+
+**Check:** open [Astrid against Brutus](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=axe-hammer&view=3d), wait for the stars over somebody's head, and watch for the word CRITICAL.
+
 ### 2026-12-28 16:20 +0100 · Varro points his sword at you
 
 Varro now holds his gladius low at his right hip with the point forward, just past the edge of his tall shield, and keeps it there when he runs, blocks and rams. The shield still does the guarding. Only when it has been hooked or kicked out of the way does his blade now and then turn a light blow aside.

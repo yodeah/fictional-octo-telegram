@@ -203,12 +203,14 @@ What the next stage must know: names of new functions and files, decisions taken
 
 - Made after a picture of the user's (not in git, don't publish it): long brown hair, beard and scar, black plate, a white bird with two necks, a pale left shoulder, a tan belt.
 - The black is lighter than in the picture: darker, he sank into the floor of the arena. His side's color is the cloth at hips and throat.
-- One on one he wins about half his bouts, from 3 in 10 against Varro and 4 in 10 against Cassius to 6 or 7 in 10 against Brutus and Kalypso. Measure over 100 bouts a pairing or more: with 20 the shares jump by 15 points. Weak: from the side one sees a gap in his armpit while both arms are up.
+- One on one he wins about half his bouts, from 2 in 10 against Cassius and 3 in 10 against Varro to 6 in 10 against Brutus and Kalypso. Measure over 100 bouts a pairing or more: with 20 the shares jump by 15 points. Weak: from the side one sees a gap in his armpit while both arms are up.
 - He fights as in [sword-handling.md](sword-handling.md): roof, ox and plough at rest, wards (`showcase-ward.js`), a distance of his own, a step back or aside (`showcase-steps.js`), fourteen blows (`knight-moves.cjs`). Those rules are lines of numbers per
   fighter, so others can join (issue 266, on hold until the user says so).
 - He wards and dodges less than planned, because he is busy striking half the time. More waiting made the bouts longer, not better.
 - There is no `caught:` clip yet: a shield that stops him sends him back in his blow, and `meets` and `off` in the list of attacks keep his point from going through it.
 - Varro's sword points forward from his hip (`gladius.cjs`), in 3D only.
+- Whoever is staggered takes a critical blow (`showcase-openings.js`), nearly always in duels. It is about 40% of all damage and ends every second or third bout, so everyone's `hp` and `alone` were raised for it. One pairing suffers: Cassius beats Corvin
+  8 times in 10.
 
 ### Stages 5 to 7
 

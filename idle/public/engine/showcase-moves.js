@@ -86,7 +86,7 @@
         return [state.died.name, now - state.died.at, state.died.angle];
       }
       // Hauled or driven down he shows that first, and reels only if there is more to come. In the air his arms fly up.
-      if (hurt && !name && f.stunnedUntil > now && (age < hurt.air || held.includes(hurt.clip) && age < clip.blows[hurt.clip].seconds)) return [hurt.clip, Math.min(age, hurt.air ? PEAK : Infinity), facing];
+      if (hurt && !name && f.stunnedUntil > now && (hurt.open && age < clip.blows[hurt.clip].seconds || age < hurt.air || held.includes(hurt.clip) && age < clip.blows[hurt.clip].seconds)) return [hurt.clip, Math.min(age, hurt.air ? PEAK : Infinity), facing];
       // What staggers him through his shield drives that back first.
       if (state.shove && now - state.shove.at < DRIVEN) return [state.guard, warding(f.index), state.toward ?? facing];
       if (f.stunnedUntil > now) {
@@ -237,10 +237,11 @@
       // From behind there is no fold and no rock: it turns him round.
       const behind = Math.abs(wrap(Math.atan2(-e.dirY, -e.dirX) - victim.facing)) > 2;
       const clip = `hurt:${behind ? 'turn' : clips.loaded(`hurt:${wound}`) ? wound : lesser[wound]}`, air = airOf(lift);
-      states[victim.index].hurt = { clip, falls: falls === 'back' ? 'dead' : 'dead:knees', at: duel.time, air };
+      states[victim.index].hurt = { clip, falls: falls === 'back' ? 'dead' : 'dead:knees', at: duel.time, air, open: e.opening };
+      if (e.opening) states[victim.index].stunned = false;
       // How long he has other things to do than to fight back: flying, stumbling or getting up from his knee.
       const down = Math.max(air && air + .25, held.includes(clip) ? clips.blows[clip].seconds - .06 : 0);
-      return { name, line, down, impact: cast[by.index].blows[name].impact };
+      return { name, line, down, lasts: clips.blows[clip].seconds, impact: cast[by.index].blows[name].impact };
     }
 
     /** Whether he keeps his feet where they are for a guard. */

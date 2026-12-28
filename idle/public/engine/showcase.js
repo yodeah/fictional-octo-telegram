@@ -116,7 +116,8 @@
 
   // One word at a time over each man, the loudest; the numbers stay.
   function hush() {
-    const told = new Map();
+    // A critical blow says so, whatever else there was to say.
+    const told = new Map(), open = new Set(drawn.floaters.filter(one => one.tag === 'CRITICAL').map(one => one.who));
     for (const one of drawn.floaters.slice().reverse()) {
       if (/^[+\d]/.test(one.text)) continue;
       const other = told.get(one.who);
@@ -124,8 +125,8 @@
     }
     drawn.floaters = drawn.floaters.filter(one => {
       const number = /^[+\d]/.test(one.text);
-      if (number && told.has(one.who)) one.tag = '';
-      return number || told.get(one.who) === one;
+      if (number && told.has(one.who) && !open.has(one.who)) one.tag = '';
+      return number || told.get(one.who) === one && !open.has(one.who);
     });
   }
 
@@ -133,7 +134,7 @@
   function tell(e, blow, thrown, parted) {
     // The blows have their own smear, where the game would paint its own weapon's over them. A blunt one leaves no cut.
     // What a shield stops throws its sparks where they touched (showcase-sparks.js), not where the game thinks.
-    if (!quiet.includes(e.type)) Render.onEvent(blow?.line.kind === 'blunt' ? { ...e, kick: true } : parted?.spot ? { ...e, sparks: 0 } : e, duel);
+    if (!quiet.includes(e.type)) Render.onEvent({ ...e, ...e.opening && { heavy: true }, ...blow?.line.kind === 'blunt' && { kick: true }, ...parted?.spot && { sparks: 0 } }, duel);
     if (thrown) pause = Math.max(pause, blow?.impact.freeze ?? .02);
     // Both stand still for as long as the blow was heavy.
     if (parted) pause = Math.max(pause, parted.hold);

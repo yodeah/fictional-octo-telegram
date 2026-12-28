@@ -1,7 +1,7 @@
 // One bout of the showcase, without a picture of it: the game's own fight, with the showcase's attacks, distances and weights.
 // The page draws it; tools/showcase-balance.ts plays hundreds.
 (function () {
-  const { HadesSim: Sim, HadesData: { weapons }, HadesShowcaseArena: Arena, HadesShowcaseAttacks: Attacks, HadesShowcaseMoves: Moves, HadesShowcaseShield: Shield, HadesShowcaseWard: Ward, HadesShowcaseSteps: Steps } = window;
+  const { HadesSim: Sim, HadesData: { weapons }, HadesShowcaseArena: Arena, HadesShowcaseAttacks: Attacks, HadesShowcaseMoves: Moves, HadesShowcaseShield: Shield, HadesShowcaseWard: Ward, HadesShowcaseSteps: Steps, HadesShowcaseOpenings: Openings } = window;
   const STEP = 1 / 60;
   // How far rivals and friends keep from each other, and who comes how close now and then for a blow that needs no room.
   const APART = 2.9, CLOSE = 1.9, FRIENDS = 1.6;
@@ -39,11 +39,14 @@
     function weigh(e) {
       const blow = stage.hit(e);
       if (!blow) return;
+      // A critical one is felt by both: it throws him farther, the picture holds longer, and he is over it when he has shown what it did to him.
+      if (e.opening) blow.impact = { ...blow.impact, push: blow.impact.push * Openings.THROWS, freeze: blow.impact.freeze * Openings.HOLDS };
       const { push, stagger } = blow.impact, victim = duel.fighters[e.who], way = blow.line.pull ? -1 : 1;
       victim.vx = e.dirX * push * way * 7;
       victim.vy = e.dirY * push * way * 7;
       const reels = Math.max(stagger > .4 ? stagger : 0, blow.down);
-      if (reels && !victim.dead) {
+      if (e.opening && !victim.dead) Object.assign(victim, { stunnedUntil: duel.time + Math.max(reels, blow.lasts), readyAt: duel.time + Math.max(reels, blow.lasts) });
+      else if (reels && !victim.dead) {
         victim.stunnedUntil = Math.max(victim.stunnedUntil, duel.time + reels);
         victim.action = null;
       }
@@ -80,11 +83,14 @@
       }
       spread();
       wits.hold(busy);
+      wits.openings.expose(true);
       Sim.step(duel, STEP);
       for (const { who, how, ...when } of wits.step(STEP)) stage.guard(who, how, when);
+      wits.openings.expose(false);
       carry();
       stage.foresee();
       for (const e of duel.events) {
+        wits.openings.hear(e);
         const thrown = e.type === 'hit' && e.dirX !== undefined;
         told(e, thrown ? weigh(e) : undefined, thrown, e.type === 'block' || e.blade ? parted(e) : undefined);
         if (e.type === 'shoot') stage.loosed(e.who);

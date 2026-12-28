@@ -309,12 +309,12 @@ test('GIVEN a bout that runs WHEN the rest is fetched THEN the rare attacks come
   await at.play(1);
 });
 
-test('GIVEN a crowd of words over the fight WHEN it is drawn THEN each man keeps only the loudest, and all his numbers', async () => {
+test('GIVEN a crowd of words over the fight WHEN it is drawn THEN each man keeps only the loudest, and all his numbers, and a critical blow says so before all else', async () => {
   const at = await open(), { state } = at.scope.HadesDraw;
   const word = (who: number, text: string, size: number) => ({ who, text, size, tag: text === '12' ? 'CRITICAL' : '', x: 0, y: 0, color: '#fff', age: 0, life: 9 });
-  state.floaters = [word(0, 'STAGGERED', 1.4), word(0, '12', 1), word(0, 'BLOCK', .7), word(1, 'DODGE', .5), word(1, 'BLOCK', .7), word(2, '12', 1)];
+  state.floaters = [word(0, 'STAGGERED', 1.4), word(0, '12', 1), word(0, 'BLOCK', .7), word(1, 'DODGE', .5), word(1, 'BLOCK', .7), word(2, '12', 1), word(3, 'STAGGERED', 1.4), word(3, '9', 1)];
   await at.play(.04);
-  assert.deepEqual(plain(state.floaters.map((f: any) => [f.who, f.text, f.tag])), [[0, 'STAGGERED', ''], [0, '12', ''], [1, 'BLOCK', ''], [2, '12', 'CRITICAL']]);
+  assert.deepEqual(plain(state.floaters.map((f: any) => [f.who, f.text, f.tag])), [[0, '12', 'CRITICAL'], [1, 'BLOCK', ''], [2, '12', 'CRITICAL'], [3, 'STAGGERED', ''], [3, '9', '']]);
 });
 
 test('GIVEN fighters close together WHEN they are not striking THEN friends step apart', async () => {

@@ -2,7 +2,7 @@
 // one from the fighter's own list takes its place the moment it begins, picked by the distance, by what the other man is
 // doing and by what came before, so that nobody ever does the same thing over and over. The clip sets the time.
 (function () {
-  const { HadesSimCore: Core, HadesSimActions: Actions, HadesShowcaseShield: Shield, HadesShowcaseWard: Ward, HadesShowcaseSteps: Steps } = window;
+  const { HadesSimCore: Core, HadesSimActions: Actions, HadesShowcaseShield: Shield, HadesShowcaseWard: Ward, HadesShowcaseSteps: Steps, HadesShowcaseOpenings: Openings } = window;
   const { seeded, clamp, unit, angleDiff, dist, shieldUp } = Core;
 
   // room     how far ahead the man stands that the picture is drawn for (the index may name another; null for a shot)
@@ -99,7 +99,7 @@
   const who = Object.fromEntries(Object.entries(reaches).map(([fighter, { weapon }]) => [weapon, fighter]));
   const fighterOf = f => who[f.weapon];
 
-  const STEP = 1 / 60, ARM = 2.4, CARRY = .9, SLACK = .45, ACTIVE = .1, STRANGE = .9, KINDS = 4, DARING = .4, SETTLED = .12, PATIENCE = 1.3, CHANCE = .75, NEAR = 3.2, STANDS = .75, HUNT = 6;
+  const STEP = 1 / 60, ARM = 2.4, CARRY = .9, SLACK = .45, ACTIVE = .1, STRANGE = .9, KINDS = 4, DARING = .4, SETTLED = .12, PATIENCE = 1.3, FLIES = 21, CHANCE = .75, NEAR = 3.2, STANDS = .75, HUNT = 6;
   // The kick is everyone's; a fighter is known by the others.
   const shared = 'kick';
   const farthest = ({ room, leap = 0, to = room + CARRY + leap }) => to;
@@ -130,7 +130,7 @@
     const variety = f => new Set(past[f.index].filter(name => name !== shared)).size;
     const foesOf = f => duel.fighters.filter(o => o.team !== f.team && !o.dead);
     const own = { dice, fighterOf, foesOf, met, reaches, lineOf: f => lineOf(f, f.action.blow), free: (f, by, breath) => Ward.ready(duel, f, by, breath) };
-    const fence = Ward.fence(duel, own), feet = Steps.feet(duel, own), bandOf = (f, o) => Steps.band(fighterOf(f), fighterOf(o), reaches);
+    const fence = Ward.fence(duel, own), feet = Steps.feet(duel, own), bandOf = (f, o) => Steps.band(fighterOf(f), fighterOf(o), reaches), openings = Openings.watch(duel, foesOf);
 
     // What he sees of the man before him.
     function sight(f, rival, away) {
@@ -152,6 +152,9 @@
       // Nobody aims at a man within arm's reach.
       const close = have.filter(name => own[name].room !== null), open = away < ARM && close.length ? close : have;
       const fresh = open.filter(name => name !== last || name !== before.at(-2));
+      // A staggered man: the hardest blow that still gets there in time.
+      const left = openings.left(f, rival), sure = fresh.filter(name => off(name) <= 0 && clips.blows[name].contact + (own[name].room === null ? away / FLIES : 0) <= left - Openings.SPARE);
+      if (sure.length) return pick(sure, name => own[name].damage ** 2);
       const fits = [0, STRANGE].map(slack => fresh.filter(name => off(name) <= slack)).find(names => names.length);
       if (!fits) return open.reduce((a, b) => off(b) < off(a) ? b : a);
       const kinds = variety(f);
@@ -165,8 +168,14 @@
         else if (!used && kinds < KINDS) weight *= 1 + before.length;
         return weight;
       });
+      return pick(fits, (_, i) => weights[i]);
+    }
+
+    // One of them by chance, each as likely as it weighs.
+    function pick(names, weigh) {
+      const weights = names.map(weigh);
       let left = dice() * weights.reduce((sum, weight) => sum + weight, 0);
-      return fits[Math.max(0, weights.findIndex(weight => (left -= weight) < 0))];
+      return names[Math.max(0, weights.findIndex(weight => (left -= weight) < 0))];
     }
 
     /** The game has just begun an attack of his: one of his own takes its place. */
@@ -205,7 +214,7 @@
     }
 
     /** Whether he means to come in close for his next blow. On his way there he starts nothing else, for a while. */
-    const bold = f => duel.time < daring[f.index];
+    const bold = f => duel.time < daring[f.index] || openings.presses(f);
     function hold(f) {
       if (feet.comes(f)) daring[f.index] = duel.time + PATIENCE;
       if (bold(f) && !f.action && foesOf(f).every(o => dist(f, o) > ARM)) f.readyAt = Math.max(f.readyAt, duel.time + .03);
@@ -340,13 +349,14 @@
       // Whoever has turned a blow aside or let it pass has a moment in which the other is open.
       for (const f of duel.fighters) if (fence.land(f) || feet.passed(f)) open(duel.fighters[f.action.rival]);
       duel.fighters.forEach(stay);
+      if (armed) openings.press();
       return [...duel.fighters.filter(duck).map(f => ({ who: f.index, how: 'duck' })), ...guards];
     }
 
     /** Whether he has made up his mind to take on whoever reached him. */
     const stands = f => !!firm[f.index];
     wait();
-    return { step, bold, stands, past, bandOf, hold: busy => feet.hold({ bold, busy }), get armed() { return ready(); } };
+    return { step, bold, openings, stands, past, bandOf, hold: busy => feet.hold({ bold, busy }), get armed() { return ready(); } };
   }
 
   /** What he may do to a man so far away, or a step nearer. */
