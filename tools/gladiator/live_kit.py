@@ -191,15 +191,17 @@ WAKES = lambda pose: [bool(pose.get('wake')), bool(pose.get('flick'))]
 # Round the head and the shoulders the locks go in rings, so those that hang on one side share their bones.
 RINGS = np.concatenate([[(np.sin(a) + 1) / 2 for a in np.arange(count) / count * 2 * np.pi + row * .13 if not (row >= 2 and max(0, np.cos(a)) > .80)] for row, count in enumerate((16, 21, 26, 31))])
 
+# `hands`: which hand each of the held things turns with. '' goes by itself, and None stays on his belt. Of those with `both` hands on one
+# weapon, a hand goes where the weapon is.
 KITS = {
     'gladius': {
-        'held': lambda s, pose: [grip(s, pose), shield(s, .05)], 'shield': 1, 'hanging': legion,
+        'held': lambda s, pose: [grip(s, pose), shield(s, .05)], 'hands': 'RL', 'shield': 1, 'hanging': legion,
         'pieces': {**{name: 0 for name in ('Blade', 'Guard and pommel', 'Grip')}, **SHIELD},
         'nets': {'Loincloth': woven(180, True, 12, 4), 'Pteruges': strips(16, 14), 'Plume': lambda count: (np.repeat(np.arange(90) // 3, 54) / 29 * 5, np.tile(np.repeat(np.linspace(0, 1, 9), 6), 90), 6, 2, False)},
         'edges': [(0, 0, 1.31), None], 'wakes': WAKES
     },
     'blades': {
-        'held': lambda s, pose: [grip(s, pose), dagger(s, pose)], 'shield': None, 'hanging': dancer,
+        'held': lambda s, pose: [grip(s, pose), dagger(s, pose)], 'hands': 'RL', 'shield': None, 'hanging': dancer,
         'pieces': {**{name: 0 for name in ('Blade', 'Guard and pommel', 'Grip', 'Cross')}, **{name: 1 for name in ('Dagger', 'Serpent', 'Dagger grip')}},
         'nets': {'Loincloth': woven(144, True, 12, 4), 'Skirt teal': woven(27, False, 2, 4), 'Skirt orange': woven(31, False, 3, 2), 'sash': woven(11, False, 1, 6), 'sashSmall': woven(11, False, 1, 5), 'sashTeal': woven(11, False, 1, 5),
                  # Eighteen ropes of 26 rings, three to a strand; each strand has bones of its own.
@@ -207,27 +209,27 @@ KITS = {
         'edges': [(0, 0, 1.14), (1, 0, .68)], 'wakes': WAKES
     },
     'axe': {
-        'held': lambda s, pose: [grip(s, pose), shield(s, .03)], 'shield': 1, 'hanging': maiden,
+        'held': lambda s, pose: [grip(s, pose), shield(s, .03)], 'hands': 'RL', 'shield': 1, 'hanging': maiden,
         'pieces': {'Haft': 0, 'Axe head': 0, **SHIELD},
         # The lining lies on the cloak and goes with it.
         'nets': {'Loincloth': woven(168, True, 12, 4), 'Pteruges': woven(120, True, 15, 4), 'Cloak': woven(73, False, 6, 5), 'Cloak lining': 'Cloak', 'Hair loose': tufts(3), 'Braid': Rope(beside)},
         'edges': [(0, 0, .92), None], 'wakes': WAKES
     },
     'maul': {
-        'held': lambda s, pose: [grip(s, pose)], 'shield': None, 'hanging': brute,
+        'held': lambda s, pose: [grip(s, pose)], 'hands': 'R', 'both': 'L', 'shield': None, 'hanging': brute,
         'pieces': {'Haft': 0, 'Haft end': 0, 'Maul head': 0, 'Maul bands': 0},
         'nets': {'Loincloth': woven(168, True, 12, 4), 'Pteruges': strips(20, 11), 'Crest': tufts(6, order=lambda many: (np.arange(many) // 3) / (many // 3 - 1))},
         'edges': [(0, .5, 1.80), None], 'wakes': WAKES
     },
     'flail': {
-        'held': chained, 'shield': 1, 'hanging': reaver,
+        'held': chained, 'hands': ['R', 'L', *[''] * 8], 'shield': 1, 'hanging': reaver,
         'pieces': {'Handle': 0, **SHIELD, 'Link': list(range(2, 9)), 'Flail head': 9},
         'nets': {'Loincloth': woven(144, True, 12, 4), 'Pteruges': tufts(8), 'Mantle': tufts(7, order=lambda many: RINGS[:many])},
         # What cuts the air is the head at the end of the chain.
         'edges': [(9, -.55, .22), None], 'wakes': WAKES
     },
     'arbalest': {
-        'held': bow_and_dagger, 'shield': None, 'hanging': archer,
+        'held': bow_and_dagger, 'hands': ['', '', '', None, None, ''], 'both': 'LR', 'shield': None, 'hanging': archer,
         'pieces': {'Dagger hilt': 0, 'Dagger grip': 0, 'Stock': 1, 'Stirrup': 1, 'Dagger': 2, 'Belt sheath': 3, 'Quiver': 4, 'Quiver bolts': 4, 'Bolt': 5},
         'nets': {'Loincloth': [woven(60, False, 5, 4), woven(60, False, 5, 4)], 'Helmet tail': tufts(4), 'Limbs': Rope(beside), 'String': Rope(halves)},
         # The bow itself goes with whoever swings it by the stock: these lie on the sand with it.

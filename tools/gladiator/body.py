@@ -138,6 +138,11 @@ def limb_axes(a, b, bend):
     return np.stack([x, np.cross(z, x), z], axis=1)
 
 
+def hinged(a, b, upper):
+    """The lower half of a limb: it shares the axis across the joint with the `upper` half, however far it is bent."""
+    return limb_axes(a, b, np.cross(upper[:, 1], unit(b - a)))
+
+
 def arm(field, s, side):
     tag = 'L' if side > 0 else 'R'
     S, E, H = s.j['shoulder' + tag], s.j['elbow' + tag], s.j['hand' + tag]
@@ -164,7 +169,7 @@ def arm(field, s, side):
         field.add(ellipsoid(at(.48, -.052, y), (.062, r, .175), up), .024)              # triceps
     field.add(cone(at(.80, -.045), at(1.0, -.030), .040, .042), .03)
     field.add(ellipsoid(at(1.0, -.02), (.062, .068, .062), up), .03)                    # elbow
-    low = limb_axes(E, H, up[:, 0])
+    low = hinged(E, H, up)
     reach = float(np.linalg.norm(H - E))
 
     def fore(t, x=0., y=0.):
@@ -224,7 +229,7 @@ def leg(field, s, side):
         field.add(ellipsoid(at(.50, -.078, y), (.070, .058, .245), up), .024)                       # hamstrings
     knee = ellipsoid(K + up[:, 0] * .052, (.050, .058, .066), up)
     field.add(knee, .025)
-    low = limb_axes(K, A, up[:, 0])
+    low = hinged(K, A, up)
     reach = float(np.linalg.norm(A - K))
 
     def shin(t, x=0., y=0.):
@@ -240,8 +245,8 @@ def leg(field, s, side):
 
 
 def foot_frame(s, side, F, A, low):
-    """Toes point the way the shin bends, flat on the sand; a raised heel tips the foot down."""
-    flat = low[:, 0] * vec(1, 1, 0)
+    """Toes point square to the knee's axis, flat on the sand; a raised heel tips the foot down."""
+    flat = np.cross(UP, low[:, 1])
     flat = unit(unit(flat) * .9 + s.pelvis[:, 0] * .6 + s.pelvis[:, 1] * side * (.10 if side > 0 else .30))
     # Off the ground it hangs square to the shin.
     lifted = float(smoothstep(.03, .22, F[2])) * .85

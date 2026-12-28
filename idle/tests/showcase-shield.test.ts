@@ -163,9 +163,8 @@ test('GIVEN nothing that touches WHEN the moment of a blow is looked for THEN it
 
 test('GIVEN a pose with a shield WHEN it has to bear something THEN shoulder, elbow and wrist stay whole, the shield goes back or forward with it, and in the end all is as before', async () => {
   for (const fighter of ['axe', 'flail', 'gladius']) {
-    const model = await Model.load(fighter), board = Shield.boards[fighter], { shoulder, elbow, wrist } = Weight.jointsOf(model), { carried } = Model;
+    const model = await Model.load(fighter), board = Shield.boards[fighter], [shoulder, elbow, wrist] = [12, 13, 14].map(model.limbs.spotOf), { carried } = Model;
     const shield = (m: Float32Array) => carried(m, board.bone, board.at), apart = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]!));
-    assert.equal(Weight.jointsOf(model), Weight.jointsOf(model), 'found once');
     for (const [name, at] of [['brace', .14], ['idle', .3], ['run', .6]] as const) {
       const was = model.pose(name, at, new Float32Array(model.size)), changed = (bears: object) => Weight.bear(model, was.slice(), { board, ...bears });
       for (const bears of [{ age: .05, give: .2, u: .3, v: .2 }, { age: .05, give: -.08, u: -.2 }, { age: .1, give: .25, v: -.5 }, { low: 1 }, { high: 1 }, { age: .06, give: .1, low: .5 }]) {

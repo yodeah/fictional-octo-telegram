@@ -33,6 +33,15 @@ function limb(a, b, upper, lower, hint) {
   return [add(add(a, dir, t), out, Math.sqrt(Math.max(0, upper ** 2 - t ** 2))), add(a, dir, far)];
 }
 
+// Where an elbow is while the arm points `along`: `out`. Turned any other way, the arm takes its elbow with it, and `pull` draws it down a
+// little. So it doesn't jump to the other side as the hand goes past some spot in the room. Fitted to every clip there is.
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const elbows = { R: { along: unit([.94, .32, -.09]), out: [-.29, .65, -.71], pull: [-.01, .39, -.92] }, L: { along: unit([.34, -.31, -.89]), out: [-.93, -.24, -.27], pull: [.51, -.15, -.32] } };
+function elbowOf({ along, out, pull }, a, b) {
+  const dir = unit(sub(b, a)), axis = cross(along, dir), once = cross(axis, out);
+  return add(add(add(out, pull), once), cross(axis, once), 1 / (1 + Math.max(-.999, dot(along, dir))));
+}
+
 // What each channel is in the guard, where every blow starts and ends.
 const guard = {
   x: 0, z: 1.15, hips: 0, chest: .28, lean: .05, bank: 0, nod: 0,
@@ -218,11 +227,11 @@ function skeleton(c, y = 0) {
     right = right.map((v, i) => v + (shoulderR[i] + outR[i] - v) * by);
     left = left.map((v, i) => v + (shoulderL[i] + outL[i] - v) * by);
   }
-  const [elbowR, handR] = limb(shoulderR, right, UPPER, FORE, [-.35, .55, -.55]);
-  const [elbowL, handL] = limb(shoulderL, left, UPPER, FORE, [-.35, -.45, -.75]);
-  // `open` turns the knees out over the feet, for those who stand wide.
+  const [elbowR, handR] = limb(shoulderR, right, UPPER, FORE, elbowOf(elbows.R, shoulderR, right));
+  const [elbowL, handL] = limb(shoulderL, left, UPPER, FORE, elbowOf(elbows.L, shoulderL, left));
+  // `open` turns the knees out over the feet, for those who stand wide, and `rearKnee` the back one alone, for a leg that kicks from a turned hip.
   const open = c.open ?? 0;
-  const legs = [[hipL, [c.leadX, c.leadY ?? -(c.stance ?? .47), c.leadZ], [.8, -.12 - open, .2]], [hipR, [c.rearX, c.stance ?? .52, c.rearZ], [.8, .28 + open, .2]]].map(([hip, foot, hint]) => {
+  const legs = [[hipL, [c.leadX, c.leadY ?? -(c.stance ?? .47), c.leadZ], [.8, -.12 - open, .2]], [hipR, [c.rearX, c.stance ?? .52, c.rearZ], [.8, .28 + open + (c.rearKnee ?? 0), .2]]].map(([hip, foot, hint]) => {
     const [knee, ankle] = limb(hip, add(foot, [0, 0, ANKLE]), THIGH, SHIN, hint);
     return { knee, foot: add(ankle, [0, 0, -ANKLE]) };
   });

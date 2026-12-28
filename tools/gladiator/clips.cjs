@@ -25,7 +25,7 @@ const asked = () => process.env.FIGHTER ? [process.env.FIGHTER] : Object.keys(ma
 const all = () => asked().flatMap(madeFor);
 
 // Moves only the 3D models have in this shape: the pictures get no more bakes (docs/showcase-plan.md).
-const ahead = { axe: /^brace/, blades: /^caught:/ };
+const ahead = { axe: /^(brace|cleave|hook)/, blades: /^caught:/ };
 
 const round = v => Math.round(v * 100) / 100 + 0;
 

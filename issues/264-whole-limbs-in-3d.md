@@ -1,10 +1,10 @@
 ---
 title: Keep Astrid's legs and axe whole, with feet that point forward
-status: open
+status: done
 depends_on: []
 priority: 51.6
 tokens: 25k
-tags: [open-issue, ready]
+tags: [done]
 source: fighting-ideas.md
 ---
 
@@ -141,6 +141,14 @@ In this order, and look at the strips after each step.
 - `docs/architecture.md` tells how the models get their poses and pass from one move into the next. Tests, changelog, push and live check follow [AGENTS.md](../AGENTS.md).
 
 Remove this idea's row from [fighting-ideas.md](../fighting-ideas.md) in the same commit.
+
+## How it was done
+
+- Steps 1, 2, 4 and 5 as written. For step 3 the page turns limbs about their joints between poses (`live-limbs.js`), so no poses had to be added against shrinking: Astrid's model grew by 13 KB
+  instead of 265 KB. Only the end of the cleave and one step of `brace:deflect` got poses of their own.
+- Two limits in the tests are looser than planned. Thigh and shin share the knee's axis within 40° (37° at worst, in the men's kick, where the pelvis turns fastest). An upper arm may be up to a sixth
+  shorter when it reaches across the chest, as the shoulder comes along: its thickness stays.
+- The feet of `dash`, `reel` and `hurt:rock` still move back under the body. That is right: the fighter himself travels meanwhile.
 
 ## Prompt
 

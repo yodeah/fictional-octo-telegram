@@ -17,7 +17,7 @@
     const shown = new Float32Array(model.size), from = new Float32Array(model.size), borne = new Float32Array(model.size), canvas = document.createElement('canvas'), brush = canvas.getContext('2d');
     // One object for all his pictures, as the renderer knows him by it.
     const picture = { image: canvas, live: true, unbent: true, at: [0, 0], still };
-    let doing, key = '', drawn = -1, began = -1, facing, lamp;
+    let was, doing, key = '', drawn = -1, began = -1, facing, lamp;
 
     // What he looks like now, for an afterimage.
     function still() {
@@ -34,14 +34,16 @@
       if (name + part !== doing) {
         // From whatever he was in the middle of.
         from.set(shown);
+        was = first ? undefined : model.limbs.form(from, was);
         began = first ? -1 : now;
         doing = name + part;
       }
       model.pose(name, at, shown);
       const fade = (now - began) / 1000 / (name.startsWith('hurt') ? STRUCK : name.startsWith('caught') ? THROWN : FADE);
       if (began >= 0 && fade < 1) {
-        const share = fade * fade * (3 - 2 * fade);
+        const share = fade * fade * (3 - 2 * fade), limbs = model.limbs.form(shown);
         for (let i = 0; i < shown.length; i++) shown[i] = from[i] + (shown[i] - from[i]) * share;
+        model.limbs.join(shown, was, limbs, share);
       } else began = -1;
       facing = first ? angle : facing + wrap(angle - facing) * (1 - Math.exp(-(now - drawn) / 1000 * (name.startsWith('brace') ? QUICKER : SWIVEL)));
       drawn = now;

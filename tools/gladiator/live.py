@@ -106,7 +106,7 @@ def open_stance(pose):
 
 def skeleton(s, man):
     """Where each bone is in a pose, as person.posed() bends the body."""
-    from body import frame, limb_axes, UP
+    from body import frame, hinged, limb_axes, UP
     from live_kit import affine
     from sdf import unit
     out = {}
@@ -122,7 +122,7 @@ def skeleton(s, man):
             fold = fold + np.array((.4, 0, .3))
         up = limb_axes(S, E, fold)
         long = lambda axes, a, b: axes * np.array((1, 1, np.linalg.norm(b - a)))
-        out['upper' + tag], out['lower' + tag] = affine(long(up, S, E), S), affine(long(limb_axes(E, H, up[:, 0]), E, H), E)
+        out['upper' + tag], out['lower' + tag] = affine(long(up, S, E), S), affine(long(hinged(E, H, up), E, H), E)
         grip = s.grip if s.grip is not None else s.aim if side < 0 or s.both else s.board[:, 1]
         back = H - E
         back = back - grip * float(back @ grip)
@@ -533,6 +533,24 @@ def kept(output, weapon):
     return motion / 32767 * np.array((head['turns'],) * 3 + (head['places'],)), head['clips']
 
 
+def joints(model):
+    """What turns about a joint instead of being bent (live-limbs.js), those nearer the trunk first: the bone, the one it hangs on or -1, the
+    joint, and whether it stands or holds on by itself, so that the limb goes where it is."""
+    out, rest, at = [], model.rest, model.names.index
+    add = lambda bone, on, spot, stands: out.append([bone, on, *np.round(spot, 4).tolist(), int(stands)])
+    for tag in 'LR':
+        for upper, lower, end in (('upper', 'lower', 'hand'), ('thigh', 'calf', 'foot')):
+            a, b, c = (at(k + tag) for k in (upper, lower, end))
+            add(a, -1, rest[a][:3, 3], False)
+            add(b, a, rest[b][:3, 3], False)
+            add(c, b, rest[b][:3, 3] + rest[b][:3, 2], end == 'foot' or tag in model.kit.get('both', ''))
+    for i, hand in enumerate(model.kit['hands']):
+        if hand is not None:
+            on = at('hand' + hand) if hand else -1
+            add(model.held + i, on, rest[on if hand else model.held + i][:3, 3], False)
+    return out
+
+
 def write(model, output, light, motion, clips):
     """FIGHTER.bin: vertices (28 bytes each), triangles, then the poses; FIGHTER.json says how to read them."""
     join = lambda key: np.concatenate([one[key] for one in light])
@@ -570,7 +588,7 @@ def write(model, output, light, motion, clips):
     blob = table.tobytes() + faces.astype('<u2').tobytes() + poses.tobytes()
     (output / f'{weapon}.bin').write_bytes(blob)
     head = {'vertices': count, 'triangles': len(faces), 'bones': motion.shape[1], 'poses': len(motion), 'spread': spread, 'turns': turns, 'places': places,
-            'hands': hands, 'edges': edges, 'spheres': spheres, 'clips': clips}
+            'hands': hands, 'edges': edges, 'spheres': spheres, 'joints': joints(model), 'clips': clips}
     (output / f'{weapon}.json').write_text(json.dumps(head, separators=(',', ':')) + '\n')
     print('WROTE', weapon, len(blob), 'bytes', flush=True)
 

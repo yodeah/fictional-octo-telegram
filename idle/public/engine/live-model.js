@@ -1,7 +1,7 @@
 // A fighter of the showcase as a real 3D model (tools/gladiator/live.py): one mesh on bones, and every clip as motion of
 // those bones. What is shown is worked out for the very moment asked for, between two poses, instead of picking a picture.
 (function () {
-  const folder = new URL('../models/', document.currentScript.src);
+  const { limbs: limbsOf, carried } = window.HadesLiveLimbs, folder = new URL('../models/', document.currentScript.src);
   // Numbers for each bone: three rows of a turn and a place.
   const PART = 12, VERTEX = 28;
   const K = .64, Z = .80;
@@ -21,22 +21,34 @@
 
   /** Reads what live.py wrote. */
   function decode(head, buffer) {
-    const { vertices, triangles, bones, poses, turns, places, clips, spheres } = head;
+    const { vertices, triangles, bones, poses, turns, places, clips, spheres, joints } = head;
     const from = vertices * VERTEX, faces = new Uint16Array(buffer, from, triangles * 3);
     const motion = new Int16Array(buffer, from + triangles * 6, poses * bones * PART), size = bones * PART;
     const scale = Float32Array.from({ length: PART }, (_, i) => (i % 4 === 3 ? places : turns) / 32767);
+
+    const held = new Float32Array(size), own = new Float32Array(PART);
+    // The limbs of each pose that has been shown (live-limbs.js).
+    const limbs = limbsOf(joints), forms = [], whole = new Float32Array(size);
+    function formOf(pose) {
+      if (forms[pose]) return forms[pose];
+      for (let i = 0; i < size; i++) whole[i] = motion[pose * size + i] * scale[i % PART];
+      return forms[pose] = limbs.form(whole);
+    }
 
     /** Every bone at a moment of a clip, written into `out`. */
     function pose(name, at, out) {
       const clip = clips[name], [a, b, t] = between(clip, at), first = (clip.first + a) * size, second = (clip.first + b) * size;
       for (let i = 0; i < size; i++) out[i] = (motion[first + i] * (1 - t) + motion[second + i] * t) * scale[i % PART];
-      return out;
+      return t ? limbs.join(out, formOf(clip.first + a), formOf(clip.first + b), t) : out;
     }
 
     /** One bone at that moment, written to the front of `out`. */
     function bone(name, at, which, out) {
       const clip = clips[name], [a, b, t] = between(clip, at), first = (clip.first + a) * size + which * PART, second = (clip.first + b) * size + which * PART;
-      for (let i = 0; i < PART; i++) out[i] = (motion[first + i] * (1 - t) + motion[second + i] * t) * scale[i];
+      if (t && limbs.has(which)) {
+        limbs.join(held, formOf(clip.first + a), formOf(clip.first + b), t, which);
+        for (let i = 0; i < PART; i++) out[i] = held[which * PART + i];
+      } else for (let i = 0; i < PART; i++) out[i] = (motion[first + i] * (1 - t) + motion[second + i] * t) * scale[i];
       return out;
     }
 
@@ -46,11 +58,10 @@
       return marks[a].map((v, i) => v + (marks[b][i] - v) * t);
     }
 
-    const held = new Float32Array(size);
     /** Where grip and point of what he holds in a hand are in the pose that a clip has at one of its moments. */
     function heldAt(name, hand, moment) {
-      pose(name, moment, held);
-      return head.edges[hand].map(spot => carried(held, head.hands[hand], spot));
+      bone(name, moment, head.hands[hand], own);
+      return head.edges[hand].map(spot => carried(own, 0, spot));
     }
     /** The same on a round way through the poses, where the bones themselves go straight from one to the next. */
     function swept(name, hand, time) {
@@ -94,12 +105,7 @@
     /** The middle of his trunk, which every shadow on him is measured from. */
     const middle = matrices => carried(matrices, TRUNK, spheres[TRUNK].slice(0, 3));
 
-    return { ...head, mesh: new Uint8Array(buffer, 0, from), faces, size, bytes: buffer.byteLength, pose, bone, markAt, smear, box, middle };
-  }
-
-  /** Where a bone has carried a point of the model. */
-  function carried(matrices, bone, [x, y, z]) {
-    return [0, 4, 8].map(row => { const i = bone * PART + row; return matrices[i] * x + matrices[i + 1] * y + matrices[i + 2] * z + matrices[i + 3]; });
+    return { ...head, limbs, mesh: new Uint8Array(buffer, 0, from), faces, size, bytes: buffer.byteLength, pose, bone, markAt, smear, box, middle };
   }
 
   const known = new Map();

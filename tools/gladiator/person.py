@@ -104,7 +104,7 @@ def posed(s):
         up = body.limb_axes(S, E, fold)
         out += limb(v, (s0, e0, body.limb_axes(s0, e0, ahead)), (S, E, up), G['arm']) * man.weight('upperarm_' + t)[:, None]
         wrist = H - unit(H - E) * .10
-        low = ((e0, h0, body.limb_axes(e0, h0, ahead)), (E, wrist, body.limb_axes(E, wrist, up[:, 0])))
+        low = ((e0, h0, body.limb_axes(e0, h0, ahead)), (E, wrist, body.hinged(E, wrist, up)))
         out += limb(v, *low, G['arm']) * man.weight('lowerarm_' + t)[:, None]
         # Open hands cannot hold a sword: they shrink into the closed ones that can.
         stump = limb(h0 + (v - h0) * .25, *low, G['arm'])
@@ -116,7 +116,7 @@ def posed(s):
         bend = -(unit(A - K) + unit(T - K)) + s.pelvis[:, 0] * .6
         thigh = body.limb_axes(T, K, bend)
         out += limb(v, (t0, k0, body.limb_axes(t0, k0, ahead)), (T, K, thigh), G['leg']) * man.weight('thigh_' + t)[:, None]
-        calf = body.limb_axes(K, A, thigh[:, 0])
+        calf = body.hinged(K, A, thigh)
         out += limb(v, (k0, a0, body.limb_axes(k0, a0, ahead)), (K, A, calf), G['leg']) * man.weight('calf_' + t)[:, None]
         m = body.foot_frame(s, side, F, A, calf)
         # A foot that hangs loose turns about its ankle, not about the sand under it.

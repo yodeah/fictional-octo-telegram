@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 13:13 +0100 · Legs, arms and weapons keep their shape
+
+In the 3D showcase, Astrid's legs and axe no longer shrink or flip for a moment as she runs, kicks or swings, and her feet point where her knees do. Her kick now drives the sole into Kalypso, and the axe comes all the way home after a cleave. The other five gladiators move on the same better joints.
+
+**Check:** open [Astrid against Kalypso in 3D](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=axe-blades&view=3d) and watch her run, kick and cleave, best in slow motion.
+
 ### 2026-12-28 12:17 +0100 · Shields stop swords
 
 Astrid's shield in the showcase now stops Kalypso's sword where the two meet: sparks and splinters fly from that very spot, and the sword is flung back. A heavy hammer still drives shield and bearer back, and a shield that comes too late hangs low, so you can see why the blow got through. Every fighter's health was set anew to keep bouts even.

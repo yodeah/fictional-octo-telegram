@@ -331,16 +331,21 @@ public/fight.html ── <script> tags ─────────────�
    the clips with the same times, contacts and marks as the pictures (`live.test.ts` holds them together: export again after a change to the clips). Clips the models have and the pictures don't, or have in an
    older form, are named in `ahead` in `clips.cjs`; `live.test.ts` holds those against the keys instead.
    Paint and shade lie on the vertices: there are no textures.
+   A shin and a forearm share the axis across the joint with the half above (`hinged` in `body.py`), and an elbow is carried along by its arm (`elbowOf` in `blows.cjs`), so neither jumps
+   to the other side however far it bends. `live-limbs.test.ts` holds every limb of all six at 300 moments of every clip.
 
    - `live-model.js` reads that and works out the bones for any moment between two poses, the smear behind a blade and the room a fighter takes.
+   - `live-limbs.js` is how arms, legs and weapons get from one pose to another, between two poses of a clip and from one move into the next: each turns about its joint
+     and goes with the bone it hangs on, so nothing gets thinner on the way. `joints` in `FIGHTER.json` names them, from the trunk outward: the bone, the one it hangs on,
+     the joint, and whether it stands by itself. A foot does, and the second hand on a two-handed weapon: there the limb reaches for it. Trunk, cloth and hair are mixed number by number.
    - `live-weight.js` changes a pose by what a shield has to bear (`bear`): it is driven back and turned about its grip, hand and arm follow and the back gives a moment later.
-     It also lets a guard hang low, and lifts it over the head of whoever has no clip of that (Drusus). It finds shoulder, elbow and wrist from the poses, as the files don't name them.
+     It also lets a guard hang low, and lifts it over the head of whoever has no clip of that (Drusus).
    - `live-shaders.js` is `cel_material` and `finish.py` again as shaders: paint, light, a flash near by, painted metal, then ink and rim from depth, shape and cover.
    - `live-paint.js` draws one fighter in three passes (his shadow on himself, himself, ink) on a WebGL 2 canvas that is not on the page. It is made anew when a
      phone gives back a graphics chip it took away.
    - `live-cast.js` stands between the page and `showcase-cast.js` and hands out fighters who can be either. A model's picture is one object with `live: true`:
      the renderer makes its floor shadow anew in every frame, and afterimages keep a `still()` of it. `turns` and `markAt` tell `showcase-moves.js` that he may
-     face any way and stand between two poses. Movements pass into each other in 0.09 s. Without WebGL 2 the pictures stay. From step 2 of `showcase-pace.js` on
+     face any way and stand between two poses. Movements pass into each other in 0.09 s (`live-limbs.js`). Without WebGL 2 the pictures stay. From step 2 of `showcase-pace.js` on
      models are drawn less fine, from step 3 without a shadow on themselves, from step 5 coarser still.
 
 3. Edit shapes and materials in the `sprites-*.js` files (listed under the engine above). Start with
