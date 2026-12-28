@@ -240,6 +240,8 @@ public/fight.html ── <script> tags ─────────────�
      The game's own fights keep their dashes. `1v1` as its first word plays duels.
    - `showcase-shield.js` knows shields: when one is ready, how far each reaches and stands out (measured on the models, `boards`), where a blade meets it (`touch`)
      and what the weights on either side do (`weigh`, with the kilograms of `tools/gladiator/weights.cjs`).
+   - `showcase-ward.js` is fighting without a shield, a line of numbers per fighter in `men` (so far `knight`): whether he is free to turn a blow off with his blade, by chance or too late (`fence`),
+     where the two weapons touch on the strong half of his (`touch`), and what that does to both (`weigh`). His weapon is the page's own `longsword`, so that the game's 8% parry for a `greatsword` never comes on top.
 
    **How a block works here.** The game decides in the instant a blow lands. On this page that is settled .14 s before the touch (`meet` in `showcase-attacks.js`), so
    that the shield can go and meet the blow:
@@ -253,6 +255,10 @@ public/fight.html ── <script> tags ─────────────�
       A block costs breath by the weight of the blow. Nobody is hurt and nothing bleeds.
    4. Kalypso has a recoil clip for each blow a shield can stop (`caught:lunge`, `caught:cross`, `caught:leap`). Everyone else's weapon goes back the way it came, then home.
    5. `showcase-sparks.js` throws sparks at the spot: a bright burst off boss and rim, splinters and few sparks off wood.
+
+   **How a ward works.** The same, for a man with a line in `showcase-ward.js` and no shield. If he is free, faces the blow and has breath, `ward` is how often he tries and `tardy` how often he is then too late: his sword is seen
+   coming up, and he is hit. Otherwise the blow is `turned`: his clip (`brace`, `brace:right`, `brace:deflect`, `brace:high`, by `guard` in the list of attacks) has his sword up at its `contact`, the weapons meet on the strong half of
+   the blade, and `stop` turns the striker aside with his weapon while he is open. A heavy blow drives the sword and its bearer back and costs him some life, never the last of it. Kicks, hooks, the chain, shields, shoulders and bolts cannot be warded.
    - `showcase.js` runs the bout with the game's `createBattle` and `step`. **On this page only** the bout holds idle rivals apart and friends out of each other's way,
      plants the feet of whoever strikes, throws a victim by the `impact` of the blow, shows one word a fighter at a time, and keeps shields whole, since no
      pictures exist without one.
@@ -347,6 +353,7 @@ public/fight.html ── <script> tags ─────────────�
      the joint, and whether it stands by itself. A foot does, and the second hand on a two-handed weapon: there the limb reaches for it. Trunk, cloth and hair are mixed number by number.
    - `live-weight.js` changes a pose by what a shield has to bear (`bear`): it is driven back and turned about its grip, hand and arm follow and the back gives a moment later.
      It also lets a guard hang low, and lifts it over the head of whoever has no clip of that (Drusus).
+   - `live-ward.js` brings a sword the last bit to the weapon it wards off, on top of the clip: hands and hilt go there, the arms reach after them, and where they end the trunk leans (`bend` in `live-weight.js`).
    - `live-shaders.js` is `cel_material` and `finish.py` again as shaders: paint, light, a flash near by, painted metal, then ink and rim from depth, shape and cover.
    - `live-paint.js` draws one fighter in three passes (his shadow on himself, himself, ink) on a WebGL 2 canvas that is not on the page. It is made anew when a
      phone gives back a graphics chip it took away.

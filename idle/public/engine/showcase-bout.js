@@ -1,7 +1,7 @@
 // One bout of the showcase, without a picture of it: the game's own fight, with the showcase's attacks, distances and weights.
 // The page draws it; tools/showcase-balance.ts plays hundreds.
 (function () {
-  const { HadesSim: Sim, HadesData: { weapons }, HadesShowcaseArena: Arena, HadesShowcaseAttacks: Attacks, HadesShowcaseMoves: Moves, HadesShowcaseShield: Shield } = window;
+  const { HadesSim: Sim, HadesData: { weapons }, HadesShowcaseArena: Arena, HadesShowcaseAttacks: Attacks, HadesShowcaseMoves: Moves, HadesShowcaseShield: Shield, HadesShowcaseWard: Ward } = window;
   const STEP = 1 / 60;
   // How far rivals and friends keep from each other, and who comes how close now and then for a blow that needs no room.
   const APART = 2.9, CLOSE = 1.9, FRIENDS = 1.6;
@@ -46,19 +46,21 @@
       return blow;
     }
 
-    // A shield has stopped a blow. The heavier side wins: the blow is over, its second half with it, and he is the longer open for it; she
+    // A shield or a blade has stopped a blow. The heavier side wins: the blow is over, its second half with it, and he is the longer open for it; she
     // slides by what it weighed, not by the game's one figure. Answers with what it was like, where they touched
     // and whose blow it was.
     function parted(e) {
       const by = Attacks.dealtBy(duel, e);
       if (!by) return void stage.guard(e.who, 'deflect');
-      const { action: a } = by, victim = duel.fighters[e.who], fighter = Attacks.fighterOf(by), { contact, seconds } = cast[by.index].blows[a.blow];
-      const taken = Shield.weigh(Attacks.lists[fighter][a.blow], fighter, line[e.who].shield, e.perfect);
+      const { action: a } = by, victim = duel.fighters[e.who], fighter = Attacks.fighterOf(by), { contact, seconds } = cast[by.index].blows[a.blow], blow = Attacks.lists[fighter][a.blow];
+      const taken = e.blade ? Ward.weigh(blow, fighter, line[e.who].fighter) : Shield.weigh(blow, fighter, line[e.who].shield, e.perfect);
       const spot = stage.stop(by.index, e.who, taken);
       Object.assign(a, { windup: a.t, active: 0, recover: seconds - contact + taken.late, again: undefined });
       Object.assign(victim, { vx: e.dirX * taken.slide * 7, vy: e.dirY * taken.slide * 7 });
       // The game asks the same breath for every blow. Here a light one costs little, a hammer all of it.
-      victim.energy = Math.min(100, victim.energy + taken.eased);
+      // A ward costs what it weighs, and a heavy blow gets some of itself through; it never kills.
+      if (e.blade) Object.assign(victim, { energy: Math.max(0, victim.energy - taken.breath), hp: Math.max(1, victim.hp - taken.costs) });
+      else victim.energy = Math.min(100, victim.energy + taken.eased);
       by.vx = -e.dirX * taken.back * 7;
       by.vy = -e.dirY * taken.back * 7;
       return { ...taken, ...spot, by: by.index };
@@ -78,10 +80,10 @@
       stage.foresee();
       for (const e of duel.events) {
         const thrown = e.type === 'hit' && e.dirX !== undefined;
-        told(e, thrown ? weigh(e) : undefined, thrown, e.type === 'block' ? parted(e) : undefined);
+        told(e, thrown ? weigh(e) : undefined, thrown, e.type === 'block' || e.blade ? parted(e) : undefined);
         if (e.type === 'shoot') stage.loosed(e.who);
         if (e.type === 'guardbreak') stage.lower(e.who, duel.fighters[e.who].guardDownUntil);
-        if (e.type === 'parry') stage.guard(e.who, 'spin');
+        if (e.type === 'parry' && !e.blade) stage.guard(e.who, 'spin');
         if (e.type === 'dodge') stage.guard(e.who, 'duck');
       }
       duel.events.length = 0;

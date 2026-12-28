@@ -190,18 +190,42 @@ const blows = {
 };
 for (const blow of Object.values(blows)) Object.assign(blow, { weapon: 'knight', kit, shape: 'arc' });
 
-// Both hands on the grip and the blade slanting before his face; the blow drives it back at him and he turns it off to the side.
+// Warding: out of the roof the strong of his blade, the half next to the hilt, meets the blow at `contact`, before his body and at a slant, and leads it
+// off to the side it came from. Where exactly the two blades touch, and how far his is driven back, the page adds (live-ward.js).
+const times = [0, .03, .06, .09, .12, .15, .18, .22, .27, .33, .40, .47, .54], feet = {
+  leadX: [[.02, .56], [.12, .50], [.40, .50], [.54, .56]], leadZ: [[.02, 0], [.07, .05], [.12, 0], [.40, 0], [.47, .05], [.54, 0]]
+};
 const guards = {
+  // A cut from his left, where most men's sword arm is: the hilt low before him, the blade up across the way it comes.
   brace: {
-    seconds: .48, eases: .03, times: [0, .025, .05, .08, .12, .18, .25, .33, .41],
-    keys: {
-      x: [[.03, .02], [.09, -.18], [.17, -.10], [.28, -.08]], z: [[.03, 1.12], [.09, 1.02], [.17, 1.08], [.28, 1.10]], hips: [[.04, .24], [.28, .24]], chest: [[.03, .16], [.10, .30], [.28, .22]],
-      lean: [[.03, .14], [.09, -.02], [.17, .10], [.28, .10]], nod: [[.03, .06], [.10, .08], [.28, .06]],
-      handTurn: [[.025, -.42], [.28, -.40]], handLift: [[.025, -.12], [.09, .02], [.28, -.10]], reach: [[.025, .74], [.09, .56], [.17, .70], [.28, .70]],
-      bladeTurn: [[.025, -.95], [.09, -1.25], [.28, -1.05]], bladeLift: [[.025, .95], [.09, 1.15], [.28, 1.0]]
-    }
+    x: [[.13, -.08], [.24, -.12], [.40, -.06]], z: [[.13, 1.10], [.24, 1.08], [.42, 1.16]], hips: [[.13, -.10], [.26, -.22], [.42, .14]], chest: [[.13, -.42], [.26, -.60], [.42, .10]],
+    lean: [[.13, .15], [.26, .08]], bank: [[.13, -.04], [.26, .06]], nod: [[.13, -.02]],
+    handTurn: [[.14, -1.11], [.18, -1.13], [.28, -1.22], [.44, -.42]], handLift: [[.14, -.49], [.28, -.42], [.44, -.12]], reach: [[.14, .91], [.28, .84], [.44, .54]],
+    bladeTurn: [[.12, -.90], [.18, -.94], [.28, -1.30], [.44, -.60]], bladeLift: [[.06, 1.70], [.14, 1.21], [.18, 1.16], [.28, .92], [.44, 1.60]]
+  },
+  // And one from his right, back across the other way.
+  'brace:right': {
+    x: [[.13, -.08], [.24, -.12], [.40, -.06]], z: [[.13, 1.14], [.24, 1.10], [.42, 1.16]], hips: [[.13, .45], [.26, .56], [.42, .36]], chest: [[.13, .65], [.26, .88], [.42, .58]],
+    lean: [[.13, .05], [.26, .02]], bank: [[.13, .04], [.26, -.06]], nod: [[.13, -.02]],
+    handTurn: [[.14, -.14], [.18, -.12], [.28, .04], [.44, -.06]], handLift: [[.14, -.39], [.28, -.36], [.44, -.10]], reach: [[.14, .92], [.28, .86], [.44, .54]],
+    bladeTurn: [[0, ROOF[0]], [.12, .80], [.18, .84], [.28, 1.30], [.42, 2.40], [.60, ROOF[0]]], bladeLift: [[0, ROOF[1]], [.07, 1.40], [.14, 1.22], [.18, 1.18], [.28, .98], [.42, 1.22], [.60, ROOF[1]]]
+  },
+  // A thrust: he winds into the plough, his point stays on the other man, and the hilt goes across and takes the blade with it.
+  'brace:deflect': {
+    x: [[.13, -.04], [.26, .02], [.40, 0]], z: [[.13, 1.12], [.26, 1.10], [.42, 1.16]], hips: [[.13, .05], [.26, -.10], [.42, .18]], chest: [[.13, .02], [.26, -.26], [.42, .28]],
+    lean: [[.13, .10], [.26, .14]], bank: [[.13, 0], [.26, .08]], nod: [[.13, 0]],
+    handTurn: [[.14, -.86], [.18, -.92], [.27, -1.08], [.44, -.38]], handLift: [[.14, -.39], [.27, -.37], [.44, -.12]], reach: [[.14, .87], [.27, .88], [.44, .54]],
+    bladeTurn: [[.14, -.34], [.18, -.34], [.27, -.16], [.44, -.24]], bladeLift: [[.06, 1.20], [.14, .34], [.27, .30], [.44, 1.36]]
+  },
+  // A blow from above: he goes in under it, the hilt out before his brow and the blade hanging aslant to his left like a roof, and it slides down there.
+  'brace:high': {
+    x: [[.13, -.02], [.24, -.10], [.40, -.04]], z: [[.13, 1.10], [.20, 1.00], [.30, 1.02], [.44, 1.16]], hips: [[.13, .40], [.28, .24]], chest: [[.13, .60], [.28, .36], [.44, .46]],
+    lean: [[.13, .02], [.22, .08], [.40, .06]], bank: [[.13, -.06], [.28, .10]], nod: [[.13, .02], [.30, .02]],
+    handTurn: [[.14, -.32], [.28, -.26], [.44, -.18]], handLift: [[.14, .62], [.20, .56], [.30, .52], [.46, .16]], reach: [[.14, .91], [.20, .82], [.30, .80], [.46, .50]],
+    bladeTurn: [[.13, -1.12], [.20, -1.18], [.30, -1.40], [.46, -.60]], bladeLift: [[.07, .90], [.14, -.27], [.20, -.34], [.30, -.42], [.44, .90]]
   }
 };
+for (const [name, keys] of Object.entries(guards)) guards[name] = { contact: .14, seconds: .60, eases: .03, times, keys: { ...feet, ...keys } };
 
 const wave = (t, late = 0) => Math.sin((t - late) * 2 * Math.PI), round = turns => Math.cos(turns * 2 * Math.PI);
 // He stays a while in the roof; then the blade sinks forward through the ox until its point looks the other man in the face, on down into

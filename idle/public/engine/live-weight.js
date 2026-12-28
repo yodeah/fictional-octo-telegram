@@ -27,18 +27,25 @@
     return Math.exp(-damp * (age - top)) * Math.sin(fast * age) / Math.sin(fast * top);
   }
 
+  /** Leans the trunk from the hips up until the shoulders are `ahead` and `aside` (to his left) of where they were: every bone by its height, so that
+   * cloak, hair and mail go with what they hang on. */
+  function bend(model, m, ahead, aside) {
+    const far = Math.hypot(ahead, aside);
+    if (far <= 1e-4) return;
+    const hips = carried(m, 1, [0, 0, HIPS]), axis = [-aside / far, ahead / far, 0];
+    for (let b = 0; b < model.bones; b++) {
+      const share = ARMS.includes(b) ? 1 : Math.min(1, Math.max(0, (carried(m, b, model.spheres[b])[2] - HIPS) / (SHOULDERS - HIPS)));
+      if (share && !(b > 14 && b < 18) && !(b > 21 && b < 25)) move(m, b, about(axis, far / (SHOULDERS - HIPS) * share), hips, [0, 0, 0]);
+    }
+  }
+  /** The back answers a blow that drove what he holds `give` back `age` seconds ago. */
+  const lean = (model, m, give, age) => bend(model, m, -BACK * (SHOULDERS - HIPS) * give * swing(age - LATER, SLOWER), 0);
+
   /** Changes a pose by what the shield has to take. `give` is how far it is driven back `age` seconds ago, by a blow `u` across and `v` up
    * from its middle; `low` and `high`, 0 to 1, how far the guard is down, or up over the head. */
   function bear(model, m, { board, age = 9, give = 0, u = 0, v = 0, low = 0, high = 0 }) {
-    // First the back, from the hips up: every bone by its height, so that cloak, hair and mail go with what they hang on.
-    const lean = BACK * give * swing(age - LATER, SLOWER), still = [0, 0, 0];
-    if (Math.abs(lean) > 1e-4) {
-      const hips = carried(m, 1, [0, 0, HIPS]);
-      for (let b = 0; b < model.bones; b++) {
-        const share = ARMS.includes(b) ? 1 : Math.min(1, Math.max(0, (carried(m, b, model.spheres[b])[2] - HIPS) / (SHOULDERS - HIPS)));
-        if (share && !(b > 14 && b < 18) && !(b > 21 && b < 25)) move(m, b, about([0, 1, 0], -lean * share), hips, still);
-      }
-    }
+    const still = [0, 0, 0];
+    lean(model, m, give, age);
     const sprung = swing(give < 0 ? age - AFTER : age, SPRING), push = give * sprung, arm = [UPPER, LOWER, HAND].map(model.limbs.spotOf), grip = carried(m, HAND, arm[2]);
     // The face looks at the blow; what is hit off the middle goes back on that side.
     const [x, y, z] = board.way, flat = Math.hypot(x, y), at = HELD * PART, turned = way => [0, 4, 8].map(r => m[at + r] * way[0] + m[at + r + 1] * way[1] + m[at + r + 2] * way[2]);
@@ -54,5 +61,5 @@
     return m;
   }
 
-  window.HadesLiveWeight = { bear, swing };
+  window.HadesLiveWeight = { bear, bend, lean, swing };
 })();

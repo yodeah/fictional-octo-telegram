@@ -1,0 +1,100 @@
+// Warding with a two-handed sword in the showcase: when it is there in time, that blade really meets blade, what that does to both, and that the
+// game's own rules know nothing of it. On the shipped models and the real bout; only the graphics chip is left out.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { bout, scope } from './showcase-fight.ts';
+
+type Spot = [number, number, number];
+const { HadesShowcaseWard: Ward, HadesShowcaseShield: Shield, HadesShowcaseAttacks: Attacks, HadesLiveModel: Model } = scope;
+const OTHERS = ['sword', 'axe', 'blades', 'hammer', 'flail', 'crossbow', 'knight'];
+const size = (a: number[]) => Math.hypot(...a), less = (a: number[], b: number[]) => a.map((v, i) => v - b[i]!);
+
+/** How far the weapon of one is from the strong of the other's blade in the picture just drawn. */
+function apart(striker: any, bearer: any) {
+  const place = ({ drawn: { x, y, angle } }: any) => ({ x, y, angle }), held = Ward.strong(bearer.model, bearer.drawn.matrices), { model, drawn } = striker;
+  return Math.min(...model.edges.flatMap((edge: Spot[] | null, hand: number) => {
+    if (!edge) return [];
+    const there = edge.map(spot => Shield.into(place(bearer), Shield.outOf(place(striker), Model.carried(drawn.matrices, model.hands[hand], spot))));
+    const [one, other] = Ward.nearest(there, held);
+    return [size(less(one, other))];
+  }));
+}
+
+for (const others of [OTHERS.slice(0, 3), OTHERS.slice(3)]) test(`GIVEN Corvin against ${others.join(', ')} WHEN he wards a blow off THEN the weapon touches the strong half of his blade as drawn, the sparks are there, and nothing that no blade can stop is warded`, async () => {
+  const gaps: { gap: number; where: string }[] = [], names = new Set<string>();
+  for (const other of others) for (let seed = 1; seed <= 6; seed++) {
+    const fight = await bout(`knight-${other}`, seed), { duel, men, cast, line } = fight;
+    while (duel.winner === null && duel.time < 45) {
+      let met: { by: number; who: number; spot: Spot; blow: string } | undefined;
+      const held = men.map((f: any) => f.hp);
+      fight.frame((e, parted) => {
+        assert.ok(e.type !== 'parry' || e.blade || line[e.who].fighter !== 'knight', 'the game does not parry for him');
+        if (e.blade) met = { by: parted.by, who: e.who, spot: parted.spot, blow: men[parted.by].action.blow };
+      });
+      if (!met) continue;
+      const { by, who, spot, blow } = met, fighter = line[by].fighter, rule = Attacks.lists[fighter][blow];
+      assert.ok(Ward.wardable(rule), blow);
+      assert.ok(held[who] - men[who].hp <= rule.damage * .3, `${blow} costs ${held[who] - men[who].hp}`);
+      names.add(`${fighter} ${blow}`);
+      gaps.push({ gap: apart(cast[by], cast[who]), where: `${fighter} ${blow} ${seed} at ${duel.time.toFixed(2)}` });
+      const at = cast[by].drawn, [ahead, , up] = Shield.into({ x: at.x, y: at.y, angle: Math.atan2(men[who].y - men[by].y, men[who].x - men[by].x) }, spot);
+      assert.ok(ahead > .4 && ahead < 3.4 && up > .8 && up < 3.6, `${blow} sparks at ${spot}`);
+    }
+  }
+  const far = gaps.filter(({ gap }) => gap >= .06);
+  assert.ok(gaps.length > 40 && far.length <= gaps.length * .05, `${far.length} of ${gaps.length}: ${far.slice(0, 12).map(({ gap, where }) => `${where} ${gap.toFixed(2)}`).join('; ')}`);
+  assert.ok(names.size >= 4, [...names].join());
+});
+
+test('GIVEN a blow on its way WHEN he is too late for it THEN his sword is seen coming up and he is hit all the same', async () => {
+  let late = 0;
+  for (let seed = 1; seed <= 8; seed++) {
+    const fight = await bout('knight-sword', seed), { duel, men, cast, stage } = fight;
+    while (duel.winner === null && duel.time < 40) {
+      const { action } = men[1], before = stage.showing(0), up = cast[0].shown.at(-1)?.at;
+      fight.frame(e => { if (e.type === 'hit' && e.who === 0 && action?.fate === 'late' && before?.startsWith('brace') && up! > .02) late++; });
+    }
+  }
+  assert.ok(late > 4, `${late}`);
+});
+
+test('GIVEN a man with a two-handed sword WHEN a blow comes THEN he is ready for it only if he sees it, has his hands free, is steady and has breath', () => {
+  const by = { x: 2, y: 0 }, man = (changes: object = {}) => ({ x: 0, y: 0, facing: 0, dead: false, action: null, stunnedUntil: 0, lastHurt: -9, energy: 50, ...changes }), at = (changes?: object) => Ward.ready({ time: 1 }, man(changes), by, 6);
+  assert.deepEqual([at(), at({ action: { blow: 'cleave', t: .8, windup: .5, active: .1 } })], [true, true], 'the end of his own blow is given up');
+  for (const changes of [{ dead: true }, { facing: 2 }, { action: { blow: 'cleave', t: .2, windup: .5, active: .1 } }, { action: { t: .8, windup: .5, active: .1 } }, { stunnedUntil: 2 }, { lastHurt: .9 }, { energy: 3 }]) assert.equal(at(changes), false, JSON.stringify(changes));
+  const { gladius, arbalest, axe, maul, flail, knight } = Attacks.lists;
+  assert.deepEqual([gladius.slash, axe.cleave, maul.slam, flail.smash, knight.thrust].map(Ward.wardable), [true, true, true, true, true]);
+  assert.deepEqual([gladius.kick, gladius.slam, gladius.rim, axe.hook, flail.wrap, maul.shove, arbalest.shoot, knight.charge].map(Ward.wardable), Array(8).fill(false));
+});
+
+test('GIVEN a blow that is about to be turned off WHEN somebody else has killed him first THEN no weapons clash, and otherwise they do once, in the step they touch', () => {
+  const clash = (dead: boolean, t = .3) => {
+    const by = { index: 0, x: 0, y: 0, action: { fate: 'turned', t, windup: .3, rival: 1 } }, duel = { time: 1, events: [] as { type: string; blade?: boolean }[], fighters: [by, { index: 1, x: 2, y: 0, dead, readyAt: 0 }] };
+    const { land } = Ward.fence(duel, {});
+    land(by);
+    land(by);
+    return duel.events.map(({ type, blade }) => [type, blade]);
+  };
+  assert.deepEqual([clash(false), clash(true), clash(false, .2)], [[['parry', true]], [], []]);
+});
+
+test('GIVEN light and heavy blows WHEN his blade takes them THEN light ones cost only breath and are thrown far aside, and heavy ones drive him back and still hurt', () => {
+  const { gladius, axe, maul } = Attacks.lists, light = Ward.weigh(gladius.slash, 'gladius', 'knight'), axes = Ward.weigh(axe.cleave, 'axe', 'knight'), hammer = Ward.weigh(maul.slam, 'maul', 'knight');
+  assert.ok(light.costs === 0 && axes.costs > 0 && hammer.costs > axes.costs && hammer.costs < maul.slam.damage / 3);
+  for (const key of ['load', 'hold', 'give', 'slide', 'breath']) assert.ok(light[key] < axes[key] && axes[key] <= hammer[key], key);
+  assert.ok(light.aside > hammer.aside && light.late > hammer.late && light.slide < .05 && hammer.slide > .3);
+});
+
+test('GIVEN two stretches WHEN their nearest points are looked for THEN they are found inside, at the ends and side by side', () => {
+  const at = (one: Spot[], other: Spot[]) => size(less(...Ward.nearest(one, other) as [Spot, Spot]));
+  assert.equal(at([[0, 0, 0], [2, 0, 0]], [[1, -1, 1], [1, 1, 1]]), 1);
+  assert.equal(at([[0, 0, 0], [1, 0, 0]], [[3, 0, 0], [4, 0, 0]]), 2);
+  assert.equal(at([[0, 0, 0], [1, 0, 0]], [[0, 2, 0], [1, 2, 0]]), 2);
+});
+
+test('GIVEN the game and the Fight Sim WHEN the showcase brings its own sword THEN the game still has its greatsword as it was, and nobody else loads the rules of this page', async () => {
+  const { weapons } = scope.HadesData, { greatsword, longsword } = weapons;
+  assert.deepEqual([greatsword.reach, greatsword.alt.name, greatsword.damage, longsword.reach > 3], [2.45, 'Whirlwind', 39, true]);
+  const { readFileSync, readdirSync } = await import('node:fs'), pages = new URL('../public/', import.meta.url);
+  for (const file of [...readdirSync(pages).filter(name => name.endsWith('.html') && name !== 'showcase.html'), '../index.html', '../src/adapters/arena.ts']) assert.doesNotMatch(readFileSync(new URL(file, pages), 'utf8'), /showcase-(ward|attacks|bout|moves)/, file);
+});

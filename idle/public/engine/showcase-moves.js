@@ -2,7 +2,7 @@
 // and the side it is seen from, and carries a blow the last hand's breadth to the man it hits.
 (function () {
   const TURN = Math.PI * 2, K = .64, Z = .80;
-  const { likely, lineOf, fighterOf } = window.HadesShowcaseAttacks, Shield = window.HadesShowcaseShield, Weight = window.HadesLiveWeight;
+  const { likely, lineOf, fighterOf } = window.HadesShowcaseAttacks, Shield = window.HadesShowcaseShield, Ward = window.HadesShowcaseWard, Weight = window.HadesLiveWeight;
   const REEL = .62, SETTLE = .35, RISE = .16, STEADY = .13, GRAVITY = 9, PEAK = .22, CREST = .3;
   // Who has no pictures of being hauled or driven down shows the nearest he has.
   const lesser = { drag: 'turn', knee: 'fold' }, held = ['hurt:drag', 'hurt:knee'];
@@ -15,8 +15,11 @@
   // What he is thrown up for: seconds in the air, by how high.
   // How much sooner or later than usual a blade may meet a shield, and how much of the way back it can have behind it by then.
   const EARLY = .06, LATE = .01, AHEAD = .03;
+  // Turned off by a blade, he is carried past with his weapon: how soon, and how long before his blow is over he faces his man again. How long the blade that did it stays there.
+  const PAST = .12, FACES = .30, STAYS = .12, LEAVES = .26;
   const airOf = lift => 2 * Math.sqrt(2 * lift / GRAVITY);
 
+  const soft = part => part * part * (3 - 2 * part);
   const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
   const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 
@@ -24,7 +27,7 @@
   const blowOf = f => f.action?.blow;
 
   /** Where in its clip a blow is: the windup ends as it lands, whatever the game gives it, or at the shield it is about to meet. */
-  const momentOf = (a, { contact, seconds }) => a.t < a.windup ? a.fate === 'caught' ? a.t : a.t / a.windup * contact
+  const momentOf = (a, { contact, seconds }) => a.t < a.windup ? ['caught', 'turned'].includes(a.fate) ? a.t : a.t / a.windup * contact
     : contact + (a.t - a.windup) / (a.active + a.recover) * (seconds - contact);
 
   /** Directs one bout. `cast` are the loaded fighters in the duel's order. */
@@ -93,12 +96,14 @@
       // A blow under way is not given up for a hit that did not stagger him, but its end is.
       const spent = f.action && f.action.t > f.action.windup + f.action.active + .1;
       if (name && !(spent && hurt?.at > now - f.action.t + f.action.windup && age < clip.blows[hurt.clip].seconds)) {
-        const { action: a } = f, near = a.fate === 'caught' && a.t > a.windup - EARLY && a.t < a.windup;
+        const { action: a } = f, near = ['caught', 'turned'].includes(a.fate) && a.t > a.windup - EARLY && a.t < a.windup;
         // However close they stand, the blade never shows behind the shield.
         const time = near ? Math.min(a.t, meeting(f, duel.fighters[a.rival], true).time) : momentOf(a, clip.blows[name]);
         return [name, time, undefined, reach(f, state, name, time)];
       }
-      if (hurt && age < clip.blows[hurt.clip].seconds) return [hurt.clip, age, facing];
+      // Whoever wards with a blade is over his last wound by then.
+      const wards = state.coming && !Shield.boards[fighterOf(f)] && now < state.guarded + PLANTED && state.guarded - Shield.LEAD > (hurt?.at ?? 0);
+      if (hurt && !wards && age < clip.blows[hurt.clip].seconds) return [hurt.clip, age, facing];
       if (state.roseAt > now - RISE) return ['hurt:fold', .27 + (now - state.roseAt), facing];
       if (now < state.guarded + clip.blows[state.guard].seconds - standsAt(f.index)) return [state.guard, warding(f.index), state.toward ?? facing];
       if (anim === 'run') {
@@ -116,6 +121,7 @@
       const { at, time, late, bounce, gone, ahead } = stopped, age = duel.time - at, clip = `caught:${name}`, { blows } = cast[f.index];
       if (age <= 1e-6) return [name, time, undefined, [aside[0] * gone, aside[1] * gone]];
       const left = f.action.windup + f.action.recover - f.action.t;
+      if (stopped.aside) states[f.index].view = stopped.view + stopped.aside * soft(clamp(age / PAST, 0, 1)) * soft(clamp(left / FACES, 0, 1)) * 16 / TURN;
       if (cast[f.index].loaded(clip)) {
         const wait = Math.max(0, late - .15), since = age < WIDE ? age : age < WIDE + DRAWN + wait ? WIDE + (age - WIDE) * DRAWN / (DRAWN + wait) : age - wait;
         const home = gone * (1 - clamp((since - PLACE[0]) / PLACE[1], 0, 1));
@@ -133,12 +139,24 @@
       return away > 0 && !cast[index].blows[guard].contact ? up * Math.max(0, 1 - away / Shield.LEAD) : Math.max(0, up - away);
     }
 
+    // Where his sword goes to cross the blow he wards off, and how that drives it back (live-ward.js), if he is at it.
+    function crossing(f, state) {
+      const now = duel.time, away = now - state.guarded, { shove, coming } = state;
+      if (f.dead || state.name !== state.guard) return;
+      // The two still move, so he follows the blow with his eyes until they touch.
+      if (coming && coming.by.action === coming.action && coming.action.fate === 'turned' && away < 0) state.crossed = meeting(coming.by, f, true).on;
+      if (!state.crossed) return;
+      const share = away < 0 ? 1 + away / Shield.LEAD : 1 - (away - STAYS) / (LEAVES - STAYS);
+      if (share <= 0) return;
+      return { on: state.crossed.map(v => v * soft(Math.min(1, share))), ...shove?.way && { give: shove.give, way: shove.way, age: now - shove.at } };
+    }
+
     // What his shield has to bear just now (live-weight.js), if anything.
     function burden(f, state) {
       const now = duel.time, down = now >= state.lowFrom && now < state.lowUntil && !f.action && !f.dead, since = Math.max(0, now - (state.lowAt ?? now));
       state.low = clamp(state.low + (down ? since / DROPS : -since / LIFTS), 0, 1);
       state.lowAt = now;
-      const soft = part => part * part * (3 - 2 * part), away = now - state.guarded;
+      const away = now - state.guarded;
       const high = state.roof && !f.dead ? soft(clamp(away < 0 ? 1 + away / Shield.LAST : (PLANTED - away) / LIFTS, 0, 1)) : 0;
       const board = Shield.boards[fighterOf(f)], { shove } = state, age = shove ? now - shove.at : 9;
       if (!board || age > .8 && !state.low && !high) return;
@@ -175,7 +193,7 @@
       // Whatever happens, he is never without a picture.
       if (!clip.loaded(name)) [name, at, angle] = ['idle', duel.time * .8, facing];
       const view = angle === undefined ? state.view : sideOf(f, state, angle), frame = clip.frameOf(name, at);
-      const image = clip.picture(view, name, frame, at, { part, bears: burden(f, state) }) ?? state.last;
+      const image = clip.picture(view, name, frame, at, { part, bears: crossing(f, state) ?? burden(f, state) }) ?? state.last;
       if (!image || image.gone) return;
       state.last = image;
       const [hips, ahead, aside, high] = clip.markAt?.(name, at) ?? clip.marks[name][frame], turn = view * TURN / 16, air = height(state) * Z;
@@ -215,7 +233,7 @@
       if (how === 'low') return lower(index, at + .1);
       const special = `brace:${how}`;
       const own = cast[index].loaded(special);
-      Object.assign(state, { guarded: at, guard: own ? special : 'brace', roof: how === 'high' && !own, toward: other && Math.atan2(other.y - f.y, other.x - f.x) });
+      Object.assign(state, { coming: other && { by: other, action: other.action }, crossed: undefined, guarded: at, guard: own ? special : 'brace', roof: how === 'high' && !own, toward: other && Math.atan2(other.y - f.y, other.x - f.x) });
     }
     /** His shield hangs low until then. */
     const lower = (index, until) => { Object.assign(states[index], { lowFrom: duel.time, lowUntil: Math.max(until, states[index].lowUntil) }); };
@@ -228,9 +246,11 @@
       if (!his || !hers) return { time: usual, u: 0, v: 0, iron: false };
       const place = (man, { shift: [x, y] }, [ahead, aside], angle) => ({ x: man.x + ahead - (drawn ? x : 0), y: man.y + aside - (drawn ? y : 0), angle });
       const left = resting(f, state), angle = state.view * TURN / 16, board = Shield.boards[fighterOf(victim)], pose = hers.pose(own.guard, standsAt(victim.index), new Float32Array(hers.size));
-      const held = (own.roof ? Weight.bear(hers, pose, { board, high: 1 }) : pose).subarray(board.bone * 12);
       const mine = time => { const [x, y] = reach(f, state, name, time); return place(f, state, [left[0] + x, left[1] + y], angle); };
-      return Shield.touch(his, name, mine, board, held, place(victim, own, resting(victim, own), own.toward ?? victim.facing), { from: usual - EARLY, to: cast[f.index].blows[name].contact + LATE, usual });
+      const spot = place(victim, own, resting(victim, own), own.toward ?? victim.facing), when = { from: usual - EARLY, to: cast[f.index].blows[name].contact + LATE, usual };
+      if (!board) return Ward.touch(his, name, mine, hers, pose, spot, when);
+      const held = (own.roof ? Weight.bear(hers, pose, { board, high: 1 }) : pose).subarray(board.bone * 12);
+      return Shield.touch(his, name, mine, board, held, spot, when);
     }
 
     /** A shield has stopped a blow: `taken` is what that does to both (`weigh` in showcase-shield.js). Answers with where they touched. */
@@ -243,6 +263,12 @@
       const ahead = Math.min(AHEAD, Math.max(0, usualOf(f, name) - spot.time) + (taken.perfect ? AHEAD / 2 : 0));
       state.stopped = { action: f.action, at: duel.time, time: spot.time, late: taken.late, bounce: taken.bounce, gone: state.gone, ahead };
       own.shove = { at: duel.time, give: taken.give, u: spot.u, v: spot.v };
+      if (taken.blade) {
+        // Off to the side it came from, on the far side of the blade that is in its way; and that blade goes the way of the blow.
+        Object.assign(state.stopped, { view: state.view, aside: own.guard === 'brace:right' ? -taken.aside : taken.aside });
+        own.shove.way = [-1, own.guard === 'brace:right' ? .35 : -.35, own.guard === 'brace:high' ? -.6 : 0];
+        own.crossed = spot.on;
+      }
       return spot;
     }
     /** He looses the bolt of the shot he is at. */

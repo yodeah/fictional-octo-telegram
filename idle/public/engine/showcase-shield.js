@@ -92,5 +92,5 @@
     return { time: usual, u: 0, v: 0, spot: outOf(hers, carried(held, 0, board.at.map((v, i) => v + board.way[i] * board.face[0][1]))), iron: true };
   }
 
-  window.HadesShowcaseShield = { LEAD, LAST, KILOS, boards, ready, weigh, against, iron, deepest, touch, outOf, into };
+  window.HadesShowcaseShield = { LEAD, LAST, FLINCH, KILOS, HOLDS, boards, ready, weigh, against, iron, deepest, touch, outOf, into };
 })();

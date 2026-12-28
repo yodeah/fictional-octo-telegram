@@ -147,8 +147,8 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
     if (name === 'showcase' && !ids['picker']!.hidden && !choose) ids['surprise']!.click();
   };
   for (const part of ['pace', 'ground', 'crowd', 'life', 'fire', 'blood', 'sparks', 'arena', 'cast']) run(`showcase-${part}`);
-  for (const part of ['limbs', 'model', 'weight', 'shaders', 'paint', 'cast']) run(`live-${part}`);
-  for (const part of ['lineup', 'picker', 'feet', 'shield', 'attacks']) run(`showcase-${part}`);
+  for (const part of ['limbs', 'model', 'weight', 'ward', 'shaders', 'paint', 'cast']) run(`live-${part}`);
+  for (const part of ['lineup', 'picker', 'feet', 'shield', 'ward', 'attacks']) run(`showcase-${part}`);
   run('showcase-moves');
   run('showcase-bout');
   if (!drawn) Object.assign(scope.HadesRender, { draw() {}, onEvent() {} });

@@ -1,7 +1,7 @@
 // The showcase's fighters as 3D models in place of its pictures. This stands between the page (showcase.js) and
 // showcase-cast.js: it hands out fighters who can be either, and nobody who asks for one has to know which he is just now.
 (function () {
-  const Cast = window.HadesShowcaseCast, Model = window.HadesLiveModel, Paint = window.HadesLivePaint, Weight = window.HadesLiveWeight;
+  const Cast = window.HadesShowcaseCast, Model = window.HadesLiveModel, Paint = window.HadesLivePaint, Weight = window.HadesLiveWeight, { cross } = window.HadesLiveWard;
   const TURN = Math.PI * 2;
   // Seconds in which one movement passes into the next, faster for whoever is struck, and at once for whoever is thrown back by a shield; how fast
   // he turns, and to meet a blow; how much finer than the
@@ -61,9 +61,9 @@
 
       // A blade on its way back leaves none.
       const paths = part ? [] : [0, 1].map(hand => model.smear(name, at, hand, SMEAR, STEPS)).filter(Boolean);
-      // What his shield has to take comes on top, and is not carried on into the next movement.
+      // What his shield or sword has to take comes on top, and is not carried on into the next movement.
       if (bears) borne.set(shown);
-      const place = paint.draw(model, bears ? Weight.bear(model, borne, bears) : shown, { angle: facing, density: Math.min(FINEST, density() * finer()), blue, shadows: shadows(), paths, lamp });
+      const place = paint.draw(model, bears ? (bears.on ? cross : Weight.bear)(model, borne, bears) : shown, { angle: facing, density: Math.min(FINEST, density() * finer()), blue, shadows: shadows(), paths, lamp });
       if (!place) return;
       const { wide, high } = place;
       if (canvas.width < wide || canvas.height < high) {
@@ -86,9 +86,9 @@
       markAt: model.markAt, marks: Object.fromEntries(names.map(name => [name, model.clips[name].marks])),
       blows: Object.fromEntries(names.filter(name => model.clips[name].times).map(name => [name, model.clips[name]])),
       /** Body and shadow ask for the same moment one after the other: he is drawn once for both. `part` tells two stretches of a clip apart
-       * that pass into each other, `bears` is what his shield takes (live-weight.js). */
+       * that pass into each other, `bears` is what his shield takes (live-weight.js), or his sword (live-ward.js). */
       picture(view, name, _frame, at, { part = '', bears } = {}) {
-        const now = performance.now(), wanted = `${view} ${name}${part} ${at} ${bears?.age} ${bears?.low} ${bears?.high}`;
+        const now = performance.now(), wanted = `${view} ${name}${part} ${at} ${bears?.age} ${bears?.low} ${bears?.high} ${bears?.on}`;
         if (wanted !== key || began >= 0 && now - drawn > 4 || Math.abs(wrap(view * TURN / 16 - facing)) > .01 && now - drawn > 4) {
           key = wanted;
           show(name, at, view * TURN / 16, now, part, bears);

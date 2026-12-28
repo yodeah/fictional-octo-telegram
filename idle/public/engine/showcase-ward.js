@@ -1,0 +1,128 @@
+// Fighting without a shield in the showcase: who wards a blow off with his own weapon, when he is quick enough for it, where the two weapons touch and
+// what it does to both (docs/sword-handling.md). Only this page knows of it. A fighter joins with a line in `men` and the clips it speaks of.
+// The bout (showcase-bout.js), the attacks (showcase-attacks.js) and the moves (showcase-moves.js) ask here; nothing is drawn.
+(function () {
+  const { angleDiff, emit, unit } = window.HadesSimCore, { LEAD, LAST, FLINCH, KILOS, HOLDS, outOf, into } = window.HadesShowcaseShield, { carried } = window.HadesLiveModel;
+  const STEP = 1 / 60;
+
+  // ward     how often he tries to turn a blow off that he can (0 to 1), and how often of those he is too late
+  // breath   what he needs left to try, and what every ward costs him besides the weight of the blow
+  const men = {
+    knight: { ward: .8, tardy: .2, breath: 6 }
+  };
+  // Hands and forearms behind a sword that two hands hold, in kilograms, and how much more a blow counts that is dealt with the whole body.
+  const ARMS = 6, WHOLE = 1.6;
+  // From this load on a blow is not only turned aside: it drives him back and still costs him some of what it would have.
+  const HEAVY = .45, COSTS = .28;
+  // The strong of a blade, from the cross to its middle, in shares of the way from grip to point. The weak half can hold nothing.
+  const STRONG = [.12, .50];
+  // How far off his way whoever struck is turned with his weapon, and how much a touch at another moment than the usual is worth avoiding.
+  const ASIDE = { light: .50, heavy: .22 }, UNUSUAL = 1.2, FINE = .004;
+  // How long the blow has left to come when a man is seen to raise his sword too late.
+  const TOO_LATE = .05;
+  // For how long whoever has reeled is seen getting up, and has no sword to spare.
+  const RISES = .16;
+  // And how long he is seen leading the blow off before he thinks of his own.
+  const LEADS = .15;
+
+  /** Whether a blade can turn this blow off at all: no kick, hook or chain, no shield or shoulder thrown at him, and no bolt. */
+  const wardable = ({ room, unblockable, kind, with: thing }) => room !== null && !unblockable && !(kind === 'blunt' && room < 2) && !['scutum', 'round', 'arbalest'].includes(thing);
+
+  /** Whether he sees it coming and has hands, feet and breath free. The end of a blow of his own can be given up. */
+  function ready(duel, f, by, breath) {
+    const { action: a } = f, busy = a && (a.t < a.windup + a.active || !a.blow);
+    return !f.dead && !busy && f.stunnedUntil <= duel.time - RISES && f.lastHurt < duel.time - FLINCH && f.energy >= breath && Math.abs(angleDiff(f.facing, Math.atan2(by.y - f.y, by.x - f.x))) < 1.2;
+  }
+
+  /** What becomes of both when a blow is turned off: seconds the picture holds, how far blade and bearer give, by how much the weapon is turned
+   * aside, for how much longer its owner is open, and what it costs in breath and life. The weights are those of showcase-shield.js. */
+  function weigh({ with: things, rides = 0, heavy, damage }, fighter, own) {
+    const kilos = [things ?? HOLDS[fighter]].flat().reduce((sum, thing) => sum + KILOS[thing], rides), load = kilos / (KILOS[HOLDS[own]] + ARMS) * (heavy ? WHOLE : 1), hard = load > HEAVY;
+    return {
+      load, blade: true, iron: true, perfect: false, hold: Math.min(.12, .045 + .06 * load), give: Math.min(.36, .03 + .17 * load), slide: Math.min(.5, .30 * load ** 1.5),
+      back: 0, bounce: 1 / (1 + load), aside: hard ? ASIDE.heavy : ASIDE.light, late: hard ? .08 : .22,
+      breath: men[own].breath + Math.min(12, 8 * load), costs: hard ? Math.round(damage * COSTS) : 0
+    };
+  }
+
+  const less = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], on = (a, way, t) => a.map((v, i) => v + way[i] * t);
+  const within = (v, low, high) => Math.min(high, Math.max(low, v));
+
+  /** The nearest two points of two stretches, each a pair of ends: [one, other]. */
+  function nearest([a, b], [c, d]) {
+    const u = less(b, a), v = less(d, c), w = less(a, c), uu = dot(u, u), vv = dot(v, v), uv = dot(u, v), uw = dot(u, w), vw = dot(v, w), flat = uu * vv - uv * uv;
+    let s = flat > 1e-9 ? within((uv * vw - vv * uw) / flat, 0, 1) : 0;
+    const t = within((uv * s + vw) / vv, 0, 1);
+    s = within((uv * t - uw) / uu, 0, 1);
+    return [on(a, u, s), on(c, v, t)];
+  }
+
+  const matrix = new Float32Array(12);
+  /** The strong of what a man holds in a pose, in his own space. */
+  function strong(model, pose) {
+    const [grip, point] = model.edges[0].map(spot => carried(pose, model.hands[0], spot)), way = less(point, grip);
+    return STRONG.map(share => on(grip, way, share));
+  }
+
+  /** The moment between `from` and `to` in which a weapon passes nearest to the strong of the blade held out against it in `pose`, and `on`: how far that has
+   * to go so that they touch. `his` is where the attacker is at each moment of his clip, `hers` the place of the other. */
+  function touch(man, name, his, hers, pose, place, { from, to, usual }) {
+    const held = strong(hers, pose);
+    let best = { cost: Infinity };
+    for (let time = from; time <= to; time += FINE) for (const [hand, edge] of man.edges.entries()) {
+      if (!edge) continue;
+      man.bone(name, time, man.hands[hand], matrix);
+      const [there, here] = nearest(edge.map(spot => into(place, outOf(his(time), carried(matrix, 0, spot)))), held), go = less(there, here), cost = Math.hypot(...go) + Math.abs(time - usual) * UNUSUAL;
+      if (cost < best.cost) best = { cost, time, on: go, spot: outOf(place, there), iron: true, u: 0, v: 0 };
+    }
+    return best;
+  }
+
+  /** Those of one bout who fight like that. `lineOf` tells of a fighter's blow, `foesOf` who is against him, and `met` keeps whom he waits for. */
+  function fence(duel, { dice, fighterOf, lineOf, foesOf, met }) {
+    const own = f => men[fighterOf(f)];
+
+    /** Whoever has no shield sees a blow coming. It is settled `LEAD` before the touch whether his sword is there in time. */
+    function meet(by, rival) {
+      const { action: a } = by, line = own(rival);
+      if (!line) return;
+      const blow = lineOf(by), { meets = a.windup, guard } = blow;
+      if (!wardable(blow) || a.t < meets - LEAD) return;
+      const there = ready(duel, rival, by, line.breath);
+      // For a moment he may still make it.
+      if (!there && a.t < meets - LAST) return;
+      const lands = duel.time + meets - a.t, tries = there && dice() < line.ward;
+      a.fate = tries && dice() >= line.tardy ? 'turned' : 'late';
+      if (!tries) return;
+      const seen = { who: rival.index, how: guard ?? 'wall', by: by.index };
+      rival.action = null;
+      // The sword comes up, but the blow is quicker.
+      if (a.fate === 'late') {
+        rival.readyAt = Math.max(rival.readyAt, lands + STEP);
+        return { ...seen, at: lands + TOO_LATE };
+      }
+      a.windup = Math.max(meets, a.t + STEP);
+      // It ends on his blade, so whoever stands beside him gets nothing either.
+      a.spared = new Set(foesOf(by).filter(o => o !== rival).map(o => o.index));
+      a.struck = new Set([...a.spared, rival.index]);
+      met[rival.index] = { by, action: a };
+      return { ...seen, at: duel.time + Math.ceil((a.windup - a.t) / STEP - 1e-6) * STEP };
+    }
+
+    /** Tells of the blow in the step in which the two touch. */
+    function land(by) {
+      const { action: a } = by;
+      if (a?.fate !== 'turned' || a.t < a.windup) return;
+      a.fate = 'done';
+      const rival = duel.fighters[a.rival];
+      if (rival.dead) return;
+      rival.readyAt = Math.max(rival.readyAt, duel.time + LEADS);
+      const [dirX, dirY] = unit(rival.x - by.x, rival.y - by.y);
+      emit(duel, 'parry', { who: rival.index, by: by.index, blade: true, x: rival.x - dirX * .7, y: rival.y - dirY * .7, dirX, dirY });
+    }
+
+    return { meet, land };
+  }
+
+  window.HadesShowcaseWard = { men, STRONG, wardable, ready, weigh, nearest, strong, touch, fence };
+})();

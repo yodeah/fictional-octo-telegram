@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 15:15 +0100 · Corvin wards blows off with his sword
+
+Corvin now sees a blow coming and turns it aside with the strong half of his blade: from the left, from the right, from above, or a thrust set aside. Sparks fly where the two weapons really touch, and his rival's weapon slides off past him. Hammers and axes still drive him back and hurt, kicks, hooks and chains go through, and sometimes you can see his sword come up too late.
+
+**Check:** open [Corvin against Varro](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=knight-sword&view=3d) and watch for the sparks at his blade, then [against Brutus](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=knight-hammer&view=3d) to see a heavy blow drive him back.
+
 ### 2026-12-28 14:50 +0100 · Corvin takes his sword in both hands
 
 Corvin now waits with his sword up at his right shoulder, held in both hands, and lets it sink slowly through two other guards with the point at his rival's face. Every blow begins and ends there, and his left hand lets go only for the shoulder charge and the kick. The sword is a little longer, and his thrust now comes from beside his ear.

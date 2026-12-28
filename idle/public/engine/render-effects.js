@@ -419,7 +419,7 @@
       }
     } else if (e.type === 'parry') {
       // Steel on steel: a white-hot cross of sparks where the blades meet.
-      spray(e.x, e.y, 1.25, 24, ['#ffffff', '#e8f4ff', '#ffe7a6'], { speed: 5.5, gravity: 6, glowing: true, size: .04, life: .32 });
+      spray(e.x, e.y, 1.25, e.sparks ?? 24, ['#ffffff', '#e8f4ff', '#ffe7a6'], { speed: 5.5, gravity: 6, glowing: true, size: .04, life: .32 });
       S.impacts.push({ kind: 'cross', x: e.x, y: e.y, z: 1.25, dirX: e.dirX, dirY: e.dirY, size: 1.1, age: 0, life: .2, rgb: '235,245,255' });
       floater(who, 'PARRY', '#e8f4ff', .95);
       braced.set(e.who, duel.time);

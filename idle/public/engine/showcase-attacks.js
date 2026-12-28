@@ -2,7 +2,7 @@
 // one from the fighter's own list takes its place the moment it begins, picked by the distance, by what the other man is
 // doing and by what came before, so that nobody ever does the same thing over and over. The clip sets the time.
 (function () {
-  const { HadesSimCore: Core, HadesSimActions: Actions, HadesShowcaseShield: Shield } = window;
+  const { HadesSimCore: Core, HadesSimActions: Actions, HadesShowcaseShield: Shield, HadesShowcaseWard: Ward } = window;
   const { seeded, clamp, unit, angleDiff, dist, shieldUp } = Core;
 
   // room     how far ahead the man stands that the picture is drawn for (the index may name another; null for a shot)
@@ -10,7 +10,7 @@
   // damage, stance   what it takes off his life and his balance
   // hurt     what he is seen doing: fold, turn, rock, drag (hauled forward) or knee (driven down); then: of a second blow
   // falls    how he goes down if he dies of it: back or knees
-  // kind     cut, point or blunt: the mark it leaves. guard: how it is met, deflect or high; anything else with the shield
+  // kind     cut, point or blunt: the mark it leaves. guard: how it is met, deflect, high or, by a blade, right (it comes from there); anything else with the shield
   // likes    how much likelier it is if he is guarding, reeling, winding (up), far, near, or two of them stand close (pair)
   // after    what it follows well
   // leap     how far he throws himself forward in the windup; back: how far he gives ground in it instead; pull: hauls the man in; lift: how high it throws him;
@@ -23,7 +23,7 @@
       slash: { room: 2.6, damage: 13, stance: 28, hurt: 'turn', falls: 'knees', likes: { far: 1.3 }, after: ['shove', 'rim'] },
       slam: { room: 2.5, with: 'scutum', damage: 12, stance: 42, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { winding: 2 } },
       stab: { room: 2.75, damage: 14, stance: 20, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { guarding: 1.8 }, after: ['slam'] },
-      rising: { room: 2.4, damage: 14, stance: 30, hurt: 'turn', falls: 'back', likes: { winding: 1.5 }, after: ['slash', 'stab'] },
+      rising: { room: 2.4, damage: 14, stance: 30, hurt: 'turn', falls: 'back', guard: 'right', likes: { winding: 1.5 }, after: ['slash', 'stab'] },
       chop: { room: 2.5, damage: 20, stance: 44, hurt: 'rock', falls: 'knees', guard: 'high', likes: { reeling: 3 }, after: ['rising', 'kick'] },
       rim: { room: 2.3, leap: .4, with: 'scutum', damage: 10, stance: 40, hurt: 'turn', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2, winding: 2 } },
       shove: { room: 1.75, leap: .5, with: 'scutum', damage: 7, stance: 34, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2 } },
@@ -50,14 +50,14 @@
       shoot: { room: null, best: 7, from: 3.6, to: 9.8, damage: 35, stance: 38, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { far: 2 } },
       snap: { room: null, best: 4, from: 2.4, to: 9.8, damage: 24, stance: 26, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { winding: 1.5 } },
       dagger: { room: 2.75, from: 1.1, leap: .4, back: 1.3, damage: 21, stance: 18, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', often: 2, likes: { near: 1.5 } },
-      backslash: { room: 2.4, from: 1.1, leap: .4, back: 1, damage: 18, stance: 22, hurt: 'turn', falls: 'knees', often: 1.5, likes: { near: 1.3 }, after: ['dagger'] },
+      backslash: { room: 2.4, from: 1.1, leap: .4, back: 1, damage: 18, stance: 22, hurt: 'turn', falls: 'knees', guard: 'right', often: 1.5, likes: { near: 1.3 }, after: ['dagger'] },
       butt: { room: 1.5, leap: .3, with: 'arbalest', damage: 19, stance: 40, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { winding: 2 } },
       shove: { room: 1.8, leap: .3, with: 'arbalest', damage: 6, stance: 34, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, after: ['backslash'] },
       kick: { room: 2.15, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { guarding: 1.5 } }
     },
     axe: {
       cleave: { room: 2.6, damage: 31, stance: 50, heavy: true, hurt: 'rock', falls: 'back', guard: 'high', likes: { reeling: 3, far: 1.3 }, after: ['hook'] },
-      backhand: { room: 2.3, damage: 16, stance: 28, hurt: 'turn', falls: 'knees', likes: { winding: 1.5 }, after: ['cleave', 'bash'] },
+      backhand: { room: 2.3, damage: 16, stance: 28, hurt: 'turn', falls: 'knees', guard: 'right', likes: { winding: 1.5 }, after: ['cleave', 'bash'] },
       hook: { room: 2.6, drags: .12, damage: 8, stance: 24, unblockable: true, pull: true, opens: 1.1, hurt: 'drag', falls: 'knees', likes: { guarding: 2 } },
       bash: { room: 2.2, leap: .5, with: 'round', damage: 10, stance: 42, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, winding: 2 } },
       kick: { room: 2.1, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, guarding: 1.5 } }
@@ -85,7 +85,8 @@
     gladius: { weapon: 'gladius', reach: 2.95, alt: { reach: 2.8 } }, maul: { weapon: 'maul', reach: 2.6, radius: 1.2, alt: { reach: 1.9 } },
     flail: { weapon: 'flail', reach: 3.2, alt: { reach: 2.75 } }, arbalest: { weapon: 'heavycrossbow', reach: 9.8, alt: {} },
     axe: { weapon: 'axe', reach: 3, alt: { reach: 2.7 } }, blades: { weapon: 'sword', reach: 3.1, alt: { reach: 4.5, lunge: 0 } },
-    knight: { weapon: 'greatsword', reach: 3.2, alt: { reach: 2.9 } }
+    // A greatsword under a name of this page's own: the game would parry with that one now and then, without a blade to be seen (`PARRY` in sim-damage.js).
+    knight: { weapon: 'longsword', like: 'greatsword', reach: 3.2, alt: { reach: 2.9 } }
   };
   const who = Object.fromEntries(Object.entries(reaches).map(([fighter, { weapon }]) => [weapon, fighter]));
   const fighterOf = f => who[f.weapon];
@@ -98,7 +99,8 @@
 
   /** Puts the reaches and what each attack does into the game's table of weapons, which on this page is this page's own. */
   function arm(weapons) {
-    for (const [fighter, { weapon, alt, ...own }] of Object.entries(reaches)) {
+    for (const [fighter, { weapon, like = weapon, alt, ...own }] of Object.entries(reaches)) {
+      weapons[weapon] ??= { ...weapons[like] };
       Object.assign(weapons[weapon], own, { range: undefined, alt: { ...weapons[weapon].alt, ...alt, range: undefined } });
       for (const [name, blow] of Object.entries(lists[fighter])) {
         for (const [key, one] of [['', blow], ['+', { ...blow, ...blow.then }]]) {
@@ -119,6 +121,7 @@
     const roomOf = (f, name) => cast[f.index].blows[name].room ?? lists[fighterOf(f)][name].room;
     const variety = f => new Set(past[f.index].filter(name => name !== shared)).size;
     const foesOf = f => duel.fighters.filter(o => o.team !== f.team && !o.dead);
+    const fence = Ward.fence(duel, { dice, fighterOf, foesOf, met, lineOf: f => lineOf(f, f.action.blow) });
 
     // What he sees of the man before him.
     function sight(f, rival, away) {
@@ -249,7 +252,8 @@
     // breath, it is too late.
     function meet(by) {
       const { action: a } = by, rival = duel.fighters[a?.rival];
-      if (!a?.blow || a.fate || a.room === null || !rival || rival.dead || !shieldUp(rival)) return;
+      if (!a?.blow || a.fate || a.room === null || !rival || rival.dead) return;
+      if (!shieldUp(rival)) return fence.meet(by, rival);
       const { unblockable, meets = a.windup, drags, guard, off = 0 } = lists[fighterOf(by)][a.blow];
       if (unblockable) {
         if (!drags || a.t < a.windup - drags) return;
@@ -302,6 +306,7 @@
         again(f, f.action);
       }
       const guards = duel.fighters.map(meet).filter(Boolean);
+      duel.fighters.forEach(fence.land);
       duel.fighters.forEach(stay);
       return [...duel.fighters.filter(duck).map(f => ({ who: f.index, how: 'duck' })), ...guards];
     }
