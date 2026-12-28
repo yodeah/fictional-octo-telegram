@@ -228,7 +228,12 @@ public/fight.html ── <script> tags ─────────────�
      the weapons reach (`arm`).
    - `showcase-lineup.js` says who there is (`men`), reads `?bout=` and gives every bout the next pairing. `sprites/showcase/cast.json` lists the fighters that
      are baked, with their colors: add a new one there. The next bout's packs load while this one fights.
-   - `showcase.js` runs the bout with the game's `createBattle` and `step`. **On this page only** it holds idle rivals apart and friends out of each other's way,
+   - A bout starts with everybody's `stand` pack, small on every screen: they walk in and circle, and `wits.armed` allows no attack until `struck` and `blows` are
+     there. Then come `more`, the large pictures man by man where the screen shows them, and the next line-up.
+   - `showcase-feet.js` draws ring, life and name at each man's feet; the overhead bars are off (`lifeBars: false` in `Render.draw`).
+   - `showcase-bout.js` has the rules of a bout here, shared by the page and `node tools/showcase-balance.ts` (in `idle/`), which plays many bouts and
+     prints wins, attacks used and repeats.
+   - `showcase.js` runs the bout with the game's `createBattle` and `step`. **On this page only** the bout holds idle rivals apart and friends out of each other's way,
      plants the feet of whoever strikes, throws a victim by the `impact` of the blow, shows one word a fighter at a time, and keeps shields whole, since no
      pictures exist without one.
 

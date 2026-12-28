@@ -109,9 +109,10 @@
 
   // walk: { dx, stride, speed } shows the first fighter walking in or out, dx units from where they stand.
   // intro: 0 to 1 through the boss's introduction. fade: how black the screen is.
+  // lifeBars: false leaves the bars over fighters out, for a page that shows their life elsewhere.
   // near: the least the camera zooms in, for looking at one blow.
   // doors: { kinds, open, chosen, rest } draws the catacomb doors and stair; at rest the camera holds them.
-  function draw(duel, dt, { debug = false, pose, rigs, previewSprite, fighterSprite, walk, intro, fade = 0, bare = false, doors, unseen = false, near = 0 } = {}) {
+  function draw(duel, dt, { debug = false, pose, rigs, previewSprite, fighterSprite, walk, intro, fade = 0, bare = false, lifeBars = true, doors, unseen = false, near = 0 } = {}) {
     if (walk) {
       const hero = duel.fighters[0];
       duel = { ...duel, fighters: [{ ...hero, x: hero.x + walk.dx, vx: walk.speed, vy: 0, gait: 1, stride: walk.stride, action: null, dash: null }, ...duel.fighters.slice(1)] };
@@ -269,7 +270,7 @@
     if (pack) for (const f of duel.fighters) {
       if (f.kit.monster) creatureBar(duel, f);
       else if (!resting) labelFighter(f, place, bare);
-    } else if (!resting) fighterBars(duel, dt, place, panels);
+    } else if (!resting && lifeBars) fighterBars(duel, dt, place, panels);
     for (const f of duel.fighters) fearMark(duel, f);
     if (debug) {
       S.ctx.strokeStyle = '#fff';

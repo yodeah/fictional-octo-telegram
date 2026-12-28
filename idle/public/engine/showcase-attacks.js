@@ -17,14 +17,14 @@
   // opens    seconds his shield hangs low; hits: 2 sweeps two men; stops: knocks a windup out of his hands
   const lists = {
     gladius: {
-      slash: { room: 2.5, damage: 13, stance: 28, hurt: 'turn', falls: 'knees', likes: { far: 1.3 }, after: ['shove', 'rim'] },
-      slam: { room: 2.3, damage: 12, stance: 42, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { winding: 2 } },
-      stab: { room: 2.5, damage: 14, stance: 20, block: .06, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { guarding: 1.8 }, after: ['slam'] },
-      rising: { room: 2.3, damage: 14, stance: 30, hurt: 'turn', falls: 'back', likes: { winding: 1.5 }, after: ['slash', 'stab'] },
-      chop: { room: 2.4, damage: 20, stance: 44, hurt: 'rock', falls: 'knees', guard: 'high', likes: { reeling: 3 }, after: ['rising', 'kick'] },
-      rim: { room: 1.7, leap: .4, damage: 10, stance: 40, hurt: 'turn', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2, winding: 2 } },
-      shove: { room: 1.45, leap: .5, damage: 7, stance: 34, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2 } },
-      kick: { room: 1.6, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, guarding: 1.5 } }
+      slash: { room: 2.6, damage: 13, stance: 28, hurt: 'turn', falls: 'knees', likes: { far: 1.3 }, after: ['shove', 'rim'] },
+      slam: { room: 2.5, damage: 12, stance: 42, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { winding: 2 } },
+      stab: { room: 2.75, damage: 14, stance: 20, block: .06, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { guarding: 1.8 }, after: ['slam'] },
+      rising: { room: 2.4, damage: 14, stance: 30, hurt: 'turn', falls: 'back', likes: { winding: 1.5 }, after: ['slash', 'stab'] },
+      chop: { room: 2.5, damage: 20, stance: 44, hurt: 'rock', falls: 'knees', guard: 'high', likes: { reeling: 3 }, after: ['rising', 'kick'] },
+      rim: { room: 2.3, leap: .4, damage: 10, stance: 40, hurt: 'turn', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2, winding: 2 } },
+      shove: { room: 1.75, leap: .5, damage: 7, stance: 34, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2 } },
+      kick: { room: 2.1, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, guarding: 1.5 } }
     },
     maul: {
       slam: { room: 2.85, reach: 2.6, radius: 1.2, damage: 41, stance: 52, heavy: true, hurt: 'rock', falls: 'back', kind: 'blunt', guard: 'high', likes: { reeling: 2, far: 1.5 } },
@@ -99,6 +99,7 @@
   /** Directs who does what in one bout. `cast` are the loaded fighters in the duel's order; `seed` is for dice of its own. */
   function wits(duel, cast, seed) {
     const dice = seeded(seed ^ 0x5bd1e995), past = duel.fighters.map(() => []), ducked = duel.fighters.map(() => 0), daring = duel.fighters.map(() => 0), firm = [];
+    let armed = false;
     const roomOf = (f, name) => cast[f.index].blows[name].room ?? lists[fighterOf(f)][name].room;
     const variety = f => new Set(past[f.index].filter(name => name !== shared)).size;
     const foesOf = f => duel.fighters.filter(o => o.team !== f.team && !o.dead);
@@ -159,8 +160,14 @@
       Object.assign(a, {
         blow: name, name, weapon: `${fighter}:${name}`, alt: room !== null, kind: room !== null && room < 2 ? 'close' : 'attack', shape, rival: rival.index, room,
         windup: contact, active: ACTIVE, recover: seconds - contact - ACTIVE, lunge: 0, again, leap: blow.leap ?? 0,
-        reach: room === null ? own[name].to : blow.reach ?? room + SLACK, radius: blow.radius, spread: room === null ? undefined : blow.hits ? 2.6 : 1.1
+        reach: room === null ? own[name].to : blow.reach ?? room + SLACK, radius: blow.radius, spread: room === null ? undefined : blow.hits ? 2.6 : blow.kind === 'point' ? .6 : .85
       });
+    }
+
+    // Whose pictures of blows and wounds are still on their way walks about, but starts nothing, and nobody hits him.
+    const ready = () => armed ||= cast.every((clips, i) => clips.loaded('reel') && Object.keys(lists[fighterOf(duel.fighters[i])]).some(clips.loaded));
+    function wait() {
+      if (!ready()) for (const f of duel.fighters) f.readyAt = Math.max(f.readyAt, duel.time + .1);
     }
 
     /** Whether he means to come in close for his next blow. On his way there he starts nothing else, for a while. */
@@ -215,6 +222,7 @@
 
     /** One step after the game's own. Answers with the fighters who have just ducked. */
     function step(dt) {
+      wait();
       for (const f of duel.fighters) {
         begin(f);
         hold(f);
@@ -229,7 +237,8 @@
 
     /** Whether he has made up his mind to take on whoever reached him. */
     const stands = f => !!firm[f.index];
-    return { step, bold, stands, past };
+    wait();
+    return { step, bold, stands, past, get armed() { return ready(); } };
   }
 
   /** What he may do to a man so far away, or a step nearer. */

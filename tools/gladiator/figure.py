@@ -8,11 +8,12 @@ import body
 import flail
 import gear
 import kalypso
+import legionary
 import shieldmaiden
 from sdf import unit, vec
 
 # What each of them wears, carries and is built like: how thick his parts are drawn (person.py), and whose `body` it is.
-OUTFITS = {'gladius': (armor.dress, gear.carry, {'leg': 1.32}, None), 'maul': (armor.dress, gear.carry, {'leg': 1.36}, None),
+OUTFITS = {'gladius': (legionary.dress, legionary.carry, legionary.BUILD, None), 'maul': (armor.dress, gear.carry, {'leg': 1.36}, None),
            'flail': (flail.dress, flail.carry, flail.BUILD, None), 'arbalest': (arbalest.dress, arbalest.carry, arbalest.BUILD, arbalest.WOOL),
            'axe': (shieldmaiden.dress, shieldmaiden.carry, shieldmaiden.BUILD, shieldmaiden.under),
            'blades': (kalypso.dress, kalypso.carry, kalypso.BUILD, kalypso.under)}

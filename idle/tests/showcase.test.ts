@@ -1,11 +1,11 @@
 // The showcase: its loader, what its fighters are seen doing, and whole bouts on the page.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { browser, open, plain, settle } from './showcase-harness.ts';
+import { browser, fetchedAll, open, plain, settle } from './showcase-harness.ts';
 
 const names = ['Cassius', 'Drusus', 'Brutus', 'Varro'];
 
-test('GIVEN a visitor on a computer WHEN the page opens THEN the bar fills, only the fighters shown are fetched and all four walk in', async () => {
+test('GIVEN a visitor on a computer WHEN the page opens THEN the bar fills, the small pictures of standing and walking are enough for all four to walk in, and only then come the rest', async () => {
   const at = browser();
   at.run('showcase');
   assert.equal(at.ids['again']!.disabled, true, 'nothing to press while it loads');
@@ -13,13 +13,17 @@ test('GIVEN a visitor on a computer WHEN the page opens THEN the bar fills, only
   assert.equal(at.ids['bar']!.value, 1);
   assert.equal(at.ids['gate']!.hidden, true);
   assert.equal(at.ids['again']!.disabled, false);
-  const pictures = at.fetched.filter(name => name.endsWith('.pack'));
-  assert.equal(pictures.length, 4 * 8 * 3);
-  assert.deepEqual([...new Set(pictures.map(name => `${name.split('/')[0]} ${name.split('-')[2]}`))].sort(), ['arbalest red.pack', 'flail red.pack', 'gladius blue.pack', 'maul blue.pack']);
+  const pictures = () => at.fetched.filter(name => name.endsWith('.pack')), first = pictures(), { show } = { show: at.scope.HadesShowcase };
+  assert.ok(first.slice(0, 32).every(name => /-stand-\w+-small\.pack$/.test(name)) && first.length <= 32 + 6, `${first.length} files were asked for`);
+  assert.deepEqual([...new Set(first.map(name => `${name.split('/')[0]} ${name.split('-')[2]}`))].sort(), ['arbalest red', 'flail red', 'gladius blue', 'maul blue']);
+  assert.deepEqual([show.wits.armed, at.ids['late']!.hidden], [false, false]);
+  while (!show.wits.armed) await settle();
+  await settle();
+  assert.deepEqual([at.ids['late']!.hidden, Math.round(at.ids['weapons']!.value * 1e9)], [true, 1e9]);
+  assert.deepEqual([...new Set(pictures().slice(0, 96).map(name => name.split('-')[1]))], ['stand', 'struck', 'blows']);
   assert.deepEqual(plain(at.scope.HadesShowcase.duel.fighters.map((f: any) => `${f.team} ${f.name} ${f.weapon}`)), ['0 Cassius heavycrossbow', '0 Drusus flail', '1 Brutus maul', '1 Varro gladius']);
   await at.play(1.2);
   assert.match(at.ids['fps']!.textContent, /^(29|30|31) fps · 0\.0 ms · step 0$/);
-  assert.ok(at.ids['tags']!.children.every(tag => !tag.hidden && /translate\(\d+px, \d+px\)/.test(tag.style['transform']!)), 'every name hangs at its owner');
 });
 
 test('GIVEN a phone WHEN the page opens THEN it fetches the small pictures and unpacks only what it is about to show', async () => {
@@ -28,11 +32,13 @@ test('GIVEN a phone WHEN the page opens THEN it fetches the small pictures and u
   await at.play(20);
   assert.ok(at.show.cast[0].used <= 24e6, `${at.show.cast[0].used} pixels are unpacked`);
   assert.ok(at.bitmaps.made < 20 * 90, `${at.bitmaps.made} pictures were unpacked in 20 seconds`);
-  assert.equal((await open({ width: 900, dots: 1 })).fetched.every(name => !name.endsWith('.pack') || name.endsWith('-small.pack')), true, 'as does a plain small screen');
+  const plainScreen = await open({ width: 900, dots: 1 });
+  await fetchedAll(plainScreen);
+  assert.equal(plainScreen.fetched.every(name => !name.endsWith('.pack') || name.endsWith('-small.pack')), true, 'as does a plain small screen');
 });
 
 test('GIVEN a file that cannot be fetched WHEN the page opens THEN it says so and trying again starts the bout', async () => {
-  const at = await open({ broken: 'maul/4-blows' });
+  const at = await open({ broken: 'maul/4-stand' });
   assert.match(at.ids['loading']!.textContent, /could not be loaded/);
   assert.equal(at.ids['retry']!.hidden, false);
   at.on.broken = '';
@@ -43,7 +49,7 @@ test('GIVEN a file that cannot be fetched WHEN the page opens THEN it says so an
 });
 
 test('GIVEN a file of a fighter that fails WHEN trying again THEN the arena is not fetched twice and the bar still fills', async () => {
-  const at = await open({ broken: 'maul/4-blows' }), arena = () => at.fetched.filter(name => name.startsWith('arena/')).length;
+  const at = await open({ broken: 'maul/4-stand' }), arena = () => at.fetched.filter(name => name.startsWith('arena/')).length;
   await settle();
   const once = arena();
   at.on.broken = '';
@@ -115,13 +121,15 @@ test('GIVEN whole bouts WHEN they play THEN no fighter is ever painted by the ga
 test('GIVEN a link that names the fighters WHEN it opens THEN only they are fetched and fight, and a senseless one shows the usual four', async () => {
   const at = await open({ search: '?bout=flail-flail' }), cards = at.ids['cards']!.children;
   assert.deepEqual(plain(at.show.duel.fighters.map((f: any) => `${f.team} ${f.name} ${f.weapon}`)), ['0 Drusus flail', '1 Cato flail']);
+  await fetchedAll(at);
   assert.ok(at.fetched.every(name => name.startsWith('flail/') || name.startsWith('arena/') || name === 'cast.json'));
   assert.deepEqual(cards.map(card => [card.hidden, card.children[0]!.textContent]), [[false, 'Drusus'], [false, 'Cato'], [true, ''], [true, '']]);
   for (let i = 0; i < 40 && at.show.duel.winner === null; i++) await at.play(2);
   assert.equal(at.ids['verdict']!.textContent, 'stands over the fallen');
   for (const search of ['?bout=flail', '?bout=flail-dragon', '?bout=toString-flail']) assert.equal((await open({ search })).show.duel.fighters.length, 4);
-  const red = await open({ search: '?bout=sword-flail' });
-  assert.ok(red.fetched.some(name => name.startsWith('gladius/') && name.endsWith('-blue.pack')), 'a man baked in one color wears that');
+  const red = await open({ search: '?bout=sword-flail', blueOnly: 'gladius' });
+  const his = red.fetched.filter(name => name.startsWith('gladius/') && name.endsWith('.pack'));
+  assert.ok(his.length && his.every(name => name.includes('-blue')), 'a man baked in one color wears that');
 });
 
 test('GIVEN a wound that no blow of the moment dealt WHEN it is counted THEN nobody is thrown by it', async () => {

@@ -29,7 +29,7 @@
   /** Whose turn it is, bout after bout. `baked` says in which colors each fighter exists, `asked` are the sides of the address. */
   function roster(baked, asked) {
     const here = Object.keys(men).filter(man => baked[men[man].fighter]);
-    if (asked?.flat().every(man => here.includes(man))) return { next: () => asked };
+    if (asked?.flat().every(man => here.includes(man))) return { pairings: [asked], next: () => asked };
     const wears = (man, team) => baked[men[man].fighter].includes(COLORS[team]);
     const pairs = team => here.filter(man => wears(man, team)).flatMap((a, i, all) => all.slice(i + 1).map(b => [a, b]));
     const every = pairs(0).flatMap(red => pairs(1).filter(blue => !blue.some(man => red.includes(man))).map(blue => [red, blue]));
@@ -43,6 +43,8 @@
     const seen = sides => keysOf(sides).reduce((sum, [key, weight]) => sum + count(key) * weight, 0);
     let begun = false;
     return {
+      /** Every two against two there can be. */
+      pairings: every,
       /** The sides of the next bout: the usual four first, then whatever has been seen least. */
       next() {
         const sides = !begun ? USUAL : every.length ? every.reduce((a, b) => seen(b) < seen(a) ? b : a) : USUAL;

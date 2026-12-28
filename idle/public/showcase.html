@@ -16,7 +16,9 @@
     header p { margin-top: 4px; font-size: 16px; text-wrap: balance; }
     .stage { flex: 1 1 auto; background: #110d16; min-height: 320px; max-height: calc(100dvh - 230px); aspect-ratio: 1.9; margin: 0; }
     .stage canvas { position: absolute; left: 0; top: 0; }
-    #tags span { position: absolute; left: 0; top: 0; padding: 1px 8px; border-radius: 9px; background: #0b0710b8; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; transition: opacity .15s; }
+    #late { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 6px; justify-items: center; padding: 18px 0 0; background: linear-gradient(transparent, #0b0710d0); font-size: 15px; pointer-events: none; animation: late .4s 1s both; }
+    #late progress { width: 100%; height: 5px; accent-color: var(--gold); }
+    @keyframes late { from { opacity: 0; } }
     #gate { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 20px; background: radial-gradient(circle at 50% 40%, #3b2440, #110d16 75%); text-align: center; font-size: 17px; }
     #gate progress { width: min(320px, 80%); height: 12px; accent-color: var(--gold); }
     #result { top: 9%; }
@@ -40,7 +42,6 @@
       .stage { aspect-ratio: auto; height: 58dvh; max-height: none; flex: none; }
       header p { font-size: 15px; }
       #cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-      #tags span { font-size: 11px; padding: 0 6px; }
       .deck button { flex: 1; min-width: 0; }
       .deck p { width: 100%; margin: 0; text-align: center; }
     }
@@ -91,8 +92,10 @@
   <script src="./engine/showcase-arena.js" defer></script>
   <script src="./engine/showcase-cast.js" defer></script>
   <script src="./engine/showcase-lineup.js" defer></script>
+  <script src="./engine/showcase-feet.js" defer></script>
   <script src="./engine/showcase-attacks.js" defer></script>
   <script src="./engine/showcase-moves.js" defer></script>
+  <script src="./engine/showcase-bout.js" defer></script>
   <script src="./engine/showcase.js" defer></script>
 </head>
 <body>
@@ -104,7 +107,7 @@
     <div class="stage">
       <canvas id="ground" aria-hidden="true"></canvas>
       <canvas id="arena" aria-label="Gladiators in red fight gladiators in blue in a pit over a lake of lava"></canvas>
-      <div id="tags" aria-hidden="true"><span hidden></span><span hidden></span><span hidden></span><span hidden></span></div>
+      <div id="late" role="status" hidden>They size each other up… <progress id="weapons" max="1" value="0" aria-label="Loading the attacks"></progress></div>
       <div id="result" class="result" role="status" hidden><span id="winner"></span><strong id="verdict"></strong></div>
       <div id="gate">
         <span id="loading" role="status">The gladiators are arming…</span>

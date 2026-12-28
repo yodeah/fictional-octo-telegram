@@ -66,12 +66,11 @@ function stuffed(fighter: string, sheet: string): Uint8Array {
 
 /** The page on the real engine and the shipped indexes. `broken` is part of a file name that can't be fetched, `full` gives
  * everyone every attack, in both colors, and `drawn: false` leaves the drawing out, for many bouts. */
-export function browser({ width = 1200, dots = 2, broken = '', search = '', full = false, drawn = true } = {}) {
+export function browser({ width = 1200, dots = 2, broken = '', search = '', full = false, drawn = true, blueOnly = '' } = {}) {
   const page = renderPage(), scope = page.scope as any;
-  const ids = Object.fromEntries(['again', 'slow', 'retry', 'loading', 'gate', 'bar', 'result', 'winner', 'verdict', 'score', 'fps', 'about'].map(id => [id, new Element()]));
+  const ids = Object.fromEntries(['again', 'slow', 'retry', 'loading', 'gate', 'bar', 'result', 'winner', 'verdict', 'score', 'fps', 'about', 'late', 'weapons'].map(id => [id, new Element()]));
   ids['cards'] = new Element(4);
   for (const card of ids['cards'].children) card.children = [new Element(), new Element()];
-  ids['tags'] = new Element(4);
   const canvas = fakeCanvas(page.trace, 900, 470);
   const frames: ((now: number) => void)[] = [], fetched: string[] = [], bitmaps = { made: 0, closed: 0 }, on = { broken, blind: false };
   let now = 0;
@@ -82,14 +81,16 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
       getElementById: (id: string) => id === 'arena' ? canvas : id === 'ground' ? { getContext: (): null => null } : ids[id]
     },
     fetch: (url: URL) => {
+      // As from a network: never at once.
+      const come = <T>(answer: T) => new Promise<T>(done => setImmediate(() => done(answer)));
       fetched.push(url.href.split('sprites/')[1]!.replace('showcase/', ''));
       const ok = (full || existsSync(url)) && !(on.broken && url.href.includes(on.broken));
       const [, fighter, file] = /showcase\/(?:(\w+)\/)?(.+)/.exec(url.href) ?? [];
       if (full && file) {
         const text = file === 'cast.json' ? JSON.stringify(Object.fromEntries(Object.keys(owed).map(name => [name, ['red', 'blue']]))) : file === 'index.json' ? JSON.stringify(known[fighter!] ??= promised(fighter!)) : '';
-        return Promise.resolve({ ok, json: () => Promise.resolve(JSON.parse(text)), arrayBuffer: () => Promise.resolve(stuffed(fighter!, file.split('-').slice(0, 2).join('-')).buffer) });
+        return come({ ok, json: () => Promise.resolve(JSON.parse(text)), arrayBuffer: () => Promise.resolve(stuffed(fighter!, file.split('-').slice(0, 2).join('-')).buffer) });
       }
-      return Promise.resolve({ ok, json: () => Promise.resolve(JSON.parse(readFileSync(url, 'utf8'))), blob: () => Promise.resolve({ parts: [readFileSync(url)] }), arrayBuffer: () => Promise.resolve(new Uint8Array(readFileSync(url)).buffer) });
+      return come({ ok, json: () => Promise.resolve({ ...JSON.parse(readFileSync(url, 'utf8')), ...blueOnly && (file === 'cast.json' ? { [blueOnly]: ['blue'] } : fighter === blueOnly ? { teams: ['blue'] } : {}) }), blob: () => Promise.resolve({ parts: [readFileSync(url)] }), arrayBuffer: () => Promise.resolve(new Uint8Array(readFileSync(url)).buffer) });
     },
     Blob: class { parts: Uint8Array[]; constructor(parts: Uint8Array[]) { this.parts = parts; } },
     // A picture's size is in its first bytes: a real one says RIFF … WEBP.
@@ -105,8 +106,9 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
     const file = new URL(`engine/${name}.js`, folder);
     runInContext(readFileSync(file, 'utf8'), scope, { filename: file.href });
   };
-  for (const part of ['pace', 'ground', 'crowd', 'life', 'arena', 'cast', 'lineup', 'attacks']) run(`showcase-${part}`);
+  for (const part of ['pace', 'ground', 'crowd', 'life', 'arena', 'cast', 'lineup', 'feet', 'attacks']) run(`showcase-${part}`);
   run('showcase-moves');
+  run('showcase-bout');
   if (!drawn) Object.assign(scope.HadesRender, { draw() {}, onEvent() {} });
   return {
     scope, ids, canvas, fetched, bitmaps, on, run, trace: page.trace,
@@ -122,11 +124,19 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
   };
 }
 
+/** The page with everybody armed; the rest is still on its way. */
 export async function open(options = {}) {
   const at = browser(options);
   at.run('showcase');
-  await at.scope.HadesShowcase.ready;
-  return { ...at, show: at.scope.HadesShowcase };
+  const show = at.scope.HadesShowcase;
+  await show.ready;
+  for (let i = 0; i < 200 && show.wits && !show.wits.armed; i++) await settle();
+  return { ...at, show };
+}
+
+/** Until there is nothing left to fetch. */
+export async function fetchedAll(at: { show: { busy: boolean } }) {
+  for (let i = 0; i < 20 || i < 5000 && at.show.busy; i++) await settle();
 }
 
 export const settle = () => new Promise(setImmediate);

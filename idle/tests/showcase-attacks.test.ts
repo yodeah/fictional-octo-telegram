@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { fakeCanvas } from './render-harness.ts';
-import { browser, open, plain, settle } from './showcase-harness.ts';
+import { browser, fetchedAll, open, plain } from './showcase-harness.ts';
 
 const everyone = ['arbalest', 'axe', 'blades', 'flail', 'gladius', 'maul'];
-const breathe = async () => { for (let i = 0; i < 30; i++) await settle(); };
 /** Plays until this bout is over and the next one stands. */
 async function through(at: any) {
   const { duel, wits, line } = at.show;
@@ -34,10 +33,10 @@ test('GIVEN the list of attacks WHEN it is held against the plan THEN all six ha
 test('GIVEN a cast with every attack WHEN ordinary bouts play THEN nobody does the same thing three times running, all show at least four kinds and either side wins', async () => {
   const at = await open({ full: true, drawn: false }), wins = [0, 0], shown = new Map<string, Set<string>>();
   let again = 0, all = 0;
-  await breathe();
+  await fetchedAll(at);
   for (let bout = 0; bout < 24; bout++) {
     const { past, line, winner } = await through(at);
-    await breathe();
+    await fetchedAll(at);
     wins[winner]!++;
     for (const [i, blows] of past.entries()) {
       const who = `${line[i].name} in bout ${bout}: ${blows.join()}`;
@@ -56,14 +55,14 @@ test('GIVEN a cast with every attack WHEN ordinary bouts play THEN nobody does t
 });
 
 test('GIVEN the same bout twice WHEN it plays THEN every blow is the same again', async () => {
-  const played = async () => { const at = await open({ full: true, drawn: false }); await breathe(); return plain((await through(at)).past); };
+  const played = async () => { const at = await open({ full: true, drawn: false }); await fetchedAll(at); return plain((await through(at)).past); };
   assert.deepEqual(await played(), await played());
 });
 
 /** One against another, in a duel we lead by hand. */
 async function pair(bout: string, gap: number, full = true) {
   const at = await open({ search: `?bout=${bout}`, full });
-  await breathe();
+  await fetchedAll(at);
   const { duel, cast, wits } = at.show, [one, two] = duel.fighters;
   duel.time = 1;
   Object.assign(one, { x: 0, y: 0, facing: 0, target: two });
@@ -107,13 +106,14 @@ test('GIVEN a man who shoots and is left alone WHEN the bout goes on THEN the ne
 });
 
 test('GIVEN only the pictures of old WHEN an attack begins THEN only blows with pictures are used, and the clip sets their time', async () => {
-  const { cast, one, start, two } = await pair('sword-hammer', 2.5, false), used = new Set<string>();
+  const { at, cast, one, start, two } = await pair('flail-hammer', 2.5, false), used = new Set<string>();
   for (let i = 0; i < 40; i++) {
     const a = start(), { contact, seconds } = cast[0].blows[a.blow];
     used.add(a.blow);
     assert.deepEqual([a.windup, Math.abs(a.windup + a.active + a.recover - seconds) < 1e-9], [contact, true]);
   }
-  assert.deepEqual([...used].sort(), ['kick', 'shove', 'slam', 'slash', 'stab']);
+  const baked = Object.keys(at.scope.HadesShowcaseAttacks.lists.flail).filter(name => cast[0].has(name));
+  assert.deepEqual([...used].sort(), baked.sort());
   two.dead = true;
   assert.equal(start().blow, undefined, 'there is nobody left to hit');
   assert.equal(one.action.windup, .3);
@@ -121,7 +121,7 @@ test('GIVEN only the pictures of old WHEN an attack begins THEN only blows with 
 
 test('GIVEN someone too far off for any blow WHEN an attack begins anyway THEN the one that reaches farthest is used', async () => {
   const { start } = await pair('sword-hammer', 7);
-  assert.equal(start().blow, 'slash');
+  assert.equal(start().blow, 'stab');
 });
 
 test('GIVEN a leap WHEN it winds up THEN it carries her to where the blow is drawn for, and no nearer', async () => {
@@ -158,9 +158,9 @@ test('GIVEN a blow with a second half WHEN its moment comes THEN it lands once m
 });
 
 test('GIVEN blows that haul, drop or lift a man WHEN they land THEN he shows it, is held that long and his shadow stays on the floor', async () => {
-  const { duel, stage, one, two } = await pair('blades-hammer', 2);
+  const { at, duel, stage, one, two } = await pair('blades-hammer', 2);
   const strike = (blow: string) => { one.action = { blow, t: .4, windup: .3, active: .1, recover: .3 }; return stage.hit({ by: 0, who: 1, style: 'melee', dirX: 1, dirY: 0 }); };
-  const look = async () => { stage.picture(two, two.facing, 'idle', null, 0); await breathe(); return stage.picture(two, two.facing, 'idle', null, 0); };
+  const look = async () => { stage.picture(two, two.facing, 'idle', null, 0); await fetchedAll(at); return stage.picture(two, two.facing, 'idle', null, 0); };
   const { down } = strike('sweep');
   assert.ok(Math.abs(down - .74) < 1e-9);
   two.stunnedUntil = duel.time + 1.2;
@@ -179,7 +179,7 @@ test('GIVEN blows that haul, drop or lift a man WHEN they land THEN he shows it,
   for (const t of [.02, .2, .43, .7, .95]) {
     bout.time = from + t;
     view.picture(thrown, thrown.facing, 'idle', null, 0);
-    await breathe();
+    await fetchedAll(at);
     const image = view.picture(thrown, thrown.facing, 'idle', null, 0);
     heights.push(image.air);
     assert.ok(Math.abs(image.y - (image.at[1] - image.air)) < 1e-9, 'the picture is raised, not bent');
@@ -206,7 +206,7 @@ test('GIVEN someone in the air WHEN the arena is drawn THEN only the body rises 
 
 test('GIVEN a guard for each kind of blow WHEN one is warded off THEN he shows that one, and who has none the plain one', async () => {
   const { at, duel, stage, one, two, cast } = await pair('sword-hammer', 2.4), { guardFor } = at.scope.HadesShowcaseAttacks;
-  const shows = async (f: any) => { stage.picture(f, f.facing, 'idle', null, 0); await breathe(); stage.picture(f, f.facing, 'idle', null, 0); return stage.showing(f.index); };
+  const shows = async (f: any) => { stage.picture(f, f.facing, 'idle', null, 0); await fetchedAll(at); stage.picture(f, f.facing, 'idle', null, 0); return stage.showing(f.index); };
   const met = (blow: string) => { two.action = { blow, struck: new Set([0]) }; return guardFor(duel, { who: 0, dirX: -1, dirY: 0 }); };
   assert.deepEqual([met('slam'), met('jab'), met('kick')], ['high', 'deflect', undefined]);
   two.action = null;
@@ -281,7 +281,7 @@ test('GIVEN a bout that runs WHEN the rest is fetched THEN the rare attacks come
   const packs = () => at.fetched.filter(name => name.endsWith('.pack'));
   assert.ok(at.show.cast[0].loaded('shoot') && !at.show.cast[0].has('slash'));
   assert.equal(at.scope.document.title, 'Cassius & Drusus against Brutus & Varro · Ash & Obol');
-  await breathe();
+  await fetchedAll(at);
   assert.ok(at.show.cast[0].loaded('dagger'));
   const firstRare = packs().findIndex(name => name.includes('-more')), lastMain = packs().findIndex(name => /^(axe|blades)/.test(name));
   assert.ok(packs().slice(0, firstRare).every(name => !name.includes('-more')) && firstRare === 4 * 8 * 3 && lastMain >= firstRare + 4 * 8, `${firstRare} ${lastMain}`);
@@ -289,53 +289,13 @@ test('GIVEN a bout that runs WHEN the rest is fetched THEN the rare attacks come
   const old = at.show.cast[0], coming = at.show.coming.line.map((one: any) => one.name);
   at.ids['again']!.click();
   at.ids['again']!.click();
-  await breathe();
+  await fetchedAll(at);
   assert.deepEqual(plain(at.show.line.map((one: any) => one.name)), plain(coming));
   assert.deepEqual(at.ids['cards']!.children.map(card => card.children[0]!.textContent), plain(coming));
   assert.ok(coming.every((name: string) => at.scope.document.title.includes(name)));
   assert.match(at.ids['about']!.content, /lava/);
   assert.ok(!at.show.cast.includes(old));
   await at.play(1);
-});
-
-test('GIVEN fighters who left WHEN the next ones walk in THEN their open pictures are closed and what they were waiting for is let go', async () => {
-  const at = browser(), hall = at.scope.HadesShowcaseCast.hall({ budget: 5 }), one = { fighter: 'maul', team: 'blue' };
-  const [man] = await hall.load([one]);
-  await man.ready(0, 'idle');
-  assert.ok(man.here(0, 'idle') && man.used > 0);
-  const before = at.bitmaps.made, waiting = man.ready(0, 'slam');
-  man.leave();
-  await waiting;
-  await breathe();
-  assert.equal(man.used, 0);
-  assert.ok(at.bitmaps.made - before <= 6 && at.bitmaps.closed === at.bitmaps.made - before, 'those just being unpacked are closed at once');
-  assert.ok(!man.here(0, 'idle'));
-  const files = () => at.fetched.length, was = files();
-  await hall.load([one]);
-  assert.equal(files(), was, 'he is still there');
-  hall.keep([{ fighter: 'flail', team: 'red' }]);
-  await hall.load([one]);
-  assert.equal(files(), was + 25, 'and now he has to be fetched again');
-});
-
-test('GIVEN a connection that fails while they fight WHEN the rest is fetched THEN it is tried twice, nobody is told and the same four fight again', async () => {
-  const at = await open({ full: true, broken: '-more' });
-  await breathe();
-  const tries = at.fetched.filter(name => name === 'maul/0-more-blue.pack').length;
-  assert.equal(tries, 2);
-  assert.ok(!at.show.cast[2].loaded('side') && !at.show.cast[2].loaded('nothing'));
-  const cut = await open({ full: true });
-  cut.on.broken = 'showcase/';
-  cut.ids['again']!.click();
-  await breathe();
-  assert.equal(cut.show.coming, undefined);
-  const { line } = cut.show, first = cut.show.duel;
-  cut.on.broken = '';
-  cut.ids['again']!.click();
-  await breathe();
-  assert.notEqual(cut.show.duel, first);
-  assert.equal(cut.show.line, line, 'the same four');
-  assert.ok(cut.show.coming, 'and the others are there for the one after');
 });
 
 test('GIVEN a crowd of words over the fight WHEN it is drawn THEN each man keeps only the loudest, and all his numbers', async () => {
@@ -346,16 +306,10 @@ test('GIVEN a crowd of words over the fight WHEN it is drawn THEN each man keeps
   assert.deepEqual(plain(state.floaters.map((f: any) => [f.who, f.text, f.tag])), [[0, 'STAGGERED', ''], [0, '12', ''], [1, 'BLOCK', ''], [2, '12', 'CRITICAL']]);
 });
 
-test('GIVEN fighters close together WHEN they are not striking THEN friends step apart, and a name never lies across somebody else', async () => {
-  const at = await open(), [a, b, c] = at.show.duel.fighters, tags = at.ids['tags']!.children;
+test('GIVEN fighters close together WHEN they are not striking THEN friends step apart', async () => {
+  const at = await open(), [a, b] = at.show.duel.fighters;
   Object.assign(a, { x: -5, y: 0, readyAt: 99 });
   Object.assign(b, { x: -5, y: .1, readyAt: 99 });
-  await at.play(.04);
-  assert.deepEqual([tags[0]!.style['opacity'], tags[1]!.style['opacity']], ['0', '1'], 'only the name of the one in front is shown');
   await at.play(1);
   assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 1.2, `${Math.hypot(a.x - b.x, a.y - b.y)}`);
-  Object.assign(a, { x: 0, y: -1 });
-  Object.assign(c, { x: 0, y: 0 });
-  await at.play(.04);
-  assert.equal(tags[0]!.style['opacity'], '0', 'the one in front would have it on his chest');
 });

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 04:37 +0100 · Varro with eight moves, and a showcase that starts at once
+
+Varro is made anew: upright behind his shield, sword in plain view, in red as well as blue, with a rising backhand, an overhead chop and a sideways blow with the shield's rim beside his slash, stab, bash, shove and kick. The showcase begins within seconds, as the fighters circle each other while their weapons still load. Life is now an arc at each fighter's feet, so nothing covers the fight.
+
+**Check:** open [Varro against Kalypso](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=sword-blades) and count his different blows.
+
 ### 2026-12-28 01:30 +0100 · Kalypso dances in with sword and dagger
 
 The sixth fighter of the showcase is its lightest and fastest: Kalypso, white dreadlocks to one side, a tattooed arm and a wavy dagger beside her sword. She lunges and pulls the blade across, cuts twice, drags a shield aside and rips past it, leaps with both blades and sweeps legs away. She has no shield, so she crosses her blades, spins out of a blow or ducks under it.

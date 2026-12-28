@@ -42,7 +42,10 @@ test('GIVEN a bout WHEN any fighter is asked for a move THEN he has it: standing
   for (const fighter of fighters) {
     const names = clips[fighter]!.map(c => c.name);
     for (const name of ['idle', 'run', 'dash', 'brace', 'hurt:fold', 'hurt:rock', 'hurt:turn', 'reel', 'stun', 'dead', 'dead:knees']) assert.ok(names.includes(name), `${fighter} ${name}`);
-    assert.deepEqual([...new Set(clips[fighter]!.map(c => c.sheet))].sort(), ['blows', 'stand', 'struck']);
+    // Attacks that load behind the first bout are on a sheet of their own, once he has more than the first three.
+    const later = clips[fighter]!.filter(c => c.sheet === 'more');
+    assert.ok(later.every(c => c.contact), `${fighter} waits for nothing but attacks`);
+    assert.deepEqual([...new Set(clips[fighter]!.map(c => c.sheet))].filter(sheet => sheet !== 'more').sort(), ['blows', 'stand', 'struck']);
   }
 });
 

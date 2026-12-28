@@ -3,6 +3,6 @@
   "axe": ["red", "blue"],
   "blades": ["red", "blue"],
   "flail": ["red", "blue"],
-  "gladius": ["blue"],
+  "gladius": ["red", "blue"],
   "maul": ["blue"]
 }

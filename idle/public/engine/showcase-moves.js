@@ -3,7 +3,7 @@
 (function () {
   const TURN = Math.PI * 2, K = .64, Z = .80;
   const { likely, lineOf } = window.HadesShowcaseAttacks;
-  const REEL = .62, RISE = .16, STEADY = .13, GRAVITY = 9, PEAK = .22, CREST = .3;
+  const REEL = .62, SETTLE = .35, RISE = .16, STEADY = .13, GRAVITY = 9, PEAK = .22, CREST = .3;
   // Who has no pictures of being hauled or driven down shows the nearest he has.
   const lesser = { drag: 'turn', knee: 'fold' }, held = ['hurt:drag', 'hurt:knee'];
   // What he is thrown up for: seconds in the air, by how high.
@@ -21,7 +21,7 @@
 
   /** Directs one bout. `cast` are the loaded fighters in the duel's order. */
   function direct(duel, cast) {
-    const states = duel.fighters.map(() => ({ view: undefined, stunned: false, guarded: -9, guard: 'brace', foreseen: -9 }));
+    const states = duel.fighters.map(() => ({ view: undefined, stunned: false, guarded: -9, guard: 'brace', foreseen: -9, next: [0, 0], shift: [0, 0] }));
 
     // He turns to another side only once he is well past it, so he never flickers between two.
     function sideOf(f, state, angle) {
@@ -41,7 +41,7 @@
       const { rival } = state;
       // The mark is chosen while he still winds up; from there on the blow goes where it goes.
       if (room && rival && a.t < a.windup * (lineOf(f, name).leap ? 1 : .8)) {
-        const x = rival.x - f.x, y = rival.y - f.y, cos = Math.cos(angle), sin = Math.sin(angle);
+        const his = states[rival.index].shift, x = rival.x - his[0] - f.x + state.shift[0], y = rival.y - his[1] - f.y + state.shift[1], cos = Math.cos(angle), sin = Math.sin(angle);
         // What he will still jump himself is not missing.
         const short = x * cos + y * sin - room, on = clamp(short - clamp(short, 0, a.leap ?? 0), -.8, .9), side = clamp(y * cos - x * sin, -.6, .6);
         state.aside = [on * cos - side * sin, on * sin + side * cos];
@@ -102,17 +102,35 @@
       return t < hurt?.air ? GRAVITY / 2 * t * (hurt.air - t) : 0;
     }
 
+    // A blow carries his hips far from the place the game has him at. Broken off, he is not back there in an instant: he falls
+    // where he is, or gives the way back while he reels.
+    function settle(f, state, name, body) {
+      if (name !== state.name) {
+        const [x, y] = state.body ?? body;
+        state.rest = { x: x - body[0], y: y - body[1], at: duel.time };
+      }
+      const left = f.dead ? 1 : clamp(1 - (duel.time - state.rest.at) / SETTLE, 0, 1) ** 2;
+      return [state.rest.x * left, state.rest.y * left];
+    }
+
     /** The renderer's question: what does this fighter look like now? */
     function picture(f, facing, anim, _shape, progress) {
       const clip = cast[f.index], state = states[f.index];
-      const [name, at, angle, [x, y] = [0, 0]] = doing(f, facing, anim, progress);
+      let [name, at, angle, [x, y] = [0, 0]] = doing(f, facing, anim, progress);
+      // Whatever happens, he is never without a picture.
+      if (!clip.loaded(name)) [name, at, angle] = ['idle', duel.time * .8, facing];
       const view = angle === undefined ? state.view : sideOf(f, state, angle), frame = clip.frameOf(name, at);
       const image = clip.picture(view, name, frame) ?? state.last;
       if (!image || image.gone) return;
       state.last = image;
+      const [hips, ahead, aside, high] = clip.marks[name][frame], turn = view * TURN / 16, air = height(state) * Z;
+      const body = [x + hips * Math.cos(turn), y + hips * Math.sin(turn)], [restX, restY] = settle(f, state, name, body);
       state.name = name;
-      const [, ahead, aside, high] = clip.marks[name][frame], turn = view * TURN / 16, air = height(state) * Z;
-      // His life hangs clear of the crest.
+      state.body = [body[0] + restX, body[1] + restY];
+      state.next = f.dead ? [restX, restY] : clip.blows[name] ? state.body : [restX, restY];
+      x += restX - state.shift[0];
+      y += restY - state.shift[1];
+      // The numbers hang clear of the crest.
       const head = [x + ahead * Math.cos(turn) - aside * Math.sin(turn), (y + ahead * Math.sin(turn) + aside * Math.cos(turn)) * K - high * Z - air - CREST];
       // The renderer keeps the shadow of what is up in the air down on the floor.
       return Object.assign(image, { x: image.at[0] + x, y: image.at[1] + y * K - air, air, head });
@@ -153,7 +171,10 @@
       }
     }
 
-    return { picture, hit, guard, guarding, loosed, foresee, showing: index => states[index].name };
+    /** How far from his place his body is, for what lies at his feet. The pictures reckon with it until it is asked again. */
+    const shift = index => states[index].shift = states[index].next;
+
+    return { picture, shift, hit, guard, guarding, loosed, foresee, showing: index => states[index].name };
   }
 
   window.HadesShowcaseMoves = { direct, blowOf, momentOf };
