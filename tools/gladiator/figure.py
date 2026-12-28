@@ -6,6 +6,7 @@ import arbalest
 import armor
 import body
 import brawler
+import demon
 import flail
 import gear
 import kalypso
@@ -21,7 +22,8 @@ OUTFITS = {'gladius': (legionary.dress, legionary.carry, legionary.BUILD, None),
            'axe': (shieldmaiden.dress, shieldmaiden.carry, shieldmaiden.BUILD, shieldmaiden.under),
            'blades': (kalypso.dress, kalypso.carry, kalypso.BUILD, kalypso.under),
            'knight': (knight.dress, knight.carry, knight.BUILD, knight.under),
-           'wizard': (wizard.dress, wizard.carry, wizard.BUILD, wizard.under)}
+           'wizard': (wizard.dress, wizard.carry, wizard.BUILD, wizard.under),
+           'demon': (demon.dress, demon.carry, demon.BUILD, demon.under)}
 SHIELD = ('Shield face', 'Shield back', 'Shield rim', 'Boss', 'Grip bar')
 
 

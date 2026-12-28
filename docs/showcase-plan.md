@@ -117,11 +117,12 @@ Shared work, done here once:
 
 **The attack contract**, for `tools/gladiator/` and the page alike
 
-- A fighter is named by his folder: `gladius`, `maul`, `flail`, `arbalest`, `axe` (Astrid), `blades` (Kalypso), `knight` (Corvin) and `wizard` (Isidor).
+- A fighter is named by his folder: `gladius`, `maul`, `flail`, `arbalest`, `axe` (Astrid), `blades` (Kalypso), `knight` (Corvin), `wizard` (Isidor) and `demon` (Azramel).
 - Clip names. `axe`: `cleave`, `backhand`, `hook`, `bash`, `kick`. `blades`: `lunge`, `cross`, `hook`, `leap`, `sweep`. New for `gladius`: `rising`, `chop`, `rim`. `maul`: `side`,
   `up`, `jab`. `flail`: `smash`, `bash`, `whirl`. `arbalest`: `dagger`, `backslash`, `shove`, `kick`, `snap`.
   `knight`: `cleave`, `feint`, `sweep`, `double`, `thrust`, `answer`, `thwart`, `withdraw`, `rise`, `whirl` and `pommel` with both hands, `lunge`, `charge` and `kick` with one, and `halfsword` with the left on the blade.
   `wizard`: `fire`, `frost`, `storm`, `smash`, `sweep`, `jab`, `dagger`, `kick`, and `brace:blink` as he vanishes.
+  `demon`: `cleave`, `reap`, `pierce`, `nova`, `fire`, `ambush`, `kick`, and `brace:bats`, `brace:wings` and `brace:veil` for his three ways of being gone.
 - Guards are `brace` (against blades) and, where a fighter has them, `brace:deflect` (thrusts, bolts), `brace:high` (hammers, overhead blows), `brace:spin` and `brace:duck`. A guard with a `contact` meets the blow at that moment of its clip.
 - `caught:NAME` is what becomes of the blow NAME when a shield stops it, for the 3D models only ([how a block works](architecture.md)). Kalypso (`blades.cjs`) and Corvin (`knight-caught.cjs`) have them.
 - The clip sets the time: `contact` is the page's windup, `seconds` its end. A second blow in the same clip has its moment in `again` (seconds).
@@ -199,6 +200,13 @@ him gets a blade for close quarters in the same way.
 ## Handover
 
 What the next stage must know: names of new functions and files, decisions taken for the user, what is missing. Newest first, at most ten lines a stage.
+
+### Azramel, the demon lord (2026-12-28)
+
+- A first version to try out, after a picture of the user's (not in git, don't publish it): ram's horns, ash-violet skin, purple coat with a crimson front, gold bracers and greaves, hooves, bat wings, a tail with a flame, a long sword in one hand.
+- Made to stand alone against two or three. His health depends on how many they are (`against` in `showcase-lineup.js`). He wins 55 in 100 against two (168 bouts), 52 against three (168), 51 against four (70), and every duel. Pairs with Isidor beat him six times in seven.
+- What he can do: `nova` (a ring of fire), `fire`, bats, a beat of his wings, and out of sight to somebody's back for `ambush`, his hardest blow. Rules in `showcase-demon.js`, looks in `showcase-bats.js`.
+- Open: the book on his belt has no use, his face does not move, and there are no sounds of his own.
 
 ### Isidor, the wizard (2026-12-28)
 

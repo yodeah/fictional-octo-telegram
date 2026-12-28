@@ -1,6 +1,7 @@
 // What the wizard's magic looks like: fire that bursts, a shard of ice, the block it locks a man in and how that breaks, the circle that closes under
 // whoever the storm is meant for, and the lightning. Part of the sparks (showcase-sparks.js), whose light, dust and needles it uses. Only looks.
 (function () {
+  const { dark } = window.HadesShowcaseBats;
   const TURN = Math.PI * 2, K = .64, rand = (a, b) => a + Math.random() * (b - a);
   const LIGHTNING = .42, JITTER = .055, SKY = 11, KINKS = 11;
   // The ice: how far it reaches round a man on the floor, how high its corners are, how fast it grows, and its sides from dark to bright.
@@ -17,6 +18,7 @@
   /** `tools` are the sparks' own: spit, puff, chip, flash, and `particles()`, where they all go. */
   function conjure({ spit, puff, chip, flash, particles }) {
     let bolts = [], casts = [], iced = [];
+    const demon = dark({ spit, puff, chip, flash, particles });
 
     // Fire bursts on a man: tongues of sparks all round and upward, and smoke after them.
     function burst({ x, y }) {
@@ -118,6 +120,7 @@
       /** Something happened in the fight. Says whether it was magic. */
       hear(e, duel) {
         const f = duel.fighters[e.who];
+        if (demon.hear(e, duel)) return true;
         if (e.type === 'blink') vanish(e);
         else if (e.type === 'bolt') thunder(e);
         else if (e.type === 'broken') chill(f);
@@ -128,6 +131,7 @@
       },
       /** Once a picture, before anything is drawn. */
       step(duel, dt) {
+        demon.step(duel, dt);
         for (const bolt of bolts) {
           bolt.age += dt;
           if (Math.floor(bolt.age / JITTER) === bolt.drawn) continue;
@@ -158,11 +162,15 @@
         }
       },
       /** Under everyone. */
-      low(ctx, sx, sy, unit) { for (const one of casts) circle(ctx, one, sx, sy, unit); },
+      low(ctx, sx, sy, unit) {
+        demon.low(ctx, sx, sy, unit);
+        for (const one of casts) circle(ctx, one, sx, sy, unit);
+      },
       /** Over everyone. */
       high(ctx, duel, sx, sy, unit) {
         for (const p of duel?.projectiles ?? []) if (p.frost) shard(ctx, p, sx, sy, unit);
         for (const bolt of bolts) lightning(ctx, bolt, sx, sy, unit);
+        demon.high(ctx, sx, sy, unit);
       },
       /** The block round a man who has been in it for `age` seconds, over him alone. */
       ice(ctx, { x, y }, age, sx, sy, unit) {
@@ -199,7 +207,10 @@
         }
         ctx.restore();
       },
-      clear() { [bolts, casts, iced] = [[], [], []]; }
+      clear() {
+        [bolts, casts, iced] = [[], [], []];
+        demon.clear();
+      }
     };
   }
 

@@ -38,7 +38,7 @@
       return name.startsWith('hurt') ? STRUCK : name.startsWith('caught') ? THROWN : name.startsWith('walk') ? SETS_OFF : calm ? Math.min(LEAVES, (clips[name].contact ?? 1) * BEFORE) : FADE;
     }
 
-    function show(name, at, angle, now, part, bears) {
+    function show(name, at, angle, now, part, bears, seen) {
       const first = drawn < 0;
       if (name + part !== doing) {
         const last = shownNow;
@@ -72,6 +72,7 @@
         canvas.height = Math.max(canvas.height, Math.ceil(high * ROOM / 64) * 64);
       }
       brush.clearRect(0, 0, canvas.width, canvas.height);
+      brush.globalAlpha = seen;
       brush.drawImage(paint.canvas, 0, paint.canvas.height - high, wide, high, 0, 0, wide, high);
       // The whole canvas is his picture, also where it is empty.
       const unit = place.w / wide;
@@ -87,12 +88,13 @@
       markAt: model.markAt, marks: Object.fromEntries(names.map(name => [name, model.clips[name].marks])),
       blows: Object.fromEntries(names.filter(name => model.clips[name].times).map(name => [name, model.clips[name]])),
       /** Body and shadow ask for the same moment one after the other: he is drawn once for both. `part` tells two stretches of a clip apart
-       * that pass into each other, `bears` is what his shield takes (live-weight.js), or his sword (live-ward.js). */
-      picture(view, name, _frame, at, { part = '', bears } = {}) {
-        const now = performance.now(), wanted = `${view} ${name}${part} ${at} ${bears?.age} ${bears?.low} ${bears?.high} ${bears?.on}`;
+       * that pass into each other, `bears` is what his shield takes (live-weight.js), or his sword (live-ward.js), and `seen`
+       * how much of him there is to see, 0 to 1 (showcase-demon.js). */
+      picture(view, name, _frame, at, { part = '', bears, seen = 1 } = {}) {
+        const now = performance.now(), wanted = `${view} ${name}${part} ${at} ${bears?.age} ${bears?.low} ${bears?.high} ${bears?.on} ${seen}`;
         if (wanted !== key || began >= 0 && now - drawn > 4 || Math.abs(wrap(view * TURN / 16 - facing)) > .01 && now - drawn > 4) {
           key = wanted;
-          show(name, at, view * TURN / 16, now, part, bears);
+          show(name, at, view * TURN / 16, now, part, bears, seen);
         }
         return picture;
       }

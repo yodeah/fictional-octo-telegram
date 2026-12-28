@@ -19,7 +19,7 @@ import OpenImageIO as oiio
 
 HERE = Path(__file__).resolve().parent
 SHOWCASE = HERE.parents[1] / 'idle/public/sprites/showcase'
-FIGHTERS = ['arbalest', 'flail', 'maul', 'gladius', 'axe', 'blades', 'knight', 'wizard']
+FIGHTERS = ['arbalest', 'flail', 'maul', 'gladius', 'axe', 'blades', 'knight', 'wizard', 'demon']
 # As fine as cast.py bakes, in pixels to an arena unit.
 DENSITY = 100
 ROWS = [('red', 2), ('blue', 6)]

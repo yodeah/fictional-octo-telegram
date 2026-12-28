@@ -84,7 +84,7 @@ test('GIVEN a page of pictures WHEN the knight is chosen THEN all fight in 3D, t
 
 test('GIVEN whoever is next WHEN they are pictures THEN the knight is not among them, and among models he is', () => {
   const { roster, men, modelled, sidesOf } = browser().scope.HadesShowcaseLineup, all = Object.fromEntries(Object.values<any>(men).map(({ fighter }) => [fighter, ['red', 'blue']]));
-  assert.deepEqual(plain(modelled), { knight: ['red', 'blue'], wizard: ['red', 'blue'] });
+  assert.deepEqual(plain(modelled), { knight: ['red', 'blue'], wizard: ['red', 'blue'], demon: ['red', 'blue'] });
   const flat = (sides: string[][]) => !sides.flat().includes('knight'), turns = roster(all, undefined, [1, 1]), seen = { pictures: 0, models: 0 };
   for (let i = 0; i < 20; i++) seen.pictures += Number(!flat(plain(turns.next(flat))));
   for (let i = 0; i < 20; i++) seen.models += Number(!flat(plain(turns.next())));

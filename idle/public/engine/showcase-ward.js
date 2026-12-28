@@ -13,7 +13,9 @@
   const men = {
     knight: { ward: .95, tardy: .16, quick: .6, breath: 5 },
     gladius: { ward: .15, spare: .5, breath: 4, hands: 1, arms: 3.5 },
-    wizard: { ward: .9, tardy: .1, quick: .3, breath: 5 }
+    wizard: { ward: .9, tardy: .1, quick: .3, breath: 5 },
+    // One arm, but not a man's.
+    demon: { ward: .85, tardy: .14, quick: .4, breath: 3, hands: 1, arms: 6 }
   };
   // Hands and forearms behind a sword that two hands hold, in kilograms, and how much more a blow counts that is dealt with the whole body.
   const ARMS = 6, WHOLE = 1.6;

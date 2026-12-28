@@ -26,7 +26,7 @@ function forge(options?: object) {
     document: { createElement: () => ({ getContext: () => brush().ctx }) }, HadesDraw: { state: { particles } }
   });
   scope.window = scope;
-  for (const part of ['magic', 'sparks']) {
+  for (const part of ['bats', 'magic', 'sparks']) {
     const file = new URL(`../public/engine/showcase-${part}.js`, import.meta.url);
     runInContext(readFileSync(file, 'utf8'), scope, { filename: file.href });
   }

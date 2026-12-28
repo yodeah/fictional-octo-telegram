@@ -52,6 +52,7 @@
       // A kick into a shield that is up slams it into him: for a moment he has neither his feet nor his guard, and whoever did it goes on at once.
       const { action: a } = duel.fighters[e.by], kicked = a?.fate === 'kicked' && a.rival === e.who && !victim.dead, reels = Math.max(stagger > .4 ? stagger : 0, blow.down, kicked ? wits.guile.dazed(victim) : 0);
       if (kicked) blow.slams = { load: KICK, ...stage.slam(e.by, e.who) };
+      if (wits.demon.firm(victim)) return blow;
       if (e.opening && !victim.dead) Object.assign(victim, { stunnedUntil: duel.time + Math.max(reels, blow.lasts), readyAt: duel.time + Math.max(reels, blow.lasts) });
       else if (reels && !victim.dead) {
         victim.stunnedUntil = Math.max(victim.stunnedUntil, duel.time + reels);

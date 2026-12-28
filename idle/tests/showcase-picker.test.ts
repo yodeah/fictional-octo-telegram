@@ -7,7 +7,7 @@ import { browser, fetchedAll, open, plain, settle } from './showcase-harness.ts'
 type Page = ReturnType<typeof browser>;
 const CASSIUS = 0, DRUSUS = 1, BRUTUS = 2, VARRO = 3, ASTRID = 4, KALYPSO = 5, CORVIN = 6, ISIDOR = 7;
 // Where each stands on the sheet of faces, as the page writes it.
-const across = (i: number, team = 0) => `${i * 100 / 7}% ${team * 100}%`;
+const across = (i: number, team = 0) => `${i * 100 / 8}% ${team * 100}%`;
 const choosing = (options = {}) => { const at = browser({ choose: true, ...options }); at.run('showcase'); return at; };
 const slot = (at: Page, team: 'red' | 'blue', i = 0) => at.ids[team]!.children[i]!;
 const card = (at: Page, i: number) => at.ids['pool']!.children[i]!;
@@ -49,8 +49,8 @@ test('GIVEN the plain page WHEN it opens THEN it asks for the fighters, fetches 
   await fetchedAll({ show: { busy: false } });
   assert.deepEqual([picker.hidden, page.inert, back.hidden, fight.disabled, hint.textContent], [false, true, true, true, 'Drag a fighter into a team, or tap one.']);
   assert.ok(at.fetched.length && at.fetched.every(name => name.startsWith('arena/')), 'only the arena is on its way');
-  assert.deepEqual(at.ids['pool']!.children.map(one => one.children[1]!.textContent), ['Cassius', 'Drusus', 'Brutus', 'Varro', 'Astrid', 'Kalypso', 'Corvin', 'Isidor']);
-  assert.deepEqual([KALYPSO, ISIDOR].map(i => card(at, i).children[0]!.style['backgroundPosition']), [across(KALYPSO), '100% 0%']);
+  assert.deepEqual(at.ids['pool']!.children.map(one => one.children[1]!.textContent), ['Cassius', 'Drusus', 'Brutus', 'Varro', 'Astrid', 'Kalypso', 'Corvin', 'Isidor', 'Azramel']);
+  assert.deepEqual([KALYPSO, ISIDOR].map(i => card(at, i).children[0]!.style['backgroundPosition']), [across(KALYPSO), '87.5% 0%']);
   assert.deepEqual(seen(at), [[FREE], [FREE]]);
   assert.equal(slot(at, 'blue').attributes.get('aria-label'), 'Add a fighter to the blue team');
 });

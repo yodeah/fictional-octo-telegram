@@ -2,7 +2,7 @@
 (function () {
   // Whoever carries more is slower on his feet. Health is set so that either side wins about as often; `alone` is
   // for one against one, where nobody helps or gets in the way. The second name is for a bout against his own like. `fighter` is his
-  // folder in sprites/showcase.
+  // folder in sprites/showcase. `against` is the health of one who is made to be outnumbered: by one foe, two, three or four, less the friends he has.
   const men = {
     crossbow: { fighter: 'arbalest', names: ['Cassius', 'Lucius'], arms: 'Heavy crossbow', weapon: 'heavycrossbow', shield: 'none', pace: 3.6, hp: 800, alone: 790 },
     flail: { fighter: 'flail', names: ['Drusus', 'Cato'], arms: 'Flail & round shield', weapon: 'flail', shield: 'round', pace: 3.9, hp: 375, alone: 450 },
@@ -11,10 +11,11 @@
     axe: { fighter: 'axe', names: ['Astrid', 'Sigrun'], arms: 'Axe & round shield', weapon: 'axe', shield: 'round', pace: 3.8, hp: 435, alone: 485 },
     blades: { fighter: 'blades', names: ['Kalypso', 'Thais'], arms: 'Sword & dagger', weapon: 'sword', shield: 'none', pace: 4.4, hp: 680, alone: 820 },
     knight: { fighter: 'knight', names: ['Corvin', 'Roderic'], arms: 'Hand-and-a-half sword', weapon: 'longsword', shield: 'none', pace: 3.8, hp: 450, alone: 555 },
-    wizard: { fighter: 'wizard', names: ['Isidor', 'Ambros'], arms: 'Staff & magic', weapon: 'wizardstaff', shield: 'none', pace: 3.6, hp: 560, alone: 430 }
+    wizard: { fighter: 'wizard', names: ['Isidor', 'Ambros'], arms: 'Staff & magic', weapon: 'wizardstaff', shield: 'none', pace: 3.6, hp: 560, alone: 430 },
+    demon: { fighter: 'demon', names: ['Azramel', 'Malphas'], arms: 'Long sword & hellfire', weapon: 'demonsword', shield: 'none', pace: 4, against: [640, 640, 1280, 2300] }
   };
   // Who was never baked into pictures and exists as a 3D model only, with his colors as cast.json has them for the others.
-  const modelled = { knight: ['red', 'blue'], wizard: ['red', 'blue'] };
+  const modelled = { knight: ['red', 'blue'], wizard: ['red', 'blue'], demon: ['red', 'blue'] };
   const USUAL = [['crossbow', 'flail'], ['hammer', 'sword']], DUEL = [['blades'], ['crossbow']], COLORS = ['red', 'blue'];
   // How many a side there is room for.
   const MOST = 4;
@@ -25,9 +26,15 @@
     return sides?.length === 2 && sides.every(side => side.length) ? sides : null;
   }
 
+  function healthOf(man, own, foes, duel) {
+    const { against, alone, hp } = men[man];
+    return against ? against[Math.max(0, foes - own)] : duel ? alone : hp;
+  }
+
   /** Everyone in a bout, with everything known of each. */
   function lineOf(sides) {
-    const line = sides.flatMap((side, team) => side.map(man => ({ ...men[man], man, team, color: COLORS[team], hp: sides.every(({ length }) => length === 1) ? men[man].alone : men[man].hp })));
+    const duel = sides.every(({ length }) => length === 1);
+    const line = sides.flatMap((side, team) => side.map(man => ({ ...men[man], man, team, color: COLORS[team], hp: healthOf(man, side.length, sides[1 - team].length, duel) })));
     for (const [i, one] of line.entries()) one.name = one.names[line.slice(0, i).filter(other => other.man === one.man).length % 2];
     return line;
   }
@@ -42,7 +49,10 @@
     const wears = (man, team) => baked[men[man].fighter].includes(COLORS[team]);
     const [reds, blues] = sizes.map((many, team) => groups(here.filter(man => wears(man, team)), many));
     const pairs = fits => reds.flatMap(red => blues.filter(blue => fits(red, blue)).map(blue => [red, blue]));
-    const first = { '1,1': DUEL, '2,2': USUAL }[sizes], every = pairs((red, blue) => !blue.some(man => red.includes(man)));
+    const first = { '1,1': DUEL, '2,2': USUAL }[sizes];
+    // Whoever is made to be outnumbered comes only where he is, and there rather than somebody who would have no chance.
+    const lord = man => men[man].against, fair = ([red, blue]) => !(red.length >= blue.length && red.some(lord)) && !(blue.length >= red.length && blue.some(lord));
+    const every = pairs((red, blue) => !blue.some(man => red.includes(man))).filter(fair);
     const told = new Map(), count = key => told.get(key) ?? 0;
     // What makes a bout seem seen already: the same bout, the same team, two who met, a man in the same color.
     const keysOf = sides => {
@@ -58,9 +68,9 @@
       pairings: every,
       /** The sides of the next bout: the usual ones first, then whatever has been seen least of the bouts that `fits` allows. */
       next(fits = () => true) {
-        const open = every.filter(fits);
+        const all = every.filter(fits), lone = all.filter(sides => sides.flat().some(lord)), open = lone.length ? lone : all;
         // Large teams without enough different fighters: some meet their own like.
-        const sides = first && !(begun && open.length) ? first : rarest(open.length ? open : pairs(() => true).filter(fits)) ?? USUAL;
+        const sides = first && !(begun && open.length) ? first : rarest(open.length ? open : pairs(() => true).filter(sides => fair(sides) && fits(sides))) ?? USUAL;
         begun = true;
         for (const [key] of keysOf(sides)) told.set(key, count(key) + 1);
         return sides;

@@ -212,7 +212,7 @@ public/fight.html ── <script> tags ─────────────�
    **The showcase** ([showcase.html](http://localhost:8164/showcase.html)) is the page to send to someone who has never
    seen the game: they drag the sculpted fighters into two teams of one to four, as uneven as they like, and watch them fight, bout after bout, with none of
    the game's painted fighters. Nothing in the game links to it. `?bout=flail-crossbow` skips the choice, `?bout=sword-axe,flail,hammer` is one against three: one to four a
-   side, nobody twice in a team, out of `crossbow`, `flail`, `hammer`, `sword`, `axe`, `blades`, `knight` and `wizard`. Three scripts of its own run on the unchanged engine:
+   side, nobody twice in a team, out of `crossbow`, `flail`, `hammer`, `sword`, `axe`, `blades`, `knight`, `wizard` and `demon`. Three scripts of its own run on the unchanged engine:
 
    - `showcase-cast.js` downloads the packs of the fighters shown (the 60% ones on phones and wherever the screen could
      not show more). A pack holds each pose compressed by itself, and a pose is unpacked only when it, or the clip it is
@@ -232,7 +232,8 @@ public/fight.html ── <script> tags ─────────────�
      pictures, `sprites/showcase/faces.webp`, are cut from the packs by `tools/gladiator/faces.py`: run it again after a bake. Who has no packs is sculpted for it there.
    - `showcase-lineup.js` says who there is (`men`, with one health for teams, `hp`, and one for a duel, `alone`), reads `?bout=` and gives every bout the next pairing. `sprites/showcase/cast.json` lists the fighters that
      are baked, with their colors: add a new one there. The next bout's packs load while this one fights. `modelled` names those who were never baked and exist
-     as 3D models only (Corvin, Isidor): whoever chooses one switches the page to 3D, and by themselves they come only while it is in 3D.
+     as 3D models only (Corvin, Isidor, Azramel): whoever chooses one switches the page to 3D, and by themselves they come only while it is in 3D.
+     Whoever has `against` instead of `hp` is made to be outnumbered: it is his health against one, two, three or four, and drawn by lot he comes only alone against more, in every such bout.
    - A bout starts with everybody's `stand` pack, small on every screen: they walk in and circle, and `wits.armed` allows no attack until `struck` and `blows` are
      there. Then come `more`, the large pictures man by man where the screen shows them, and the next line-up.
    - `showcase-feet.js` draws ring, life and name at each man's feet; the overhead bars are off (`lifeBars: false` in `Render.draw`).
@@ -252,6 +253,11 @@ public/fight.html ── <script> tags ─────────────�
      A hit with `freezes` locks a man in ice (`freeze`: the game's `frozenUntil`, and `stunnedUntil` with it, so that he counts as helpless everywhere); `picture` in `showcase-moves.js` holds his pose, ice counts as an
      opening for a critical blow (`showcase-openings.js`), and the next hit breaks it (`shatter`). A spell with `casts` is long: `may` allows it only while nobody is within `CALM`, or whoever is stands in ice, any hit
      breaks it off (`hold`, event `broken`), and the storm at its end does not fly but strikes its man through `strike` directly (`fall`, event `bolt`), so there is nothing to dodge or block.
+   - `showcase-demon.js` is what only the demon lord can do, once more a line of numbers in `men`. `powers().step` lets him fall apart into bats (event `bats`: he is nowhere while they fly, and comes down on free sand or beside somebody who
+     shoots), throw himself back with his wings (`wingbeat`, carried by the clip's `travel`), throw fire, and go out of sight (`veil`). Out of sight he walks round behind somebody (`stalk`) and strikes `ambush` there; `blind` and `look` see to it
+     that nobody goes for him meanwhile. The blows he begins by himself are `only` in the list of attacks and reach it through `wish`. A blow with `around` goes out on every side and hits each man when it gets to him (`spreads`).
+     `firm` is when nothing staggers him: for some seconds after he was, and while fire gathers in his wings, which a kick still stops. His hide takes less from shots (`HIDE`), and from fire and lightning less still (`fireproof`).
+     `seen` on a fighter, 0 to 1, is how much of him is drawn (`live-cast.js`). `showcase-bats.js` draws bats, smoke and the ring, called by `showcase-magic.js`.
      `showcase-magic.js` draws all of it, as part of the sparks; the renderer asks a stage's `sparks.ice` for the block, so that it stands in its place among the fighters.
      Somebody always closes in on whoever only shoots (`hunt` in `showcase-attacks.js`), but never another who shoots: two such would hunt each other for ever without a shot.
 
@@ -356,6 +362,10 @@ public/fight.html ── <script> tags ─────────────�
    change to theirs changes his: export him again. `feed` in a pose is how far the staff has run out through his hands; `told` keeps its foot above the sand with it. The length of the staff is in `FOOT`, `LIGHT` and `TOP` in
    `wizard.py`, `edges` in `live_kit.py`, `LENGTH` in `wizard.cjs`, and `LANTERN` in `showcase-spells.js`.
 
+   Azramel (`demon`: `demon.py`, `demon.cjs`) is a model only too, and the first who is larger than the others: `size` in `live_kit.py` makes the finished model grow, so his keys are written for an ordinary man. Every pose says how far his
+   wings are open, lifted and wrapped round him (`wings`, added by `told`); they and the tail are nets of bones like cloth, whose bends are blended in a straight line, so fast beats need poses close together. His blade is in `demon.py` and `edges`
+   in `live_kit.py`.
+
    `cast.py` bakes one fighter (about 25 minutes on an M1, one at a time on 8 GB) to `idle/public/sprites/showcase/`.
    A `.pack` holds one of 8 sides, one kind of clip (`stand`, `blows`, `struck`, and `more`, which loads behind the first bout) and one team's cloth: the number of
    pictures and the length of each as little-endian 32-bit numbers, then the WebP pictures, clips by name. One
@@ -364,7 +374,7 @@ public/fight.html ── <script> tags ─────────────�
 
    **3D fighters.** This is the showcase's direction ([decision](showcase-plan.md#direction-real-time-3d)): new work goes into the models, and the baked pictures described above
    stay as they are. The button "3D fighters" under the arena, or `view=3d` in the address, shows the same bout with models drawn by the graphics chip in every
-   frame instead of baked pictures, for all eight fighters. It can be thrown at any time during a bout; models and pictures are only fetched once somebody wants
+   frame instead of baked pictures, for all nine fighters. It can be thrown at any time during a bout; models and pictures are only fetched once somebody wants
    to see them. `tools/gladiator/live.py` makes the models, and `live_kit.py` says what each fighter wears, holds and lets hang:
 
    ```bash
@@ -372,14 +382,14 @@ public/fight.html ── <script> tags ─────────────�
    python3 tools/gladiator/live.py axe blades --mesh   # only the shape again, much faster
    ```
 
-   It builds the sculpture once in an open stance, thins it to 47,000 to 86,000 triangles and hangs every vertex on up to four bones: the skeleton
+   It builds the sculpture once in an open stance, thins it to 47,000 to 87,000 triangles and hangs every vertex on up to four bones: the skeleton
    `person.py` bends the body by, one for each hand's weapon, and nets of bones for skirt, sashes, hair and plume, fitted to the cloth the pictures' own code
    shapes for each pose. `models/FIGHTER.bin` holds 28 bytes a vertex, the triangles, then twelve 16-bit numbers for each bone in each pose; `FIGHTER.json` has
    the clips with the same times, contacts and marks as the pictures (`live.test.ts` holds them together: export again after a change to the clips). Clips the models have and the pictures don't, or have in an
    older form, are named in `ahead` in `clips.cjs`; `live.test.ts` holds those against the keys instead.
    Paint and shade lie on the vertices: there are no textures.
    A shin and a forearm share the axis across the joint with the half above (`hinged` in `body.py`), and an elbow is carried along by its arm (`elbowOf` in `blows.cjs`), so neither jumps
-   to the other side however far it bends. `live-limbs.test.ts` holds every limb of all eight at 300 moments of every clip.
+   to the other side however far it bends. `live-limbs.test.ts` holds every limb of all nine at 300 moments of every clip.
 
    - `live-model.js` reads that and works out the bones for any moment between two poses, the smear behind a blade and the room a fighter takes.
    - `live-limbs.js` is how arms, legs and weapons get from one pose to another, between two poses of a clip and from one move into the next: each turns about its joint

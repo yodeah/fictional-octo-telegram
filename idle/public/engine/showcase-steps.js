@@ -54,7 +54,8 @@
       const { action: a } = by, line = own(rival);
       if (!line || a.eyed || a.room === null) return;
       const blow = lineOf(by), left = a.windup - a.t;
-      if (left > SOON + STEP / 2) return;
+      // From what goes out on every side one step does not take him away.
+      if (left > SOON + STEP / 2 || blow.around) return;
       if (!a.step) {
         const heavy = blow.heavy || !wardable(blow), aside = a.shape !== 'slam' && (blow.kind === 'point' || blow.guard === 'high');
         // Never twice in a row, and only on free feet.

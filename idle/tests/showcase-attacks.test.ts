@@ -15,16 +15,16 @@ async function through(at: any) {
   return { duel, past: wits.past as string[][], line, winner: duel.winner as number };
 }
 
-test('GIVEN the list of attacks WHEN it is held against the plan THEN all eight have at least four of their own, each with all it needs', async () => {
+test('GIVEN the list of attacks WHEN it is held against the plan THEN all nine have at least four of their own, each with all it needs', async () => {
   const { lists, shared } = browser().scope.HadesShowcaseAttacks;
-  assert.deepEqual(Object.keys(lists).sort(), [...everyone, 'knight', 'wizard'].sort());
+  assert.deepEqual(Object.keys(lists).sort(), [...everyone, 'knight', 'wizard', 'demon'].sort());
   for (const [fighter, own] of Object.entries<any>(lists)) {
     assert.ok(Object.keys(own).filter(name => name !== shared).length >= 4, fighter);
-    for (const [name, { room, damage, stance, hurt, falls, after = [], likes = {} }] of Object.entries<any>(own)) {
-      assert.ok((room === null || room > 1 && room < 3.4) && damage > 0 && stance > 0, `${fighter} ${name}`);
+    for (const [name, { room, around, damage, stance, hurt, falls, after = [], likes = {} }] of Object.entries<any>(own)) {
+      assert.ok((room === null || around || room > 1 && room < 3.4) && damage > 0 && stance > 0, `${fighter} ${name}`);
       assert.ok(['fold', 'turn', 'rock', 'drag', 'knee'].includes(hurt) && ['back', 'knees'].includes(falls), `${fighter} ${name}`);
       assert.ok(after.every((other: string) => other in own), `${fighter} ${name} follows something he has`);
-      assert.ok(Object.keys(likes).every(when => ['guarding', 'reeling', 'winding', 'far', 'near', 'pair', 'open', 'above'].includes(when)), `${fighter} ${name}`);
+      assert.ok(Object.keys(likes).every(when => ['guarding', 'reeling', 'winding', 'far', 'near', 'pair', 'open', 'above', 'crowd'].includes(when)), `${fighter} ${name}`);
     }
   }
   const { cleave, backhand } = lists.axe;

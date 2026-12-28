@@ -220,7 +220,7 @@
       // Whatever happens, he is never without a picture.
       if (!clip.loaded(name)) [name, at, angle] = ['idle', duel.time * .8, facing];
       const view = angle === undefined ? state.view : sideOf(f, state, angle), frame = clip.frameOf(name, at);
-      const image = clip.picture(view, name, frame, at, { part, bears: crossing(f, state, burden(f, state)) }) ?? state.last;
+      const image = clip.picture(view, name, frame, at, { part, bears: crossing(f, state, burden(f, state)), seen: f.seen }) ?? state.last;
       if (!image || image.gone) return;
       state.last = image;
       const [hips, ahead, aside, high] = clip.markAt?.(name, at) ?? clip.marks[name][frame], turn = view * TURN / 16, air = height(state) * Z;
@@ -262,8 +262,9 @@
       if (now < state.guarded + blows[state.guard].seconds - standsAt(index)) return [state.guard, warding(index), state.toward ?? f.facing, state.guarded];
     }
     /** He wards something off, a blow of `by`'s that comes at the moment `at`: `how` is the guard for it, for those who have it. A guard that is
-     * down is `low`: it is so by then, and a little beyond. */
-    function guard(index, how, { at = duel.time, by } = {}) {
+     * down is `low`: it is so by then, and a little beyond. `over` shows it whatever wound he has just had. */
+    function guard(index, how, { at = duel.time, by, over } = {}) {
+      if (over) states[index].hurt = undefined;
       const state = states[index], f = duel.fighters[index], other = duel.fighters[by];
       if (how === 'low') return lower(index, at + .1);
       const special = `brace:${how}`;

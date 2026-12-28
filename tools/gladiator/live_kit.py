@@ -8,12 +8,14 @@ A fighter's entry in KITS:
   nets     how each of those is carried by bones
   edges    which two of `held` leave a smear, and from where to where along their x
   wakes    for a pose, whether each of the two does
+  size     how much bigger than he is sculpted he is in the end
 """
 
 import numpy as np
 
 import arbalest
 import brawler
+import demon
 import flail
 import gear
 import kalypso
@@ -143,6 +145,11 @@ def robed(s, fields, pose):
     return {**named(wizard.wrapped(s, fields)), 'Braid': [along_path(path, out)]}
 
 
+def winged(s, fields, pose):
+    path, out = demon.tailed(s, fields)
+    return {**named([demon.skirts(s, fields), demon.wing(s, pose, 1), demon.wing(s, pose, -1)]), 'Tail': [along_path(path, out)]}
+
+
 def brute(s, fields, pose):
     return named([*brawler.kilt(s, fields, swaying(pose)), brawler.crest(s, pose)])
 
@@ -244,6 +251,12 @@ KITS = {
         'pieces': {'Staff': 0, 'Lantern': 0, 'Lantern light': 0, 'Dagger': 1, 'Dagger hilt': 1, 'Dagger grip': 1, 'Belt sheath': 2},
         'nets': {'Cloak': woven(73, False, 6, 5), 'Cloak lining': 'Cloak', 'Braid': Rope(beside)},
         'edges': [(0, 0, 1.42), (1, 0, .74)], 'wakes': lambda pose: [bool(pose.get('wake') and not pose.get('knife')), bool(pose.get('wake') and pose.get('knife'))]
+    },
+    'demon': {
+        'held': lambda s, pose: [grip(s, pose)], 'hands': 'R', 'shield': None, 'hanging': winged, 'size': 1.08,
+        'pieces': {name: 0 for name in ('Blade', 'Vein', 'Cross', 'Grip')},
+        'nets': {'Loincloth': woven(168, True, 12, 4), 'Wing': [demon.fan, demon.fan], 'Tail': Rope(beside)},
+        'edges': [(0, 0, 1.56), None], 'wakes': WAKES
     },
     'axe': {
         'held': lambda s, pose: [grip(s, pose), shield(s, .03)], 'hands': 'RL', 'shield': 1, 'hanging': maiden,

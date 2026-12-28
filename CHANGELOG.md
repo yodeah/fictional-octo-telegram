@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 20:20 +0100 · Azramel, the demon lord
+
+A new fighter steps into the showcase, and he is made to stand alone against two or three. He fights with a long sword in one hand and hellfire in the other: he bursts into a swarm of bats to get away, throws himself back with one beat of his wings, and sends a ring of fire out over the sand. When he turns invisible, watch your fighters' backs.
+
+**Check:** open [Azramel against Corvin, Astrid and Varro](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=demon-knight,axe,sword&view=3d) and wait for the bats, the ring of fire and the blow from behind. Or pick him yourself: he is the ninth fighter.
+
 ### 2026-12-28 19:47 +0100 · One against three, or any teams you like
 
 In the showcase you can now build teams of any size up to four a side: 1 against 3, 2 against 4, all eight at once. A small plus appears beside whoever is in a team. Drag the next fighter onto it, or tap it and then tap who should join. The surprise button brings new fighters in the same numbers.

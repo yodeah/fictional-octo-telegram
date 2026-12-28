@@ -42,6 +42,8 @@ BUDGET.update({'Mail': 7000, 'Cloak': 2600, 'Cloak lining': 1300, 'Collar': 3200
 BUDGET.update({'Breastplate': 5200, 'Emblem': 4200, 'Gorget': 1500, 'Besagew': 1500, 'Arm plate': 1500, 'Mane': 5200, 'Hair lock': 340, 'Beard': 2000, 'Cross': 900})
 # The wizard's.
 BUDGET.update({'Breeches': 2600, 'Cape': 2600, 'Buttons': 900, 'Staff': 700, 'Lantern': 1100, 'Lantern light': 160, 'Eye glow': 60, 'Belt sheath': 500})
+# The demon's.
+BUDGET.update({'Wing': 2300, 'Tail': 900, 'Vein': 260, 'Coal': 90})
 SHARE, LEAST = .10, 240
 # How much thinner a thigh is under what hangs over it, and trousers under mail.
 SLIM, SLIMMER = .035, .075
@@ -50,7 +52,7 @@ FINE = {'axe': ('Mail', 'Pteruges'), 'arbalest': ('Coat', 'Coif')}
 HEAD = ('Helmet bowl', 'Helmet cheeks', 'Horn', 'Brim', 'Visor', 'Crest box', 'Shade', 'Eye', 'Eyeball', 'Hair', 'Hair plait', 'Hair wisp', 'Hair lock', 'Beard', 'Eye glow')
 # Hard little pieces that must not bend, those that lie on the trunk whatever the legs do, and those the arms do not move either.
 STIFF = ('Buckle', 'Obol', 'Medallion', 'Knot', 'Knee plate', 'Greave', 'Harness buckle', 'Pouch', 'Mantle clasp', 'Spaulder guard')
-CHEST = ('Breastplate', 'Emblem', 'Gorget', 'Collar', 'Scarf', 'Mantle hide', 'Mantle clasp', 'Spaulder guard', 'Coif', 'Harness', 'Harness buckle', 'Buttons')
+CHEST = ('Breastplate', 'Emblem', 'Gorget', 'Collar', 'Scarf', 'Mantle hide', 'Mantle clasp', 'Spaulder guard', 'Coif', 'Harness', 'Harness buckle', 'Buttons', 'Coal')
 TRUNK = ('Belt', 'Buckle', 'Baldric', 'Obol', 'Top', 'Leather', 'Sash strap', 'Medallion', 'Sash wound', 'Belt rope', 'Knot', 'Mail', 'Coat', 'Pouch', *CHEST)
 # Plates on a shoulder go with the upper arm.
 PLATES = {'axe': ('Spaulder',), 'flail': ('Pauldron',), 'arbalest': ('Spaulder',), 'knight': ('Spaulder', 'Besagew')}
@@ -58,7 +60,7 @@ PLATES = {'axe': ('Spaulder',), 'flail': ('Pauldron',), 'arbalest': ('Spaulder',
 
 def options(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('fighters', nargs='+', choices=['gladius', 'blades', 'axe', 'maul', 'flail', 'arbalest', 'knight', 'wizard'])
+    p.add_argument('fighters', nargs='+', choices=['gladius', 'blades', 'axe', 'maul', 'flail', 'arbalest', 'knight', 'wizard', 'demon'])
     p.add_argument('--output', type=Path, default=ROOT / 'idle/public/models')
     p.add_argument('--mesh', action='store_true', help='make only the model again and keep the motion there is')
     p.add_argument('--share', type=int)
@@ -100,6 +102,9 @@ def open_stance(pose):
         j['hand' + tag] = [x + .42, y + side * .56, z - .50]
         j['elbow' + tag] = two_bones(j['shoulder' + tag], j['hand' + tag], upper, lower, (-.6, side * .5, -.5))
     pose.update(loose={}, sway=0, drift=0, swirl=0, wake=None, flick=None)
+    if 'wings' in pose:
+        # Neither folded nor at full stretch, and off his back.
+        pose['wings'] = {'open': .75, 'lift': .1, 'wrap': 0}
     if 'bow' in pose:
         # With everything to be seen that comes and goes.
         pose['bow']['bolt'] = pose['open'] = True
@@ -504,6 +509,7 @@ def make(weapon, args):
         light = lightened(model)
         print('MODEL', weapon, 'vertices', sum(len(one['verts']) for one in light), 'triangles', sum(len(one['faces']) for one in light), 'bones', model.bones, clock(), flush=True)
     if args.mesh:
+        grown(model, light)
         write(model, args.output, light, *kept(args.output, weapon))
         print('DONE', weapon, clock(), flush=True)
         return
@@ -525,7 +531,11 @@ def make(weapon, args):
                               'wakes': [model.kit['wakes'](one) for one in clip['poses']],
                               **{key: clip[key] for key in ('times', 'contact', 'again', 'seconds', 'impact', 'travel') if key in clip}}
         first += len(clip['poses'])
-    write(model, args.output, light, np.array([poses[str(i)] for i in range(first)]), told)
+    size, motion = grown(model, light), np.array([poses[str(i)] for i in range(first)])
+    motion[:, :, :, 3] *= size
+    if size != 1:
+        told = {name: {**clip, 'marks': [[round(v * size, 2) for v in mark] for mark in clip['marks']]} for name, clip in told.items()}
+    write(model, args.output, light, motion, told)
     print('DONE', weapon, clock(), flush=True)
 
 
@@ -553,6 +563,16 @@ def joints(model):
             on = at('hand' + hand) if hand else -1
             add(model.held + i, on, rest[on if hand else model.held + i][:3, 3], False)
     return out
+
+
+def grown(model, light):
+    """Whoever is bigger than the rest is sculpted like them and grows here: all of him and what he holds. Answers with how much."""
+    size = model.kit.get('size', 1)
+    for one in light:
+        one['verts'] = one['verts'] * size
+    # A bone's axes too: along a limb they are as long as the limb, and a blade's length is told along them.
+    model.rest = [np.vstack((m[:3] * size, m[3:])) for m in model.rest]
+    return size
 
 
 def write(model, output, light, motion, clips):

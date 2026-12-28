@@ -13,9 +13,9 @@
   const GONE = .20, UNSEEN = .06, STANDS = .22;
   // So near somebody crowds him; how far he goes, and how much room he wants there; how much sand he leaves to the wall.
   const NEAR = 2.6, FAR = [5.2, 4], ROOM = 3.4, WALL = .6, WAYS = 16;
-  // How far ahead of him a shot leaves him, fire from the lantern and ice from his palm, and how far from a man it starts at least. The ice turns after
+  // How far ahead of him a shot leaves him, fire from the lantern and ice from his palm, or the demon's fire from his, and how far from a man it starts at least. The ice turns after
   // its man so fast, in radians a second.
-  const AHEAD = { flame: 2.4, frost: 1.3 }, SPACE = .9, SEEKS = 2.5;
+  const AHEAD = { flame: 2.4, frost: 1.3, 'demon:fire': 1.5 }, SPACE = .9, SEEKS = 2.5;
   // Nobody is nearer than this when he has time for a long spell, or he is in ice for so long yet. Broken off, he tries again after so many seconds,
   // and stands there for a moment first.
   const CALM = 5.2, HELD = .85, AGAIN = 5, SHAKEN = .35;
@@ -103,10 +103,12 @@
     const p = duel.projectiles.findLast(one => one.owner === f.index), magic = p && magicOf(f, p.weapon);
     if (!magic) return;
     if (magic === 'storm') return fall(duel, f, p);
-    const speed = Math.hypot(p.vx, p.vy), on = Math.max(0, Math.min(AHEAD[magic], dist(f, duel.fighters[p.target]) - SPACE) - Math.hypot(p.x - f.x, p.y - f.y));
+    const speed = Math.hypot(p.vx, p.vy), on = Math.max(0, Math.min(AHEAD[p.weapon] ?? AHEAD[magic], dist(f, duel.fighters[p.target]) - SPACE) - Math.hypot(p.x - f.x, p.y - f.y));
     p.x += p.vx / speed * on;
     p.y += p.vy / speed * on;
     p[magic] = { x: p.x, y: p.y };
+    // It does as much less to him as the game takes off a shot from too near, which is what this says.
+    if (magic === 'flame' && duel.fighters[p.target].fireproof) p.crowded = true;
     if (magic === 'frost') p.homing = SEEKS;
   }
   function fall(duel, f, p) {
@@ -115,7 +117,8 @@
     if (!target) return;
     const { damage, stance } = weapons[p.weapon], [dirX, dirY] = unit(target.x - f.x, target.y - f.y);
     emit(duel, 'bolt', { who: target.index, by: f.index, x: target.x, y: target.y });
-    strike(duel, f, target, { damage, stance, style: 'ranged', unblockable: true, block: 0, sure: true, projectile: true, push: 0, dirX, dirY });
+    // Nobody is there while he is a swarm of bats (showcase-demon.js).
+    if (target.seen !== 0) strike(duel, f, target, { damage: damage * (target.fireproof ?? 1), stance, style: 'ranged', unblockable: true, block: 0, sure: true, projectile: true, push: 0, dirX, dirY });
   }
 
   /** He is locked in ice as he stands, and can do nothing until it melts or somebody breaks it. */

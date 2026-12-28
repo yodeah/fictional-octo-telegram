@@ -62,7 +62,7 @@ function page({ gl = true, broken = {}, missing = '', crowd = false }: { gl?: bo
     }
   });
   scope.window = scope;
-  for (const part of ['pace', 'ground', 'crowd', 'life', 'fire', 'blood', 'magic', 'sparks', 'arena']) {
+  for (const part of ['pace', 'ground', 'crowd', 'life', 'fire', 'blood', 'bats', 'magic', 'sparks', 'arena']) {
     const file = new URL(`engine/showcase-${part}.js`, folder);
     runInContext(readFileSync(file, 'utf8'), scope, { filename: file.href });
   }

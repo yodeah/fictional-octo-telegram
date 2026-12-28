@@ -1,5 +1,5 @@
 // Every clip of every fighter in the showcase, by the name it is baked under.
-const close = require('./close.cjs'), flail = require('./flail.cjs'), arbalest = require('./arbalest.cjs'), axe = require('./axe.cjs'), gladius = require('./gladius.cjs'), maul = require('./maul.cjs'), blades = require('./blades.cjs'), knight = require('./knight.cjs'), wizard = require('./wizard.cjs'), reactions = require('./reactions.cjs');
+const close = require('./close.cjs'), flail = require('./flail.cjs'), arbalest = require('./arbalest.cjs'), axe = require('./axe.cjs'), gladius = require('./gladius.cjs'), maul = require('./maul.cjs'), blades = require('./blades.cjs'), knight = require('./knight.cjs'), wizard = require('./wizard.cjs'), demon = require('./demon.cjs'), reactions = require('./reactions.cjs');
 
 // Which sheet a clip is on: what he stands and goes in, what he strikes with, and what is done to him. A bout asks for the
 // last only now and then, and for `more`, his attacks beside the main ones, while the first bout runs.
@@ -17,10 +17,11 @@ const makers = {
   axe: () => [...axe.samples(), ...reactions.samples('axe', 'axe:', { kick: null, ...axe.guards, ...axe.wounds })],
   blades: () => blades.samples(),
   knight: () => knight.samples(),
-  wizard: () => wizard.samples()
+  wizard: () => wizard.samples(),
+  demon: () => demon.samples()
 };
 // Who is there as a 3D model only and has no pictures (docs/showcase-plan.md).
-const solid = ['knight', 'wizard'];
+const solid = ['knight', 'wizard', 'demon'];
 // Whose pictures are older than these moves: strike a name off with his next bake.
 const unbaked = ['flail'], added = /:hurt:(drag|knee)$/;
 const known = {}, madeFor = fighter => known[fighter] ??= makers[fighter]().filter(clip => !(unbaked.includes(fighter) && added.test(clip.name)));
