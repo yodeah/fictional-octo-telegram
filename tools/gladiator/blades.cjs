@@ -1,5 +1,5 @@
 // Kalypso, blade and dagger: how she stands and moves with a long sword and a wavy dagger, and what hangs from her while she does.
-const { skeleton, animate, kits, describe, add, size, sub } = require('./blows.cjs');
+const { skeleton, animate, kits, describe, curve, add, size, sub } = require('./blows.cjs');
 const { hang, breeze } = require('./cloth.cjs');
 const { falling } = require('./chain.cjs');
 const { held, wardrobe } = require('./weights.cjs');
@@ -244,6 +244,66 @@ const guards = {
 
 for (const blow of Object.values(blows)) Object.assign(blow, { weapon: 'blades', kit, shape: 'arc' });
 
+// Stopped by a shield: `of` is the blow, `at` the moment its blade touches, and the clip goes on from that very pose. The arm is
+// flung back the way it came and takes shoulder, ribs and hips along, each a moment after the last. What was off the sand
+// comes down where it is, and only once she has caught herself do the feet go back to their places.
+const caught = {
+  lunge: {
+    of: 'lunge', at: .268, seconds: .83, times: [0, .02, .04, .065, .095, .13, .17, .22, .28, .35, .42, .49, .56, .63, .70, .77],
+    keys: {
+      x: [[.03, .32], [.13, .04], [.24, -.06], [.42, -.04]], z: [[.04, 1.02], [.14, 1.14], [.25, .98], [.42, 1.02], [.62, 1.16]],
+      hips: [[.05, -.30], [.17, .62], [.36, .66]], chest: [[.02, -.20], [.11, 1.15], [.18, 1.38], [.36, 1.12]],
+      lean: [[.02, .14], [.12, -.30], [.20, -.34], [.36, .06]], bank: [[.12, -.16], [.24, -.18], [.42, -.04]], nod: [[.05, .10], [.15, -.08], [.34, .06]],
+      handTurn: [[.05, 1.10], [.10, 1.75], [.17, 2.10], [.34, 1.80]], handLift: [[.05, .86], [.11, .98], [.19, .66], [.38, .05]], reach: [[.04, .84], [.11, .90], [.20, .96], [.38, .92]],
+      bladeTurn: [[.03, .35], [.08, 1.20], [.14, 2.05], [.20, 2.30], [.40, 1.10]], bladeLift: [[.04, .72], [.09, 1.05], [.16, .62], [.23, .30], [.40, .36]],
+      shieldX: [[.04, .30], [.14, .82], [.26, .86], [.44, .80]], shieldY: [[.05, -.74], [.14, -.86], [.26, -.62]], shieldZ: [[.05, 1.82], [.15, 2.02], [.28, 1.84]],
+      shieldTurn: [[.14, -.50], [.30, -.40]], shieldTilt: [[.14, .95], [.30, .80]],
+      leadX: [[.035, 1.20], [.36, 1.20], [.52, .68]], leadZ: [[.035, 0], [.36, 0], [.44, .12], [.52, 0]],
+      rearX: [[.03, -.76], [.13, -.98], [.56, -.98], [.72, -.76]], rearZ: [[.03, 0], [.08, .09], [.13, 0], [.56, 0], [.64, .08], [.72, 0]],
+      open: [[.14, .7], [.40, 1.0]]
+    }
+  },
+  cross: {
+    of: 'cross', at: .252, seconds: .76, times: [0, .02, .04, .065, .095, .13, .17, .22, .28, .34, .40, .46, .53, .60, .67, .72],
+    keys: {
+      x: [[.03, .24], [.13, -.06], [.24, -.12], [.40, -.06]], z: [[.04, 1.14], [.14, 1.20], [.24, 1.02], [.42, 1.06]],
+      hips: [[.04, -.35], [.16, .68], [.34, .62]], chest: [[.02, -.05], [.10, .95], [.17, 1.30], [.34, 1.05]],
+      lean: [[.02, .04], [.11, -.30], [.20, -.32], [.36, .08]], bank: [[.12, -.20], [.23, -.20], [.42, -.04]], nod: [[.05, .10], [.15, -.08], [.34, .06]],
+      handTurn: [[.04, 1.20], [.095, 1.95], [.16, 2.30], [.34, 1.90]], handLift: [[.05, .62], [.12, .72], [.20, .42], [.36, -.10]], reach: [[.05, .94], [.20, .97], [.38, .93]],
+      bladeTurn: [[.03, 1.45], [.08, 2.30], [.14, 2.80], [.20, 2.90], [.40, 1.10]], bladeLift: [[.05, .62], [.12, .80], [.20, .38], [.40, .34]],
+      shieldX: [[.05, .10], [.15, .62], [.30, .82]], shieldY: [[.05, -1.10], [.15, -.80], [.30, -.50]], shieldZ: [[.05, 2.06], [.16, 1.96], [.30, 1.86]],
+      shieldTurn: [[.15, -.75], [.30, -.50]], shieldTilt: [[.15, .85], [.30, .85]],
+      leadX: [[.03, .84], [.34, .84], [.48, .68]], leadZ: [[.03, 0], [.34, 0], [.41, .09], [.48, 0]],
+      rearX: [[.02, -.76], [.12, -1.02], [.50, -1.02], [.66, -.76]], rearZ: [[.02, 0], [.07, .10], [.12, 0], [.50, 0], [.58, .09], [.66, 0]],
+      open: [[.14, .7], [.40, 1.0]]
+    }
+  },
+  // All of her was behind it, so all of her is thrown back: she lands, both blades bounce up over her head, and it takes her a
+  // step to find her feet.
+  leap: {
+    of: 'leap', at: .443, seconds: .75, times: [0, .02, .04, .065, .095, .13, .17, .21, .26, .32, .38, .44, .50, .57, .64, .70],
+    keys: {
+      x: [[.04, .30], [.14, -.06], [.26, -.18], [.42, -.10]], z: [[.05, .98], [.13, .86], [.24, .92], [.42, 1.06]],
+      hips: [[.05, .05], [.18, .50], [.36, .46]], chest: [[.05, .10], [.15, .62], [.36, .66]],
+      lean: [[.03, .30], [.12, -.26], [.21, -.38], [.38, .12]], bank: [[.14, -.10], [.40, 0]], nod: [[.05, .10], [.16, -.10], [.36, .06]],
+      handTurn: [[.05, .20], [.14, .75], [.34, 1.05]], handLift: [[.04, .85], [.09, 1.45], [.18, 1.30], [.36, .10]], reach: [[.05, .92], [.36, .92]],
+      bladeTurn: [[.05, .15], [.16, .60], [.38, .10]], bladeLift: [[.035, 1.15], [.08, 1.95], [.15, 2.15], [.24, 1.70], [.40, .55]],
+      shieldX: [[.04, .75], [.10, .55], [.20, .50], [.36, .72]], shieldY: [[.05, -.42], [.18, -.62], [.36, -.46]], shieldZ: [[.04, 2.10], [.09, 2.55], [.18, 2.62], [.36, 1.80]],
+      shieldTurn: [[.05, -.1], [.18, -.4], [.36, -.7]], shieldTilt: [[.035, 1.0], [.09, 1.80], [.18, 1.70], [.36, .95]],
+      leadX: [[.03, 1.12], [.12, 1.12], [.24, .62], [.36, .62], [.44, .68]], leadZ: [[.02, 0], [.12, 0], [.18, .14], [.24, 0]],
+      rearX: [[.05, -.62], [.26, -.62], [.38, -1.0], [.56, -1.0], [.68, -.76]], rearZ: [[.05, 0], [.26, 0], [.32, .12], [.38, 0], [.56, 0], [.62, .07], [.68, 0]],
+      open: [[.10, .9], [.40, 1.0]]
+    }
+  }
+};
+// Where each part of her is at a moment of a blow.
+const midway = ({ keys, seconds, once = {} }, time) => Object.fromEntries(Object.entries(guard).map(([key, rest]) => [key, curve([[0, rest], ...keys[key] ?? [], [seconds, once[key] ?? rest]])(time)]));
+for (const [name, clip] of Object.entries(caught)) {
+  const from = midway(blows[clip.of], clip.at);
+  clip.keys = Object.fromEntries(Object.entries(from).map(([key, spot]) => [key, [[0, spot], ...clip.keys[key] ?? []]]));
+  Object.assign(clip, { weapon: 'blades', kit, eases: .03, name });
+}
+
 const AGO = [0, .006, .012, .018, .024, .030, .036, .042];
 // Which smears a clip shows, and the dagger's own.
 function smeared(clip, blow) {
@@ -295,9 +355,10 @@ function run(count = 12) {
 const samples = () => {
   const own = { kick: null, ...guards, ...wounds };
   return [
-    ...Object.entries(blows).map(([name, blow]) => smeared(describe([[`blades:${name}`, blow]])[0], blow)), idle(), run(),
+    ...Object.entries(blows).map(([name, blow]) => smeared(describe([[`blades:${name}`, blow]])[0], blow)),
+    ...describe(Object.entries(caught).map(([name, clip]) => [`blades:caught:${name}`, clip])), idle(), run(),
     ...reactions('blades', 'blades:', own).map(clip => { const death = deaths[clip.name.slice(7)]; return death ? disarmed(clip, death) : clip; })
   ];
 };
 
-module.exports = { samples, blows, guards, wounds, guard, kit, HANGS, loops: { idle, run } };
+module.exports = { samples, blows, caught, guards, wounds, guard, kit, HANGS, loops: { idle, run } };

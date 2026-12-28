@@ -1,11 +1,12 @@
-// Fast bouts of the showcase without drawing, to tune its fighters: node tools/showcase-balance.ts [bouts a pairing, 2] [fighter names…]
-// It plays every pairing the page can show, on the shipped indexes, and prints how often each fighter and color wins, how long
-// the bouts last, how often each attack was used, how often in a row, and how many blows landed where nobody saw them land.
+// Fast bouts of the showcase without drawing, to tune its fighters: node tools/showcase-balance.ts [1v1] [bouts a pairing, 2] [fighter names…]
+// It plays every pairing the page can show, two against two or with `1v1` duels, on the shipped indexes, and prints how often each fighter and color wins, how long
+// the bouts last, how often each attack was used, how often in a row, how many blows a shield stopped, and how many
+// landed where nobody saw them land.
 import { browser } from '../tests/showcase-harness.ts';
 
 export interface Tally {
   bouts: number; colors: [number, number]; lengths: number[]; hits: number; strayed: number;
-  fighters: Record<string, { bouts: number; wins: number; blows: Record<string, number>; longest: number; poor: number }>;
+  fighters: Record<string, { bouts: number; wins: number; blows: Record<string, number>; longest: number; poor: number; stopped: number }>;
 }
 interface Man { index: number; x: number; y: number; team: number; action: { blow?: string; angle: number; room: number | null } | null }
 interface Duel { time: number; winner: number | null; fighters: Man[]; events: { type: string; style?: string; by: number; who: number; dirX?: number }[] }
@@ -29,12 +30,12 @@ export function strays(by: Man, to: Man): boolean {
   return Math.abs(x * cos + y * sin - action.room) > AHEAD || Math.abs(y * cos - x * sin) > BESIDE;
 }
 
-/** Plays `rounds` bouts of every pairing in which all of `only` (names of the line-up) take part. */
-export async function play(rounds: number, only: string[] = []): Promise<Tally> {
+/** Plays `rounds` bouts of every pairing in which all of `only` (names of the line-up) take part, with `size` men a side. */
+export async function play(rounds: number, only: string[] = [], size = 2): Promise<Tally> {
   const tally: Tally = { bouts: 0, colors: [0, 0], lengths: [], hits: 0, strayed: 0, fighters: {} };
   const at = browser({ drawn: false });
   const { HadesShowcaseLineup: Lineup, HadesShowcaseCast: Cast, HadesShowcaseBout: Bout } = at.scope;
-  const pairings = (Lineup.roster(await Cast.baked()).pairings as string[][][]).filter(sides => only.every(name => sides.flat().includes(name)));
+  const pairings = (Lineup.roster(await Cast.baked(), undefined, size).pairings as string[][][]).filter(sides => only.every(name => sides.flat().includes(name)));
   const hall = Cast.hall({ small: true });
   let seed = 100;
   for (const sides of pairings) {
@@ -43,9 +44,11 @@ export async function play(rounds: number, only: string[] = []): Promise<Tally> 
     await hall.arm(four);
     await hall.rest(four);
     for (let round = 0; round < rounds; round++) {
+      const stopped = line.map(() => 0);
       const fight = Bout.start(line, cast, seed++), duel: Duel = fight.duel;
       while (duel.winner === null && duel.time < TOO_LONG) {
-        fight.step((e: Duel['events'][number]) => {
+        fight.step((e: Duel['events'][number], _blow: unknown, _thrown: boolean, parted?: { by: number }) => {
+          if (parted) stopped[parted.by]!++;
           if (e.type !== 'hit' || e.style !== 'melee' || e.dirX === undefined) return;
           tally.hits++;
           if (strays(duel.fighters[e.by]!, duel.fighters[e.who]!)) tally.strayed++;
@@ -55,9 +58,10 @@ export async function play(rounds: number, only: string[] = []): Promise<Tally> 
       tally.lengths.push(duel.time);
       if (duel.winner !== null) tally.colors[duel.winner]!++;
       for (const [i, { man, team }] of line.entries()) {
-        const blows = fight.wits.past[i] as string[], own = tally.fighters[man] ??= { bouts: 0, wins: 0, blows: {}, longest: 0, poor: 0 };
+        const blows = fight.wits.past[i] as string[], own = tally.fighters[man] ??= { bouts: 0, wins: 0, blows: {}, longest: 0, poor: 0, stopped: 0 };
         own.bouts++;
         own.wins += Number(team === duel.winner);
+        own.stopped += stopped[i]!;
         own.longest = Math.max(own.longest, longestRun(blows));
         own.poor += Number(new Set(blows.filter(name => name !== 'kick')).size < OWN);
         for (const name of blows) own.blows[name] = (own.blows[name] ?? 0) + 1;
@@ -73,17 +77,18 @@ export function report({ bouts, colors, lengths, hits, strayed, fighters }: Tall
   return [
     `${bouts} bouts, red ${percent(colors[0], bouts)}, blue ${percent(colors[1], bouts)}, ${mean.toFixed(1)} s on average, ${sorted.at(0)?.toFixed(0)} to ${sorted.at(-1)?.toFixed(0)}`,
     `${hits} hits, ${percent(strayed, hits)} on somebody the blow is not drawn to reach`,
-    ...Object.entries(fighters).sort(([, a], [, b]) => b.wins / b.bouts - a.wins / a.bouts).map(([name, { bouts, wins, blows, longest, poor }]) => {
+    ...Object.entries(fighters).sort(([, a], [, b]) => b.wins / b.bouts - a.wins / a.bouts).map(([name, { bouts, wins, blows, longest, poor, stopped }]) => {
       const all = Object.values(blows).reduce((sum, count) => sum + count, 0);
       const used = Object.entries(blows).sort(([, a], [, b]) => b - a).map(([blow, count]) => `${blow} ${percent(count, all)}`).join(', ');
-      return `${name.padEnd(9)} wins ${percent(wins, bouts).padStart(4)} of ${bouts}, ${(all / bouts).toFixed(1)} blows a bout, at most ${longest} alike in a row, under ${OWN} kinds of his own in ${poor}: ${used}`;
+      return `${name.padEnd(9)} wins ${percent(wins, bouts).padStart(4)} of ${bouts}, ${(all / bouts).toFixed(1)} blows a bout, at most ${longest} alike in a row, under ${OWN} kinds of his own in ${poor}, ${percent(stopped, all)} stopped by a shield: ${used}`;
     })
   ].join('\n');
 }
 
 /** What the command line asks for, played and told. */
-export async function main([rounds = '2', ...only]: string[]): Promise<string> {
-  return report(await play(Number(rounds), only));
+export async function main(asked: string[]): Promise<string> {
+  const duels = asked[0] === '1v1', [rounds = '2', ...only] = duels ? asked.slice(1) : asked;
+  return report(await play(Number(rounds), only, duels ? 1 : 2));
 }
 
 if (import.meta.main) console.log(await main(process.argv.slice(2)));

@@ -117,10 +117,11 @@
       stage,
       layout: packed.layout,
       get alive() { return ground.alive; },
-      /** Something happened in the fight that the arena may answer to; `impact` is that of the blow, if it was one. */
-      hear(e, duel, impact) {
+      /** Something happened in the fight that the arena may answer to; `impact` is that of the blow, if it was one, and `parted`
+       * how it ended on a shield. */
+      hear(e, duel, impact, parted) {
         life.hear(e, duel, impact);
-        stage.sparks.hear(e, duel, impact);
+        stage.sparks.hear(e, duel, impact, parted);
       },
       /** Leaves out what is not wanted at this step. The renderer has to resize after it. */
       ease(step) {

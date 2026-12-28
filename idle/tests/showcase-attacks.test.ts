@@ -212,7 +212,7 @@ test('GIVEN someone in the air WHEN the arena is drawn THEN only the body rises 
 });
 
 test('GIVEN a guard for each kind of blow WHEN one is warded off THEN he shows that one, and who has none the plain one', async () => {
-  const { at, duel, stage, one, two, cast } = await pair('sword-hammer', 2.4), { guardFor } = at.scope.HadesShowcaseAttacks;
+  const { at, duel, stage, one, two } = await pair('sword-hammer', 2.4), { guardFor } = at.scope.HadesShowcaseAttacks;
   const shows = async (f: any) => { stage.picture(f, f.facing, 'idle', null, 0); await fetchedAll(at); stage.picture(f, f.facing, 'idle', null, 0); return stage.showing(f.index); };
   const met = (blow: string) => { two.action = { blow, struck: new Set([0]) }; return guardFor(duel, { who: 0, dirX: -1, dirY: 0 }); };
   assert.deepEqual([met('slam'), met('jab'), met('kick')], ['high', 'deflect', undefined]);
@@ -221,7 +221,8 @@ test('GIVEN a guard for each kind of blow WHEN one is warded off THEN he shows t
   stage.guard(0, 'high');
   assert.equal(await shows(one), 'brace:high');
   assert.ok(stage.guarding(0));
-  duel.time += cast[0].blows['brace:high'].seconds + .01;
+  // As long in 3D as in pictures, whatever their clips: the bout is the same in both.
+  duel.time += .43;
   assert.ok(!stage.guarding(0));
   stage.guard(1, 'duck');
   assert.equal(await shows(two), 'brace', 'a man with a hammer does not duck');

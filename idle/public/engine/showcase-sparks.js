@@ -7,7 +7,8 @@
   // From white-hot to nearly out: the core of a spark and the glow round it.
   const HEAT = [['#fffbe6', '#ffc45a'], ['#ffe07a', '#ff9a2e'], ['#ffa63c', '#ff6a14'], ['#e2521a', '#a82a08']];
   const PUFF = 128, PUFFS = 4, GLOW = 128, STAR = 160;
-  const CHIPS = ['#6d4a45', '#3a2429'];
+  // Chips of the floor, light and dark, and splinters of a shield: fresh wood and painted.
+  const CHIPS = ['#6d4a45', '#3a2429', '#d9ab6c', '#8f2f22'], WOOD = 2;
   // No more than this many at once, on a large screen and on a small one.
   const MOST = { large: 340, small: 170 };
   const FLASH = .16, LIGHT = .34;
@@ -124,6 +125,23 @@
       flash(x, y, .15, .7 * power);
     }
 
+    // A blade on a shield, right where they touch. Iron throws a bright burst back at whoever struck, wood a few splinters.
+    function clash({ dirX, dirY }, { spot: [x, y, z], iron, load, perfect }) {
+      const { particles } = S, power = Math.min(1.3, .55 + load * .6) + (perfect ? .3 : 0), away = { dirX: -dirX, dirY: -dirY };
+      spit(particles, x, y, z, (iron ? 26 : 9) * power, { ...away, speed: iron ? 4.6 : 3.2, up: 2.8, wide: 1.25 });
+      if (!iron) splinter(particles, x, y, z, 7 * power, away);
+      flash(x, y, z, power * (iron ? .8 : .45));
+    }
+    function splinter(particles, x, y, z, count, { dirX, dirY }) {
+      for (let i = some(particles, count); i > 0; i--) {
+        const v = rand(1.2, 3.4), aside = rand(-1.6, 1.6);
+        particles.push({
+          x, y, z, vx: dirX * v - dirY * aside, vy: dirY * v + dirX * aside, vz: rand(.4, 3.2), gravity: 11,
+          size: rand(.05, .10), life: rand(.45, .8), age: 0, look: 'chip', turn: rand(0, TURN), roll: rand(-18, 18), dark: WOOD + i % 2
+        });
+      }
+    }
+
     function drawDust(ctx, particles, sx, sy, unit) {
       for (const p of particles) {
         if (p.look !== 'dust') continue;
@@ -140,15 +158,15 @@
     }
 
     function drawChips(ctx, particles, sx, sy, unit) {
-      for (const dark of [0, 1]) {
+      for (const [dark, color] of CHIPS.entries()) {
         ctx.beginPath();
         for (const p of particles) {
           if (p.look !== 'chip' || p.dark !== dark) continue;
           const x = sx(p.x), y = sy(p.y, p.z), r = unit * p.size * Math.min(1, (1 - p.age / p.life) * 5), a = p.turn + p.roll * p.age;
-          for (const [i, far] of [1, .7, .95, .6].entries()) ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a + i * 1.57) * r * far, y + Math.sin(a + i * 1.57) * r * far);
+          for (const [i, far] of (dark < WOOD ? [1, .7, .95, .6] : [1, .16, 1, .16]).entries()) ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a + i * 1.57) * r * far, y + Math.sin(a + i * 1.57) * r * far);
           ctx.closePath();
         }
-        ctx.fillStyle = CHIPS[dark];
+        ctx.fillStyle = color;
         ctx.fill();
       }
     }
@@ -196,10 +214,11 @@
       },
       /** Marks of the game that sparks and flash stand for here, and the hoops it draws round a clash. */
       covers: ({ kind, to }) => to !== undefined || !kind || kind === 'cross' || kind === 'shield',
-      /** Something happened in the fight. `impact` is that of the blow, if it was one. */
-      hear(e, duel, impact) {
+      /** Something happened in the fight. `impact` is that of the blow, if it was one, and `parted` how it ended on a shield. */
+      hear(e, duel, impact, parted) {
         const f = duel.fighters[e.who], { particles } = S;
-        if (e.type === 'block') flash(e.x, e.y, 1.15, e.perfect ? 1.3 : .85);
+        if (parted?.spot) clash(e, parted);
+        else if (e.type === 'block') flash(e.x, e.y, 1.15, e.perfect ? 1.3 : .85);
         else if (e.type === 'parry') flash(e.x, e.y, 1.25, 1.1);
         else if (e.type === 'swing' && e.shape === 'slam') pound(f.x + Math.cos(e.angle) * e.reach, f.y + Math.sin(e.angle) * e.reach, 1);
         else if (e.type === 'hit' && e.dirX !== undefined) {

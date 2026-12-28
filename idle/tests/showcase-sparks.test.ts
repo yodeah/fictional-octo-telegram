@@ -34,7 +34,7 @@ function forge(options?: object) {
   return {
     sparks, particles, duel,
     count: (look: string) => particles.filter(one => one.look === look).length,
-    hear: (e: object, impact?: object) => sparks.hear(e, duel, impact),
+    hear: (e: object, impact?: object, parted?: object) => sparks.hear(e, duel, impact, parted),
     drawn(low: boolean) {
       const { ctx, marks } = brush();
       sparks.draw(ctx, particles, low, (x: number) => x * 50, (y: number, z = 0) => (y * .64 - z * .8) * 50, 50);
@@ -61,6 +61,22 @@ test('GIVEN a blow on a shield or a blade WHEN it is stopped THEN a flash lights
     at.sparks.step(at.duel, .2);
     assert.deepEqual([at.drawn(true).length, at.sparks.lamp({ x: 0, y: 0 })[3]], [0, 0]);
   }
+});
+
+test('GIVEN a blade on a shield WHEN they touch THEN iron throws a bright burst back from that very spot and wood a few splinters, the more the heavier', () => {
+  const touched = (iron: boolean, more: object = {}) => {
+    const at = forge();
+    at.hear({ type: 'block', who: 0, x: 0, y: 0, dirX: 1, dirY: 0 }, undefined, { spot: [2, 1, 2.2], iron, load: .2, perfect: false, ...more });
+    const all = at.particles, back = all.filter(({ vx }) => vx < 0).length;
+    assert.ok(all.every(({ x, y, z }) => Math.abs(x - 2) < .5 && Math.abs(y - 1) < .5 && Math.abs(z - 2.2) < .5), 'where they touched');
+    assert.ok(back > all.length * .6, `${back} of ${all.length} fly back at whoever struck`);
+    const marks = at.drawn(false), chips = marks.filter(({ name }) => name === 'fill').length;
+    assert.ok(chips >= 4, 'splinters have colors of their own');
+    return { sparks: at.count('spark'), chips: at.count('chip'), light: at.sparks.lamp({ x: 2, y: 1 })[3] };
+  };
+  const iron = touched(true), wood = touched(false);
+  assert.ok(iron.sparks > wood.sparks * 2 && iron.chips === 0 && wood.chips > 2 && iron.light > wood.light, JSON.stringify({ iron, wood }));
+  assert.ok(touched(true, { load: .9 }).sparks > iron.sparks && touched(true, { perfect: true }).light > iron.light);
 });
 
 test('GIVEN what the game sprays WHEN the arena has sparks THEN glowing drops are sparks along the blow and the rest is dust and chips', () => {

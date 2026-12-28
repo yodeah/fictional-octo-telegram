@@ -130,11 +130,14 @@
   }
 
   // What happened in a step, for eyes: `blow` says which one it was (showcase-moves.js) if somebody was `thrown` by it.
-  function tell(e, blow, thrown) {
+  function tell(e, blow, thrown, parted) {
     // The blows have their own smear, where the game would paint its own weapon's over them. A blunt one leaves no cut.
-    if (!quiet.includes(e.type)) Render.onEvent(blow?.line.kind === 'blunt' ? { ...e, kick: true } : e, duel);
+    // What a shield stops throws its sparks where they touched (showcase-sparks.js), not where the game thinks.
+    if (!quiet.includes(e.type)) Render.onEvent(blow?.line.kind === 'blunt' ? { ...e, kick: true } : parted?.spot ? { ...e, sparks: 0 } : e, duel);
     if (thrown) pause = Math.max(pause, blow?.impact.freeze ?? .02);
-    arena.hear(e, duel, blow?.impact);
+    // Both stand still for as long as the blow was heavy.
+    if (parted) pause = Math.max(pause, parted.hold);
+    arena.hear(e, duel, blow?.impact, parted);
     if (e.type === 'death') {
       $('cards').children[e.who].dataset.fallen = 'true';
       if (duel.winner !== null) finish();
@@ -159,7 +162,7 @@
     if (pause > 0) { pause -= real; return 0; }
     const dt = real * (slow > 0 ? SLOW : 1);
     slow -= real;
-    for (owed += dt; owed >= STEP; owed -= STEP) bout.step(tell);
+    for (owed += dt; owed >= STEP && pause <= 0; owed -= STEP) bout.step(tell);
     if (duel.winner !== null && (over += real) > AFTER) next();
     return dt;
   }

@@ -12,10 +12,18 @@ test('GIVEN two fighters to look at WHEN every pairing with both is played THEN 
   assert.ok(fighters['blades']!.longest <= 2 && Object.keys(fighters['blades']!.blows).length === 5);
   assert.ok(hits > bouts * 20 && strayed < hits * .05, `${strayed} of ${hits} landed where nobody saw it`);
   assert.match(report(tally), /^\d+ bouts, red \d+%, blue \d+%, [\d.]+ s on average, \d+ to \d+\n\d+ hits, \d+% on somebody/);
-  assert.match(report(tally), /\nblades +wins +\d+% of \d+, .* in a row, under 4 kinds of his own in 0: \w+ \d+%, /);
+  assert.match(report(tally), /\nblades +wins +\d+% of \d+, .* in a row, under 4 kinds of his own in 0, \d+% stopped by a shield: \w+ \d+%, /);
   assert.equal(await main(['0', 'sword']), report({ bouts: 0, colors: [0, 0], lengths: [], hits: 0, strayed: 0, fighters: {} }));
   assert.match(spawnSync(process.execPath, [new URL('../tools/showcase-balance.ts', import.meta.url).pathname.replaceAll('%20', ' '), '0'], { encoding: 'utf8' }).stdout, /^0 bouts/);
   assert.match(report({ bouts: 0, colors: [0, 0], lengths: [], hits: 0, strayed: 0, fighters: {} }), /^0 bouts, red 0%/);
+});
+
+test('GIVEN a shield and two swords WHEN they are asked for as duels THEN one stands against one, in both colors, and the shield stops some of the blows', async () => {
+  const { bouts, fighters } = await play(6, ['axe', 'blades'], 1), { axe, blades } = fighters;
+  assert.deepEqual([bouts, Object.keys(fighters).sort(), axe!.bouts, blades!.bouts], [12, ['axe', 'blades'], 12, 12]);
+  assert.equal(axe!.wins + blades!.wins, 12);
+  assert.ok(axe!.stopped === 0 && blades!.stopped >= 12, `${blades!.stopped} blows stopped`);
+  assert.match(await main(['1v1', '1', 'axe', 'blades']), /^2 bouts, /);
 });
 
 test('GIVEN blows and where people stand WHEN they are judged THEN runs are measured and a hit on someone out of its way is found', () => {

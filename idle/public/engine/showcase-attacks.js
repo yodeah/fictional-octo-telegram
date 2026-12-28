@@ -2,7 +2,7 @@
 // one from the fighter's own list takes its place the moment it begins, picked by the distance, by what the other man is
 // doing and by what came before, so that nobody ever does the same thing over and over. The clip sets the time.
 (function () {
-  const { HadesSimCore: Core, HadesSimActions: Actions } = window;
+  const { HadesSimCore: Core, HadesSimActions: Actions, HadesShowcaseShield: Shield } = window;
   const { seeded, clamp, unit, angleDiff, dist, shieldUp } = Core;
 
   // room     how far ahead the man stands that the picture is drawn for (the index may name another; null for a shot)
@@ -15,15 +15,18 @@
   // after    what it follows well
   // leap     how far he throws himself forward in the windup; back: how far he gives ground in it instead; pull: hauls the man in; lift: how high it throws him;
   // opens    seconds his shield hangs low; hits: 2 sweeps two men; stops: knocks a windup out of his hands
+  // meets    the moment in its clip when the blade touches a raised shield; without it, as it would land. drags: how long before it lands it takes hold of the shield
+  // off      how much farther away a shield stops him than the man behind it would, so that it meets the middle of the blade
+  // with     what he strikes with, if not with his weapon (showcase-shield.js has the weights); rides: kilograms of himself that he throws in behind it
   const lists = {
     gladius: {
       slash: { room: 2.6, damage: 13, stance: 28, hurt: 'turn', falls: 'knees', likes: { far: 1.3 }, after: ['shove', 'rim'] },
-      slam: { room: 2.5, damage: 12, stance: 42, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { winding: 2 } },
-      stab: { room: 2.75, damage: 14, stance: 20, block: .06, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { guarding: 1.8 }, after: ['slam'] },
+      slam: { room: 2.5, with: 'scutum', damage: 12, stance: 42, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { winding: 2 } },
+      stab: { room: 2.75, damage: 14, stance: 20, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { guarding: 1.8 }, after: ['slam'] },
       rising: { room: 2.4, damage: 14, stance: 30, hurt: 'turn', falls: 'back', likes: { winding: 1.5 }, after: ['slash', 'stab'] },
       chop: { room: 2.5, damage: 20, stance: 44, hurt: 'rock', falls: 'knees', guard: 'high', likes: { reeling: 3 }, after: ['rising', 'kick'] },
-      rim: { room: 2.3, leap: .4, damage: 10, stance: 40, hurt: 'turn', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2, winding: 2 } },
-      shove: { room: 1.75, leap: .5, damage: 7, stance: 34, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2 } },
+      rim: { room: 2.3, leap: .4, with: 'scutum', damage: 10, stance: 40, hurt: 'turn', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2, winding: 2 } },
+      shove: { room: 1.75, leap: .5, with: 'scutum', damage: 7, stance: 34, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2 } },
       kick: { room: 2.1, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, guarding: 1.5 } }
     },
     maul: {
@@ -35,12 +38,12 @@
       kick: { room: 2.1, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5 } }
     },
     flail: {
-      strike: { room: 2.8, damage: 23, stance: 34, block: .06, hurt: 'rock', falls: 'back', kind: 'blunt', likes: { far: 1.3 } },
+      strike: { room: 2.8, damage: 23, stance: 34, hurt: 'rock', falls: 'back', kind: 'blunt', likes: { far: 1.3 } },
       wrap: { room: 2.36, damage: 10, stance: 30, unblockable: true, pull: true, hinder: 1.4, hurt: 'drag', falls: 'knees', kind: 'blunt', likes: { guarding: 1.5 } },
-      smash: { room: 2.6, damage: 28, stance: 46, block: 0, hurt: 'rock', falls: 'back', kind: 'blunt', guard: 'high', likes: { guarding: 2, reeling: 2 }, after: ['wrap', 'bash'] },
-      whirl: { room: 2.7, damage: 13, stance: 24, hits: 2, block: .06, hurt: 'turn', falls: 'back', kind: 'blunt', then: { damage: 15 }, likes: { pair: 5 }, after: ['strike'] },
-      bash: { room: 1.7, leap: .6, damage: 10, stance: 42, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, winding: 2 } },
-      punch: { room: 1.45, leap: .4, damage: 9, stance: 30, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2 } },
+      smash: { room: 2.6, damage: 28, stance: 46, hurt: 'rock', falls: 'back', kind: 'blunt', guard: 'high', likes: { guarding: 2, reeling: 2 }, after: ['wrap', 'bash'] },
+      whirl: { room: 2.7, damage: 13, stance: 24, hits: 2, hurt: 'turn', falls: 'back', kind: 'blunt', then: { damage: 15 }, likes: { pair: 5 }, after: ['strike'] },
+      bash: { room: 1.7, leap: .6, with: 'round', damage: 10, stance: 42, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, winding: 2 } },
+      punch: { room: 1.45, leap: .4, with: 'flail', damage: 9, stance: 30, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2 } },
       kick: { room: 1.6, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, guarding: 1.5 } }
     },
     arbalest: {
@@ -48,22 +51,22 @@
       snap: { room: null, best: 4, from: 2.4, to: 9.8, damage: 24, stance: 26, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { winding: 1.5 } },
       dagger: { room: 2.75, from: 1.1, leap: .4, back: 1.3, damage: 21, stance: 18, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', often: 2, likes: { near: 1.5 } },
       backslash: { room: 2.4, from: 1.1, leap: .4, back: 1, damage: 18, stance: 22, hurt: 'turn', falls: 'knees', often: 1.5, likes: { near: 1.3 }, after: ['dagger'] },
-      butt: { room: 1.5, leap: .3, damage: 19, stance: 40, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { winding: 2 } },
-      shove: { room: 1.8, leap: .3, damage: 6, stance: 34, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, after: ['backslash'] },
+      butt: { room: 1.5, leap: .3, with: 'arbalest', damage: 19, stance: 40, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { winding: 2 } },
+      shove: { room: 1.8, leap: .3, with: 'arbalest', damage: 6, stance: 34, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, after: ['backslash'] },
       kick: { room: 2.15, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { guarding: 1.5 } }
     },
     axe: {
       cleave: { room: 2.6, damage: 31, stance: 50, heavy: true, hurt: 'rock', falls: 'back', guard: 'high', likes: { reeling: 3, far: 1.3 }, after: ['hook'] },
       backhand: { room: 2.3, damage: 16, stance: 28, hurt: 'turn', falls: 'knees', likes: { winding: 1.5 }, after: ['cleave', 'bash'] },
-      hook: { room: 2.6, damage: 8, stance: 24, unblockable: true, pull: true, opens: 1.1, hurt: 'drag', falls: 'knees', likes: { guarding: 2 } },
-      bash: { room: 2.2, leap: .5, damage: 10, stance: 42, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, winding: 2 } },
+      hook: { room: 2.6, drags: .12, damage: 8, stance: 24, unblockable: true, pull: true, opens: 1.1, hurt: 'drag', falls: 'knees', likes: { guarding: 2 } },
+      bash: { room: 2.2, leap: .5, with: 'round', damage: 10, stance: 42, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, winding: 2 } },
       kick: { room: 2.1, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, guarding: 1.5 } }
     },
     blades: {
-      lunge: { room: 2.9, leap: .4, damage: 13, stance: 22, hurt: 'fold', then: { damage: 9, hurt: 'turn' }, falls: 'knees', kind: 'point', guard: 'deflect', likes: { far: 2 } },
-      cross: { room: 2.2, leap: .6, damage: 10, stance: 18, hurt: 'turn', then: { damage: 11 }, falls: 'knees', likes: { reeling: 2.5 }, after: ['hook', 'sweep'] },
-      hook: { room: 2.1, leap: .4, damage: 16, stance: 26, unblockable: true, opens: 1.1, stops: true, hurt: 'turn', falls: 'knees', likes: { guarding: 2, near: 1.5 } },
-      leap: { room: 2.4, leap: 2, from: 2.7, damage: 23, stance: 44, hurt: 'rock', falls: 'back', guard: 'high', likes: { far: 2.5 } },
+      lunge: { room: 2.9, leap: .4, meets: .268, damage: 13, stance: 22, hurt: 'fold', then: { damage: 9, hurt: 'turn' }, falls: 'knees', kind: 'point', guard: 'deflect', likes: { far: 2 } },
+      cross: { room: 2.2, leap: .6, meets: .254, off: .35, damage: 10, stance: 18, hurt: 'turn', then: { damage: 11 }, falls: 'knees', likes: { reeling: 2.5 }, after: ['hook', 'sweep'] },
+      hook: { room: 2.1, leap: .4, drags: .187, damage: 16, stance: 26, unblockable: true, opens: 1.1, stops: true, hurt: 'turn', falls: 'knees', likes: { guarding: 2, near: 1.5 } },
+      leap: { room: 2.4, leap: 2, meets: .443, with: ['sword', 'dagger'], rides: 2.4, from: 2.7, damage: 23, stance: 44, hurt: 'rock', falls: 'back', guard: 'high', likes: { far: 2.5 } },
       sweep: { room: 1.9, leap: .5, damage: 9, stance: 34, unblockable: true, stops: true, low: true, hurt: 'knee', falls: 'back', kind: 'blunt', likes: { near: 2, winding: 2 } }
     }
   };
@@ -76,7 +79,7 @@
   const who = Object.fromEntries(Object.entries(reaches).map(([fighter, { weapon }]) => [weapon, fighter]));
   const fighterOf = f => who[f.weapon];
 
-  const ARM = 2.4, CARRY = .9, SLACK = .45, ACTIVE = .1, STRANGE = .9, KINDS = 4, DARING = .4, PATIENCE = 1.3, NEAR = 3.2, STANDS = .75, HUNT = 6;
+  const STEP = 1 / 60, ARM = 2.4, CARRY = .9, SLACK = .45, ACTIVE = .1, STRANGE = .9, KINDS = 4, DARING = .4, PATIENCE = 1.3, NEAR = 3.2, STANDS = .75, HUNT = 6;
   // The kick is everyone's; a fighter is known by the others.
   const shared = 'kick';
   const farthest = ({ room, leap = 0, to = room + CARRY + leap }) => to;
@@ -88,9 +91,11 @@
       Object.assign(weapons[weapon], own, { range: undefined, alt: { ...weapons[weapon].alt, ...alt, range: undefined } });
       for (const [name, blow] of Object.entries(lists[fighter])) {
         for (const [key, one] of [['', blow], ['+', { ...blow, ...blow.then }]]) {
-          const deals = { damage: one.damage, stance: one.stance, heavy: !!one.heavy, breaks: false, unblockable: one.unblockable, hinder: one.hinder, interrupt: one.stops, guardBreak: one.opens, block: one.block ?? .25 };
-          // A shot is dealt by the weapon itself, everything else as the weapon's second attack.
-          weapons[`${fighter}:${name}${key}`] = blow.room === null ? { ...weapons[weapon], ...deals, push: 0 } : { ...weapons[weapon], alt: { name, push: 0, ...deals } };
+          const deals = { damage: one.damage, stance: one.stance, heavy: !!one.heavy, breaks: false, unblockable: one.unblockable, hinder: one.hinder, interrupt: one.stops, guardBreak: one.opens, block: .25 };
+          // A shot is dealt by the weapon itself, everything else as the weapon's second attack. No dice for those: a shield that is
+          // there stops them (`meet`), and `late` goes past one that is not, as does a second half, of which the first has already hit.
+          if (blow.room === null) weapons[`${fighter}:${name}${key}`] = { ...weapons[weapon], ...deals, push: 0 };
+          else for (const [late, block] of key ? [['', -1]] : [['', 1], ['late', -1]]) weapons[`${fighter}:${name}${key}${late}`] = { ...weapons[weapon], alt: { name, push: 0, ...deals, block } };
         }
       }
     }
@@ -98,7 +103,7 @@
 
   /** Directs who does what in one bout. `cast` are the loaded fighters in the duel's order; `seed` is for dice of its own. */
   function wits(duel, cast, seed) {
-    const dice = seeded(seed ^ 0x5bd1e995), past = duel.fighters.map(() => []), ducked = duel.fighters.map(() => 0), daring = duel.fighters.map(() => 0), firm = [];
+    const dice = seeded(seed ^ 0x5bd1e995), past = duel.fighters.map(() => []), ducked = duel.fighters.map(() => 0), daring = duel.fighters.map(() => 0), firm = [], met = [];
     let armed = false;
     const roomOf = (f, name) => cast[f.index].blows[name].room ?? lists[fighterOf(f)][name].room;
     const variety = f => new Set(past[f.index].filter(name => name !== shared)).size;
@@ -187,9 +192,11 @@
     function hunt(f) {
       if (!lists[fighterOf(f)].shoot || f.dead || duel.time < HUNT || variety(f) >= KINDS) return;
       const foes = foesOf(f);
-      if (!foes.length || foes.some(o => o.target === f || dist(f, o) < NEAR)) return;
-      const hunter = foes.reduce((a, b) => dist(f, b) < dist(f, a) ? b : a);
-      Object.assign(hunter, { target: f, retargetAt: duel.time + 4 });
+      if (!foes.length || foes.some(o => dist(f, o) < NEAR)) return;
+      const after = foes.filter(o => o.target === f), hunter = (after.length ? after : foes).reduce((a, b) => dist(f, b) < dist(f, a) ? b : a);
+      if (!after.length) Object.assign(hunter, { target: f, retargetAt: duel.time + 4 });
+      // Whoever goes for him but keeps his distance makes up his mind in the end.
+      if (duel.time > HUNT * 2) daring[hunter.index] = Math.max(daring[hunter.index], duel.time + PATIENCE);
     }
 
     // The last stretch to his man, while the windup carries him there; he never gets closer than the blow is drawn for.
@@ -207,7 +214,11 @@
     // The second blow of the same movement, at the clip's own moment.
     function again(f, a) {
       if (!a.again || a.t < a.again || a.t >= a.again + ACTIVE) return;
-      if (!a.second) Object.assign(a, { second: true, struck: new Set(), weapon: `${a.weapon}+` });
+      if (!a.second) {
+        // Whoever has just been hit has no guard. A shield that is up needs no second blow to pass through it.
+        const spared = new Set(foesOf(f).filter(o => (!a.struck?.has(o.index) || a.spared?.has(o.index)) && Shield.ready(duel, o, f)).map(o => o.index));
+        Object.assign(a, { second: true, spared, struck: new Set(spared), weapon: `${fighterOf(f)}:${a.blow}+` });
+      }
       Actions.meleeContact(duel, f, a);
     }
 
@@ -222,7 +233,52 @@
       return true;
     }
 
-    /** One step after the game's own. Answers with the fighters who have just ducked. */
+    // Whoever has a shield sees the blow coming, and now it is settled whether the wood is there in time. If it is, he goes to meet
+    // the blow with it, and the windup ends where the two touch. If he has his hands full, reels, looks elsewhere or is out of
+    // breath, it is too late.
+    function meet(by) {
+      const { action: a } = by, rival = duel.fighters[a?.rival];
+      if (!a?.blow || a.fate || a.room === null || !rival || rival.dead || !shieldUp(rival)) return;
+      const { unblockable, meets = a.windup, drags, guard, off = 0 } = lists[fighterOf(by)][a.blow];
+      if (unblockable) {
+        if (!drags || a.t < a.windup - drags) return;
+        a.fate = 'dragged';
+        return Shield.ready(duel, rival, by) ? { who: rival.index, how: 'low', at: duel.time + drags } : undefined;
+      }
+      if (a.t < meets - Shield.LEAD) return;
+      const there = Shield.ready(duel, rival, by);
+      // For a moment he may still make it.
+      if (!there && a.t < meets - Shield.LAST) return;
+      a.fate = there ? 'caught' : 'late';
+      // Caught, the weapon ends on the wood, so whoever stands beside it gets nothing. Late, it goes past one shield, not past his neighbor's too.
+      a.spared = new Set(foesOf(by).filter(o => o !== rival && (there || shieldUp(o))).map(o => o.index));
+      a.struck = new Set(a.spared);
+      if (!there) {
+        a.weapon += 'late';
+        // The blade goes past it, and that has to be seen: it hangs low.
+        return { who: rival.index, how: 'low', at: duel.time + meets - a.t };
+      }
+      // The end of a blow of his own is given up for it.
+      rival.action = null;
+      a.windup = Math.max(meets, a.t + STEP);
+      a.room += off;
+      const at = duel.time + Math.ceil((a.windup - a.t) / STEP - 1e-6) * STEP;
+      met[rival.index] = { by, action: a };
+      return { who: rival.index, how: guard ?? 'wall', at, by: by.index };
+    }
+
+    // Until they touch he does nothing else and looks at whoever strikes. Nor does whoever stands beside begin anything as a blow lands.
+    function stay(f) {
+      const { by, action } = met[f.index] ?? {}, lands = ({ action: a }) => a?.blow && a.t <= a.windup && a.t > a.windup - STEP * 2;
+      if (shieldUp(f) && foesOf(f).some(o => lands(o) && dist(f, o) < ARM * 2)) f.readyAt = Math.max(f.readyAt, duel.time + STEP * 1.5);
+      if (!by || by.action !== action || action.t > action.windup + STEP / 2) return;
+      f.facing = Math.atan2(by.y - f.y, by.x - f.x);
+      // Rounded, the blow may land a step later than planned.
+      f.readyAt = Math.max(f.readyAt, duel.time + STEP * 1.5);
+    }
+
+    /** One step after the game's own. Answers with whoever has just ducked, raised his shield or can not: `who`, `how`, and `at` which
+     * moment it counts, `by` whom. */
     function step(dt) {
       wait();
       for (const f of duel.fighters) {
@@ -234,7 +290,9 @@
         spring(f, f.action, dt);
         again(f, f.action);
       }
-      return duel.fighters.filter(duck);
+      const guards = duel.fighters.map(meet).filter(Boolean);
+      duel.fighters.forEach(stay);
+      return [...duel.fighters.filter(duck).map(f => ({ who: f.index, how: 'duck' })), ...guards];
     }
 
     /** Whether he has made up his mind to take on whoever reached him. */
@@ -252,15 +310,19 @@
     return f.action?.second && f.action.blow === name ? { ...blow, ...blow.then } : blow;
   }
 
-  /** How a blow that was just blocked is best met: by the way it came. What none of them dealt was a bolt. */
-  function guardFor(duel, e) {
+  /** Who dealt the blow that was just blocked. What none of them dealt was a bolt. */
+  function dealtBy(duel, e) {
     const victim = duel.fighters[e.who];
-    const by = duel.fighters.find(o => {
+    return duel.fighters.find(o => {
       const [x, y] = unit(victim.x - o.x, victim.y - o.y);
-      return o.action?.blow && o.action.struck?.has(e.who) && x * e.dirX + y * e.dirY > .9;
+      return o.action?.blow && o.action.struck?.has(e.who) && !o.action.spared?.has(e.who) && x * e.dirX + y * e.dirY > .9;
     });
+  }
+  /** How such a blow is best met: by the way it came. */
+  function guardFor(duel, e) {
+    const by = dealtBy(duel, e);
     return by ? lists[fighterOf(by)][by.action.blow].guard : 'deflect';
   }
 
-  window.HadesShowcaseAttacks = { lists, fighterOf, likely, lineOf, guardFor, arm, wits, ARM, shared };
+  window.HadesShowcaseAttacks = { lists, fighterOf, likely, lineOf, dealtBy, guardFor, arm, wits, ARM, shared };
 })();

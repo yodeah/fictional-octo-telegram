@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 12:17 +0100 · Shields stop swords
+
+Astrid's shield in the showcase now stops Kalypso's sword where the two meet: sparks and splinters fly from that very spot, and the sword is flung back. A heavy hammer still drives shield and bearer back, and a shield that comes too late hangs low, so you can see why the blow got through. Every fighter's health was set anew to keep bouts even.
+
+**Check:** open [Astrid against Kalypso in 3D](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=axe-blades&view=3d) and watch a block, best in slow motion: no blade passes through the shield.
+
 ### 2026-12-28 11:24 +0100 · The showcase goes 3D
 
 From now on, the showcase's gladiators are improved as real 3D models. The older flat view stays behind its button but gets no more work. Next in line is Astrid's shield, which will stop a sword instead of letting it pass.

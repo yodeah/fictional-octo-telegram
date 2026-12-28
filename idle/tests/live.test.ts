@@ -2,10 +2,12 @@
 // on a graphics chip that draws nothing and writes down what it was asked.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { browser, fetchedAll, plain, settle } from './showcase-harness.ts';
 
 type Call = [name: string, ...args: any[]];
+const moves = createRequire(import.meta.url)('../../tools/gladiator/clips.cjs') as { of: (fighter: string) => { name: string; ahead: boolean; times?: number[]; contact?: number; seconds: number }[] };
 
 /** Uniforms are read from the shaders' own text, so a name the page gets wrong is missing here too. */
 function chip({ links = true } = {}) {
@@ -40,8 +42,12 @@ for (const fighter of ['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades'])
   const { scope } = browser(), model = await scope.HadesLiveModel.load(fighter);
   assert.equal(await scope.HadesLiveModel.load(fighter), model);
   const index = JSON.parse(readFileSync(new URL(`../public/sprites/showcase/${fighter}/index.json`, import.meta.url), 'utf8'));
-  assert.deepEqual(Object.keys(model.clips).sort(), Object.keys(index.marks).sort());
-  for (const [name, blow] of Object.entries<any>(index.blows)) for (const key of ['times', 'contact', 'seconds', 'again', 'impact']) assert.deepEqual(plain(model.clips[name][key] ?? null), blow[key] ?? null, `${name} ${key}`);
+  // The models go ahead of the pictures: they have moves of their own, and some in another shape.
+  const own = moves.of(fighter), ahead = (name: string) => own.find(clip => clip.name === name)!.ahead;
+  assert.deepEqual(Object.keys(model.clips).sort(), own.map(clip => clip.name).sort());
+  assert.ok(Object.keys(index.marks).every(name => name in model.clips));
+  for (const { name, times, contact, seconds } of own) if (times) assert.deepEqual(plain([model.clips[name].times, model.clips[name].contact ?? null, model.clips[name].seconds]), [times, contact ?? null, seconds], `${name} as it is keyed`);
+  for (const [name, blow] of Object.entries<any>(index.blows)) if (!ahead(name)) for (const key of ['times', 'contact', 'seconds', 'again', 'impact']) assert.deepEqual(plain(model.clips[name][key] ?? null), blow[key] ?? null, `${name} ${key}`);
   assert.ok(model.bytes < 3e6, `${model.bytes} bytes`);
   assert.ok(model.faces.every((at: number) => at < model.vertices));
   for (let v = 0; v < model.vertices; v++) {
@@ -54,7 +60,7 @@ for (const fighter of ['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades'])
     model.pose(name, clip.loop ? i / clip.count : clip.times[i], matrices);
     assert.ok(matrices.every(Number.isFinite), `${name} ${i}`);
     // There the picture has the blade's smear in it.
-    if (clip.wakes[i].includes(true)) continue;
+    if (clip.wakes[i].includes(true) || ahead(name)) continue;
     const place = ['stand', 'blows', 'more', 'struck'].map(kind => index.sheets[`0-${kind}`]?.[name]?.[i]).find(Boolean), [left, top, right, bottom] = model.box(matrices, 0);
     // Spheres round the bones reach a little farther than what is drawn, and never less far.
     const [w, h, x, y] = place.map((n: number) => n / 100), over = [-x - left, -y - top, right - (w - x), bottom - (h - y)];
@@ -105,7 +111,7 @@ test('GIVEN a model that cannot be fetched WHEN it is asked for again THEN it is
   const { scope, on } = browser({ broken: 'blades.bin' });
   await assert.rejects(scope.HadesLiveModel.load('blades'), /could not be loaded/);
   on.broken = '';
-  assert.equal((await scope.HadesLiveModel.load('blades')).poses, 272);
+  assert.equal((await scope.HadesLiveModel.load('blades')).poses, 320);
 });
 
 test('GIVEN a fighter in guard WHEN he is struck and turns THEN he passes over into it instead of jumping', async () => {

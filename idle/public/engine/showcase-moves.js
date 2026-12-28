@@ -2,11 +2,19 @@
 // and the side it is seen from, and carries a blow the last hand's breadth to the man it hits.
 (function () {
   const TURN = Math.PI * 2, K = .64, Z = .80;
-  const { likely, lineOf } = window.HadesShowcaseAttacks;
+  const { likely, lineOf, fighterOf } = window.HadesShowcaseAttacks, Shield = window.HadesShowcaseShield, Weight = window.HadesLiveWeight;
   const REEL = .62, SETTLE = .35, RISE = .16, STEADY = .13, GRAVITY = 9, PEAK = .22, CREST = .3;
   // Who has no pictures of being hauled or driven down shows the nearest he has.
   const lesser = { drag: 'turn', knee: 'fold' }, held = ['hurt:drag', 'hurt:knee'];
+  // A guard: the moment in an older clip at which it stands, how long he keeps his feet where they are after the blow, and how long a shield
+  // that hangs low takes to get there and to come up again. For the first instant he holds it whatever else becomes of him.
+  const STANDS = .025, PLANTED = .42, DRIVEN = .07, DROPS = .12, LIFTS = .22;
+  // A blade thrown back by a shield: how soon it is at its farthest, how long that is drawn out for whoever stands open, and when her feet
+  // go home. Who has no such clip goes back in his blow by so much and then ends it: `HOME` is where his feet do.
+  const WIDE = .17, DRAWN = .10, PLACE = [.34, .20], BACK = .09, QUICK = .035, HOME = .36;
   // What he is thrown up for: seconds in the air, by how high.
+  // How much sooner or later than usual a blade may meet a shield, and how much of the way back it can have behind it by then.
+  const EARLY = .06, LATE = .01, AHEAD = .03;
   const airOf = lift => 2 * Math.sqrt(2 * lift / GRAVITY);
 
   const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
@@ -15,13 +23,13 @@
   /** The blow he is dealing (showcase-attacks.js), if any. */
   const blowOf = f => f.action?.blow;
 
-  /** Where in its clip a blow is: the windup ends as it lands, whatever the game gives it. */
-  const momentOf = (a, { contact, seconds }) => a.t < a.windup ? a.t / a.windup * contact
+  /** Where in its clip a blow is: the windup ends as it lands, whatever the game gives it, or at the shield it is about to meet. */
+  const momentOf = (a, { contact, seconds }) => a.t < a.windup ? a.fate === 'caught' ? a.t : a.t / a.windup * contact
     : contact + (a.t - a.windup) / (a.active + a.recover) * (seconds - contact);
 
   /** Directs one bout. `cast` are the loaded fighters in the duel's order. */
   function direct(duel, cast) {
-    const states = duel.fighters.map(() => ({ view: undefined, stunned: false, guarded: -9, guard: 'brace', foreseen: -9, next: [0, 0], shift: [0, 0] }));
+    const states = duel.fighters.map(() => ({ view: undefined, stunned: false, guarded: -9, guard: 'brace', low: 0, lowFrom: 9e9, lowUntil: -9, foreseen: -9, next: [0, 0], shift: [0, 0] }));
 
     // He turns to another side only once he is well past it, so he never flickers between two.
     function sideOf(f, state, angle) {
@@ -52,6 +60,7 @@
       const part = next > i ? clamp((time - times[i]) / (times[next] - times[i]), 0, 1) : 0;
       const hip = marks[i][0] + (marks[next][0] - marks[i][0]) * part, far = Math.max(...marks.map(m => m[0]));
       const gone = clamp((hip - marks[0][0]) / Math.max(.01, far - marks[0][0]), 0, 1);
+      state.gone = gone;
       return [state.aside[0] * gone, state.aside[1] * gone];
     }
 
@@ -72,21 +81,26 @@
       }
       // Hauled or driven down he shows that first, and reels only if there is more to come. In the air his arms fly up.
       if (hurt && !name && f.stunnedUntil > now && (age < hurt.air || held.includes(hurt.clip) && age < clip.blows[hurt.clip].seconds)) return [hurt.clip, Math.min(age, hurt.air ? PEAK : Infinity), facing];
+      // What staggers him through his shield drives that back first.
+      if (state.shove && now - state.shove.at < DRIVEN) return [state.guard, warding(f.index), state.toward ?? facing];
       if (f.stunnedUntil > now) {
         if (!state.stunned) Object.assign(state, { stunned: true, stunnedAt: now });
         const since = now - state.stunnedAt;
         return since < REEL ? ['reel', since, facing] : ['stun', (since - REEL) / 1.1, facing];
       }
       if (state.stunned) Object.assign(state, { stunned: false, roseAt: now });
+      if (name && state.stopped?.action === f.action && !(hurt?.at > state.stopped.at)) return thrown(f, state, name);
       // A blow under way is not given up for a hit that did not stagger him, but its end is.
       const spent = f.action && f.action.t > f.action.windup + f.action.active + .1;
       if (name && !(spent && hurt?.at > now - f.action.t + f.action.windup && age < clip.blows[hurt.clip].seconds)) {
-        const time = momentOf(f.action, clip.blows[name]);
+        const { action: a } = f, near = a.fate === 'caught' && a.t > a.windup - EARLY && a.t < a.windup;
+        // However close they stand, the blade never shows behind the shield.
+        const time = near ? Math.min(a.t, meeting(f, duel.fighters[a.rival], true).time) : momentOf(a, clip.blows[name]);
         return [name, time, undefined, reach(f, state, name, time)];
       }
       if (hurt && age < clip.blows[hurt.clip].seconds) return [hurt.clip, age, facing];
       if (state.roseAt > now - RISE) return ['hurt:fold', .27 + (now - state.roseAt), facing];
-      if (guarding(f.index)) return [state.guard, now - state.guarded, facing];
+      if (now < state.guarded + clip.blows[state.guard].seconds - standsAt(f.index)) return [state.guard, warding(f.index), state.toward ?? facing];
       if (anim === 'run') {
         const { back, angle } = going(f);
         return ['run', back ? -progress : progress, angle];
@@ -94,10 +108,51 @@
       return ['idle', now * .8 + f.index * .37, facing];
     }
 
+    // A shield has stopped his blow. While the picture holds he stands as it was when they touched; then his blade is flung back.
+    function thrown(f, { stopped, aside }, name) {
+      const { at, time, late, bounce, gone, ahead } = stopped, age = duel.time - at, clip = `caught:${name}`, { blows } = cast[f.index];
+      if (age <= 1e-6) return [name, time, undefined, [aside[0] * gone, aside[1] * gone]];
+      const left = f.action.windup + f.action.recover - f.action.t;
+      if (cast[f.index].loaded(clip)) {
+        const wait = Math.max(0, late - .15), since = age < WIDE ? age : age < WIDE + DRAWN + wait ? WIDE + (age - WIDE) * DRAWN / (DRAWN + wait) : age - wait;
+        const home = gone * (1 - clamp((since - PLACE[0]) / PLACE[1], 0, 1));
+        // Stopped sooner than usual, or by a shield that comes at it, the blade is on its way back the sooner.
+        return [clip, since + ahead, undefined, [aside[0] * home, aside[1] * home]];
+      }
+      const { seconds } = blows[name], moment = left > HOME ? Math.max(0, time - BACK * bounce * (1 - Math.exp(-age / QUICK))) : seconds - left;
+      return [name, moment, undefined, reach(f, states[f.index], name, moment), left > HOME ? ':back' : ':home'];
+    }
+
+    // The moment of his guard. Its clip says when the blow lands (`contact`); one that does not begins with the blow, and is stretched to be up by then.
+    const standsAt = index => cast[index].blows[states[index].guard].contact ?? STANDS;
+    function warding(index) {
+      const { guarded, guard } = states[index], away = guarded - duel.time, up = standsAt(index);
+      return away > 0 && !cast[index].blows[guard].contact ? up * Math.max(0, 1 - away / Shield.LEAD) : Math.max(0, up - away);
+    }
+
+    // What his shield has to bear just now (live-weight.js), if anything.
+    function burden(f, state) {
+      const now = duel.time, down = now >= state.lowFrom && now < state.lowUntil && !f.action && !f.dead, since = Math.max(0, now - (state.lowAt ?? now));
+      state.low = clamp(state.low + (down ? since / DROPS : -since / LIFTS), 0, 1);
+      state.lowAt = now;
+      const soft = part => part * part * (3 - 2 * part), away = now - state.guarded;
+      const high = state.roof && !f.dead ? soft(clamp(away < 0 ? 1 + away / Shield.LAST : (PLANTED - away) / LIFTS, 0, 1)) : 0;
+      const board = Shield.boards[fighterOf(f)], { shove } = state, age = shove ? now - shove.at : 9;
+      if (!board || age > .8 && !state.low && !high) return;
+      return { board, ...shove, age, low: soft(state.low), high };
+    }
+
     // How high above the sand a blow has thrown him this moment.
     function height({ hurt }) {
       const t = hurt?.air ? duel.time - hurt.at : Infinity;
       return t < hurt?.air ? GRAVITY / 2 * t * (hurt.air - t) : 0;
+    }
+
+    // What is left of a way he still has to go back.
+    function resting(f, { rest }) {
+      if (!rest) return [0, 0];
+      const left = f.dead ? 1 : clamp(1 - (duel.time - rest.at) / SETTLE, 0, 1) ** 2;
+      return [rest.x * left, rest.y * left];
     }
 
     // A blow carries his hips far from the place the game has him at. Broken off, he is not back there in an instant: he falls
@@ -107,18 +162,17 @@
         const [x, y] = state.body ?? body;
         state.rest = { x: x - body[0], y: y - body[1], at: duel.time };
       }
-      const left = f.dead ? 1 : clamp(1 - (duel.time - state.rest.at) / SETTLE, 0, 1) ** 2;
-      return [state.rest.x * left, state.rest.y * left];
+      return resting(f, state);
     }
 
     /** The renderer's question: what does this fighter look like now? */
     function picture(f, facing, anim, _shape, progress) {
       const clip = cast[f.index], state = states[f.index];
-      let [name, at, angle, [x, y] = [0, 0]] = doing(f, facing, anim, progress);
+      let [name, at, angle, [x, y] = [0, 0], part] = doing(f, facing, anim, progress);
       // Whatever happens, he is never without a picture.
       if (!clip.loaded(name)) [name, at, angle] = ['idle', duel.time * .8, facing];
       const view = angle === undefined ? state.view : sideOf(f, state, angle), frame = clip.frameOf(name, at);
-      const image = clip.picture(view, name, frame, at) ?? state.last;
+      const image = clip.picture(view, name, frame, at, { part, bears: burden(f, state) }) ?? state.last;
       if (!image || image.gone) return;
       state.last = image;
       const [hips, ahead, aside, high] = clip.markAt?.(name, at) ?? clip.marks[name][frame], turn = view * TURN / 16, air = height(state) * Z;
@@ -149,11 +203,44 @@
       return { name, line, down, impact: cast[by.index].blows[name].impact };
     }
 
-    const guarding = index => duel.time < states[index].guarded + cast[index].blows[states[index].guard].seconds;
-    /** He wards something off: `how` is the guard for it, for those who have it. */
-    function guard(index, how) {
+    /** Whether he keeps his feet where they are for a guard. */
+    const guarding = index => duel.time < states[index].guarded + PLANTED && duel.time > states[index].guarded - Shield.LEAD - .05;
+    /** He wards something off, a blow of `by`'s that comes at the moment `at`: `how` is the guard for it, for those who have it. A guard that is
+     * down is `low`: it is so by then, and a little beyond. */
+    function guard(index, how, { at = duel.time, by } = {}) {
+      const state = states[index], f = duel.fighters[index], other = duel.fighters[by];
+      if (how === 'low') return lower(index, at + .1);
       const special = `brace:${how}`;
-      Object.assign(states[index], { guarded: duel.time, guard: cast[index].loaded(special) ? special : 'brace' });
+      const own = cast[index].loaded(special);
+      Object.assign(state, { guarded: at, guard: own ? special : 'brace', roof: how === 'high' && !own, toward: other && Math.atan2(other.y - f.y, other.x - f.x) });
+    }
+    /** His shield hangs low until then. */
+    const lower = (index, until) => { Object.assign(states[index], { lowFrom: duel.time, lowUntil: Math.max(until, states[index].lowUntil) }); };
+
+    // When and where a blade meets the shield that waits for it, by where the two stand just now. The pictures know neither: there it is the
+    // usual moment. While they are `drawn`, everyone is moved aside by his shift.
+    const usualOf = (f, name) => Math.min(lineOf(f, name).meets ?? Infinity, cast[f.index].blows[name].contact);
+    function meeting(f, victim, drawn = false) {
+      const state = states[f.index], own = states[victim.index], name = blowOf(f), his = cast[f.index].model, hers = cast[victim.index].model, usual = usualOf(f, name);
+      if (!his || !hers) return { time: usual, u: 0, v: 0, iron: false };
+      const place = (man, { shift: [x, y] }, [ahead, aside], angle) => ({ x: man.x + ahead - (drawn ? x : 0), y: man.y + aside - (drawn ? y : 0), angle });
+      const left = resting(f, state), angle = state.view * TURN / 16, board = Shield.boards[fighterOf(victim)], pose = hers.pose(own.guard, standsAt(victim.index), new Float32Array(hers.size));
+      const held = (own.roof ? Weight.bear(hers, pose, { board, high: 1 }) : pose).subarray(board.bone * 12);
+      const mine = time => { const [x, y] = reach(f, state, name, time); return place(f, state, [left[0] + x, left[1] + y], angle); };
+      return Shield.touch(his, name, mine, board, held, place(victim, own, resting(victim, own), own.toward ?? victim.facing), { from: usual - EARLY, to: cast[f.index].blows[name].contact + LATE, usual });
+    }
+
+    /** A shield has stopped a blow: `taken` is what that does to both (`weigh` in showcase-shield.js). Answers with where they touched. */
+    function stop(by, who, taken) {
+      const f = duel.fighters[by], victim = duel.fighters[who], state = states[by], own = states[who], name = blowOf(f);
+      if (state.action !== f.action) reach(f, state, name, 0);
+      if (own.guarded < duel.time - .1) guard(who, lineOf(f, name).guard, { by });
+      const spot = meeting(f, victim);
+      reach(f, state, name, spot.time);
+      const ahead = Math.min(AHEAD, Math.max(0, usualOf(f, name) - spot.time) + (taken.perfect ? AHEAD / 2 : 0));
+      state.stopped = { action: f.action, at: duel.time, time: spot.time, late: taken.late, bounce: taken.bounce, gone: state.gone, ahead };
+      own.shove = { at: duel.time, give: taken.give, u: spot.u, v: spot.v };
+      return spot;
     }
     /** He looses the bolt of the shot he is at. */
     const loosed = index => { states[index].shot = blowOf(duel.fighters[index]); };
@@ -172,7 +259,7 @@
     /** How far from his place his body is, for what lies at his feet. The pictures reckon with it until it is asked again. */
     const shift = index => states[index].shift = states[index].next;
 
-    return { picture, shift, hit, guard, guarding, loosed, foresee, showing: index => states[index].name };
+    return { picture, shift, hit, stop, guard, lower, guarding, loosed, foresee, showing: index => states[index].name };
   }
 
   window.HadesShowcaseMoves = { direct, blowOf, momentOf };

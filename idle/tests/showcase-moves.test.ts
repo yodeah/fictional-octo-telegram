@@ -11,7 +11,7 @@ interface Pose {
   tumble?: { angle: number } | number[]; placed?: unknown;
 }
 interface Clip {
-  name: string; sheet: string; loop: boolean; times?: number[]; contact?: number; seconds?: number;
+  name: string; sheet: string; loop: boolean; ahead: boolean; times?: number[]; contact?: number; seconds?: number;
   impact?: { push: number; stagger: number; freeze: number }; marks: number[][]; poses: Pose[];
 }
 const require = createRequire(import.meta.url), tools = '../../tools/gladiator/';
@@ -113,13 +113,15 @@ const sheets = new URL('../public/sprites/showcase/', import.meta.url);
 const baked = JSON.parse(readFileSync(new URL('cast.json', sheets), 'utf8')) as Record<string, string[]>;
 for (const [fighter, teams] of Object.entries(baked)) test(`GIVEN the baked ${fighter} WHEN his sheets are held against his moves THEN every pose is there from every side`, () => {
   const index = JSON.parse(readFileSync(new URL(`${fighter}/index.json`, sheets), 'utf8'));
-  const own = clips[fighter] ?? of(fighter), kinds = [...new Set(own.map(c => c.sheet))];
+  // What only the models have by now was never baked, or in another shape.
+  const all = clips[fighter] ?? of(fighter), own = all.filter(c => !c.ahead), old = (name: string) => own.some(c => c.name === name), kinds = [...new Set(own.map(c => c.sheet))];
   assert.ok(['stand', 'blows', 'struck'].every(kind => kinds.includes(kind)));
   assert.deepEqual([index.directions / index.step, index.teams], [8, teams]);
-  assert.deepEqual(index.marks, Object.fromEntries(own.map(c => [c.name, c.marks])));
+  const kept = (list: object) => Object.fromEntries(Object.entries(list).filter(([name]) => old(name)));
+  assert.deepEqual(kept(index.marks), Object.fromEntries(own.map(c => [c.name, c.marks])));
   for (let side = 0; side < index.directions; side += index.step) {
     const sheet = Object.assign({}, ...kinds.map(kind => index.sheets[`${side}-${kind}`]));
-    assert.deepEqual(Object.fromEntries(Object.entries(sheet).map(([name, frames]) => [name, (frames as unknown[]).length])), Object.fromEntries(own.map(c => [c.name, c.poses.length])));
+    assert.deepEqual(Object.fromEntries(Object.entries(kept(sheet)).map(([name, frames]) => [name, (frames as unknown[]).length])), Object.fromEntries(own.map(c => [c.name, c.poses.length])));
     for (const kind of kinds) for (const team of teams) for (const size of ['', '-small']) {
       const pack = readFileSync(new URL(`${fighter}/${side}-${kind}-${team}${size}.pack`, sheets)), count = pack.readUInt32LE(0);
       const lengths = Array.from({ length: count }, (_, i) => pack.readUInt32LE(4 + i * 4));
@@ -127,5 +129,5 @@ for (const [fighter, teams] of Object.entries(baked)) test(`GIVEN the baked ${fi
       assert.equal(lengths.reduce((sum, length) => sum + length, 4 + count * 4), pack.length, 'the pack is whole');
     }
   }
-  for (const [name, { impact }] of Object.entries(index.blows as Record<string, Clip>)) assert.deepEqual(impact, own.find(c => c.name === name)!.impact);
+  for (const [name, { impact }] of Object.entries(index.blows as Record<string, Clip>)) assert.deepEqual(impact, all.find(c => c.name === name)!.impact);
 });

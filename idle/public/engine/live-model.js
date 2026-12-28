@@ -33,6 +33,13 @@
       return out;
     }
 
+    /** One bone at that moment, written to the front of `out`. */
+    function bone(name, at, which, out) {
+      const clip = clips[name], [a, b, t] = between(clip, at), first = (clip.first + a) * size + which * PART, second = (clip.first + b) * size + which * PART;
+      for (let i = 0; i < PART; i++) out[i] = (motion[first + i] * (1 - t) + motion[second + i] * t) * scale[i];
+      return out;
+    }
+
     /** Where hips and head are at that moment, as `marks` tells it for a picture. */
     function markAt(name, at) {
       const { marks, ...clip } = clips[name], [a, b, t] = between(clip, at);
@@ -87,7 +94,7 @@
     /** The middle of his trunk, which every shadow on him is measured from. */
     const middle = matrices => carried(matrices, TRUNK, spheres[TRUNK].slice(0, 3));
 
-    return { ...head, mesh: new Uint8Array(buffer, 0, from), faces, size, bytes: buffer.byteLength, pose, markAt, smear, box, middle };
+    return { ...head, mesh: new Uint8Array(buffer, 0, from), faces, size, bytes: buffer.byteLength, pose, bone, markAt, smear, box, middle };
   }
 
   /** Where a bone has carried a point of the model. */
@@ -111,5 +118,5 @@
     return known.get(fighter);
   }
 
-  window.HadesLiveModel = { load, decode, between };
+  window.HadesLiveModel = { load, decode, between, carried };
 })();

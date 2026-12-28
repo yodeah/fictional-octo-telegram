@@ -236,7 +236,22 @@ public/fight.html ── <script> tags ─────────────�
    - `showcase-feet.js` draws ring, life and name at each man's feet; the overhead bars are off (`lifeBars: false` in `Render.draw`).
    - `showcase-bout.js` has the rules of a bout here, shared by the page and `node tools/showcase-balance.ts` (in `idle/`), which plays many bouts and
      prints wins, attacks used and repeats. **Nobody dashes here**: all start and stay at 0 charges, so whoever is attacked blocks, ducks, parries or walks.
-     The game's own fights keep their dashes.
+     The game's own fights keep their dashes. `1v1` as its first word plays duels.
+   - `showcase-shield.js` knows shields: when one is ready, how far each reaches and stands out (measured on the models, `boards`), where a blade meets it (`touch`)
+     and what the weights on either side do (`weigh`, with the kilograms of `tools/gladiator/weights.cjs`).
+
+   **How a block works here.** The game decides in the instant a blow lands. On this page that is settled .14 s before the touch (`meet` in `showcase-attacks.js`), so
+   that the shield can go and meet the blow:
+
+   1. Is the shield up, turned to the blow, and its bearer free, on his feet and not out of breath? A bearer who is still busy has until .09 s before the touch.
+      If it is there the blow is `caught`: it can't miss the shield, its windup ends where blade and shield touch (`meets` in the list of attacks), and until then
+      the bearer starts nothing else. If not it is `late`, goes past the shield, and the shield is seen hanging low. Hooks, kicks and sweeps ignore shields; a hook drags one down.
+   2. As they touch, `parted` in `showcase-bout.js` ends the blow, its second half too, and `stop` in `showcase-moves.js` finds the spot from the two models. The picture holds
+      for .035 to .14 s, by weight.
+   3. The heavier side wins (`weigh`). A light blade is flung back and its owner is open for longer; a hammer drives shield and bearer back. A perfect block pushes the shield at the blade.
+      A block costs breath by the weight of the blow. Nobody is hurt and nothing bleeds.
+   4. Kalypso has a recoil clip for each blow a shield can stop (`caught:lunge`, `caught:cross`, `caught:leap`). Everyone else's weapon goes back the way it came, then home.
+   5. `showcase-sparks.js` throws sparks at the spot: a bright burst off boss and rim, splinters and few sparks off wood.
    - `showcase.js` runs the bout with the game's `createBattle` and `step`. **On this page only** the bout holds idle rivals apart and friends out of each other's way,
      plants the feet of whoever strikes, throws a victim by the `impact` of the blow, shows one word a fighter at a time, and keeps shields whole, since no
      pictures exist without one.
@@ -313,10 +328,13 @@ public/fight.html ── <script> tags ─────────────�
    It builds the sculpture once in an open stance, thins it to about 63,000 triangles and hangs every vertex on up to four bones: the skeleton
    `person.py` bends the body by, one for each hand's weapon, and nets of bones for skirt, sashes, hair and plume, fitted to the cloth the pictures' own code
    shapes for each pose. `models/FIGHTER.bin` holds 28 bytes a vertex, the triangles, then twelve 16-bit numbers for each bone in each pose; `FIGHTER.json` has
-   the clips with the same times, contacts and marks as the pictures (`live.test.ts` holds them together: export again after a change to the clips).
+   the clips with the same times, contacts and marks as the pictures (`live.test.ts` holds them together: export again after a change to the clips). Clips the models have and the pictures don't, or have in an
+   older form, are named in `ahead` in `clips.cjs`; `live.test.ts` holds those against the keys instead.
    Paint and shade lie on the vertices: there are no textures.
 
    - `live-model.js` reads that and works out the bones for any moment between two poses, the smear behind a blade and the room a fighter takes.
+   - `live-weight.js` changes a pose by what a shield has to bear (`bear`): it is driven back and turned about its grip, hand and arm follow and the back gives a moment later.
+     It also lets a guard hang low, and lifts it over the head of whoever has no clip of that (Drusus). It finds shoulder, elbow and wrist from the poses, as the files don't name them.
    - `live-shaders.js` is `cel_material` and `finish.py` again as shaders: paint, light, a flash near by, painted metal, then ink and rim from depth, shape and cover.
    - `live-paint.js` draws one fighter in three passes (his shadow on himself, himself, ink) on a WebGL 2 canvas that is not on the page. It is made anew when a
      phone gives back a graphics chip it took away.

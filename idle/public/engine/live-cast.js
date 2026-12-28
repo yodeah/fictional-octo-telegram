@@ -1,11 +1,12 @@
 // The showcase's fighters as 3D models in place of its pictures. This stands between the page (showcase.js) and
 // showcase-cast.js: it hands out fighters who can be either, and nobody who asks for one has to know which he is just now.
 (function () {
-  const Cast = window.HadesShowcaseCast, Model = window.HadesLiveModel, Paint = window.HadesLivePaint;
+  const Cast = window.HadesShowcaseCast, Model = window.HadesLiveModel, Paint = window.HadesLivePaint, Weight = window.HadesLiveWeight;
   const TURN = Math.PI * 2;
-  // Seconds in which one movement passes into the next, faster for whoever is struck; how fast he turns; how much finer than the
+  // Seconds in which one movement passes into the next, faster for whoever is struck, and at once for whoever is thrown back by a shield; how fast
+  // he turns, and to meet a blow; how much finer than the
   // screen he is drawn; how long a smear is, in seconds, and in how many steps.
-  const FADE = .09, STRUCK = .045, SWIVEL = 16, FINER = 2, FINE = 1.5, COARSE = 1.1, SMEAR = .045, STEPS = 12, FINEST = 280;
+  const FADE = .09, STRUCK = .045, THROWN = .025, SWIVEL = 16, QUICKER = 45, FINER = 2, FINE = 1.5, COARSE = 1.1, SMEAR = .045, STEPS = 12, FINEST = 280;
   // A canvas that has to grow gets room for the next larger poses too, as growing costs time.
   const ROOM = 1.25;
 
@@ -13,7 +14,7 @@
 
   /** One man in a bout as a model. `density` says how many pixels an arena unit is on the screen just now. */
   function sculpt(model, paint, { blue, density, shadows, finer }) {
-    const shown = new Float32Array(model.size), from = new Float32Array(model.size), canvas = document.createElement('canvas'), brush = canvas.getContext('2d');
+    const shown = new Float32Array(model.size), from = new Float32Array(model.size), borne = new Float32Array(model.size), canvas = document.createElement('canvas'), brush = canvas.getContext('2d');
     // One object for all his pictures, as the renderer knows him by it.
     const picture = { image: canvas, live: true, unbent: true, at: [0, 0], still };
     let doing, key = '', drawn = -1, began = -1, facing, lamp;
@@ -28,25 +29,28 @@
       return { image: copy, x, y, w, h, unbent: true };
     }
 
-    function show(name, at, angle, now) {
+    function show(name, at, angle, now, part, bears) {
       const first = drawn < 0;
-      if (name !== doing) {
+      if (name + part !== doing) {
         // From whatever he was in the middle of.
         from.set(shown);
         began = first ? -1 : now;
-        doing = name;
+        doing = name + part;
       }
       model.pose(name, at, shown);
-      const fade = (now - began) / 1000 / (name.startsWith('hurt') ? STRUCK : FADE);
+      const fade = (now - began) / 1000 / (name.startsWith('hurt') ? STRUCK : name.startsWith('caught') ? THROWN : FADE);
       if (began >= 0 && fade < 1) {
         const share = fade * fade * (3 - 2 * fade);
         for (let i = 0; i < shown.length; i++) shown[i] = from[i] + (shown[i] - from[i]) * share;
       } else began = -1;
-      facing = first ? angle : facing + wrap(angle - facing) * (1 - Math.exp(-(now - drawn) / 1000 * SWIVEL));
+      facing = first ? angle : facing + wrap(angle - facing) * (1 - Math.exp(-(now - drawn) / 1000 * (name.startsWith('brace') ? QUICKER : SWIVEL)));
       drawn = now;
 
-      const paths = [0, 1].map(hand => model.smear(name, at, hand, SMEAR, STEPS)).filter(Boolean);
-      const place = paint.draw(model, shown, { angle: facing, density: Math.min(FINEST, density() * finer()), blue, shadows: shadows(), paths, lamp });
+      // A blade on its way back leaves none.
+      const paths = part ? [] : [0, 1].map(hand => model.smear(name, at, hand, SMEAR, STEPS)).filter(Boolean);
+      // What his shield has to take comes on top, and is not carried on into the next movement.
+      if (bears) borne.set(shown);
+      const place = paint.draw(model, bears ? Weight.bear(model, borne, bears) : shown, { angle: facing, density: Math.min(FINEST, density() * finer()), blue, shadows: shadows(), paths, lamp });
       if (!place) return;
       const { wide, high } = place;
       if (canvas.width < wide || canvas.height < high) {
@@ -68,12 +72,13 @@
       light(flash) { lamp = flash; },
       markAt: model.markAt, marks: Object.fromEntries(names.map(name => [name, model.clips[name].marks])),
       blows: Object.fromEntries(names.filter(name => model.clips[name].times).map(name => [name, model.clips[name]])),
-      /** Body and shadow ask for the same moment one after the other: he is drawn once for both. */
-      picture(view, name, _frame, at) {
-        const now = performance.now(), wanted = `${view} ${name} ${at}`;
+      /** Body and shadow ask for the same moment one after the other: he is drawn once for both. `part` tells two stretches of a clip apart
+       * that pass into each other, `bears` is what his shield takes (live-weight.js). */
+      picture(view, name, _frame, at, { part = '', bears } = {}) {
+        const now = performance.now(), wanted = `${view} ${name}${part} ${at} ${bears?.age} ${bears?.low} ${bears?.high}`;
         if (wanted !== key || began >= 0 && now - drawn > 4 || Math.abs(wrap(view * TURN / 16 - facing)) > .01 && now - drawn > 4) {
           key = wanted;
-          show(name, at, view * TURN / 16, now);
+          show(name, at, view * TURN / 16, now, part, bears);
         }
         return picture;
       }
@@ -101,17 +106,17 @@
     function either(one, live, flat) {
       const man = { one, live, flat };
       const viewOf = angle => (Math.round(angle / TURN * 8) % 8 + 8) % 8 * 2;
-      const moves = () => man.live.model.clips;
+      const moves = () => man.live.model.clips, told = () => solid ? man.live ?? man.flat : man.flat;
       man.clips = {
         get turns() { return solid ? true : undefined; },
         get markAt() { return solid ? man.live.markAt : undefined; },
-        // Both are made from the same poses, so what one says of a clip holds for the other.
-        blows: flat?.blows ?? live.blows, marks: flat?.marks ?? live.marks, viewOf,
+        // The models have moves the pictures do not (docs/showcase-plan.md), but what both have takes the same time.
+        get blows() { return told().blows; }, get marks() { return told().marks; }, get model() { return solid ? man.live.model : undefined; }, viewOf,
         has: name => name in man.clips.marks,
         loaded: name => solid ? name in moves() : man.flat.loaded(name),
         frameOf: (name, at) => solid ? Model.between(moves()[name], at)[0] : man.flat.frameOf(name, at),
         // A model may face any way, a picture only eight.
-        picture: (view, name, frame, at) => solid ? man.live.picture(view, name, frame, at) : man.flat.picture(viewOf(view * TURN / 16), name, frame),
+        picture: (view, name, frame, at, how) => solid ? man.live.picture(view, name, frame, at, how) : man.flat.picture(viewOf(view * TURN / 16), name, frame),
         ready: (view, name) => solid ? Promise.resolve() : man.flat.ready(view, name),
         here: (view, name) => solid || man.flat.here(view, name),
         expect: (view, name, first) => { if (!solid) man.flat.expect(viewOf(view * TURN / 16), name, first); },

@@ -8,7 +8,7 @@ import { test } from 'node:test';
 type Point = [number, number, number];
 type Joints = Record<string, Point>;
 interface Clip {
-  name: string; sheet: string; times?: number[]; contact?: number; again?: number; seconds?: number; impact?: { push: number }; marks: number[][];
+  name: string; sheet: string; ahead: boolean; times?: number[]; contact?: number; again?: number; seconds?: number; impact?: { push: number }; marks: number[][];
   poses: { joints: Joints; cloth: Record<string, Point[][]>; tumble?: { turn: number; pivot: number } }[];
 }
 interface Step { j: Joints; turn?: number; pivot?: number }
@@ -25,10 +25,10 @@ const far = (a: Point, b: Point) => Math.hypot(...a.map((v, i) => v - b[i]!));
 const numbers = (value: unknown): number[] => typeof value === 'number' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(numbers) : [];
 const moved = (j: Joints, x: number): Joints => Object.fromEntries(Object.entries(j).flatMap(([name, spot]) => Array.isArray(spot) ? [[name, [spot[0] + x, spot[1], spot[2]]]] : []));
 
-const kalypso = clips.of('blades');
+const kalypso = clips.of('blades'), baked = (own: typeof hers) => own.filter(c => !c.ahead);
 
 test('GIVEN the two women WHEN their clips are compared with their sheets THEN every pose was baked, on the sheet and at the time it says', () => {
-  for (const [fighter, own] of [['axe', hers], ['blades', kalypso]] as const) {
+  for (const [fighter, own] of [['axe', baked(hers)], ['blades', baked(kalypso)]] as const) {
     const index = JSON.parse(readFileSync(new URL(`../public/sprites/showcase/${fighter}/index.json`, import.meta.url), 'utf8'));
     assert.deepEqual([...new Set(own.map(c => c.sheet))].sort(), ['blows', 'more', 'stand', 'struck']);
     for (const { name, sheet, poses, marks, times, contact, again, seconds } of own) {

@@ -24,6 +24,9 @@ const known = {}, madeFor = fighter => known[fighter] ??= makers[fighter]().filt
 const asked = () => process.env.FIGHTER ? [process.env.FIGHTER] : Object.keys(makers);
 const all = () => asked().flatMap(madeFor);
 
+// Moves only the 3D models have in this shape: the pictures get no more bakes (docs/showcase-plan.md).
+const ahead = { axe: /^brace/, blades: /^caught:/ };
+
 const round = v => Math.round(v * 100) / 100 + 0;
 
 /** One fighter's clips under their own short names, each with its sheet. `marks` says how far ahead of his place on the sand
@@ -31,7 +34,7 @@ const round = v => Math.round(v * 100) / 100 + 0;
 const of = fighter => madeFor(fighter).map(clip => {
   const name = clip.name.slice(fighter.length + 1);
   const marks = clip.poses.map(({ joints: { hipL, hipR, head } }) => [(hipL[0] + hipR[0]) / 2, ...head].map(round));
-  return { ...clip, name, sheet: sheetOf(name, fighter), marks };
+  return { ...clip, name, sheet: sheetOf(name, fighter), marks, ahead: !!ahead[fighter]?.test(name) };
 });
 
 module.exports = { all, asked, of };
