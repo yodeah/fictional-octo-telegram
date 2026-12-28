@@ -60,12 +60,15 @@ Compare the same seed and moment before and after.
 
 ## Arena art direction
 
-- **The showcase goes real-time 3D.** I decided this on 2026-12-28. Build, tune and judge its fighters in 3D only (`view=3d`). Its 2.5D view, the pictures baked from
-  Blender, gets no more work: no bakes, fixes, checks or comparisons. Its fighters may be modelled in Blender (`tools/gladiator/`).
-- In the game itself, fighters, creatures and arenas stay painted by code, and we improve that art. Don't propose Blender or other 3D models, painted sprite sheets or Spine for them.
-  I decided this on 2026-12-25; [docs/arena-look-plan.md](docs/arena-look-plan.md) has the reasons and the order of work.
-- Exception, 2026-12-27: I like the sculpted gladiators of `tools/gladiator/` (gladius, maul, flail and heavy crossbow, shown in `idle/public/showcase.html`) and their lava arena.
-  Keep them and iterate on them there. They are not in the game itself until I say so.
+- **Fighting is real-time 3D only.** I decided this on 2026-12-28: the whole 2D fighting arena is being phased out. New fight work goes into the 3D fighters
+  of `idle/public/showcase.html`. Build, tune and judge them there (`view=3d`); "screenshot" or "preview" of a fight means the 3D one.
+- That covers the fighters, creatures and arenas painted by code (`sprites*.js`, `monsters.js`, `render*.js`), the Fight Sim, and the showcase's 2.5D pictures baked from
+  Blender. They get no new art, features, bakes, checks or comparisons, and don't propose any.
+  The 3D view draws through `render*.js` too: change those files where it needs it.
+- The game still fights in the 2D arena today. Until 3D replaces it, keep it working: fix what is broken, improve nothing, and don't remove it or put the 3D fighters
+  into the game until I say so.
+- The 3D fighters are modelled in Blender (`tools/gladiator/`) and fight in the lava arena. I like both: keep them and iterate on them.
+  This replaces my decision of 2026-12-25 to keep the arena painted by code ([docs/arena-look-plan.md](docs/arena-look-plan.md)).
 - The arena leans gory: stylized blood at the point of impact, stains on the sand, occasional bloody weapon-specific finishes, and injuries readable at the normal
   camera distance. Severing is only for rare or signature executions. Keep violence brief, without anatomical close-ups or prolonged suffering.
 
@@ -108,8 +111,8 @@ source: docs/some-plan.md
 
 - `status`: `open`, `in-progress`, `done`, `failed` or `on-hold` (needs something no agent here can do; say what in the body).
   Set `in-progress` before you start and `done` once it is pushed.
-- `priority`: higher first. Catacombs stages are 100. The fight comes next: issues in `docs/arena-look-plan.md` have a set place from 61 to 112,
-  and other fight ideas are 50 plus their score. Everything else is its score.
+- `priority`: higher first. Catacombs stages are 100, 3D fight ideas are 50 plus their score, and everything else is its score.
+- Skip issues that only improve the 2D arena, whatever their priority: those of `docs/arena-look-plan.md` and most from `fighting-ideas.md`.
 - `depends_on`: the numbers of issues that must be `done` first.
 - `tags` and the state in the backlog tables are written by `node issues/update.mjs`, never by hand. Run it after adding an issue or changing a status,
   priority or dependency, and commit what it changes.

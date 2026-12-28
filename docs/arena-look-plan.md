@@ -1,5 +1,8 @@
 # Arena look plan
 
+> **Superseded on December 28, 2026.** The 2D fighting arena is being phased out and fights are real-time 3D only
+> ([AGENTS.md](../AGENTS.md#arena-art-direction)). Don't start anything from this plan; it stays as a record.
+
 How the fight and its arenas get as good-looking as possible. Written December 25, 2026 against `883a585`.
 A plan, not shipped behavior: when a task ships, update [mechanics.md](mechanics.md) or [architecture.md](architecture.md)
 if they are affected, and delete its row from [../fighting-ideas.md](../fighting-ideas.md).

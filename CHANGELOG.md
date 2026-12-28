@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 19:21 +0100 · Fights are going 3D
+
+From now on all new work on the fighting goes into the 3D fighters of the showcase. The painted 2D arena still runs every fight in the game and keeps working, but it gets no new art or features.
+
+**Check:** open [the 3D showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?view=3d) to see where the fights are headed. Nothing in the game itself has changed.
+
 ### 2026-12-28 18:48 +0100 · Fighters outsmart the big shield
 
 In the showcase, nobody just hammers at Varro's tall shield any more. Fighters kick it aside, he reels for a moment, and they strike straight into the gap. Corvin also bursts it open with his shoulder and has a new feint: he threatens a cut from above, the shield goes up, and the sword comes in low at the leg.
