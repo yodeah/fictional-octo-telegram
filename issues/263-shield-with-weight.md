@@ -1,10 +1,10 @@
 ---
 title: Give Astrid's shield weight, so Kalypso's sword stops on it
-status: in-progress
+status: done
 depends_on: []
 priority: 52.5
 tokens: 20k
-tags: [open-issue, in-progress]
+tags: [done]
 source: fighting-ideas.md
 ---
 
