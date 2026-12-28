@@ -28,7 +28,7 @@ class Skeleton:
         self.pelvis = np.stack([unit(np.cross(side, UP)), side, UP], axis=1)
         self.pelvis[:, 1] = np.cross(self.pelvis[:, 2], self.pelvis[:, 0])
         look = unit(j['head'] - j['neck'])
-        fwd = unit(self.chest[:, 0] * .35 + vec(1, 0, 0))
+        fwd = unit(self.chest[:, 0] * .35 + j.get('look', vec(1, 0, 0)))
         self.head = np.stack([unit(fwd - look * float(fwd @ look) * .55), vec(0, 0, 0), vec(0, 0, 0)], axis=1)
         # Chin up: he looks at the other man, not at the sand.
         self.head[:, 0] = unit(self.head[:, 0] + vec(0, 0, chin))

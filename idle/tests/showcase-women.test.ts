@@ -1,4 +1,5 @@
-// Astrid of the showcase (tools/gladiator/axe.cjs): that every pose of her was baked, and what hangs on her moves by itself.
+// Astrid and Kalypso of the showcase (axe.cjs and blades.cjs in tools/gladiator): that every pose of them was baked, how their attacks
+// differ, and that what hangs on them moves by itself.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -7,7 +8,7 @@ import { test } from 'node:test';
 type Point = [number, number, number];
 type Joints = Record<string, Point>;
 interface Clip {
-  name: string; sheet: string; times?: number[]; contact?: number; seconds?: number; impact?: { push: number }; marks: number[][];
+  name: string; sheet: string; times?: number[]; contact?: number; again?: number; seconds?: number; impact?: { push: number }; marks: number[][];
   poses: { joints: Joints; cloth: Record<string, Point[][]>; tumble?: { turn: number; pivot: number } }[];
 }
 interface Step { j: Joints; turn?: number; pivot?: number }
@@ -24,19 +25,24 @@ const far = (a: Point, b: Point) => Math.hypot(...a.map((v, i) => v - b[i]!));
 const numbers = (value: unknown): number[] => typeof value === 'number' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(numbers) : [];
 const moved = (j: Joints, x: number): Joints => Object.fromEntries(Object.entries(j).flatMap(([name, spot]) => Array.isArray(spot) ? [[name, [spot[0] + x, spot[1], spot[2]]]] : []));
 
-test('GIVEN Astrid WHEN her clips are compared with her sheets THEN every pose was baked, on the sheet and at the time it says', () => {
-  const index = JSON.parse(readFileSync(new URL('../public/sprites/showcase/axe/index.json', import.meta.url), 'utf8'));
-  assert.deepEqual([...new Set(hers.map(c => c.sheet))].sort(), ['blows', 'more', 'stand', 'struck']);
-  for (const { name, sheet, poses, marks, times, contact, seconds } of hers) {
-    assert.equal(index.sheets[`0-${sheet}`][name].length, poses.length, name);
-    assert.deepEqual(index.marks[name], marks, name);
-    if (times) assert.deepEqual([index.blows[name].times, index.blows[name].contact, index.blows[name].seconds], [times, contact, seconds], name);
-    assert.ok(poses.every(pose => numbers(pose).every(Number.isFinite)), `${name} has a number for everything`);
+const kalypso = clips.of('blades');
+
+test('GIVEN the two women WHEN their clips are compared with their sheets THEN every pose was baked, on the sheet and at the time it says', () => {
+  for (const [fighter, own] of [['axe', hers], ['blades', kalypso]] as const) {
+    const index = JSON.parse(readFileSync(new URL(`../public/sprites/showcase/${fighter}/index.json`, import.meta.url), 'utf8'));
+    assert.deepEqual([...new Set(own.map(c => c.sheet))].sort(), ['blows', 'more', 'stand', 'struck']);
+    for (const { name, sheet, poses, marks, times, contact, again, seconds } of own) {
+      assert.equal(index.sheets[`0-${sheet}`][name].length, poses.length, name);
+      assert.deepEqual(index.marks[name], marks, name);
+      const blow = index.blows[name];
+      if (times) assert.deepEqual([blow.times, blow.contact, blow.again, blow.seconds], [times, contact, again, seconds], name);
+      assert.ok(poses.every(pose => numbers(pose).every(Number.isFinite)), `${fighter} ${name} has a number for everything`);
+    }
   }
   process.env['FIGHTER'] = 'axe';
   assert.deepEqual(clips.all().map(c => c.name), hers.map(c => `axe:${c.name}`), 'a strip can ask for her alone');
   delete process.env['FIGHTER'];
-  assert.ok(['gladius', 'maul', 'flail', 'arbalest', 'axe'].every(name => clips.asked().includes(name)), 'and for everybody');
+  assert.ok(['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades'].every(name => clips.asked().includes(name)), 'and for everybody');
 });
 
 test('GIVEN her five attacks WHEN they are compared THEN the cleave is the slowest and hits hardest', () => {
@@ -45,6 +51,14 @@ test('GIVEN her five attacks WHEN they are compared THEN the cleave is the slowe
     assert.ok(clip(name).contact! < contact!, `${name} comes sooner`);
     assert.ok(clip(name).impact!.push < impact!.push, `${name} throws him less far`);
   }
+});
+
+test('GIVEN Kalypso WHEN she attacks THEN lunge and cross strike twice, and none of her blows is as heavy as the cleave', () => {
+  const own = (name: string) => kalypso.find(c => c.name === name)!;
+  for (const name of ['lunge', 'cross']) assert.ok(own(name).again! > own(name).contact! + .1 && own(name).again! < own(name).seconds!, name);
+  for (const name of ['lunge', 'cross', 'hook', 'leap', 'sweep']) assert.ok(own(name).impact!.push < clip('cleave').impact!.push, name);
+  const lowest = own('leap').poses.map(({ joints }) => Math.min(joints['footL']![2], joints['footR']![2]));
+  assert.ok(Math.max(...lowest) > .25, 'both feet leave the sand in the leap');
 });
 
 test('GIVEN a cloak WHEN she darts forward and stops THEN its hem is late, swings on, and it neither stretches nor sinks into the sand', () => {

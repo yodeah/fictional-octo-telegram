@@ -216,8 +216,21 @@ function skeleton(c, y = 0) {
     const [knee, ankle] = limb(hip, add(foot, [0, 0, ANKLE]), THIGH, SHIN, hint);
     return { knee, foot: add(ankle, [0, 0, -ANKLE]) };
   });
-  return { hipL, hipR, footL: legs[0].foot, footR: legs[1].foot, kneeL: legs[0].knee, kneeR: legs[1].knee, waist, chest, neck, head,
+  const made = { hipL, hipR, footL: legs[0].foot, footR: legs[1].foot, kneeL: legs[0].knee, kneeR: legs[1].knee, waist, chest, neck, head,
     shoulderL, shoulderR, elbowL, elbowR, handL, handR, aim: aim.map(v => v * 1.38), ...bow && { bow } };
+  return c.spin === undefined ? made : twirled(made, c);
+}
+
+// For a fighter with a blade in either hand, whose whole body can turn about a spot on the sand (`spin`, `spinX`, `spinY`).
+// `off` is where the left blade points and `look` where the head does: it stays on the other man as long as the neck allows.
+function twirled(j, { spin, spinX, spinY, shieldTurn, shieldTilt }) {
+  const cos = Math.cos(spin), sin = Math.sin(spin), turn = ([x, y, z]) => [x * cos - y * sin, x * sin + y * cos, z];
+  const about = ([x, y, z]) => { const [u, v] = turn([x - spinX, y - spinY, 0]); return [u + spinX, v + spinY, z]; };
+  const off = way(shieldTurn, shieldTilt), looks = spin - 1.1 * Math.sin(spin), flat = [.35, .25, .9];
+  return {
+    ...Object.fromEntries(Object.entries(j).map(([name, spot]) => [name, (name === 'aim' ? turn : about)(spot)])),
+    off: turn(off), offSide: turn(unit(add(flat, off, -dot(flat, off)))), look: [Math.cos(looks), Math.sin(looks), 0]
+  };
 }
 
 // The crossbow lies along its own aim, `side` its right limb and `top` the groove. From the grip: butt behind, then the nut

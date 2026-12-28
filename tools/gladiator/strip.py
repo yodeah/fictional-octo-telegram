@@ -37,7 +37,7 @@ args = p.parse_args(sys.argv[sys.argv.index('--') + 1:])
 
 clips = {c['name']: c for c in json.loads(subprocess.check_output(['node', '-p', 'JSON.stringify(require(process.argv[1]).all())', str(HERE / 'clips.cjs')]))}
 studio = Studio(samples=4)
-shots = []
+shots, made = [], {}
 for wanted in args.clips:
     wanted, _, only = wanted.partition('#')
     name, _, at = wanted.partition('@')
@@ -45,7 +45,8 @@ for wanted in args.clips:
     poses = clips[name]['poses']
     for i in [int(n) for n in only.split(',')] if only else args.frames or range(0, len(poses), args.every):
         start = time.time()
-        parts = figure.build(poses[i], *([.018] if args.draft else []), who='human')
+        # One pose seen from several sides is sculpted once.
+        parts = made[name, i] = made.get((name, i)) or figure.build(poses[i], *([.018] if args.draft else []), who='human')
         built = time.time()
         studio.place(parts)
         angle = facing * math.tau / 16

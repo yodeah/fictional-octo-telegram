@@ -266,7 +266,8 @@ public/fight.html ── <script> tags ─────────────�
    Astrid (`axe`) is the first with a woman's body: `human.py` takes it from MPFB into `woman.npz`, and an outfit in `figure.py` names the body it wears.
    `shieldmaiden.py` has what she wears and carries, `axe.cjs` her guard, attacks, guards and how she takes a hit. Cloak, braid and skirt need no keys:
    `cloth.cjs` lets a few points hang from the keyed body over the whole clip, late to start and late to stop, and `hanging.py` shapes cloth, braids and
-   rags from them. `lying.cjs` lays the dead, their shields and weapons flat on the sand. `unbaked` in `clips.cjs` names the fighters whose pictures are older
+   rags from them. Kalypso (`blades`: `kalypso.py`, `blades.cjs`) shares that body and cloth; she holds a blade in either hand and can turn as a whole (`spin`),
+   and a clip's `again` is the moment of a second hit. `lying.cjs` lays the dead, their shields and weapons flat on the sand. `unbaked` in `clips.cjs` names the fighters whose pictures are older
    than the newest shared clips; strike a name off when he is baked.
 
    `cast.py` bakes one fighter (about 25 minutes on an M1, one at a time on 8 GB) to `idle/public/sprites/showcase/`.

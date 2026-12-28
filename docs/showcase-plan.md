@@ -11,9 +11,9 @@ In this order. The prompt at the end works through them by itself, and picks up 
 | --- | --- | --- | --- | --- |
 | 1 | Arena picture, with the fighters standing in it | L | done | 8b4832e |
 | 2 | Arena alive: lava, fire, crowd, reactions | L | done | 5e33d5c |
-| 3 | Astrid, and what every new fighter needs: a woman's body, a cloak, attack lists | L | done | 8e7e0ea and after ca59737 |
-| 4 | Kalypso | M | in progress | |
-| 5 | Varro and Brutus: fixes, new attacks, red | L | open | |
+| 3 | Astrid, and what every new fighter needs: a woman's body, a cloak, attack lists | L | done | 8e7e0ea, 6261fb5 |
+| 4 | Kalypso | M | done | after 6261fb5 |
+| 5 | Varro and Brutus: fixes, new attacks, red | L | in progress | |
 | 6 | Drusus and Cassius: fixes, new attacks | L | open | |
 | 7 | Changing line-ups, balance, download size, phone | M | open | |
 
@@ -183,6 +183,12 @@ him gets a blade for close quarters in the same way.
 ## Handover
 
 What the next stage must know: names of new functions and files, decisions taken for the user, what is missing. Newest first, at most ten lines a stage.
+
+### Stage 4
+
+- `kalypso.py`, `blades.cjs`; `spin` turns the whole body about a spot on the sand, `again` is the second hit. The page carries the two units of her leap.
+- Weak: from side 2 the sword crosses her face in the lunge's windup; in the sweep the hand on the sand slides a little.
+- Decided: stages 5 and 6 go one fighter at a time, each with his own bake and commit, so that a bake always runs beside the next man's animation.
 
 ### Stage 3
 

@@ -234,15 +234,15 @@ const wounds = {
 for (const blow of Object.values(blows)) Object.assign(blow, { weapon: 'axe', kit, shape: blow.shape ?? 'arc' });
 
 /** A loop's poses, with cloth that has gone round often enough to have forgotten how it started. `channels(t)` for t from 0 to 1
- * gives the pose, and perhaps how far aside the hips are; `wind` as in cloth.cjs. */
-function cycle(name, seconds, count, channels, { wind, dress = () => ({}) } = {}) {
+ * gives the pose, and perhaps how far aside the hips are; `wind` as in cloth.cjs, `who` holds the weapon and `hangs` is what she wears. */
+function cycle(name, seconds, count, channels, { wind, dress = () => ({}), who = 'axe', hangs = HANGS } = {}) {
   const steps = Math.round(seconds / STEP), turns = 4, pose = t => skeleton(...[channels(t)].flat());
   const once = Array.from({ length: steps }, (_, i) => ({ j: pose(i / steps) }));
-  const cloth = hang(Array.from({ length: turns }, () => once).flat(), HANGS, { wind }).slice(-steps);
+  const cloth = hang(Array.from({ length: turns }, () => once).flat(), hangs, { wind }).slice(-steps);
   return {
     name, loop: true, poses: Array.from({ length: count }, (_, i) => {
       const t = i / count, c = [channels(t)].flat()[0];
-      return { joints: { ...pose(t), side: kit.face }, sway: .06, drift: 0, swirl: 0, stride: 0, loose: {}, board: [c.shieldTurn, c.shieldTilt], weapon: 'axe', cloth: cloth[Math.round(t * steps)], ...dress(t) };
+      return { joints: { ...pose(t), side: kits[who].face }, sway: .06, drift: 0, swirl: 0, stride: 0, loose: {}, board: [c.shieldTurn, c.shieldTilt], weapon: who, cloth: cloth[Math.round(t * steps)], ...dress(t) };
     })
   };
 }

@@ -1,5 +1,5 @@
 // Every clip of every fighter in the showcase, by the name it is baked under.
-const blows = require('./blows.cjs'), moves = require('./moves.cjs'), close = require('./close.cjs'), flail = require('./flail.cjs'), arbalest = require('./arbalest.cjs'), axe = require('./axe.cjs'), reactions = require('./reactions.cjs');
+const blows = require('./blows.cjs'), moves = require('./moves.cjs'), close = require('./close.cjs'), flail = require('./flail.cjs'), arbalest = require('./arbalest.cjs'), axe = require('./axe.cjs'), blades = require('./blades.cjs'), reactions = require('./reactions.cjs');
 
 // The blows and runs animated first go by older names.
 const renamed = { slash: 'gladius:slash', slam: 'gladius:slam', stab: 'gladius:stab', run: 'gladius:run', hammer: 'maul:slam', 'hammer:run': 'maul:run' };
@@ -7,7 +7,7 @@ const renamed = { slash: 'gladius:slash', slam: 'gladius:slam', stab: 'gladius:s
 // last only now and then, and for `more`, his attacks beside the main ones, while the first bout runs.
 const sheets = { stand: /^(idle|run|dash|brace)(:|$)/, struck: /^(hurt|reel|stun|dead)/ };
 // Each fighter's main attacks. Whoever is not listed has all of his in one pack.
-const main = { axe: ['cleave', 'hook', 'bash'] };
+const main = { axe: ['cleave', 'hook', 'bash'], blades: ['lunge', 'cross', 'leap'] };
 const sheetOf = (name, fighter) => Object.keys(sheets).find(sheet => sheets[sheet].test(name)) ?? (main[fighter]?.includes(name) ?? true ? 'blows' : 'more');
 
 // Whose clips come from where, so that one fighter's are made without the others'.
@@ -17,7 +17,8 @@ const makers = {
   maul: () => [...olds('maul'), ...close.samples().filter(clip => clip.name.startsWith('maul:')), ...reactions.samples('maul')],
   flail: () => [...flail.samples(), ...close.samples().filter(clip => clip.name.startsWith('flail:')), ...reactions.samples('flail')],
   arbalest: () => [...arbalest.samples(), ...close.samples().filter(clip => clip.name.startsWith('arbalest:')), ...reactions.samples('arbalest', 'arbalest:', { kick: null })],
-  axe: () => [...axe.samples(), ...reactions.samples('axe', 'axe:', { kick: null, ...axe.guards, ...axe.wounds })]
+  axe: () => [...axe.samples(), ...reactions.samples('axe', 'axe:', { kick: null, ...axe.guards, ...axe.wounds })],
+  blades: () => blades.samples()
 };
 // Whose pictures are older than these moves: strike a name off with his next bake.
 const unbaked = ['gladius', 'maul', 'flail', 'arbalest'], added = /:hurt:(drag|knee)$/;

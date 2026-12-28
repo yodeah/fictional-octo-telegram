@@ -61,10 +61,10 @@
     },
     blades: {
       lunge: { room: 2.9, leap: .4, damage: 13, stance: 22, hurt: 'fold', then: { damage: 9, hurt: 'turn' }, falls: 'knees', kind: 'point', guard: 'deflect', likes: { far: 2 } },
-      cross: { room: 2, leap: .6, damage: 10, stance: 18, hurt: 'turn', then: { damage: 11 }, falls: 'knees', likes: { reeling: 2.5 }, after: ['hook', 'sweep'] },
-      hook: { room: 1.9, leap: .4, damage: 16, stance: 26, unblockable: true, opens: 1.1, stops: true, hurt: 'turn', falls: 'knees', likes: { guarding: 2, near: 1.5 } },
+      cross: { room: 2.2, leap: .6, damage: 10, stance: 18, hurt: 'turn', then: { damage: 11 }, falls: 'knees', likes: { reeling: 2.5 }, after: ['hook', 'sweep'] },
+      hook: { room: 2.1, leap: .4, damage: 16, stance: 26, unblockable: true, opens: 1.1, stops: true, hurt: 'turn', falls: 'knees', likes: { guarding: 2, near: 1.5 } },
       leap: { room: 2.4, leap: 2, from: 2.7, damage: 23, stance: 44, hurt: 'rock', falls: 'back', guard: 'high', likes: { far: 2.5 } },
-      sweep: { room: 1.8, leap: .5, damage: 9, stance: 34, unblockable: true, stops: true, low: true, hurt: 'knee', falls: 'back', kind: 'blunt', likes: { near: 2, winding: 2 } }
+      sweep: { room: 1.9, leap: .5, damage: 9, stance: 34, unblockable: true, stops: true, low: true, hurt: 'knee', falls: 'back', kind: 'blunt', likes: { near: 2, winding: 2 } }
     }
   };
   // How far each may be from his man to begin anything, for the game's own choice of the moment. `alt` is the farthest.

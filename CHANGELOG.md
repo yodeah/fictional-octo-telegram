@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 01:30 +0100 · Kalypso dances in with sword and dagger
+
+The sixth fighter of the showcase is its lightest and fastest: Kalypso, white dreadlocks to one side, a tattooed arm and a wavy dagger beside her sword. She lunges and pulls the blade across, cuts twice, drags a shield aside and rips past it, leaps with both blades and sweeps legs away. She has no shield, so she crosses her blades, spins out of a blow or ducks under it.
+
+**Check:** open [Kalypso against Astrid](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=blades-axe) and look for the leap, the low sweeping kick and her hair and sashes trailing behind.
+
 ### 2026-12-28 00:41 +0100 · Astrid the shieldmaiden enters the showcase
 
 A fifth fighter joins the showcase: Astrid, with axe, round shield, a blond braid and a torn cloak that swings after her. She cleaves from far behind her head, chops back up across the hip, hooks a shield aside with the axe's beard, bashes and kicks, and lifts her shield against whatever comes. Bouts now change their fighters by themselves.

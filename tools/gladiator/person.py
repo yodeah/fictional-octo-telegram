@@ -165,8 +165,14 @@ def stand(joints, board=(0, 0), both=False, girth=None, grip=None, limp=(0, 1)):
     GIRTH = {**BUILD, **(girth or {})}
     who = GIRTH.get('body', 'human')
     man = known[who] = known.get(who) or Man(who)
-    s = body.Skeleton(joints, board, both, FACES[who]['chin'])
-    s.grip, s.limp, s.face, s.legs = grip, limp, FACES[who], GIRTH['leg']
+    twin = 'twin' in GIRTH
+    s = body.Skeleton(joints, board, both or twin, FACES[who]['chin'])
+    s.grip, s.limp, s.face, s.legs = grip, limp, {**FACES[who], **GIRTH.get('face', {})}, GIRTH['leg']
+    if twin:
+        # A blade in the left hand too: it lies where a shield's upright would, its edge where the shield looks.
+        s.both, off = False, unit(s.j['off'])
+        edge = unit(s.j['offSide'] - off * float(s.j['offSide'] @ off))
+        s.board = np.stack([edge, off, np.cross(edge, off)], axis=1)
     verts, s.eyes = posed(s)
     s.man = rounded(verts, man.faces)
     return s
@@ -174,7 +180,7 @@ def stand(joints, board=(0, 0), both=False, girth=None, grip=None, limp=(0, 1)):
 
 def sculpt(s, step=.012):
     """The same fields body.sculpt gives, measured from the man instead."""
-    points = np.array([k for name, k in s.j.items() if name not in ('aim', 'side')])
+    points = np.array([k for name, k in s.j.items() if name not in ('aim', 'side', 'off', 'offSide', 'look')])
     low, high = points.min(0) - .42, points.max(0) + .42
     low[2] = min(low[2], -.06)
     whole = field_of(s.man[0], s.man[2], low, high, step)

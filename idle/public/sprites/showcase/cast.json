@@ -1,6 +1,7 @@
 {
   "arbalest": ["red", "blue"],
   "axe": ["red", "blue"],
+  "blades": ["red", "blue"],
   "flail": ["red", "blue"],
   "gladius": ["blue"],
   "maul": ["blue"]
