@@ -20,6 +20,7 @@ import kalypso
 import knight
 import legionary
 import shieldmaiden
+import wizard
 from sdf import unit, vec
 
 
@@ -117,19 +118,29 @@ def dancer(s, fields, pose):
     return named([*kalypso.skirt(s, fields), *ribbons, *kalypso.dreads(s, fields)])
 
 
-def maiden(s, fields, pose):
-    path, out = shieldmaiden.braided(s, fields)
+def along_path(path, out):
+    """Seven frames along a braid, each looking the way it does there."""
     lines = []
     for q in np.linspace(0, len(path) - 1, 7):
         i = min(int(q), len(path) - 2)
         along, face = unit(path[i + 1] - path[i]), out[i] + (out[i + 1] - out[i]) * (q - i)
         face = unit(face - along * float(face @ along))
         lines.append(affine(np.stack([along, np.cross(face, along), face], axis=1), path[i] + (path[i + 1] - path[i]) * (q - i)))
-    return {**named([*shieldmaiden.skirt(s, fields), shieldmaiden.tassets(s, fields), *shieldmaiden.cloak(s, fields), shieldmaiden.loose_hair(s, pose)]), 'Braid': [np.array(lines)]}
+    return np.array(lines)
+
+
+def maiden(s, fields, pose):
+    path, out = shieldmaiden.braided(s, fields)
+    return {**named([*shieldmaiden.skirt(s, fields), shieldmaiden.tassets(s, fields), *shieldmaiden.cloak(s, fields), shieldmaiden.loose_hair(s, pose)]), 'Braid': [along_path(path, out)]}
 
 
 def black(s, fields, pose):
     return named([knight.cloth(s, fields), knight.tassets(s, fields), knight.mane(s, fields)])
+
+
+def robed(s, fields, pose):
+    path, out = wizard.braided(s, fields)
+    return {**named(wizard.wrapped(s, fields)), 'Braid': [along_path(path, out)]}
 
 
 def brute(s, fields, pose):
@@ -186,6 +197,11 @@ def bow_and_dagger(s, pose):
             (bow if pose['bow']['bolt'] else bow @ affine(np.eye(3), (.75, 0, .074)) @ gone, away)]
 
 
+def staff_and_dagger(s, pose):
+    staff, blade, belt = wizard.holding(s, pose), wizard.knife(s, pose), wizard.belted(s)
+    return [(affine(axes, at), away) for (at, axes), away in ((staff, bool(pose.get('placed'))), (blade, False), (belt, False))]
+
+
 def chained(s, pose):
     handle, away = grip(s, pose)
     return [(handle, away), shield(s, .03), *((affine(axes, at), away) for axes, at in flail.strung(pose['chain']))]
@@ -221,6 +237,13 @@ KITS = {
                  # Three locks to a strand, each of 22 rings.
                  'Mane': lambda count: ((np.repeat(np.arange(count // 176), 176) // 3).astype(float), np.tile(np.repeat(np.linspace(0, 1, 22), 8), count // 176), count // 528, 4, False)},
         'edges': [(0, 0, 1.52), None], 'wakes': WAKES
+    },
+    'wizard': {
+        # The staff runs through his hands and the dagger from belt to fist, so both go by themselves, and the hands go where the pose has them.
+        'held': staff_and_dagger, 'hands': ['', '', None], 'both': 'LR', 'shield': None, 'hanging': robed,
+        'pieces': {'Staff': 0, 'Lantern': 0, 'Lantern light': 0, 'Dagger': 1, 'Dagger hilt': 1, 'Dagger grip': 1, 'Belt sheath': 2},
+        'nets': {'Cloak': woven(73, False, 6, 5), 'Cloak lining': 'Cloak', 'Braid': Rope(beside)},
+        'edges': [(0, 0, 1.42), (1, 0, .74)], 'wakes': lambda pose: [bool(pose.get('wake') and not pose.get('knife')), bool(pose.get('wake') and pose.get('knife'))]
     },
     'axe': {
         'held': lambda s, pose: [grip(s, pose), shield(s, .03)], 'hands': 'RL', 'shield': 1, 'hanging': maiden,

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 17:54 +0100 · Isidor the wizard
+
+A wizard has joined the showcase. Isidor throws fire from the lantern on his staff, strikes and wards with the staff in both hands, and vanishes to the other side of the arena when somebody crowds him. If you get too close he may still draw a dagger. He is a little stronger than the others, and this is his first version: more spells can follow.
+
+**Check:** open [Isidor against Astrid](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=wizard-axe&view=3d), watch the fire fly and wait for him to vanish as she reaches him.
+
 ### 2026-12-28 17:27 +0100 · No more frozen fighters
 
 When a shield stops Corvin's sword in the showcase, he no longer freezes in mid-blow: the blade is thrown back, he catches himself with half a step and hauls it up into his guard again. Astrid and Brutus keep moving after a stopped blow too. And whoever a hammer throws into the air no longer hangs there with his arms up.

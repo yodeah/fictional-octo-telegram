@@ -12,6 +12,7 @@ import kalypso
 import knight
 import legionary
 import shieldmaiden
+import wizard
 from sdf import unit, vec
 
 # What each of them wears, carries and is built like: how thick his parts are drawn (person.py), and whose `body` it is.
@@ -19,7 +20,8 @@ OUTFITS = {'gladius': (legionary.dress, legionary.carry, legionary.BUILD, None),
            'flail': (flail.dress, flail.carry, flail.BUILD, None), 'arbalest': (arbalest.dress, arbalest.carry, arbalest.BUILD, arbalest.under),
            'axe': (shieldmaiden.dress, shieldmaiden.carry, shieldmaiden.BUILD, shieldmaiden.under),
            'blades': (kalypso.dress, kalypso.carry, kalypso.BUILD, kalypso.under),
-           'knight': (knight.dress, knight.carry, knight.BUILD, knight.under)}
+           'knight': (knight.dress, knight.carry, knight.BUILD, knight.under),
+           'wizard': (wizard.dress, wizard.carry, wizard.BUILD, wizard.under)}
 SHIELD = ('Shield face', 'Shield back', 'Shield rim', 'Boss', 'Grip bar')
 
 

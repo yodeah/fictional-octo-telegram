@@ -1,7 +1,7 @@
 // One bout of the showcase, without a picture of it: the game's own fight, with the showcase's attacks, distances and weights.
 // The page draws it; tools/showcase-balance.ts plays hundreds.
 (function () {
-  const { HadesSim: Sim, HadesData: { weapons }, HadesShowcaseArena: Arena, HadesShowcaseAttacks: Attacks, HadesShowcaseMoves: Moves, HadesShowcaseShield: Shield, HadesShowcaseWard: Ward, HadesShowcaseSteps: Steps, HadesShowcaseOpenings: Openings } = window;
+  const { HadesSim: Sim, HadesData: { weapons }, HadesShowcaseArena: Arena, HadesShowcaseAttacks: Attacks, HadesShowcaseMoves: Moves, HadesShowcaseShield: Shield, HadesShowcaseWard: Ward, HadesShowcaseSteps: Steps, HadesShowcaseOpenings: Openings, HadesShowcaseSpells: Spells } = window;
   const STEP = 1 / 60;
   // How far rivals and friends keep from each other, and who comes how close now and then for a blow that needs no room.
   const APART = 2.9, CLOSE = 1.9, FRIENDS = 1.6;
@@ -91,6 +91,7 @@
       stage.foresee();
       for (const e of duel.events) {
         wits.openings.hear(e);
+        if (e.type === 'shoot') Spells.kindle(duel, duel.fighters[e.who]);
         const thrown = e.type === 'hit' && e.dirX !== undefined;
         told(e, thrown ? weigh(e) : undefined, thrown, e.type === 'block' || e.blade ? parted(e) : undefined);
         if (e.type === 'shoot') stage.loosed(e.who);

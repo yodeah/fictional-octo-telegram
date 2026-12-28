@@ -12,7 +12,8 @@
   // hands    how many hold the weapon, two if it does not say; `arms` is what they weigh behind it, in kilograms
   const men = {
     knight: { ward: .95, tardy: .16, quick: .6, breath: 5 },
-    gladius: { ward: .15, spare: .5, breath: 4, hands: 1, arms: 3.5 }
+    gladius: { ward: .15, spare: .5, breath: 4, hands: 1, arms: 3.5 },
+    wizard: { ward: .6, tardy: .2, quick: .5, breath: 5 }
   };
   // Hands and forearms behind a sword that two hands hold, in kilograms, and how much more a blow counts that is dealt with the whole body.
   const ARMS = 6, WHOLE = 1.6;

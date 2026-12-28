@@ -9,6 +9,8 @@
   const { STEP } = Bout, SLOW = .3, AFTER = 4.6, PATIENCE = 2000;
   // How much of what is needed to walk in is the arena, in bytes.
   const ARENA = .18;
+  // How much higher than a chest the lantern is, on the screen, in units of the floor.
+  const FALLS = .25;
 
   const wins = [0, 0];
   const wishes = new URLSearchParams(location.search), asked = Lineup.sidesOf(wishes.get('bout'));
@@ -112,7 +114,7 @@
   }
 
   // What the game would write over the fight: the names of its own attacks, which are others here.
-  const quiet = ['swing', 'technique', 'bash', 'kick'];
+  const quiet = ['swing', 'technique', 'bash', 'kick', 'blink'];
 
   // One word at a time over each man, the loudest; the numbers stay.
   function hush() {
@@ -138,7 +140,7 @@
     if (thrown) pause = Math.max(pause, blow?.impact.freeze ?? .02);
     // Both stand still for as long as the blow was heavy.
     if (parted) pause = Math.max(pause, parted.hold);
-    arena.hear(e, duel, blow?.impact, parted);
+    arena.hear(blow?.line.flame ? { ...e, flame: true } : e, duel, blow?.impact, parted);
     if (e.type === 'death') {
       $('cards').children[e.who].dataset.fallen = 'true';
       if (duel.winner !== null) finish();
@@ -175,7 +177,7 @@
     hush();
     arena.stage.sparks.step(duel, dt);
     for (const [i, clips] of troupe.cast.entries()) clips.light(arena.stage.sparks.lamp(duel.fighters[i]));
-    const striking = duel.fighters.flatMap(f => f.action ? [{ action: f.action, shape: f.action.shape, spread: f.action.spread }] : []), bolts = duel.projectiles.map(p => p.weapon);
+    const striking = duel.fighters.flatMap(f => f.action ? [{ action: f.action, shape: f.action.shape, spread: f.action.spread }] : []), bolts = duel.projectiles.map(({ y, weapon, cast }) => ({ y, weapon, cast }));
     for (const { action } of striking) Object.assign(action, { shape: 'shot', spread: undefined });
     const places = duel.fighters.map(({ x, y }) => ({ x, y }));
     for (const f of duel.fighters) {
@@ -184,14 +186,13 @@
       f.y += y;
     }
     for (const p of duel.projectiles) {
-      p.y += .5;
       p.weapon = duel.fighters[p.owner].weapon;
+      // Fire comes down from the lantern to the height of a chest; the renderer has a ball of it for creatures.
+      if (p.flame) Object.assign(p, { y: p.y - FALLS * Math.max(0, 1 - Math.hypot(p.x - p.flame.x, p.y - p.flame.y) / 3), cast: { key: 'flame' } });
+      else p.y += .5;
     }
     Render.draw(duel, dt, { rigs: duel.fighters.map(() => 'original'), fighterSprite: stage.picture, lifeBars: false });
-    for (const [i, p] of duel.projectiles.entries()) {
-      p.y -= .5;
-      p.weapon = bolts[i];
-    }
+    for (const [i, p] of duel.projectiles.entries()) Object.assign(p, bolts[i]);
     for (const { action, ...own } of striking) Object.assign(action, own);
     for (const [i, f] of duel.fighters.entries()) Object.assign(f, places[i]);
   }

@@ -30,7 +30,7 @@ function forge(options?: object) {
   runInContext(readFileSync(file, 'utf8'), scope, { filename: file.href });
   const sparks = scope.HadesShowcaseSparks.strike(options);
   const man = (index: number, more: object = {}) => ({ index, x: index * 2, y: 0, vx: 0, vy: 0, stride: 0, gait: 0, weapon: 'gladius', ...more });
-  const duel = { fighters: [man(0), man(1, { weapon: 'dual' })] as any[] };
+  const duel = { fighters: [man(0), man(1, { weapon: 'dual' })] as any[], projectiles: [] as any[] };
   return {
     sparks, particles, duel,
     count: (look: string) => particles.filter(one => one.look === look).length,

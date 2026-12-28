@@ -2,7 +2,7 @@
 // one from the fighter's own list takes its place the moment it begins, picked by the distance, by what the other man is
 // doing and by what came before, so that nobody ever does the same thing over and over. The clip sets the time.
 (function () {
-  const { HadesSimCore: Core, HadesSimActions: Actions, HadesShowcaseShield: Shield, HadesShowcaseWard: Ward, HadesShowcaseSteps: Steps, HadesShowcaseOpenings: Openings } = window;
+  const { HadesSimCore: Core, HadesSimActions: Actions, HadesShowcaseShield: Shield, HadesShowcaseWard: Ward, HadesShowcaseSteps: Steps, HadesShowcaseOpenings: Openings, HadesShowcaseSpells: Spells } = window;
   const { seeded, clamp, unit, angleDiff, dist, shieldUp } = Core;
 
   // room     how far ahead the man stands that the picture is drawn for (the index may name another; null for a shot)
@@ -19,6 +19,7 @@
   // meets    the moment in its clip when the blade touches a raised shield; without it, as it would land. drags: how long before it lands it takes hold of the shield
   // off      how much farther away a shield stops him than the man behind it would, so that it meets the middle of the blade
   // with     what he strikes with, if not with his weapon (showcase-shield.js has the weights); rides: kilograms of himself that he throws in behind it
+  // flame    fire, thrown from the staff (showcase-spells.js)
   const lists = {
     gladius: {
       slash: { room: 2.6, damage: 13, stance: 28, hurt: 'turn', falls: 'knees', likes: { far: 1.3 }, after: ['shove', 'rim'] },
@@ -86,6 +87,15 @@
       pommel: { room: 1.75, to: 2.5, leap: .5, damage: 12, stance: 38, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2, winding: 2 } },
       charge: { room: 1.5, to: 2.5, leap: .8, rides: 4, damage: 13, stance: 44, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { guarding: 2, winding: 1.5 } },
       kick: { room: 2.1, damage: 6, stance: 30, unblockable: true, opens: 1, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 2, guarding: 3.5 } }
+    },
+    // The staff in both hands wherever it still fits; the dagger only now and then, for a man who is almost on top of him.
+    wizard: {
+      fire: { room: null, flame: true, best: 5.5, from: 3, to: 10, damage: 34, stance: 36, hurt: 'rock', falls: 'back', kind: 'blunt', guard: 'deflect', often: 1.5, likes: { far: 2, reeling: 1.5 } },
+      smash: { room: 3.2, from: 1.9, back: .9, off: .3, damage: 33, stance: 48, heavy: true, hurt: 'rock', falls: 'back', kind: 'blunt', guard: 'high', likes: { reeling: 3 }, after: ['jab'] },
+      sweep: { room: 3.05, from: 1.7, back: .9, off: .3, damage: 25, stance: 36, hits: 2, hurt: 'turn', falls: 'back', kind: 'blunt', likes: { pair: 5 }, after: ['jab', 'smash'] },
+      jab: { room: 3.15, from: 1.4, back: 1.2, off: .3, damage: 17, stance: 30, hurt: 'fold', falls: 'back', kind: 'blunt', guard: 'deflect', stops: true, likes: { winding: 2, near: 1.5 } },
+      dagger: { room: 2.75, from: 1.1, to: 2.3, leap: .4, back: 1.3, damage: 21, stance: 18, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', often: .7 },
+      kick: { room: 2.1, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, guarding: 1.5 } }
     }
   };
   // How far each may be from his man to begin anything, for the game's own choice of the moment. `alt` is the farthest.
@@ -94,7 +104,9 @@
     flail: { weapon: 'flail', reach: 3.2, alt: { reach: 2.75 } }, arbalest: { weapon: 'heavycrossbow', reach: 9.8, alt: {} },
     axe: { weapon: 'axe', reach: 3, alt: { reach: 2.7 } }, blades: { weapon: 'sword', reach: 3.1, alt: { reach: 4.5, lunge: 0 } },
     // A greatsword under a name of this page's own: the game would parry with that one now and then, without a blade to be seen (`PARRY` in sim-damage.js).
-    knight: { weapon: 'longsword', like: 'greatsword', reach: 3.2, alt: { reach: 2.9 } }
+    knight: { weapon: 'longsword', like: 'greatsword', reach: 3.2, alt: { reach: 2.9 } },
+    // The game has him keep away as it does a crossbow man. `speed` is that of his fire.
+    wizard: { weapon: 'wizardstaff', like: 'heavycrossbow', reach: 9, speed: 16, alt: {} }
   };
   const who = Object.fromEntries(Object.entries(reaches).map(([fighter, { weapon }]) => [weapon, fighter]));
   const fighterOf = f => who[f.weapon];
@@ -102,6 +114,7 @@
   const STEP = 1 / 60, ARM = 2.4, CARRY = .9, SLACK = .45, ACTIVE = .1, STRANGE = .9, KINDS = 4, DARING = .4, SETTLED = .12, PATIENCE = 1.3, FLIES = 21, CHANCE = .75, NEAR = 3.2, STANDS = .75, HUNT = 6;
   // The kick is everyone's; a fighter is known by the others.
   const shared = 'kick';
+  const shoots = f => Object.values(lists[fighterOf(f)]).some(({ room }) => room === null);
   const farthest = ({ room, leap = 0, to = room + CARRY + leap }) => to;
   const nearest = ({ room, from = room - CARRY }) => from;
 
@@ -130,7 +143,7 @@
     const variety = f => new Set(past[f.index].filter(name => name !== shared)).size;
     const foesOf = f => duel.fighters.filter(o => o.team !== f.team && !o.dead);
     const own = { dice, fighterOf, foesOf, met, reaches, lineOf: f => lineOf(f, f.action.blow), free: (f, by, breath) => Ward.ready(duel, f, by, breath) };
-    const fence = Ward.fence(duel, own), feet = Steps.feet(duel, own), bandOf = (f, o) => Steps.band(fighterOf(f), fighterOf(o), reaches), openings = Openings.watch(duel, foesOf);
+    const fence = Ward.fence(duel, own), feet = Steps.feet(duel, own), bandOf = (f, o) => Steps.band(fighterOf(f), fighterOf(o), reaches), openings = Openings.watch(duel, foesOf), magic = Spells.spells(duel, own);
 
     // What he sees of the man before him.
     function sight(f, rival, away) {
@@ -153,10 +166,11 @@
       const close = have.filter(name => own[name].room !== null), open = away < ARM && close.length ? close : have;
       const fresh = open.filter(name => name !== last || name !== before.at(-2));
       // A staggered man: the hardest blow that still gets there in time.
-      const left = openings.left(f, rival), sure = fresh.filter(name => off(name) <= 0 && clips.blows[name].contact + (own[name].room === null ? away / FLIES : 0) <= left - Openings.SPARE);
+      const left = openings.left(f, rival), sure = fresh.filter(name => off(name) <= 0 && clips.blows[name].contact + (own[name].room === null ? away / (reaches[fighterOf(f)].speed ?? FLIES) : 0) <= left - Openings.SPARE);
       if (sure.length) return pick(sure, name => own[name].damage ** 2);
       const fits = [0, STRANGE].map(slack => fresh.filter(name => off(name) <= slack)).find(names => names.length);
-      if (!fits) return open.reduce((a, b) => off(b) < off(a) ? b : a);
+      // Whoever has only one thing to throw throws it again. Else nothing reaches, as when somebody has just vanished: the one that misses by least, but not that one for ever either.
+      if (!fits) return open.find(name => own[name].room === null && off(name) <= 0) ?? (fresh.length ? fresh : open).reduce((a, b) => off(b) < off(a) ? b : a);
       const kinds = variety(f);
       const weights = fits.map(name => {
         const { room, best = room, often = 1, likes = {}, after = [] } = own[name], used = before.filter(other => other === name).length;
@@ -187,7 +201,7 @@
       let rival = foes.includes(f.target) ? f.target : foes[0];
       const fighter = fighterOf(f), own = lists[fighter];
       // Whoever shoots first deals with the one who stands next to him.
-      if (own.shoot && dist(f, foes[0]) < ARM && rival !== foes[0]) {
+      if (shoots(f) && dist(f, foes[0]) < ARM && rival !== foes[0]) {
         rival = f.target = foes[0];
         f.retargetAt = duel.time + 1;
         a.angle = f.facing = Math.atan2(rival.y - f.y, rival.x - f.x);
@@ -198,7 +212,7 @@
       f.energy += blow.spares ?? 0;
       feet.rests(f);
       // Whoever does better at a distance seldom gives it up by himself, and holds off the other.
-      daring[f.index] = !own.shoot && dice() < (bandOf(f, rival) || bandOf(rival, f) ? SETTLED : DARING) ? duel.time + seconds + PATIENCE : 0;
+      daring[f.index] = !shoots(f) && dice() < (bandOf(f, rival) || bandOf(rival, f) ? SETTLED : DARING) ? duel.time + seconds + PATIENCE : 0;
       const shape = room === null ? 'bolt' : blow.radius ? 'slam' : blow.kind === 'point' ? 'thrust' : 'arc';
       Object.assign(a, {
         blow: name, name, weapon: `${fighter}:${name}`, alt: room !== null, kind: room !== null && room < 2 ? 'close' : 'attack', shape, rival: rival.index, room,
@@ -222,7 +236,7 @@
 
     // Whoever shoots stands his ground more often than not once someone has reached him, dagger in hand, instead of running.
     function stand(f) {
-      if (!lists[fighterOf(f)].shoot) return;
+      if (!shoots(f)) return;
       if (foesOf(f).every(o => dist(f, o) > NEAR)) firm[f.index] = undefined;
       else firm[f.index] ??= dice() < STANDS;
     }
@@ -235,9 +249,10 @@
 
     // Someone goes for whoever shoots, if nobody does by himself: from afar he can only do the same two things.
     function hunt(f) {
-      if (!lists[fighterOf(f)].shoot || f.dead || duel.time < HUNT || variety(f) >= KINDS) return;
-      const foes = foesOf(f);
-      if (!foes.length || foes.some(o => dist(f, o) < NEAR)) return;
+      if (!shoots(f) || f.dead || duel.time < HUNT || variety(f) >= KINDS) return;
+      // Not somebody who shoots himself: two who go for each other and keep away from each other would do neither.
+      const foes = foesOf(f).filter(o => !shoots(o));
+      if (!foes.length || foesOf(f).some(o => dist(f, o) < NEAR)) return;
       const after = foes.filter(o => o.target === f), hunter = (after.length ? after : foes).reduce((a, b) => dist(f, b) < dist(f, a) ? b : a);
       if (!after.length) Object.assign(hunter, { target: f, retargetAt: duel.time + 4 });
       // Whoever goes for him but keeps his distance makes up his mind in the end.
@@ -345,12 +360,13 @@
         spring(f, f.action, dt);
         again(f, f.action);
       }
-      const guards = duel.fighters.map(meet).filter(Boolean);
+      // Whoever is about to be gone needs no guard any more.
+      const vanish = duel.fighters.map(f => magic.step(f, dt)).filter(Boolean), guards = duel.fighters.map(meet).filter(Boolean);
       // Whoever has turned a blow aside or let it pass has a moment in which the other is open.
       for (const f of duel.fighters) if (fence.land(f) || feet.passed(f)) open(duel.fighters[f.action.rival]);
       duel.fighters.forEach(stay);
       if (armed) openings.press();
-      return [...duel.fighters.filter(duck).map(f => ({ who: f.index, how: 'duck' })), ...guards];
+      return [...duel.fighters.filter(duck).map(f => ({ who: f.index, how: 'duck' })), ...vanish, ...guards];
     }
 
     /** Whether he has made up his mind to take on whoever reached him. */

@@ -6,6 +6,9 @@
   const TURN = Math.PI * 2, K = .64;
   // From white-hot to nearly out: the core of a spark and the glow round it.
   const HEAT = [['#fffbe6', '#ffc45a'], ['#ffe07a', '#ff9a2e'], ['#ffa63c', '#ff6a14'], ['#e2521a', '#a82a08']];
+  // The same for magic that is not fire, after them in the one list.
+  const COLD = HEAT.length;
+  HEAT.push(['#f6fdff', '#9fe4ff'], ['#c4f0ff', '#58b8ff'], ['#7fcfff', '#3b7dff'], ['#4a78e0', '#2a3aa8']);
   const PUFF = 128, PUFFS = 4, GLOW = 128, STAR = 160;
   // Chips of the floor, light and dark, and splinters of a shield: fresh wood and painted.
   const CHIPS = ['#6d4a45', '#3a2429', '#d9ab6c', '#8f2f22'], WOOD = 2;
@@ -50,9 +53,11 @@
     }
   });
 
-  const paintGlow = () => sheet(GLOW, GLOW, g => {
+  const WARM = [[0, 'rgba(255,240,200,.95)'], [.12, 'rgba(255,205,120,.62)'], [.4, 'rgba(255,130,40,.2)'], [1, 'rgba(255,90,20,0)']];
+  const PALE = [[0, 'rgba(240,252,255,.95)'], [.12, 'rgba(150,220,255,.62)'], [.4, 'rgba(70,150,255,.2)'], [1, 'rgba(40,90,255,0)']];
+  const paintGlow = colors => sheet(GLOW, GLOW, g => {
     const light = g.createRadialGradient(GLOW / 2, GLOW / 2, 0, GLOW / 2, GLOW / 2, GLOW / 2);
-    for (const [at, color] of [[0, 'rgba(255,240,200,.95)'], [.12, 'rgba(255,205,120,.62)'], [.4, 'rgba(255,130,40,.2)'], [1, 'rgba(255,90,20,0)']]) light.addColorStop(at, color);
+    for (const [at, color] of colors) light.addColorStop(at, color);
     g.fillStyle = light;
     g.fillRect(0, 0, GLOW, GLOW);
   });
@@ -75,19 +80,19 @@
 
   /** All of it painted once; `small` for phones. */
   function strike({ small = false } = {}) {
-    const dust = paintDust(), glow = paintGlow(), star = paintStar(), most = small ? MOST.small : MOST.large;
+    const dust = paintDust(), glow = paintGlow(WARM), frost = paintGlow(PALE), star = paintStar(), most = small ? MOST.small : MOST.large;
     let flashes = [], landing = [], walked = [];
 
     // As many as there is room for, at the share the page can afford. A few always come.
     const some = (particles, count) => count && Math.max(1, Math.round(count * sparks.share * Math.min(1, Math.max(0, most - particles.length) / 80)));
 
-    function spit(particles, x, y, z, count, { dirX = 0, dirY = 0, speed = 4, up = 2.5, wide = .9 } = {}) {
+    function spit(particles, x, y, z, count, { dirX = 0, dirY = 0, speed = 4, up = 2.5, wide = .9, cold = false, gravity = 11 } = {}) {
       const aimed = Math.hypot(dirX, dirY) > .01, way = Math.atan2(dirY, dirX);
       for (let i = some(particles, count); i > 0; i--) {
         // A few long ones that carry far, many that die at once.
         const long = Math.random() ** 1.7, a = aimed ? way + rand(-wide, wide) * rand(.3, 1) : rand(0, TURN), v = speed * (.4 + long * 1.7);
         const vx = Math.cos(a) * v, vy = Math.sin(a) * v, vz = up * rand(-.35, 1.5), on = rand(.005, AHEAD);
-        particles.push({ x: x + vx * on, y: y + vy * on, z: z + vz * on, vx, vy, vz, gravity: 11, size: rand(.012, .026), life: .2 + long * .6, age: 0, look: 'spark' });
+        particles.push({ x: x + vx * on, y: y + vy * on, z: z + vz * on, vx, vy, vz, gravity, size: rand(.012, .026), life: .2 + long * .6, age: 0, look: 'spark', cold });
       }
     }
 
@@ -111,7 +116,24 @@
       }
     }
 
-    const flash = (x, y, z, power) => { flashes.push({ x, y, z, power, age: 0, turn: rand(0, TURN) }); };
+    const flash = (x, y, z, power, cold = false) => { flashes.push({ x, y, z, power, cold, age: 0, turn: rand(0, TURN) }); };
+
+    // Fire bursts on a man: tongues of sparks all round and upward, and smoke after them.
+    function burst(x, y) {
+      const { particles } = S;
+      spit(particles, x, y, 1.2, 30, { speed: 3.6, up: 3.4, gravity: 5 });
+      puff(particles, x, y, 6, { speed: 1.4, size: .42, up: 1.6, life: 1.2 });
+      flash(x, y, 1.2, 1.5);
+    }
+    // Where he was the light falls in on itself, and where he is it flies apart.
+    function vanish({ from, to }) {
+      const { particles } = S;
+      for (const { x, y } of [from, to]) {
+        for (const z of [.3, 1.2, 2.1]) spit(particles, x, y, z, 14, { speed: 2.4, up: 2.2, gravity: -1.5, cold: true });
+        puff(particles, x, y, 5, { speed: 1.5, size: .38 });
+        flash(x, y, 1.3, 1.6, true);
+      }
+    }
 
     // The hammer on the floor: dust runs out all round, chips fly, and stone on stone sparks.
     function pound(x, y, power) {
@@ -178,7 +200,7 @@
         let any = false;
         ctx.beginPath();
         for (const p of particles) {
-          if (p.look !== 'spark' || Math.min(HEAT.length - 1, Math.floor(p.age / p.life * HEAT.length)) !== heat) continue;
+          if (p.look !== 'spark' || Math.min(COLD - 1, Math.floor(p.age / p.life * COLD)) + (p.cold ? COLD : 0) !== heat) continue;
           const x = sx(p.x), y = sy(p.y, p.z), t = p.age / p.life, vx = sx(p.vx), vy = sy(p.vy, p.vz), v = Math.hypot(vx, vy) || 1;
           // A needle: a hot head, and a tail as long as the way it came in the last moment.
           const wide = Math.max(.55, unit * p.size * (1 - t * .55)), long = Math.max(wide * 3, Math.min(unit * .95, v * .06)), ux = vx / v, uy = vy / v;
@@ -218,6 +240,8 @@
       hear(e, duel, impact, parted) {
         const f = duel.fighters[e.who], { particles } = S;
         if (parted?.spot) clash(e, parted);
+        else if (e.type === 'blink') vanish(e);
+        else if (e.flame) burst(f.x, f.y);
         else if (e.type === 'block') flash(e.x, e.y, 1.15, e.perfect ? 1.3 : .85);
         else if (e.type === 'parry') flash(e.x, e.y, 1.25, 1.1);
         else if (e.type === 'swing' && e.shape === 'slam') pound(f.x + Math.cos(e.angle) * e.reach, f.y + Math.sin(e.angle) * e.reach, 1);
@@ -245,6 +269,14 @@
           chip(particles, one.x, one.y, 5);
         }
         landing = landing.filter(one => one.after > 0);
+        // Fire sheds sparks along its way and lights the floor under it.
+        for (const p of duel.projectiles) if (p.flame) {
+          spit(particles, p.x, p.y, 1.2, 2, { dirX: -p.vx, dirY: -p.vy, speed: 1.6, up: 1.2, gravity: 3 });
+          p.lit = (p.lit ?? 0) - dt;
+          if (p.lit > 0) continue;
+          p.lit = .06;
+          flash(p.x, p.y, 1.2, .35);
+        }
         for (const f of duel.fighters) {
           const foot = Math.floor(f.stride / STEP);
           if (walked[f.index] !== undefined && foot > walked[f.index] && f.gait > .5) puff(particles, f.x, f.y, 1, { dirX: -f.vx * .12, dirY: -f.vy * .12, speed: .5, size: .22, life: .7 });
@@ -268,7 +300,7 @@
           for (const one of flashes) {
             const r = unit * 2.4 * Math.sqrt(one.power);
             ctx.globalAlpha = Math.min(1, left(one) * .55);
-            ctx.drawImage(glow, sx(one.x) - r, sy(one.y) - r * K, r * 2, r * 2 * K);
+            ctx.drawImage(one.cold ? frost : glow, sx(one.x) - r, sy(one.y) - r * K, r * 2, r * 2 * K);
           }
         } else {
           drawChips(ctx, particles, sx, sy, unit);
@@ -279,7 +311,7 @@
             if (t >= 1) continue;
             const x = sx(one.x), y = sy(one.y, one.z), r = unit * .85 * Math.sqrt(one.power), ray = r * (.65 + t * .6);
             ctx.globalAlpha = (1 - t) ** 2;
-            ctx.drawImage(glow, x - r, y - r, r * 2, r * 2);
+            ctx.drawImage(one.cold ? frost : glow, x - r, y - r, r * 2, r * 2);
             ctx.save();
             ctx.translate(x, y);
             ctx.rotate(one.turn);
