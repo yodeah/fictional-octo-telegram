@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 19:47 +0100 · One against three, or any teams you like
+
+In the showcase you can now build teams of any size up to four a side: 1 against 3, 2 against 4, all eight at once. A small plus appears beside whoever is in a team. Drag the next fighter onto it, or tap it and then tap who should join. The surprise button brings new fighters in the same numbers.
+
+**Check:** open [the showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?view=3d), put Varro in the red team, tap the blue team, tap three others and press Fight!
+
 ### 2026-12-28 19:21 +0100 · Fights are going 3D
 
 From now on all new work on the fighting goes into the 3D fighters of the showcase. The painted 2D arena still runs every fight in the game and keeps working, but it gets no new art or features.

@@ -16,42 +16,51 @@
   // Who was never baked into pictures and exists as a 3D model only, with his colors as cast.json has them for the others.
   const modelled = { knight: ['red', 'blue'], wizard: ['red', 'blue'] };
   const USUAL = [['crossbow', 'flail'], ['hammer', 'sword']], DUEL = [['blades'], ['crossbow']], COLORS = ['red', 'blue'];
+  // How many a side there is room for.
+  const MOST = 4;
 
-  /** ?bout=flail-crossbow puts others in the ring: one or two men a side, by those names. Null if nobody can make sense of it. */
+  /** ?bout=flail-crossbow puts others in the ring: one to four a side, by those names, nobody twice in a team. Null if nobody can make sense of it. */
   function sidesOf(text) {
-    const sides = text?.split('-').map(side => side.split(',').filter(man => Object.hasOwn(men, man)).slice(0, 2));
+    const sides = text?.split('-').map(side => [...new Set(side.split(','))].filter(man => Object.hasOwn(men, man)).slice(0, MOST));
     return sides?.length === 2 && sides.every(side => side.length) ? sides : null;
   }
 
-  /** The four or fewer of a bout, with everything known of each. */
+  /** Everyone in a bout, with everything known of each. */
   function lineOf(sides) {
     const line = sides.flatMap((side, team) => side.map(man => ({ ...men[man], man, team, color: COLORS[team], hp: sides.every(({ length }) => length === 1) ? men[man].alone : men[man].hp })));
     for (const [i, one] of line.entries()) one.name = one.names[line.slice(0, i).filter(other => other.man === one.man).length % 2];
     return line;
   }
 
-  /** Whose turn it is, bout after bout, with `size` a side. `baked` says in which colors each fighter exists, `asked` are the sides somebody chose. */
-  function roster(baked, asked, size = 2) {
+  /** Every group of `many` out of `all`. */
+  const groups = (all, many) => many ? all.flatMap((man, i) => groups(all.slice(i + 1), many - 1).map(others => [man, ...others])) : [[]];
+
+  /** Whose turn it is, bout after bout, with so many in each team, [2, 2] or [1, 3]. `baked` says in which colors each fighter exists, `asked` are the sides somebody chose. */
+  function roster(baked, asked, sizes = [2, 2]) {
     const here = Object.keys(men).filter(man => baked[men[man].fighter]);
     if (asked?.flat().every(man => here.includes(man))) return { pairings: [asked], next: () => asked };
     const wears = (man, team) => baked[men[man].fighter].includes(COLORS[team]);
-    const parties = team => here.filter(man => wears(man, team)).flatMap((a, i, all) => size === 1 ? [[a]] : all.slice(i + 1).map(b => [a, b]));
-    const first = size === 1 ? DUEL : USUAL, every = parties(0).flatMap(red => parties(1).filter(blue => !blue.some(man => red.includes(man))).map(blue => [red, blue]));
+    const [reds, blues] = sizes.map((many, team) => groups(here.filter(man => wears(man, team)), many));
+    const pairs = fits => reds.flatMap(red => blues.filter(blue => fits(red, blue)).map(blue => [red, blue]));
+    const first = { '1,1': DUEL, '2,2': USUAL }[sizes], every = pairs((red, blue) => !blue.some(man => red.includes(man)));
     const told = new Map(), count = key => told.get(key) ?? 0;
-    // What makes a bout seem seen already: the same four, two who stood together, two who met, a man in the same color.
+    // What makes a bout seem seen already: the same bout, the same team, two who met, a man in the same color.
     const keysOf = sides => {
       const [red, blue] = sides.map(side => [...side].sort());
       const met = red.flatMap(a => blue.map(b => [a, b].sort().join(' against ')));
       return [[[red.join(), blue.join()].sort().join('-'), 100], [red.join(), 10], [blue.join(), 10], ...met.map(key => [key, 2]), ...red.map(man => [`${man} red`, 1]), ...blue.map(man => [`${man} blue`, 1])];
     };
     const seen = sides => keysOf(sides).reduce((sum, [key, weight]) => sum + count(key) * weight, 0);
+    const rarest = list => list.reduce((a, b) => a && seen(a) <= seen(b) ? a : b, undefined);
     let begun = false;
     return {
       /** Every bout of that size there can be. */
       pairings: every,
       /** The sides of the next bout: the usual ones first, then whatever has been seen least of the bouts that `fits` allows. */
       next(fits = () => true) {
-        const open = every.filter(fits), sides = begun && open.length ? open.reduce((a, b) => seen(b) < seen(a) ? b : a) : first;
+        const open = every.filter(fits);
+        // Large teams without enough different fighters: some meet their own like.
+        const sides = first && !(begun && open.length) ? first : rarest(open.length ? open : pairs(() => true).filter(fits)) ?? USUAL;
         begun = true;
         for (const [key] of keysOf(sides)) told.set(key, count(key) + 1);
         return sides;
@@ -59,5 +68,5 @@
     };
   }
 
-  window.HadesShowcaseLineup = { USUAL, men, modelled, sidesOf, lineOf, roster };
+  window.HadesShowcaseLineup = { USUAL, MOST, men, modelled, sidesOf, lineOf, roster };
 })();

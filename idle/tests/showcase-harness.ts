@@ -95,12 +95,13 @@ export function chip({ links = true } = {}) {
  * address the page asks for the fighters first: it is told to take whoever's turn it is, unless the test is to `choose`. */
 export function browser({ width = 1200, dots = 2, broken = '', search = '', full = false, drawn = true, blueOnly = '', choose = false, gl = null as object | null } = {}) {
   const page = renderPage(), scope = page.scope as any;
-  const ids = Object.fromEntries(['again', 'slow', 'retry', 'loading', 'gate', 'bar', 'result', 'winner', 'verdict', 'score', 'fps', 'about', 'late', 'weapons', 'teams', 'page', 'picker', 'size1', 'size2', 'hint', 'ghost', 'back', 'surprise', 'fight', 'solid'].map(id => [id, new Element()]));
-  ids['cards'] = new Element(4);
+  const ids = Object.fromEntries(['again', 'slow', 'retry', 'loading', 'gate', 'bar', 'result', 'winner', 'verdict', 'score', 'fps', 'about', 'late', 'weapons', 'teams', 'page', 'picker', 'hint', 'ghost', 'back', 'surprise', 'fight', 'solid'].map(id => [id, new Element()]));
+  ids['cards'] = new Element(8);
   for (const card of ids['cards'].children) card.children = [new Element(), new Element()];
-  // The picker: two teams with two places each beside each other, and the eight fighters below them, 100 pixels apart.
-  for (const [id, many, left, top] of [['red', 2, 0, 0], ['blue', 2, 300, 0], ['pool', 8, 0, 300]] as const) {
+  // The picker: two teams with four places each beside each other, and the eight fighters below them, 100 pixels apart. A team's box reaches 70 pixels below its places.
+  for (const [id, many, left, top] of [['red', 4, 0, 0], ['blue', 4, 600, 0], ['pool', 8, 0, 300]] as const) {
     ids[id] = new Element(many);
+    ids[id].box = { left, top, right: left + many * 100 - 10, bottom: top + 160 };
     for (const [i, node] of ids[id].children.entries()) Object.assign(node, { children: [new Element(), new Element(), new Element()], box: { left: left + i * 100, top, right: left + i * 100 + 90, bottom: top + 90 } });
   }
   ids['picker']!.hidden = true;

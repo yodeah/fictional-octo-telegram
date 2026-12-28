@@ -58,7 +58,6 @@ const modelsOf = (at: { fetched: string[] }) => new Set(at.fetched.filter(name =
 test('GIVEN a page of pictures WHEN the knight is chosen THEN all fight in 3D, the address keeps it, and nobody pays for pictures', async () => {
   const at = browser({ choose: true, gl: chip().gl }), pool = at.ids['pool']!.children;
   at.run('showcase');
-  at.ids['size1']!.click();
   pool[6]!.click();
   pool[4]!.click();
   for (let i = 0; i < 40; i++) await settle();
@@ -86,25 +85,25 @@ test('GIVEN a page of pictures WHEN the knight is chosen THEN all fight in 3D, t
 test('GIVEN whoever is next WHEN they are pictures THEN the knight is not among them, and among models he is', () => {
   const { roster, men, modelled, sidesOf } = browser().scope.HadesShowcaseLineup, all = Object.fromEntries(Object.values<any>(men).map(({ fighter }) => [fighter, ['red', 'blue']]));
   assert.deepEqual(plain(modelled), { knight: ['red', 'blue'], wizard: ['red', 'blue'] });
-  const flat = (sides: string[][]) => !sides.flat().includes('knight'), turns = roster(all, undefined, 1), seen = { pictures: 0, models: 0 };
+  const flat = (sides: string[][]) => !sides.flat().includes('knight'), turns = roster(all, undefined, [1, 1]), seen = { pictures: 0, models: 0 };
   for (let i = 0; i < 20; i++) seen.pictures += Number(!flat(plain(turns.next(flat))));
   for (let i = 0; i < 20; i++) seen.models += Number(!flat(plain(turns.next())));
   assert.equal(seen.pictures, 0);
   assert.ok(seen.models >= 6, `${seen.models}: he has some catching up to do`);
-  assert.deepEqual(plain(roster(all, sidesOf('knight-axe'), 1).next(flat)), [['knight'], ['axe']], 'whoever was chosen comes in any case');
+  assert.deepEqual(plain(roster(all, sidesOf('knight-axe')).next(flat)), [['knight'], ['axe']], 'whoever was chosen comes in any case');
 });
 
 test('GIVEN a bout of pictures and one of models WHEN others are surprised by who comes THEN only the models bring the knight', async () => {
   const flat = await begin({ search: '?bout=sword-blades', gl: chip().gl });
   flat.ids['teams']!.click();
-  flat.ids['size1']!.click();
+  for (const i of [0, 1]) flat.ids['pool']!.children[i]!.click();
   flat.ids['surprise']!.click();
   await flat.show.ready;
   await fetchedAll(flat);
   assert.deepEqual([flat.show.hall.solid, modelsOf(flat).size], [false, 0]);
   const solid = browser({ search: '?view=3d', gl: chip().gl, choose: true, drawn: false });
   solid.run('showcase');
-  solid.ids['size1']!.click();
+  for (const i of [0, 1]) solid.ids['pool']!.children[i]!.click();
   solid.ids['surprise']!.click();
   const { HadesShowcase: show } = solid.scope;
   await show.ready;
@@ -130,7 +129,6 @@ test('GIVEN a browser without WebGL 2 WHEN the knight is asked for THEN it says 
 test('GIVEN a connection that drops while teams are chosen WHEN the knight could not be fetched THEN he is asked for again as the bout begins', async () => {
   const at = browser({ choose: true, gl: chip().gl, broken: 'knight.bin' }), pool = at.ids['pool']!.children, asked = () => at.fetched.filter(name => name === 'models/knight.bin').length;
   at.run('showcase');
-  at.ids['size1']!.click();
   pool[6]!.click();
   pool[6]!.click();
   for (let i = 0; i < 40; i++) await settle();

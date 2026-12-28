@@ -111,7 +111,7 @@ test('GIVEN whole bouts WHEN they play THEN no fighter is ever painted by the ga
   assert.match(at.ids['score']!.textContent, /^(1 : 0|0 : 1)$/);
   assert.equal(at.ids['result']!.hidden, true);
   assert.equal(at.ids['verdict']!.textContent, 'stand over the fallen');
-  assert.ok(cards.every(card => card.dataset['fallen'] === String(false)), 'and everyone is up again');
+  assert.ok(cards.filter(card => !card.hidden).every(card => card.dataset['fallen'] === String(false)), 'and everyone is up again');
   for (const name of ['idle', 'run', 'shoot', 'strike', 'slash', 'slam', 'reel']) assert.ok(seen.has(name), `${name} was seen`);
   assert.ok(seen.has('dead') || seen.has('dead:knees'), 'and someone fell');
   gaps.sort((a, b) => a - b);
@@ -123,7 +123,7 @@ test('GIVEN a link that names the fighters WHEN it opens THEN only they are fetc
   assert.deepEqual(plain(at.show.duel.fighters.map((f: any) => `${f.team} ${f.name} ${f.weapon}`)), ['0 Drusus flail', '1 Cato flail']);
   await fetchedAll(at);
   assert.ok(at.fetched.every(name => name.startsWith('flail/') || name.startsWith('arena/') || name === 'cast.json'));
-  assert.deepEqual(cards.map(card => [card.hidden, card.children[0]!.textContent]), [[false, 'Drusus'], [false, 'Cato'], [true, ''], [true, '']]);
+  assert.deepEqual(cards.map(card => [card.hidden, card.children[0]!.textContent]), [[false, 'Drusus'], [false, 'Cato'], ...Array.from({ length: 6 }, () => [true, ''])]);
   for (let i = 0; i < 40 && at.show.duel.winner === null; i++) await at.play(2);
   assert.equal(at.ids['verdict']!.textContent, 'stands over the fallen');
   for (const search of ['?bout=flail', '?bout=flail-dragon', '?bout=toString-flail']) assert.equal((await open({ search })).show.duel.fighters.length, 4);

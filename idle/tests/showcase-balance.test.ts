@@ -19,11 +19,12 @@ test('GIVEN two fighters to look at WHEN every pairing with both is played THEN 
 });
 
 test('GIVEN a shield and two swords WHEN they are asked for as duels THEN one stands against one, in both colors, and the shield stops some of the blows', async () => {
-  const { bouts, fighters } = await play(6, ['axe', 'blades'], 1), { axe, blades } = fighters;
+  const { bouts, fighters } = await play(6, ['axe', 'blades'], [1, 1]), { axe, blades } = fighters;
   assert.deepEqual([bouts, Object.keys(fighters).sort(), axe!.bouts, blades!.bouts], [12, ['axe', 'blades'], 12, 12]);
   assert.equal(axe!.wins + blades!.wins, 12);
   assert.ok(axe!.stopped === 0 && blades!.stopped >= 12, `${blades!.stopped} blows stopped`);
   assert.match(await main(['1v1', '1', 'axe', 'blades']), /^2 bouts, /);
+  assert.match(await main(['1v2', '0', 'axe']), /^0 bouts, /);
 });
 
 test('GIVEN blows and where people stand WHEN they are judged THEN runs are measured and a hit on someone out of its way is found', () => {

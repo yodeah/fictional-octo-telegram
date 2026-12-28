@@ -210,9 +210,9 @@ public/fight.html ── <script> tags ─────────────�
    ```
 
    **The showcase** ([showcase.html](http://localhost:8164/showcase.html)) is the page to send to someone who has never
-   seen the game: they drag the sculpted fighters into two teams of one or two and watch them fight, bout after bout, with none of
-   the game's painted fighters. Nothing in the game links to it. `?bout=flail-crossbow` skips the choice: one or two a
-   side out of `crossbow`, `flail`, `hammer`, `sword`, `axe`, `blades`, `knight` and `wizard`. Three scripts of its own run on the unchanged engine:
+   seen the game: they drag the sculpted fighters into two teams of one to four, as uneven as they like, and watch them fight, bout after bout, with none of
+   the game's painted fighters. Nothing in the game links to it. `?bout=flail-crossbow` skips the choice, `?bout=sword-axe,flail,hammer` is one against three: one to four a
+   side, nobody twice in a team, out of `crossbow`, `flail`, `hammer`, `sword`, `axe`, `blades`, `knight` and `wizard`. Three scripts of its own run on the unchanged engine:
 
    - `showcase-cast.js` downloads the packs of the fighters shown (the 60% ones on phones and wherever the screen could
      not show more). A pack holds each pose compressed by itself, and a pose is unpacked only when it, or the clip it is
@@ -226,8 +226,9 @@ public/fight.html ── <script> tags ─────────────�
      follows. When the sim starts an attack, `wits` puts one of the list in its place, with dice of its own, never the same three times in a row, and only
      attacks whose pictures are there. The clip sets windup and end (`contact`, `seconds`), `again` a second hit. **On this page only** it also changes how far
      the weapons reach (`arm`).
-   - `showcase-picker.js` (and `.css`) is the choice of teams, laid over the page: `teams` knows who stands where, `picker` drags, taps and shows them. Chosen teams
-     fight again and again; "Surprise me" takes a new line-up each time. While it is open, or others arm, the bout stands still (`frame` in `showcase.js`). Its
+   - `showcase-picker.js` (and `.css`) is the choice of teams, laid over the page: `teams` knows who stands where, `picker` drags, taps and shows them. A team grows by its free place, a small plus beside
+     whoever is in it, up to `MOST` (`showcase-lineup.js`): dropped there, or anywhere else in the team's box, a fighter joins; tapped, the plus takes whoever is tapped next. Chosen teams
+     fight again and again; "Surprise 1 v 3" takes a new line-up each time, with as many a side as stand in the picker. While it is open, or others arm, the bout stands still (`frame` in `showcase.js`). Its
      pictures, `sprites/showcase/faces.webp`, are cut from the packs by `tools/gladiator/faces.py`: run it again after a bake. Who has no packs is sculpted for it there.
    - `showcase-lineup.js` says who there is (`men`, with one health for teams, `hp`, and one for a duel, `alone`), reads `?bout=` and gives every bout the next pairing. `sprites/showcase/cast.json` lists the fighters that
      are baked, with their colors: add a new one there. The next bout's packs load while this one fights. `modelled` names those who were never baked and exist
@@ -237,7 +238,7 @@ public/fight.html ── <script> tags ─────────────�
    - `showcase-feet.js` draws ring, life and name at each man's feet; the overhead bars are off (`lifeBars: false` in `Render.draw`).
    - `showcase-bout.js` has the rules of a bout here, shared by the page and `node tools/showcase-balance.ts` (in `idle/`), which plays many bouts and
      prints wins, attacks used and repeats, how far apart they stand while neither strikes, how many blows begin where the other could not begin one, and what becomes of the blows aimed at each. **Nobody dashes here**: all start and stay at 0 charges, so whoever is attacked blocks, ducks, parries or walks.
-     The game's own fights keep their dashes. `1v1` as its first word plays duels.
+     The game's own fights keep their dashes. `1v1` as its first word plays duels, `1v3` one against three.
    - `showcase-shield.js` knows shields: when one is ready, how far each reaches and stands out (measured on the models, `boards`), where a blade meets it (`touch`)
      and what the weights on either side do (`weigh`, with the kilograms of `tools/gladiator/weights.cjs`).
    - `showcase-ward.js` is fighting without a shield, a line of numbers per fighter in `men` (`knight`, and `gladius` for the moments his shield is away): whether he is free to turn a blow off with his blade, by chance or too late (`fence`),

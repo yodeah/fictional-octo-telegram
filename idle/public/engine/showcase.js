@@ -1,4 +1,4 @@
-// Two against two between the sculpted fighters, for someone who has never seen the game. The fight is the game's own;
+// Bouts between the sculpted fighters, one to four a side, for someone who has never seen the game. The fight is the game's own;
 // only how far each weapon reaches is changed, and only on this page, to the distances the blows are drawn for.
 (function () {
   const {
@@ -19,10 +19,10 @@
   let arena, floor, hall, baked, roster, bout, duel, stage, wits, seed = 11, owed = 0, pause = 0, slow = 0, over = 0, slowed = false, last = 0;
   // Who fights now ({ line, cast }), who comes next once they are there, whose turn that is, and whether they are being fetched.
   let troupe = { line: Lineup.lineOf(asked ?? Lineup.USUAL) }, coming, turn, fetching = false, turning = false;
-  // Who was chosen, or how many a side of whoever's turn it is; who has to be there before the bout can begin; which choice
+  // Who was chosen, or how many of whoever's turn it is stand in each team; who has to be there before the bout can begin; which choice
   // this is, so that what is still under way for an older one is dropped; whether they are still arming;
   // whether the page draws yet; and when the bout last asked for has begun.
-  let wanted = asked, size = 2, due, choice = 0, starting = false, running = false, ready;
+  let wanted = asked, sizes = [2, 2], due, choice = 0, starting = false, running = false, ready;
   const rosters = {};
   // The small pictures do wherever the large ones would only be shrunk again; everywhere else they come first.
   const wide = window.innerWidth, density = Math.min(wide, 1240) / 23.6 * 1.29 * Math.min(window.devicePixelRatio, 2), small = wide < 700 || density < 75;
@@ -277,7 +277,7 @@
     $('slow').setAttribute('aria-pressed', String(slowed));
   }
 
-  const namesOf = men => men.map(man => man.name).join(' & ');
+  const namesOf = men => men.map(man => man.name).join(', ').replace(/, (?=[^,]*$)/, ' & ');
 
   // A card under the arena for each man, and none for places nobody fills. The page is called after them.
   function announce(line) {
@@ -290,7 +290,7 @@
     }
     const [red, blue] = [0, 1].map(team => line.filter(one => one.team === team));
     document.title = `${namesOf(red)} against ${namesOf(blue)} · Ash & Obol`;
-    const arms = side => side.map(one => one.arms.toLowerCase()).join(' and ');
+    const arms = side => side.map(one => one.arms.toLowerCase()).join(', ').replace(/, (?=[^,]*$)/, ' and ');
     $('about').content = `Over the lava of the underworld: ${arms(red)} against ${arms(blue)}.`;
   }
 
@@ -318,7 +318,7 @@
       const gladiators = async () => {
         baked ??= { ...await Cast.baked(), ...Lineup.modelled };
         if (!due) {
-          roster = wanted ? Lineup.roster(baked, wanted) : rosters[size] ??= Lineup.roster(baked, undefined, size);
+          roster = wanted ? Lineup.roster(baked, wanted) : rosters[sizes] ??= Lineup.roster(baked, undefined, sizes);
           due = draws();
           announce(due);
         }
@@ -359,8 +359,8 @@
   const draws = () => Lineup.lineOf(roster.next(sides => hall.solid || !flatless(Lineup.lineOf(sides))));
 
   // New teams, and a new count of who won. Those who were chosen fight again and again; without them, others come each time.
-  function choose(sides, many) {
-    [wanted, size, due] = [sides, many, undefined];
+  function choose(sides, many = sizes) {
+    [wanted, sizes, due] = [sides, many, undefined];
     wins.fill(0);
     tally();
     ready = open();
@@ -372,7 +372,7 @@
     density: () => drawn.unit * drawn.ctx.getTransform().a, step: () => pace.step
   });
   const picker = Picker.picker({
-    fight: sides => choose(sides, sides[0].length),
+    fight: sides => choose(sides),
     surprise: many => choose(undefined, many),
     // They come while somebody still looks at them, so that the bout begins the sooner. What fails is asked for again then.
     ready: sides => {

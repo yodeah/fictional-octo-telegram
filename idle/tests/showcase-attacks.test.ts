@@ -265,6 +265,17 @@ test('GIVEN an address or none WHEN the fighters are lined up THEN every pairing
   assert.equal(friends.size, 15, 'everyone stands beside everyone');
   assert.ok(Math.max(...friends.values()) - Math.min(...friends.values()) <= 3, [...friends.values()].join());
   assert.ok(met.size >= 40, `${met.size} of 45 line-ups`);
+  const trio = roster(all, null, [1, 3]), alone = new Set<string>();
+  assert.equal(trio.pairings.length, 60);
+  for (let i = 0; i < 12; i++) {
+    const [red, blue] = plain(trio.next()) as [string[], string[]];
+    assert.deepEqual([red.length, blue.length, new Set([...red, ...blue]).size], [1, 3, 4]);
+    alone.add(red[0]!);
+  }
+  assert.equal(alone.size, 6, 'everyone stands alone at some time');
+  const crowd = roster(all, null, [4, 4]), [reds, blues] = plain(crowd.next()) as [string[], string[]];
+  assert.deepEqual([crowd.pairings.length, new Set(reds).size, new Set(blues).size], [0, 4, 4], 'six are too few for eight places: some meet their own like');
+  assert.deepEqual(plain(roster({}, null, [1, 3]).next()), plain(USUAL), 'nobody there at all: the usual four');
   const old = roster(four, null);
   for (let i = 0; i < 4; i++) assert.deepEqual(plain(old.next()), [['crossbow', 'flail'], ['hammer', 'sword']], 'two have no red yet');
   assert.deepEqual(plain(roster({}, null).next()), plain(roster({}, null).next()));
@@ -274,6 +285,7 @@ test('GIVEN an address or none WHEN the fighters are lined up THEN every pairing
   assert.deepEqual(plain(roster(all, sidesOf('axe-blades')).next()), [['axe'], ['blades']]);
   assert.deepEqual(plain(roster(four, sidesOf('axe-blades')).next()), plain(USUAL), 'nobody has painted them yet');
   assert.deepEqual([sidesOf(undefined), sidesOf('axe'), sidesOf('axe-dragon')], [null, null, null]);
+  assert.deepEqual(plain(sidesOf('axe-sword,sword,flail,blades,hammer,crossbow')), [['axe'], ['sword', 'flail', 'blades', 'hammer']], 'four a side, nobody twice');
   assert.deepEqual(plain(lineOf([['axe', 'axe'], ['blades']]).map((one: any) => `${one.name} ${one.color}`)), ['Astrid red', 'Sigrun red', 'Kalypso blue']);
   assert.deepEqual(plain(lineOf([['axe'], ['blades']]).map((one: any) => one.hp)), [men.axe.alone, men.blades.alone], 'one against one has a health of its own');
   assert.equal(lineOf([['axe', 'axe'], ['blades']])[2].hp, men.blades.hp);
@@ -302,7 +314,7 @@ test('GIVEN a bout that runs WHEN the rest is fetched THEN the rare attacks come
   at.ids['again']!.click();
   await fetchedAll(at);
   assert.deepEqual(plain(at.show.line.map((one: any) => one.name)), plain(coming));
-  assert.deepEqual(at.ids['cards']!.children.map(card => card.children[0]!.textContent), plain(coming));
+  assert.deepEqual(at.ids['cards']!.children.filter(card => !card.hidden).map(card => card.children[0]!.textContent), plain(coming));
   assert.ok(coming.every((name: string) => at.scope.document.title.includes(name)));
   assert.match(at.ids['about']!.content, /lava/);
   assert.ok(!at.show.cast.includes(old));

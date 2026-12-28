@@ -1,5 +1,5 @@
-// Fast bouts of the showcase without drawing, to tune its fighters: node tools/showcase-balance.ts [1v1] [bouts a pairing, 2] [fighter names…]
-// It plays every pairing the page can show, two against two or with `1v1` duels, on the shipped indexes and, for whoever has none, his model, and prints how often each fighter and color wins, how long
+// Fast bouts of the showcase without drawing, to tune its fighters: node tools/showcase-balance.ts [1v1, or any 1v3] [bouts a pairing, 2] [fighter names…]
+// It plays every pairing the page can show, two against two or with `1v1` duels and with `1v3` one against three, on the shipped indexes and, for whoever has none, his model, and prints how often each fighter and color wins, how long
 // the bouts last, how often each attack was used, how often in a row, how many blows a shield stopped, how many
 // landed where nobody saw them land, how far apart two stand while neither strikes, how many blows begin where the other could not
 // begin one, and what became of the blows aimed at each: warded off, dodged or taken.
@@ -72,12 +72,12 @@ export function watch(duel: Duel, weapons: Record<string, Weapon>) {
   };
 }
 
-/** Plays `rounds` bouts of every pairing in which all of `only` (names of the line-up) take part, with `size` men a side. */
-export async function play(rounds: number, only: string[] = [], size = 2): Promise<Tally> {
+/** Plays `rounds` bouts of every pairing in which all of `only` (names of the line-up) take part, with so many men in each team. */
+export async function play(rounds: number, only: string[] = [], sizes = [2, 2]): Promise<Tally> {
   const tally: Tally = { bouts: 0, colors: [0, 0], lengths: [], hits: 0, strayed: 0, fighters: {} };
   const at = browser({ drawn: false, gl: chip().gl });
   const { HadesShowcaseLineup: Lineup, HadesShowcaseCast: Cast, HadesLiveCast: Live, HadesShowcaseBout: Bout } = at.scope;
-  const pairings = (Lineup.roster({ ...await Cast.baked(), ...Lineup.modelled }, undefined, size).pairings as string[][][]).filter(sides => only.every(name => sides.flat().includes(name)));
+  const pairings = (Lineup.roster({ ...await Cast.baked(), ...Lineup.modelled }, undefined, sizes).pairings as string[][][]).filter(sides => only.every(name => sides.flat().includes(name)));
   // Everyone in 3D, which is the view that counts, and the only one there is once somebody comes who has no pictures.
   const hall = Live.hall({ small: true, solid: true, modelled: Object.keys(Lineup.modelled) });
   let seed = 100;
@@ -145,8 +145,8 @@ export function report({ bouts, colors, lengths, hits, strayed, fighters }: Tall
 
 /** What the command line asks for, played and told. */
 export async function main(asked: string[]): Promise<string> {
-  const duels = asked[0] === '1v1', [rounds = '2', ...only] = duels ? asked.slice(1) : asked;
-  return report(await play(Number(rounds), only, duels ? 1 : 2));
+  const sizes = /^([1-4])v([1-4])$/.exec(String(asked[0]))?.slice(1).map(Number), [rounds = '2', ...only] = sizes ? asked.slice(1) : asked;
+  return report(await play(Number(rounds), only, sizes));
 }
 
 if (import.meta.main) console.log(await main(process.argv.slice(2)));
