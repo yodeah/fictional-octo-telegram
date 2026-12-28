@@ -1,10 +1,10 @@
 ---
 title: Corvin holds his sword up, wards with it, keeps his distance and has more attacks
-status: open
+status: in-progress
 depends_on: []
 priority: 60
 tokens: 150k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/sword-handling.md
 ---
 

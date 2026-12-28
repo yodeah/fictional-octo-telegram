@@ -120,7 +120,7 @@ Shared work, done here once:
 - A fighter is named by his folder: `gladius`, `maul`, `flail`, `arbalest`, `axe` (Astrid), `blades` (Kalypso) and `knight` (Corvin).
 - Clip names. `axe`: `cleave`, `backhand`, `hook`, `bash`, `kick`. `blades`: `lunge`, `cross`, `hook`, `leap`, `sweep`. New for `gladius`: `rising`, `chop`, `rim`. `maul`: `side`,
   `up`, `jab`. `flail`: `smash`, `bash`, `whirl`. `arbalest`: `dagger`, `backslash`, `shove`, `kick`, `snap`.
-  `knight`: `cleave`, `sweep` and `pommel` with both hands, `thrust`, `charge` and `kick` with one, `double` first with one and then with both.
+  `knight`: `cleave`, `sweep`, `double`, `thrust` and `pommel` with both hands, `charge` and `kick` with one.
 - Guards are `brace` (against blades) and, where a fighter has them, `brace:deflect` (thrusts, bolts), `brace:high` (hammers, overhead blows), `brace:spin` and `brace:duck`. A guard with a `contact` meets the blow at that moment of its clip.
 - `caught:NAME` is what becomes of the blow NAME when a shield stops it, for the 3D models only ([how a block works](architecture.md)). Only Kalypso has them so far.
 - The clip sets the time: `contact` is the page's windup, `seconds` its end. A second blow in the same clip has its moment in `again` (seconds).

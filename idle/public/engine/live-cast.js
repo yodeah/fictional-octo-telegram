@@ -6,6 +6,8 @@
   // Seconds in which one movement passes into the next, faster for whoever is struck, and at once for whoever is thrown back by a shield; how fast
   // he turns, and to meet a blow; how much finer than the
   // screen he is drawn; how long a smear is, in seconds, and in how many steps.
+  // Out of a round of guards, where the weapon may be anywhere, a blow or a guard takes `LEAVES`, or all but the last of the time it has.
+  const LEAVES = .18, BEFORE = .6;
   const FADE = .09, STRUCK = .045, THROWN = .025, SWIVEL = 16, QUICKER = 45, FINER = 2, FINE = 1.5, COARSE = 1.1, SMEAR = .045, STEPS = 12, FINEST = 280;
   // A canvas that has to grow gets room for the next larger poses too, as growing costs time.
   const ROOM = 1.25;
@@ -17,7 +19,7 @@
     const shown = new Float32Array(model.size), from = new Float32Array(model.size), borne = new Float32Array(model.size), canvas = document.createElement('canvas'), brush = canvas.getContext('2d');
     // One object for all his pictures, as the renderer knows him by it.
     const picture = { image: canvas, live: true, unbent: true, at: [0, 0], still };
-    let was, doing, key = '', drawn = -1, began = -1, facing, lamp;
+    let was, doing, key = '', drawn = -1, began = -1, passes = FADE, shownNow, facing, lamp;
 
     // What he looks like now, for an afterimage.
     function still() {
@@ -29,17 +31,26 @@
       return { image: copy, x, y, w, h, unbent: true };
     }
 
+    // How long one movement takes to pass into the next.
+    function fadeOf(name, last) {
+      const { clips } = model, calm = clips[last]?.loop && clips[last].seconds;
+      return name.startsWith('hurt') ? STRUCK : name.startsWith('caught') ? THROWN : calm ? Math.min(LEAVES, (clips[name].contact ?? 1) * BEFORE) : FADE;
+    }
+
     function show(name, at, angle, now, part, bears) {
       const first = drawn < 0;
       if (name + part !== doing) {
+        const last = shownNow;
         // From whatever he was in the middle of.
         from.set(shown);
         was = first ? undefined : model.limbs.form(from, was);
         began = first ? -1 : now;
+        passes = fadeOf(name, last);
         doing = name + part;
       }
       model.pose(name, at, shown);
-      const fade = (now - began) / 1000 / (name.startsWith('hurt') ? STRUCK : name.startsWith('caught') ? THROWN : FADE);
+      const fade = (now - began) / 1000 / passes;
+      shownNow = name;
       if (began >= 0 && fade < 1) {
         const share = fade * fade * (3 - 2 * fade), limbs = model.limbs.form(shown);
         for (let i = 0; i < shown.length; i++) shown[i] = from[i] + (shown[i] - from[i]) * share;

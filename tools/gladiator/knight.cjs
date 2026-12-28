@@ -1,23 +1,29 @@
-// Corvin, the black knight: a sword with a grip for a hand and a half. He carries it in one hand; for the heavy blows the left one
-// comes to the grip, and that is seen before each of them. Told in the form of blades.cjs.
-const { kits, describe, add } = require('./blows.cjs');
+// Corvin, the black knight: a sword with a grip for a hand and a half, held in both, up and ready (docs/sword-handling.md). The left hand leaves
+// the grip only for the shoulder charge and the kick. Told in the form of blades.cjs.
+const { kits, describe, add, curve } = require('./blows.cjs');
 const { hang, breeze, things } = require('./cloth.cjs');
 const { held, wardrobe } = require('./weights.cjs');
 const { cycle, wounds } = require('./axe.cjs');
 const { shaken } = require('./flail.cjs');
-const { samples: reactions } = require('./reactions.cjs');
+const { samples: reactions, moves } = require('./reactions.cjs');
 const { loadSprites } = require('./poses.cjs');
 
-// Upright and in no hurry, the point low before the other man's knees, the left hand free by his belt. `both` is how far that hand is
-// on the grip and `slide` where it takes it, behind the right one (blows.cjs); while it is free, `shieldX` to `shieldTilt` say where it is.
+// The roof guard: left foot in front, knees soft, the hilt at his right shoulder and the blade up and a little back, loaded for a cut. `both` is
+// how far the left hand is on the grip and `slide` where it takes it, behind the right one (blows.cjs); while it is free, `shieldX` to
+// `shieldTilt` say where it is.
 const guard = {
-  x: 0, z: 1.28, hips: .30, chest: .46, lean: .06, bank: 0, nod: -.10,
-  handTurn: .42, handLift: -.86, reach: .90, bladeTurn: -.34, bladeLift: -.20, edge: 0,
-  shieldX: .34, shieldY: -.62, shieldZ: 1.30, shieldTurn: -.20, shieldTilt: .35, both: 0, slide: -.20,
+  x: 0, z: 1.24, hips: .30, chest: .50, lean: .05, bank: 0, nod: -.08,
+  handTurn: -.11, handLift: .03, reach: .36, bladeTurn: -.28, bladeLift: 1.94, edge: 0,
+  shieldX: .34, shieldY: -.62, shieldZ: 1.30, shieldTurn: -.20, shieldTilt: .35, both: 1, slide: -.20,
   leadX: .56, leadY: -.30, leadZ: 0, rearX: -.60, stance: .32, rearZ: 0, open: .9, spin: 0, spinX: 0, spinY: 0
 };
+// The other two he passes through. Ox: the hilt beside his head, the point at the other man's face. Plough: the hilt at his hip, the point there too.
+const ox = { handTurn: -.25, handLift: .66, reach: .72, bladeTurn: -.18, bladeLift: -.12 };
+const plough = { handTurn: -.03, handLift: -.70, reach: .72, bladeTurn: -.24, bladeLift: .36 };
+// The roof, told the other way round, for a blow that begins with a turn of the blade and not with its fall: `bladeTurn` and `bladeLift` are the same way.
+const ROOF = [guard.bladeTurn + Math.PI, Math.PI - guard.bladeLift];
 // From the grip to the point, in lengths of `aim`.
-const LENGTH = 1.02;
+const LENGTH = 1.10;
 
 // His hair to the shoulders, seven strands from ear to ear round the back of the head, and the cloth under the plates.
 const HANGS = {
@@ -40,8 +46,8 @@ const kit = kits.knight = {
 
 // The victims stand 2.7 (cleave), 2.7 (sweep), 2.65 (double), 2.95 (thrust), 1.75 (pommel), 1.5 (charge) and 2.1 (kick) ahead.
 const blows = {
-  // The sword swings up past his right ear as the left hand comes to the grip; he stands tall under it, both elbows out, and
-  // then hips, back and arms go down after one another until the point is in the sand behind the man.
+  // He sinks under the sword, then heaves it up past his right ear and stands tall below it, both elbows out; then hips, back and
+  // arms go down after one another until the point is in the sand behind the man.
   cleave: {
     strikes: 'longsword', contact: .52, seconds: 1.30,
     times: [0, .05, .10, .15, .20, .26, .33, .39, .43, .46, .48, .50, .52, .54, .565, .60, .66, .75, .84, .93, 1.02, 1.11, 1.21],
@@ -52,14 +58,12 @@ const blows = {
       chest: [[.12, .72], [.30, .74], [.44, .68], [.52, -.04], [.60, -.30], [.84, -.24]],
       lean: [[.10, .18], [.30, -.22], [.43, -.30], [.52, .38], [.59, .66], [.80, .58], [1.06, .16]],
       nod: [[.12, .06], [.32, .02], [.52, -.04], [.80, -.02]],
-      handTurn: [[.12, .06], [.24, -.40], [.42, -.55], [.52, -.52], [.62, -.55], [.84, -.50], [1.06, .10]],
-      handLift: [[.10, -.70], [.20, .20], [.31, 1.05], [.43, 1.12], [.48, .72], [.52, .10], [.58, -.62], [.82, -.60], [1.08, -.80]],
-      reach: [[.12, .72], [.30, .62], [.43, .60], [.52, .92], [.60, .95], [.84, .90]],
-      bladeTurn: [[.12, .15], [.30, .10], [.44, .04], [.52, 0], [.62, 0], [.90, -.10]],
-      bladeLift: [[.10, .55], [.20, 1.30], [.31, 2.20], [.43, 2.52], [.47, 2.05], [.50, 1.00], [.52, .16], [.56, -.36], [.62, -.50], [.84, -.44], [1.02, -.30]],
+      handTurn: [[.12, -.10], [.24, -.40], [.42, -.55], [.52, -.52], [.62, -.55], [.84, -.50], [1.08, -.30]],
+      handLift: [[.10, -.26], [.20, .24], [.31, 1.05], [.43, 1.12], [.48, .72], [.52, .10], [.58, -.62], [.82, -.60], [1.04, -.52]],
+      reach: [[.12, .44], [.30, .62], [.43, .60], [.52, .92], [.60, .95], [.84, .90], [1.06, .66]],
+      bladeTurn: [[.12, -.16], [.30, .10], [.44, .04], [.52, 0], [.62, 0], [.90, -.10]],
+      bladeLift: [[.10, 1.84], [.20, 2.04], [.31, 2.36], [.43, 2.52], [.47, 2.05], [.50, 1.00], [.52, .16], [.56, -.36], [.62, -.50], [.84, -.44], [1.00, .10], [1.16, 1.20]],
       edge: [[.38, 0], [.45, 1], [.62, 1], [.80, 0]],
-      both: [[.05, 0], [.17, 1], [.88, 1], [1.06, 0]],
-      shieldX: [[.12, .55], [.88, .80], [1.06, .60]], shieldY: [[.12, -.30], [.88, -.20], [1.06, -.45]], shieldZ: [[.12, 1.62], [.88, 1.15]], shieldTilt: [[.12, .9], [.88, 0]],
       leadX: [[.14, .56], [.28, .42], [.40, .44], [.505, 1.16], [.86, 1.16], [1.08, .56]],
       leadZ: [[.14, 0], [.21, .10], [.28, .04], [.40, .16], [.505, 0], [.86, 0], [.97, .13], [1.08, 0]],
       rearX: [[.04, -.60], [.14, -.70], [.50, -.70], [.62, -.46], [.92, -.46], [1.14, -.60]],
@@ -78,14 +82,12 @@ const blows = {
       chest: [[.15, 1.10], [.36, 1.38], [.46, .06], [.56, -.92], [.74, -.86], [.98, .20]],
       lean: [[.14, .16], [.36, .14], [.46, .24], [.57, .30], [.76, .26], [.98, .10]],
       bank: [[.36, .10], [.46, -.06], [.57, -.12], [.78, -.06]],
-      handTurn: [[.14, .85], [.36, 1.06], [.43, .20], [.46, -.42], [.55, -1.70], [.74, -1.62], [.96, -.20]],
-      handLift: [[.12, -.42], [.36, -.36], [.46, -.30], [.56, -.26], [.76, -.44], [.98, -.80]],
-      reach: [[.12, .66], [.36, .66], [.46, .92], [.56, .72], [.78, .72]],
-      bladeTurn: [[.14, 1.55], [.36, 2.75], [.40, 2.10], [.43, 1.05], [.46, .02], [.49, -.90], [.56, -2.20], [.74, -2.12], [.96, -.80]],
-      bladeLift: [[.12, .10], [.36, .10], [.46, .02], [.56, .02], [.74, -.04], [.98, -.20]],
+      handTurn: [[.14, .66], [.36, 1.06], [.43, .20], [.46, -.42], [.55, -1.70], [.74, -1.62], [.96, -.50]],
+      handLift: [[.12, -.34], [.36, -.36], [.46, -.30], [.56, -.26], [.76, -.44], [.98, -.30]],
+      reach: [[.12, .56], [.36, .66], [.46, .92], [.56, .72], [.78, .72], [.98, .52]],
+      bladeTurn: [[0, ROOF[0]], [.14, 2.66], [.36, 2.75], [.40, 2.10], [.43, 1.05], [.46, .02], [.49, -.90], [.56, -2.20], [.74, -2.12], [.96, -.90]],
+      bladeLift: [[0, ROOF[1]], [.14, .62], [.36, .10], [.46, .02], [.56, .02], [.74, .06], [.92, .80]],
       edge: [[.28, 0], [.38, 1], [.58, 1], [.76, 0]],
-      both: [[.03, 0], [.14, 1], [.78, 1], [.96, 0]],
-      shieldX: [[.12, .60], [.80, .30]], shieldY: [[.12, -.10], [.80, -.70]], shieldZ: [[.12, 1.42], [.80, 1.36]], shieldTurn: [[.12, .5], [.80, -1.0]],
       leadX: [[.20, .56], [.31, .52], [.425, 1.04], [.78, 1.04], [.98, .56]],
       leadZ: [[.20, 0], [.33, .12], [.425, 0], [.78, 0], [.88, .12], [.98, 0]],
       rearX: [[.04, -.60], [.14, -.76], [.44, -.76], [.60, -.42], [.82, -.42], [1.04, -.60]],
@@ -93,8 +95,7 @@ const blows = {
       open: [[.36, 1.0], [.50, .5], [.78, .5], [1.0, .9]]
     }
   },
-  // One hand sends it down across him from the right shoulder. As it swings through, the left catches the grip, the hips turn back,
-  // and both together tear it up the way it came.
+  // Down across him from the right shoulder; then the hips turn back and tear it up the way it came.
   double: {
     strikes: 'longsword', contact: .30, again: .62, seconds: 1.24,
     times: [0, .04, .08, .12, .165, .21, .24, .26, .28, .30, .32, .35, .39, .44, .49, .53, .56, .58, .60, .62, .64, .67, .72, .79, .87, .96, 1.05, 1.15],
@@ -105,15 +106,12 @@ const blows = {
       chest: [[.12, 1.00], [.21, 1.10], [.30, -.24], [.39, -1.00], [.51, -1.10], [.62, .28], [.73, 1.04], [.88, .90]],
       lean: [[.12, -.08], [.21, -.12], [.30, .26], [.38, .40], [.50, .44], [.62, .14], [.72, -.12], [.88, -.02]],
       bank: [[.21, -.10], [.32, .10], [.50, .12], [.64, -.06], [.76, -.10]],
-      handTurn: [[.12, 1.35], [.21, 1.60], [.30, -.06], [.37, -.95], [.50, -1.25], [.57, -.95], [.62, -.38], [.71, .10], [.86, .10]],
-      handLift: [[.12, .55], [.21, .68], [.30, -.10], [.37, -.66], [.50, -.78], [.57, -.62], [.62, -.16], [.71, .62], [.86, .52], [1.04, -.60]],
-      reach: [[.12, .86], [.21, .82], [.30, .97], [.38, .86], [.50, .70], [.62, .92], [.72, .76], [.88, .74]],
-      bladeTurn: [[.12, 1.90], [.22, 2.75], [.26, 1.70], [.30, -.14], [.34, -1.05], [.40, -1.75], [.51, -2.05], [.56, -1.50], [.62, -.06], [.66, .75], [.74, 1.40], [.88, 1.25], [1.05, 0]],
-      bladeLift: [[.12, .90], [.22, .60], [.30, .04], [.36, -.36], [.44, -.42], [.53, -.44], [.58, -.30], [.62, .10], [.67, .62], [.76, .95], [.88, .80], [1.05, 0]],
+      handTurn: [[.12, .80], [.21, 1.05], [.30, -.12], [.37, -.95], [.50, -1.25], [.57, -.95], [.62, -.38], [.71, .10], [.86, .10]],
+      handLift: [[.12, .34], [.21, .68], [.30, -.10], [.37, -.66], [.50, -.78], [.57, -.62], [.62, -.16], [.71, .62], [.86, .52], [1.04, .16]],
+      reach: [[.12, .60], [.21, .70], [.30, .97], [.38, .86], [.50, .70], [.62, .92], [.72, .76], [.88, .66]],
+      bladeTurn: [[0, ROOF[0]], [.12, 2.72], [.22, 2.75], [.26, 1.70], [.30, -.14], [.34, -1.05], [.40, -1.75], [.51, -2.05], [.56, -1.50], [.62, -.06], [.66, .75], [.74, 1.40], [.88, 1.10], [1.05, .20]],
+      bladeLift: [[0, ROOF[1]], [.12, .98], [.22, .60], [.30, .04], [.36, -.36], [.44, -.42], [.53, -.44], [.58, -.30], [.62, .10], [.67, .62], [.76, .95], [.88, 1.20], [1.05, 1.66]],
       edge: [[.18, 0], [.25, 1], [.40, 1], [.47, .4], [.55, 1], [.70, 1], [.86, 0]],
-      both: [[.37, 0], [.49, 1], [.84, 1], [1.0, 0]],
-      shieldX: [[.12, .56], [.21, .60], [.30, .20], [.37, .24], [.49, .48], [.90, .90], [1.05, .60]], shieldY: [[.12, -.60], [.21, -.62], [.30, -.86], [.37, -.84], [.49, -.70], [.90, -.10], [1.05, -.45]],
-      shieldZ: [[.12, 1.55], [.21, 1.60], [.30, 1.42], [.49, 1.16], [.90, 1.90], [1.06, 1.45]], shieldTurn: [[.21, 0], [.37, -.9], [.49, -1.6], [.90, .6]], shieldTilt: [[.21, .4], [.49, -.3], [.90, .7]],
       leadX: [[.06, .56], [.14, .46], [.19, .48], [.285, .96], [.48, .96], [.595, 1.18], [.84, 1.18], [1.04, .56]],
       leadZ: [[.06, 0], [.10, .06], [.14, 0], [.19, .02], [.24, .14], [.285, 0], [.48, 0], [.54, .08], [.595, 0], [.84, 0], [.94, .12], [1.04, 0]],
       rearX: [[.26, -.60], [.38, -.40], [.54, -.40], [.68, -.18], [.88, -.18], [1.10, -.60]],
@@ -121,28 +119,27 @@ const blows = {
       open: [[.14, .8], [.30, .5], [.84, .4], [1.06, .9]]
     }
   },
-  // One arm and all the steel there is: drawn back beside his ribs, then the front foot shoots out and he is one line from heel to point.
+  // Over the shoulder and down the line: the hilt goes back beside his ear with the point already on the man, he coils behind it, and then
+  // the front foot goes out and both arms send it into his chest from above.
   thrust: {
-    strikes: 'longsword', contact: .32, seconds: .96, speed: 24,
-    times: [0, .04, .08, .13, .18, .23, .26, .28, .30, .32, .34, .37, .41, .47, .54, .62, .70, .79, .88],
+    strikes: 'longsword', contact: .34, seconds: .98, speed: 24,
+    times: [0, .04, .08, .13, .18, .23, .27, .295, .32, .34, .36, .39, .43, .49, .56, .64, .72, .81, .90],
     keys: {
-      x: [[.12, -.22], [.23, -.26], [.32, .56], [.39, .74], [.52, .70], [.74, .14]],
-      z: [[.11, 1.14], [.23, 1.10], [.32, 1.02], [.39, .92], [.52, .94], [.76, 1.20]],
-      hips: [[.12, .80], [.23, .90], [.31, -.55], [.39, -.80], [.54, -.74]],
-      chest: [[.13, 1.05], [.235, 1.15], [.32, -.70], [.40, -1.05], [.54, -1.0]],
-      lean: [[.12, .06], [.23, .04], [.32, .34], [.40, .46], [.54, .40], [.74, .10]],
-      handTurn: [[.12, 1.90], [.23, 2.20], [.275, .90], [.32, -.12], [.40, -.16], [.54, -.10]],
-      handLift: [[.12, -.72], [.23, -.66], [.32, -.14], [.40, -.10], [.54, -.20], [.74, -.80]],
-      reach: [[.12, .62], [.23, .58], [.32, .97], [.40, .985], [.54, .92]],
-      bladeTurn: [[.12, -.16], [.23, -.18], [.32, -.14], [.54, -.10]],
-      bladeLift: [[.12, .06], [.23, .08], [.32, .06], [.42, .02], [.56, .08]],
-      shieldX: [[.12, .72], [.23, .86], [.32, -.02], [.40, -.40], [.54, -.38], [.76, .20]], shieldY: [[.12, -.42], [.23, -.36], [.32, -.80], [.40, -.86], [.76, -.66]],
-      shieldZ: [[.12, 1.62], [.23, 1.70], [.32, 1.70], [.40, 1.72], [.54, 1.66]], shieldTurn: [[.23, 0], [.40, -1.6], [.54, -1.5]], shieldTilt: [[.23, .6], [.40, .5]],
-      leadX: [[.05, .56], [.13, .44], [.22, .46], [.31, 1.36], [.58, 1.36], [.78, .56]],
-      leadZ: [[.05, 0], [.09, .06], [.13, 0], [.21, 0], [.26, .18], [.31, 0], [.58, 0], [.68, .12], [.78, 0]],
-      rearX: [[.27, -.60], [.40, -.34], [.60, -.34], [.84, -.60]],
-      rearZ: [[.27, 0], [.33, .09], [.40, .04], [.60, .03], [.73, .09], [.84, 0]],
-      open: [[.13, .8], [.32, .3], [.58, .3], [.80, .9]]
+      x: [[.13, -.20], [.24, -.26], [.34, .50], [.41, .66], [.54, .62], [.76, .12]],
+      z: [[.12, 1.18], [.24, 1.16], [.34, 1.06], [.41, .98], [.54, 1.00], [.78, 1.18]],
+      hips: [[.13, .70], [.24, .84], [.33, -.20], [.41, -.40], [.56, -.34]],
+      chest: [[.14, 1.00], [.25, 1.14], [.34, -.02], [.42, -.26], [.56, -.20]],
+      lean: [[.13, -.04], [.24, -.10], [.34, .30], [.42, .44], [.56, .38], [.76, .10]],
+      handTurn: [[.14, .02], [.24, .16], [.34, -.40], [.42, -.44], [.56, -.38], [.78, -.16]],
+      handLift: [[.13, .50], [.24, .66], [.34, .08], [.42, -.02], [.56, .02]],
+      reach: [[.14, .56], [.24, .52], [.34, .92], [.42, .95], [.56, .88], [.78, .52]],
+      bladeTurn: [[.14, -.16], [.24, -.12], [.34, -.02], [.56, -.04]],
+      bladeLift: [[.07, 1.50], [.15, .10], [.24, -.08], [.34, -.12], [.42, -.10], [.58, .06], [.74, 1.00]],
+      leadX: [[.05, .56], [.13, .46], [.23, .48], [.33, 1.30], [.60, 1.30], [.80, .56]],
+      leadZ: [[.05, 0], [.09, .06], [.13, 0], [.22, 0], [.275, .18], [.33, 0], [.60, 0], [.70, .12], [.80, 0]],
+      rearX: [[.29, -.60], [.42, -.36], [.62, -.36], [.86, -.60]],
+      rearZ: [[.29, 0], [.35, .09], [.42, .04], [.62, .03], [.75, .09], [.86, 0]],
+      open: [[.14, .8], [.34, .3], [.60, .3], [.82, .9]]
     }
   },
   // Too near for the blade: both hands heave the hilt up beside his head, and the round iron of the pommel goes into the other's face.
@@ -155,13 +152,11 @@ const blows = {
       hips: [[.11, .70], [.17, .74], [.24, -.16], [.31, -.34], [.44, -.28]],
       chest: [[.12, .90], [.175, .96], [.25, -.04], [.32, -.36], [.44, -.30]],
       lean: [[.11, -.04], [.175, -.08], [.25, .22], [.32, .34], [.44, .26]],
-      handTurn: [[.11, -.10], [.175, -.12], [.25, -.36], [.32, -.38], [.44, -.34]],
-      handLift: [[.10, -.10], [.175, .10], [.25, .02], [.32, -.06], [.44, -.20]],
-      reach: [[.10, .52], [.175, .48], [.25, .84], [.32, .90], [.44, .78]],
-      bladeTurn: [[.10, .30], [.18, .16], [.44, .20]],
-      bladeLift: [[.08, 1.05], [.16, 2.05], [.21, 2.55], [.25, 2.95], [.32, 3.05], [.42, 2.70], [.54, 1.20]],
-      both: [[.02, 0], [.10, 1], [.46, 1], [.60, 0]],
-      shieldX: [[.10, .60], [.46, .90]], shieldY: [[.10, -.25], [.46, -.20]], shieldZ: [[.10, 1.70], [.46, 1.80]], shieldTilt: [[.10, 1.2], [.46, 1.2]],
+      handTurn: [[.11, -.11], [.175, -.12], [.25, -.36], [.32, -.38], [.44, -.34]],
+      handLift: [[.10, .02], [.175, .12], [.25, .02], [.32, -.06], [.44, -.20]],
+      reach: [[.10, .42], [.175, .48], [.25, .84], [.32, .90], [.44, .78], [.60, .50]],
+      bladeTurn: [[.10, .06], [.18, .16], [.44, .20]],
+      bladeLift: [[.08, 2.04], [.16, 2.22], [.21, 2.55], [.25, 2.95], [.32, 3.05], [.42, 2.76], [.56, 2.30]],
       leadX: [[.07, .56], [.13, .52], [.235, 1.00], [.44, 1.00], [.60, .56]],
       leadZ: [[.07, 0], [.17, .13], [.235, 0], [.44, 0], [.52, .11], [.60, 0]],
       rearX: [[.20, -.60], [.31, -.36], [.48, -.36], [.66, -.60]],
@@ -169,7 +164,7 @@ const blows = {
       open: [[.16, .8], [.25, .5], [.44, .5], [.62, .9]]
     }
   },
-  // The great left pauldron is a weapon too: he sinks behind it, the sword trailing in one hand, and walks through him.
+  // The great left pauldron is a weapon too: the left hand lets go, he sinks behind it, the sword trailing in the other, and walks through him.
   charge: {
     strikes: 'shoulder', contact: .30, seconds: .90, speed: 20,
     times: [0, .04, .08, .12, .16, .20, .235, .26, .28, .30, .32, .35, .39, .45, .52, .60, .69, .79],
@@ -180,8 +175,9 @@ const blows = {
       chest: [[.12, .70], [.20, .84], [.30, 1.34], [.40, 1.44], [.56, 1.10]],
       lean: [[.11, .30], [.20, .34], [.30, .40], [.39, .44], [.54, .26]],
       bank: [[.20, .06], [.30, -.12], [.42, -.10]], nod: [[.12, -.02], [.30, -.08], [.44, -.04]],
-      handTurn: [[.12, 1.60], [.30, 2.10], [.42, 2.20], [.60, 1.20]], handLift: [[.12, -.85], [.30, -.70], [.42, -.60]], reach: [[.12, .88], [.42, .90]],
-      bladeTurn: [[.12, .90], [.30, 1.70], [.42, 1.95], [.60, .70]], bladeLift: [[.12, -.24], [.30, -.12], [.42, -.06], [.60, -.18]],
+      both: [[.02, 1], [.09, 0], [.60, 0], [.77, 1]],
+      handTurn: [[.12, .90], [.20, 1.60], [.30, 2.10], [.42, 2.20], [.60, 1.20]], handLift: [[.12, -.50], [.20, -.80], [.30, -.70], [.42, -.60], [.66, -.70]], reach: [[.12, .70], [.20, .88], [.42, .90], [.66, .80]],
+      bladeTurn: [[0, ROOF[0]], [.20, 2.50], [.42, 2.40], [.64, 2.50], [.90, ROOF[0]]], bladeLift: [[0, ROOF[1]], [.12, .50], [.20, .02], [.42, -.04], [.62, .16], [.90, ROOF[1]]],
       shieldX: [[.12, .34], [.20, .40], [.30, .98], [.40, 1.14], [.56, .84]], shieldY: [[.12, -.18], [.30, .10], [.42, .12], [.58, -.30]], shieldZ: [[.12, 1.42], [.30, 1.46], [.42, 1.40]],
       shieldTurn: [[.12, .8], [.42, 1.0]], shieldTilt: [[.12, .9], [.42, .9]],
       leadX: [[.08, .56], [.14, .50], [.28, 1.14], [.54, 1.14], [.74, .56]],
@@ -202,32 +198,34 @@ const guards = {
       x: [[.03, .02], [.09, -.18], [.17, -.10], [.28, -.08]], z: [[.03, 1.12], [.09, 1.02], [.17, 1.08], [.28, 1.10]], hips: [[.04, .24], [.28, .24]], chest: [[.03, .16], [.10, .30], [.28, .22]],
       lean: [[.03, .14], [.09, -.02], [.17, .10], [.28, .10]], nod: [[.03, .06], [.10, .08], [.28, .06]],
       handTurn: [[.025, -.42], [.28, -.40]], handLift: [[.025, -.12], [.09, .02], [.28, -.10]], reach: [[.025, .74], [.09, .56], [.17, .70], [.28, .70]],
-      bladeTurn: [[.025, -.95], [.09, -1.25], [.28, -1.05]], bladeLift: [[.025, .95], [.09, 1.15], [.28, 1.0]], both: [[.025, 1], [.30, 1], [.42, 0]],
-      shieldX: [[.025, .60], [.30, .60]], shieldY: [[.025, -.15], [.30, -.20]], shieldZ: [[.025, 1.60], [.30, 1.55]], shieldTilt: [[.025, .9], [.30, .9]]
+      bladeTurn: [[.025, -.95], [.09, -1.25], [.28, -1.05]], bladeLift: [[.025, .95], [.09, 1.15], [.28, 1.0]]
     }
   }
 };
 
 const wave = (t, late = 0) => Math.sin((t - late) * 2 * Math.PI), round = turns => Math.cos(turns * 2 * Math.PI);
-// Plate does not fidget: he breathes under it, shifts his weight, and the point draws a slow line from one of your knees to the other.
-function idle() {
-  const seconds = 2, deep = (t, late = 0) => round(2 * (t - late));
-  return cycle('knight:idle', seconds, 10, t => [{
-    ...guard, anchor: 0, x: .035 * wave(t), z: guard.z - .018 * deep(t), hips: guard.hips + .03 * wave(t, .03), chest: guard.chest + .06 * wave(t, .10), lean: guard.lean + .025 * deep(t, .06), bank: .03 * wave(t, .04),
-    handTurn: guard.handTurn + .05 * wave(t, .14), handLift: guard.handLift + .025 * deep(t, .10), bladeTurn: guard.bladeTurn + .16 * wave(t, .20), bladeLift: guard.bladeLift + .05 * deep(t, .18),
-    shieldZ: guard.shieldZ - .02 * deep(t, .08), shieldX: guard.shieldX + .02 * wave(t, .1)
-  }, .035 * wave(t)], { wind: breeze(1.0, seconds, 1, .5), who: 'knight', hangs: HANGS });
+// He stays a while in the roof; then the blade sinks forward through the ox until its point looks the other man in the face, on down into
+// the plough, and up to his shoulder again. A guard is a place to pass through. Under it he breathes and shifts his weight.
+function idle(count = 32) {
+  const seconds = 5.6, deep = (t, late = 0) => round(3 * (t - late)), stations = [[0, guard], [.34, guard], [.50, ox], [.58, ox], [.72, plough], [.82, plough], [1, guard]];
+  const way = Object.fromEntries(Object.keys(ox).map(key => [key, curve(stations.map(([t, held]) => [t, held[key]]))]));
+  // How far he has come out of the roof: he turns his chest to the man and goes a little lower behind the point.
+  const out = curve([[0, 0], [.34, 0], [.50, 1], [.82, 1], [1, 0]]);
+  // A loop that says how long it takes keeps its own time on the page.
+  return { ...cycle('knight:idle', seconds, count, t => [{
+    ...guard, ...Object.fromEntries(Object.entries(way).map(([key, at]) => [key, at(t)])), anchor: 0, x: .035 * wave(t) + .05 * out(t), z: guard.z - .014 * deep(t) - .05 * out(t),
+    hips: guard.hips + .03 * wave(t, .03), chest: guard.chest + .04 * wave(t, .10) + .14 * out(t), lean: guard.lean + .018 * deep(t, .06) + .05 * out(t), bank: .03 * wave(t, .04)
+  }, .035 * wave(t)], { wind: breeze(1.0, seconds, 3, .5), who: 'knight', hangs: HANGS }), seconds };
 }
-// Long heavy strides with the sword trailing low behind him in one hand; every footfall goes through the plates.
+// Long heavy strides with the sword upright at his shoulder in both hands; every footfall goes through the plates.
 function run(count = 12) {
   const { strideLength } = loadSprites(), seconds = .68;
   return cycle('knight:run', seconds, count, t => {
     const reach = (.25 - Math.abs(t - .5)) * strideLength, lift = Math.sin(t * 2 * Math.PI) * .40, swung = late => .26 * Math.max(0, Math.sin((t - late) * 2 * Math.PI)) ** 2, drop = late => round(2 * (t - late)), swing = round(t - .5);
     return [{
       ...guard, x: 0, anchor: 0, leadY: -.24, stance: .24, open: .15, leadX: .14 + reach + swung(.10), leadZ: Math.max(0, lift), rearX: -.10 - reach + swung(.60), rearZ: Math.max(0, -lift),
-      z: 1.31 - .07 * drop(.08), hips: .38 * swing, chest: .20 - .34 * swing, lean: .30 + .05 * drop(.12), bank: .06 * wave(t), nod: 0,
-      handTurn: 1.95 - .25 * round(t - .57), handLift: -.72 + .06 * drop(.18), reach: .92, bladeTurn: 2.55 - .14 * round(t - .63), bladeLift: -.02 + .08 * drop(.22),
-      shieldX: .26 + .34 * round(t - .06), shieldY: -.60, shieldZ: 1.44 - .05 * drop(.17) + .08 * round(t - .06), shieldTurn: -.1, shieldTilt: .75
+      z: 1.31 - .07 * drop(.08), hips: .38 * swing, chest: .34 - .22 * swing, lean: .26 + .05 * drop(.12), bank: .06 * wave(t), nod: 0,
+      handTurn: -.14 + .08 * swing, handLift: -.10 + .06 * drop(.18), reach: .40, bladeTurn: -.34, bladeLift: 2.10 + .07 * drop(.22)
     }, .06 * wave(t)];
   }, {
     wind: breeze(strideLength / seconds * 1.1, seconds, 2, .20), who: 'knight', hangs: HANGS,
@@ -235,9 +233,14 @@ function run(count = 12) {
   });
 }
 
+// Both hands stay on the grip when he is cut across, so they can not fly as wide as a single one.
+const turned = { ...wounds['hurt:turn'], gives: { ...wounds['hurt:turn'].gives, chest: [[.03, -.35], [.10, -.78], [.17, -.70], [.31, -.18]], handTurn: [[.05, .02], [.16, -.10], [.34, 0]], bladeTurn: [[.06, .2], [.19, .5], [.36, .2]] } };
+// The kick is everyone's, but he has to let go for it to keep his balance.
+const kick = { ...moves.kick, gives: { ...moves.kick.gives, both: [[.03, 0], [.10, -1], [.38, -1], [.55, 0]] } };
+
 const samples = () => [
   ...describe(Object.entries(blows).map(([name, blow]) => [`knight:${name}`, blow])).map(clip => ({ ...clip, ...blows[clip.name.slice(7)].again && { again: blows[clip.name.slice(7)].again } })),
-  idle(), run(), ...reactions('knight', 'knight:', { ...guards, ...wounds })
+  idle(), run(), ...reactions('knight', 'knight:', { ...guards, ...wounds, 'hurt:turn': turned, kick })
 ];
 
 module.exports = { samples, blows, guards, guard, kit, HANGS };

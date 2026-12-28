@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 14:50 +0100 · Corvin takes his sword in both hands
+
+Corvin now waits with his sword up at his right shoulder, held in both hands, and lets it sink slowly through two other guards with the point at his rival's face. Every blow begins and ends there, and his left hand lets go only for the shoulder charge and the kick. The sword is a little longer, and his thrust now comes from beside his ear.
+
+**Check:** open [Corvin against Varro](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=knight-sword&view=3d) and look at how he stands and runs between blows, best in slow motion.
+
 ### 2026-12-28 14:31 +0100 · How a knight holds his sword
 
 Nothing changes in the ring yet. We read up on how knights and legionaries really held, warded and stepped with their swords, and wrote down what Corvin should learn from it: sword up in both hands, blows turned aside with the blade, a step back in time, and more attacks. The other gladiators may learn to step back later.

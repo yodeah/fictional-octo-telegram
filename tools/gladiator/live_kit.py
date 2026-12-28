@@ -220,7 +220,7 @@ KITS = {
         'nets': {'Loincloth': woven(168, True, 12, 4), 'Pteruges': strips(18, 8),
                  # Three locks to a strand, each of 22 rings.
                  'Mane': lambda count: ((np.repeat(np.arange(count // 176), 176) // 3).astype(float), np.tile(np.repeat(np.linspace(0, 1, 22), 8), count // 176), count // 528, 4, False)},
-        'edges': [(0, 0, 1.42), None], 'wakes': WAKES
+        'edges': [(0, 0, 1.52), None], 'wakes': WAKES
     },
     'axe': {
         'held': lambda s, pose: [grip(s, pose), shield(s, .03)], 'hands': 'RL', 'shield': 1, 'hanging': maiden,

@@ -413,9 +413,9 @@ def dress(s, fields, sway):
 @once
 def sword():
     """A long straight blade with a groove, a cross that bends toward the point, a grip for both hands and a globe of iron to weigh it."""
-    x = np.linspace(.10, 1.42, 70)
-    wide = np.interp(x, (.10, .30, 1.05, 1.30, 1.42), (.066, .063, .052, .036, .001))
-    parts = [kalypso.blade('Blade', x, x * 0, wide, np.interp(x, (.10, 1.1, 1.32, 1.42), (.042, .034, .024, .001)), .25)]
+    x = np.linspace(.10, 1.52, 74)
+    wide = np.interp(x, (.10, .30, 1.12, 1.40, 1.52), (.066, .063, .052, .036, .001))
+    parts = [kalypso.blade('Blade', x, x * 0, wide, np.interp(x, (.10, 1.18, 1.42, 1.52), (.042, .034, .024, .001)), .25)]
     f = Field((-.42, -.24, -.08), (.20, .24, .08), .0075)
     f.add(tube([(.150, -.205, 0), (.098, -.120, 0), (.085, 0, 0), (.098, .120, 0), (.150, .205, 0)], [.016, .022, .028, .022, .016]))
     for side in (-1, 1):

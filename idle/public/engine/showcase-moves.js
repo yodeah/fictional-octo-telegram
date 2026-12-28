@@ -105,7 +105,10 @@
         const { back, angle } = going(f);
         return ['run', back ? -progress : progress, angle];
       }
-      return ['idle', now * .8 + f.index * .37, facing];
+      // Whoever has a round of guards of his own begins it each time he comes to rest.
+      const { seconds } = clip.model?.clips.idle ?? {};
+      if (state.name !== 'idle') state.rests = now;
+      return ['idle', seconds ? (now - state.rests) / seconds : now * .8 + f.index * .37, facing];
     }
 
     // A shield has stopped his blow. While the picture holds he stands as it was when they touched; then his blade is flung back.

@@ -23,17 +23,28 @@ const both = (name: string, at: number) => {
   return behind > .15 && behind < .25 && beside < .02;
 };
 
-test('GIVEN a sword for a hand and a half WHEN he strikes THEN the left hand is on the grip for the heavy blows, off it for the quick ones, and joins in between two', () => {
-  for (const name of ['cleave', 'sweep', 'pommel']) {
-    const { contact } = clip(name);
-    assert.ok(both(name, contact! * .5) && both(name, contact!) && !both(name, 0), name);
-  }
-  for (const name of ['thrust', 'charge', 'kick']) assert.ok(!both(name, clip(name).contact!), name);
-  const { contact, again } = clip('double');
-  assert.deepEqual([both('double', contact!), both('double', again!)], [false, true]);
-  assert.ok(both('brace', .1), 'and he wards off with both');
+test('GIVEN a sword for a hand and a half WHEN he waits, strikes, wards or is hit THEN both hands are on the grip, and the left one leaves it only for the charge and the kick', () => {
   for (const { name, poses } of own) for (const { joints } of poses) assert.ok(Object.values(joints).flat().every(v => typeof v !== 'number' || Number.isFinite(v)), name);
+  const held = own.filter(({ name }) => !/^(charge|kick|dead)/.test(name));
+  for (const { name, poses } of held) for (const [i, pose] of poses.entries()) {
+    const { behind, beside } = grip(pose);
+    assert.ok(behind > .15 && behind < .25 && beside < .02, `${name} ${i}: ${behind.toFixed(2)} behind, ${beside.toFixed(2)} beside`);
+  }
+  for (const name of ['charge', 'kick']) assert.deepEqual([both(name, 0), both(name, clip(name).contact!), both(name, 9)], [true, false, true], name);
   assert.ok(clips.solid.includes('knight') && own.every(one => one.ahead), 'no picture is asked of him');
+});
+
+test('GIVEN Corvin at rest WHEN he goes round once THEN his sword is up in the roof first, then looks the other man in the face from the ox and the plough, and never touches him', () => {
+  const { poses, seconds } = clip('idle') as Clip & { seconds: number }, blade = poses.map(({ joints: { aim } }) => aim.map(v => v / Math.hypot(...aim)) as Spot), high = poses.map(({ joints: { handR } }) => handR[2]);
+  assert.ok(seconds > 4, 'slowly');
+  const roof = blade.filter(([ahead, , up]) => up > .85 && ahead < -.2).length, points = blade.map(([ahead], i) => ahead > .9 ? high[i]! : 0).filter(Boolean);
+  assert.ok(roof > poses.length * .3, `${roof} of ${poses.length} in the roof`);
+  assert.ok(Math.max(...points) > 2.2 && Math.min(...points) < 1.6, 'a hilt beside his head, and one at his hip');
+  for (const { name, poses } of own.filter(({ name }) => !/^dead/.test(name))) for (const [i, { joints: { handR, aim, head } }] of poses.entries()) {
+    const way = aim.map(v => v / Math.hypot(...aim)) as Spot, along = Math.min(1.52, Math.max(.16, dot(less(head, handR), way))), gap = Math.hypot(...less(head, handR).map((v, n) => v - way[n]! * along));
+    assert.ok(gap > .15, `${name} ${i}: ${gap.toFixed(2)} from the middle of his head`);
+    assert.ok(handR[2] + way[2] * 1.52 > -.05, `${name} ${i}: the point is in the sand`);
+  }
 });
 
 const begin = async (options: Parameters<typeof browser>[0]) => { const at = await open(options); await fetchedAll(at); return at; };

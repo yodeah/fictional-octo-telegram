@@ -236,7 +236,7 @@ public/fight.html ── <script> tags ─────────────�
      there. Then come `more`, the large pictures man by man where the screen shows them, and the next line-up.
    - `showcase-feet.js` draws ring, life and name at each man's feet; the overhead bars are off (`lifeBars: false` in `Render.draw`).
    - `showcase-bout.js` has the rules of a bout here, shared by the page and `node tools/showcase-balance.ts` (in `idle/`), which plays many bouts and
-     prints wins, attacks used and repeats. **Nobody dashes here**: all start and stay at 0 charges, so whoever is attacked blocks, ducks, parries or walks.
+     prints wins, attacks used and repeats, how far apart they stand while neither strikes, how many blows begin where the other could not begin one, and what becomes of the blows aimed at each. **Nobody dashes here**: all start and stay at 0 charges, so whoever is attacked blocks, ducks, parries or walks.
      The game's own fights keep their dashes. `1v1` as its first word plays duels.
    - `showcase-shield.js` knows shields: when one is ready, how far each reaches and stands out (measured on the models, `boards`), where a blade meets it (`touch`)
      and what the weights on either side do (`weigh`, with the kilograms of `tools/gladiator/weights.cjs`).
@@ -311,8 +311,10 @@ public/fight.html ── <script> tags ─────────────�
    than the newest shared clips; strike a name off when he is baked. `solid` names those who never will be.
 
    Corvin (`knight`: `knight.py`, `knight.cjs`) was made as a model from the start, mostly out of what was there: the man's body, Varro's greaves, Brutus' boots and belt and Astrid's
-   shoulder plates, painted over by `blackened`, Kalypso's blade maker, and everybody's reactions. His sword is for one hand or two: `both` in a key brings the left hand to the
-   grip, `slide` behind the right one (`skeleton` in `blows.cjs`), and he is the only one so far whose hands part and meet within a blow.
+   shoulder plates, painted over by `blackened`, Kalypso's blade maker, and everybody's reactions. He fights with both hands on the sword, out of the roof guard at his right shoulder
+   ([why](sword-handling.md)): `both` in a key is how far the left hand is on the grip, `slide` behind the right one (`skeleton` in `blows.cjs`), and it leaves it only for the charge and
+   the kick. At rest he passes through ox and plough. That loop says how long it takes (`seconds`): the page then begins it anew each time he comes to rest, and a blow or guard out of it takes
+   a little longer to pass into (`LEAVES` in `live-cast.js`). The length of his blade is in `sword()` in `knight.py`, `edges` in `live_kit.py`, `LENGTH` in `knight.cjs`, and `room` and `reaches` in `showcase-attacks.js`.
 
    `cast.py` bakes one fighter (about 25 minutes on an M1, one at a time on 8 GB) to `idle/public/sprites/showcase/`.
    A `.pack` holds one of 8 sides, one kind of clip (`stand`, `blows`, `struck`, and `more`, which loads behind the first bout) and one team's cloth: the number of
