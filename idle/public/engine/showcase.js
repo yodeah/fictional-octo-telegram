@@ -3,7 +3,7 @@
 (function () {
   const {
     HadesRender: Render, HadesDraw: { state: drawn },
-    HadesShowcaseArena: Arena, HadesShowcaseBout: Bout, HadesShowcaseCast: Cast, HadesShowcaseFeet: Feet, HadesShowcaseLineup: Lineup, HadesShowcasePace: Pace, HadesShowcasePicker: Picker
+    HadesShowcaseArena: Arena, HadesShowcaseBout: Bout, HadesShowcaseCast: Cast, HadesShowcaseFeet: Feet, HadesShowcaseLineup: Lineup, HadesLiveCast: Live, HadesShowcasePace: Pace, HadesShowcasePicker: Picker
   } = window;
   const $ = id => document.getElementById(id);
   const { STEP } = Bout, SLOW = .3, AFTER = 4.6, PATIENCE = 2000;
@@ -35,6 +35,7 @@
     owed = pause = slow = over = 0;
     starting = false;
     Render.reset();
+    arena?.stage.sparks.clear();
     $('result').hidden = true;
     for (const f of duel.fighters) $('cards').children[f.index].dataset.fallen = 'false';
     $('late').hidden = wits.armed;
@@ -168,6 +169,8 @@
   // picture is made. Meanwhile everyone is where his hips are, so that ring, shadow and name go along in a lunge.
   function draw(dt) {
     hush();
+    arena.stage.sparks.step(duel, dt);
+    for (const [i, clips] of troupe.cast.entries()) clips.light(arena.stage.sparks.lamp(duel.fighters[i]));
     const striking = duel.fighters.flatMap(f => f.action ? [{ action: f.action, shape: f.action.shape, spread: f.action.spread }] : []), bolts = duel.projectiles.map(p => p.weapon);
     for (const { action } of striking) Object.assign(action, { shape: 'shot', spread: undefined });
     const places = duel.fighters.map(({ x, y }) => ({ x, y }));
@@ -224,6 +227,34 @@
     const work = performance.now() - began;
     spent += work;
     if (pace.tell(gap, work)) ease();
+  }
+
+  // How the button says what the fighters are now: pictures, or 3D models.
+  function label(text = '3D fighters', busy = false) {
+    $('solid').textContent = text;
+    $('solid').disabled = busy;
+    $('solid').setAttribute('aria-pressed', String(hall.solid));
+  }
+
+  /** Changes between pictures and models while they fight, and keeps it in the address. */
+  async function reshape() {
+    const wanted = !hall.solid;
+    label(wanted ? 'Loading 3D…' : 'Loading 2D…', true);
+    try {
+      if (!await hall.show(wanted)) return label('No 3D here', true);
+    } catch {
+      return label(wanted ? 'Retry 3D' : 'Retry 2D');
+    }
+    label();
+    pace.again();
+    ease();
+    if (wanted) wishes.set('view', '3d');
+    else wishes.delete('view');
+    // The commas between two of a team stay as they are.
+    history.replaceState(null, '', `${location.pathname}?${wishes}`.replaceAll('%2C', ',').replace(/\?$/, ''));
+    // What is still to come for pictures is not what models need.
+    tried.clear();
+    behind();
   }
 
   function toggle() {
@@ -291,11 +322,14 @@
     troupe = now;
     due = coming = turn = undefined;
     $('gate').hidden = true;
+    label();
     $('again').disabled = $('slow').disabled = $('teams').disabled = false;
     if (!running) {
       running = true;
       arena.ease(pace.step);
       arena.stage.pieces.push(Feet.mark(() => duel));
+      // On his knees he falls toward the blow, otherwise away from it.
+      arena.stage.blood.reach = i => stage.showing(i) === 'dead:knees' ? -.8 : 1.6;
       Render.init($('arena'), { stage: arena.stage });
       last = since = performance.now();
       requestAnimationFrame(frame);
@@ -311,7 +345,11 @@
     ready = open();
   }
 
-  hall = Cast.hall({ small, budget: small ? 24 : 70 });
+  hall = Live.hall({
+    small, budget: small ? 24 : 70, solid: wishes.get('view') === '3d',
+    // How many pixels of the canvas an arena unit is right now, whatever the camera does.
+    density: () => drawn.unit * drawn.ctx.getTransform().a, step: () => pace.step
+  });
   const picker = Picker.picker({
     fight: sides => choose(sides, sides[0].length),
     surprise: many => choose(undefined, many),
@@ -320,6 +358,7 @@
   });
   $('again').addEventListener('click', next);
   $('slow').addEventListener('click', toggle);
+  $('solid').addEventListener('click', reshape);
   $('teams').addEventListener('click', () => picker.show($('gate').hidden));
   $('retry').addEventListener('click', () => { ready = open(); });
   if (asked) {

@@ -49,22 +49,27 @@ def crown():
     return parts
 
 
-def braid(s, fields, pose):
-    """The thick one, over the shoulder of her axe arm and down her chest, and the loose hair at her nape."""
+def braided(s, fields):
+    """The line her braid lies along, and which way it faces."""
     J, m = s.j['head'], s.head
-    parts = []
-    strand = net(s, 'braid')
-    if strand is not None:
-        path = np.concatenate([[J + m @ vec(-.10, -.120, -.03), J + m @ vec(-.03, -.175, -.10)], strand[1:, 0]])
-        path = np.concatenate([path[:2], clear(path[2:], fields['body'], .115)])
-        out = np.stack([unit(p - s.trunk(h, -.05)) for p, h in zip(path, np.linspace(1.2, .5, len(path)))])
-        parts.append(plait('Braid', path, .078, out, thin=.66, tie=BRONZE))
+    path = np.concatenate([[J + m @ vec(-.10, -.120, -.03), J + m @ vec(-.03, -.175, -.10)], net(s, 'braid')[1:, 0]])
+    path = np.concatenate([path[:2], clear(path[2:], fields['body'], .115)])
+    return path, np.stack([unit(p - s.trunk(h, -.05)) for p, h in zip(path, np.linspace(1.2, .5, len(path)))])
+
+
+def loose_hair(s, pose):
+    J, m = s.j['head'], s.head
     sway, drift = pose['sway'], pose.get('drift', 0)
     ring = np.linspace(-1, 1, 11)
     roots = [J + m @ vec(-.19 + .05 * abs(q), q * .13, -.10 - .03 * (i % 2)) for i, q in enumerate(ring)]
     ways = [m @ vec(-.60 - .7 * sway, q * .45 - .5 * drift, -.75) for q in ring]
-    parts.append(locks('Hair loose', roots, ways, [.34 + .06 * (i % 3) for i in range(11)], .046, (-.35 * sway, -.5 * drift, -.55), BLOND, seed=8, line=.5))
-    return parts
+    return locks('Hair loose', roots, ways, [.34 + .06 * (i % 3) for i in range(11)], .046, (-.35 * sway, -.5 * drift, -.55), BLOND, seed=8, line=.5)
+
+
+def braid(s, fields, pose):
+    """The thick one, over the shoulder of her axe arm and down her chest, and the loose hair at her nape."""
+    path, out = braided(s, fields) if net(s, 'braid') is not None else (None, None)
+    return [*([] if path is None else [plait('Braid', path, .078, out, thin=.66, tie=BRONZE)]), loose_hair(s, pose)]
 
 
 # ---- What she wears ----
@@ -97,7 +102,11 @@ def mail(s, fields):
     top, bottom = along(s.trunk(.94), s.axes(.94)[:, 2]), along(s.trunk(-.02), s.axes(0)[:, 2])
     arms = [tube([s.j['shoulder' + k] + unit(s.j['elbow' + k] - s.j['shoulder' + k]) * .24, s.j['elbow' + k], s.j['hand' + k]], .22)[2] for k in 'LR']
     f = shell(fields['waist'], c, .74, .030, lambda x, y, z: np.maximum(np.maximum(top(x, y, z), -bottom(x, y, z)), -np.minimum(arms[0](x, y, z), arms[1](x, y, z))), .010)
-    parts = [solid('Mail', f, lambda v, n, o: mix(scales(v, c, m, rows(v, s.trunk(0), m[:, 2])), IRON_DEEP, smoothstep(.5, .1, o) * .5), .75, .04)]
+    return [solid('Mail', f, lambda v, n, o: mix(scales(v, c, m, rows(v, s.trunk(0), m[:, 2])), IRON_DEEP, smoothstep(.5, .1, o) * .5), .75, .04), tassets(s, fields)]
+
+
+def tassets(s, fields):
+    """What of the mail hangs below the belt."""
     angles = np.linspace(-np.pi, np.pi, 121)[:-1]
     # Longer before and behind than at the hip, and split a hand wide over the axe-side leg.
     lengths = .50 + .05 * np.cos(angles * 2) + .012 * np.sign(np.sin(angles * 21))
@@ -110,8 +119,7 @@ def mail(s, fields):
     edge = np.hypot(across * 1.9, np.minimum(q - .5, 0) * 1.9)
     color = mix(STEEL * .95, IRON_LIGHT * .92, smoothstep(.75, .15, q) * .6)
     color = mix(color, IRON_DEEP * 1.25, np.maximum(smoothstep(.70, .95, edge), smoothstep(.78, 1, q)) * .72)
-    parts.append(Part('Pteruges', verts, faces, None, color, .7, .9, 0, .8))
-    return parts
+    return Part('Pteruges', verts, faces, None, color, .7, .9, 0, .8)
 
 
 def skirt(s, fields):

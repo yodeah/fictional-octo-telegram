@@ -7,7 +7,7 @@ import { seeded } from './render-harness.ts';
 
 const folder = new URL('../public/', import.meta.url);
 
-interface Pace { step: number; tell: (gap: number, work: number) => boolean }
+interface Pace { step: number; again: () => void; tell: (gap: number, work: number) => boolean }
 interface View { x: number; y: number; scale: number; width: number; height: number; dpr: number; clock: number }
 interface Picture { name: string; width: number; height: number; closed: boolean; close: () => void }
 type Call = [name: string, ...args: any[]];
@@ -45,7 +45,7 @@ function page({ gl = true, broken = {}, missing = '', crowd = false }: { gl?: bo
   });
   const scope: any = createContext({
     Math: Object.assign(Object.create(Math), { random: seeded(6) }),
-    URL, console: { warn: (error: unknown) => warned.push(error) }, HadesData: { maps: {} },
+    URL, console: { warn: (error: unknown) => warned.push(error) }, HadesData: { maps: {} }, HadesDraw: { state: { particles: [] } },
     document: { currentScript: { src: new URL('engine/any.js', folder).href }, createElement: () => ({ getContext: brush }) },
     fetch: (url: URL) => {
       const name = url.href.split('arena/')[1]!;
@@ -62,11 +62,13 @@ function page({ gl = true, broken = {}, missing = '', crowd = false }: { gl?: bo
     }
   });
   scope.window = scope;
-  for (const part of ['pace', 'ground', 'crowd', 'life', 'arena']) {
+  for (const part of ['pace', 'ground', 'crowd', 'life', 'fire', 'blood', 'sparks', 'arena']) {
     const file = new URL(`engine/showcase-${part}.js`, folder);
     runInContext(readFileSync(file, 'utf8'), scope, { filename: file.href });
   }
-  const ctx: any = { drawn: [] as unknown[][], drawImage(...args: unknown[]) { this.drawn.push(args); } };
+  // Whatever is painted by hand is in `lines`.
+  const drawn: unknown[][] = [], lines: Call[] = [], own: Record<string, unknown> = { drawn, lines, drawImage: (...args: unknown[]) => { drawn.push(args); } };
+  const ctx: any = new Proxy(own, { get: (target, key: string) => key in target ? target[key] : (...args: any[]) => { lines.push([key, ...args]); } });
   return { scope, canvas, calls, pictures, fetched, warned, heard, painted, ctx, load: (options?: object) => scope.HadesShowcaseArena.load(canvas, options) };
 }
 
@@ -97,26 +99,44 @@ test('GIVEN pictures that come fast enough WHEN the pace watches THEN nothing is
 
 test('GIVEN a machine that is too slow until the lava stands still WHEN the pace watches THEN it goes down step by step, tries one step up once and stays', () => {
   const pace = page().scope.HadesShowcasePace.watch();
-  assert.deepEqual(run(pace, 90, (step, i) => step >= 4 ? 1000 / 60 : rough(35)(step, i)), [0, 1, 2, 3, 4, 3, 4]);
+  assert.deepEqual(run(pace, 90, (step, i) => step >= 5 ? 1000 / 60 : rough(50)(step, i)), [0, 1, 2, 3, 4, 5, 4, 5]);
 });
 
 test('GIVEN a machine that is too slow whatever is left out WHEN the pace watches THEN it ends at the last step', () => {
-  assert.deepEqual(run(page().scope.HadesShowcasePace.watch(), 60, rough(35)), [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(run(page().scope.HadesShowcasePace.watch(), 60, rough(50)), [0, 1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(run(page().scope.HadesShowcasePace.watch(), 60, rough(30)), [0, 2, 4, 6], 'two at once when it is far too slow');
 });
 
 test('GIVEN a phone in Low Power Mode WHEN leaving everything out makes nothing faster THEN it goes back and stays, but still answers to real trouble', () => {
   const pace = page().scope.HadesShowcasePace.watch();
-  assert.deepEqual(run(pace, 60, () => 1000 / 30), [0, 5, 0]);
-  assert.deepEqual(run(pace, 5, rough(20)), [0, 1, 2]);
+  assert.deepEqual(run(pace, 60, () => 1000 / 30), [0, 6, 0]);
+  assert.deepEqual(run(pace, 5, rough(20)), [0, 2, 4]);
 });
 
 test('GIVEN a graphics chip that manages exactly every other picture WHEN leaving everything out helps THEN the pace looks for the first step that is enough', () => {
   const pace = page().scope.HadesShowcasePace.watch();
-  assert.deepEqual(run(pace, 11, step => step >= 3 ? 1000 / 60 : 1000 / 30), [0, 5, 1, 2, 3]);
+  assert.deepEqual(run(pace, 11, step => step >= 3 ? 1000 / 60 : 1000 / 30), [0, 6, 1, 3]);
+});
+
+test('GIVEN a machine just short of 60 WHEN leaving everything out reaches it THEN the pace does not settle for less', () => {
+  const pace = page().scope.HadesShowcasePace.watch();
+  assert.deepEqual(run(pace, 11, step => step >= 3 ? 1000 / 60 : 1000 / 54), [0, 6, 1, 2, 3]);
+  // Even where all of that is not quite enough, some of it is better than none.
+  assert.deepEqual(run(page().scope.HadesShowcasePace.watch(), 30, step => 1000 / (48 + step)), [0, 6, 1, 2, 3, 4, 5, 6]);
 });
 
 test('GIVEN even pictures that take most of the time to make WHEN the pace watches THEN that is no limit of the browser and it steps down', () => {
-  assert.deepEqual(run(page().scope.HadesShowcasePace.watch(), 4, () => 1000 / 30, 28), [0, 1]);
+  assert.deepEqual(run(page().scope.HadesShowcasePace.watch(), 4, () => 1000 / 30, 28), [0, 2]);
+});
+
+test('GIVEN a pace that has stepped down WHEN what is drawn changes altogether THEN it begins at the top again, unless a step is forced', () => {
+  const { watch } = page().scope.HadesShowcasePace, pace = watch(), held = watch(3);
+  run(pace, 9, rough(35));
+  assert.ok(pace.step > 1);
+  pace.again();
+  held.again();
+  assert.deepEqual([pace.step, held.step], [0, 3]);
+  assert.deepEqual(run(pace, 4, rough(35)), [0, 2]);
 });
 
 test('GIVEN a hidden tab or a very fast screen WHEN the pace watches THEN the gap counts for nothing and it still judges', () => {
@@ -127,7 +147,7 @@ test('GIVEN a hidden tab or a very fast screen WHEN the pace watches THEN the ga
 
 test('GIVEN an address WHEN it names a step THEN that one is held for good, and nonsense is ignored', () => {
   const { watch, asked } = page().scope.HadesShowcasePace;
-  assert.deepEqual([null, '', '3', '6', '-1', '2.5'].map(asked), [null, null, 3, null, null, null]);
+  assert.deepEqual([null, '', '3', '6', '7', '-1', '2.5'].map(asked), [null, null, 3, 6, null, null, null]);
   assert.deepEqual(run(watch(3), 20, rough(20)), [3]);
 });
 
@@ -155,15 +175,15 @@ test('GIVEN the layout WHEN pieces and fires are drawn THEN each is cut from its
     const at = page(), { stage } = await at.load({ small }), dots = small ? .6 : 1;
     assert.deepEqual(plain(stage.pieces.slice(0, 4).map(({ depth, x0, x1, tall }: any) => ({ depth, x0, x1, tall }))), [
       { depth: -3, x0: -4, x1: -3, tall: true }, { depth: 6, x0: 2, x1: 5, tall: false },
-      { depth: -4 / .64 + 1.01, x0: -9, x1: -9, tall: false }, { depth: 7.01, x0: 9, x1: 9, tall: false }
+      { depth: -4 / .64 + 1.25, x0: -9, x1: -9, tall: false }, { depth: 7.25, x0: 9, x1: 9, tall: false }
     ]);
     stage.pieces[0].draw(at.ctx, viewed());
     const [atlas, ...cut] = at.ctx.drawn.pop();
     assert.equal(atlas.name, small ? 'pieces-small.webp' : 'pieces.webp');
     assert.deepEqual(cut, [10 * dots, 20 * dots, 100 * dots, 300 * dots, -4, -5, 1, 3]);
-    const cells = [0, .1].map(clock => { stage.pieces[2].draw(at.ctx, viewed({ clock })); return at.ctx.drawn.pop(); });
-    assert.notEqual(cells[0]![1], cells[1]![1], 'the fire moves');
-    assert.ok(cells[0]![6] < -4 && cells[0]![6] + cells[0]![8] > -4, 'around its foot');
+    const [one, other] = [0, .1].map(clock => { stage.pieces[2].draw(at.ctx, viewed({ clock })); return at.ctx.lines.splice(0) as Call[]; });
+    assert.notDeepEqual(one, other, 'the fire moves');
+    assert.ok(one!.filter(([name]) => name === 'moveTo').some(([, x, y]) => Math.abs(x + 9) < .5 && y === -4), 'on its foot');
   }
 });
 
@@ -188,7 +208,7 @@ test('GIVEN a graphics chip WHEN the arena is drawn THEN one triangle covers the
 
 test('GIVEN lava at half the rate WHEN the camera moves THEN every other picture is the last one moved along, and it stays under the fighters', async () => {
   const at = page(), arena = await at.load();
-  arena.ease(3);
+  arena.ease(4);
   assert.equal(arena.stage.sharpness, 1);
   const from = viewed(), to = viewed({ x: 404, y: 247, scale: 40.4 });
   arena.stage.back(at.ctx, from);
@@ -218,11 +238,11 @@ test('GIVEN the last steps WHEN the ground is drawn THEN the lava stands still, 
   const used = () => at.calls.filter(([name]) => name === 'useProgram').at(-1)![1];
   arena.stage.back(at.ctx, viewed());
   const moving = used();
-  arena.ease(4);
+  arena.ease(5);
   arena.stage.back(at.ctx, viewed());
   assert.notEqual(used(), moving);
   assert.equal(at.canvas.width, 832 * 1.5);
-  arena.ease(5);
+  arena.ease(6);
   assert.equal(arena.stage.sharpness, .7);
   arena.stage.back(at.ctx, viewed({ dpr: 1.4 }));
   arena.stage.back(at.ctx, viewed({ dpr: 1.4, x: 900 }));
@@ -278,21 +298,21 @@ test('GIVEN someone in the stands WHEN the arena is drawn THEN all of them take 
   const later = (from: number) => { for (let i = 1; i <= 90; i++) arena.stage.back(at.ctx, viewed({ clock: from + i / 60 })); };
   later(3);
   assert.ok(sent(at.calls) > 20, 'now they leap');
-  arena.ease(2);
+  arena.ease(3);
   const before = sent(at.calls), drawn = draws(at.calls);
   later(5);
-  assert.deepEqual([sent(at.calls), draws(at.calls)], [before, drawn + 180], 'at the second step they stay, but keep still');
-  arena.ease(4);
+  assert.deepEqual([sent(at.calls), draws(at.calls)], [before, drawn + 180], 'at the third step they stay, but keep still');
+  arena.ease(5);
   arena.stage.back(at.ctx, viewed({ clock: 9 }));
   assert.deepEqual(last(at.calls, 'heat'), [0]);
 });
 
-test('GIVEN no graphics chip WHEN the arena is drawn THEN the dead stand on the still picture until the second step leaves them out', async () => {
+test('GIVEN no graphics chip WHEN the arena is drawn THEN the dead stand on the still picture until the third step leaves them out', async () => {
   const at = page({ crowd: true, gl: false }), arena = await at.load();
   Object.assign(at.ctx, { scale() {} });
   const names = () => { at.ctx.drawn.length = 0; arena.stage.back(at.ctx, viewed()); return painted(at.ctx).map(([{ name }]) => name); };
   assert.deepEqual(names(), ['beyond.webp', 'floor.webp', 'dead.webp', 'dead.webp']);
-  arena.ease(2);
+  arena.ease(3);
   assert.deepEqual(names(), ['beyond.webp', 'floor.webp']);
 });
 
@@ -309,15 +329,15 @@ test('GIVEN a death and a slam WHEN the ground is drawn THEN the lava is hotter 
   assert.ok(flares[0] === 1 && Math.abs(flares[1] - 1.28) < 1e-6 && flares[2] > .9);
 });
 
-test('GIVEN a map with lava far below WHEN the camera shows it THEN embers and smoke come from there, and none are left after the first step', async () => {
+test('GIVEN a map with lava far below WHEN the camera shows it THEN embers, smoke and flames come from there, and none are left after the second step', async () => {
   const at = page(), arena = await at.load(), view = viewed({ x: 900, y: -500 });
   for (let i = 1; i <= 60; i++) arena.stage.back(at.ctx, { ...view, clock: 3 + i / 60 });
   at.ctx.drawn.length = 0;
   const all = () => { arena.stage.back(at.ctx, view); arena.stage.front(at.ctx, view); return at.ctx.drawn.splice(0) as any[][]; };
-  const places = all().map(([, , , , , x, y, wide]) => [x + wide / 2, y + wide / 2]);
+  const places = all().map(args => args.slice(-4)).map(([x, y, wide, high]) => [x + wide / 2, y + high / 2]);
   assert.ok(places.length > 40);
   assert.ok(places.every(([x, y]) => Math.abs(x + 14.5) < 2 && y > 14 && y < 20.5), 'around its square');
-  arena.ease(1);
+  arena.ease(2);
   assert.deepEqual(all(), []);
 });
 

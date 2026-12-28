@@ -172,8 +172,11 @@
       }
     }));
 
+    // As many of them as the page can afford.
+    const fewer = all => life.airy < 1 ? all.slice(0, Math.ceil(all.length * life.airy)) : all;
+
     function drift(dt, view) {
-      for (const ember of embers) {
+      for (const ember of fewer(embers)) {
         ember.age += dt;
         if (ember.age >= ember.life) rise(ember, view);
         if (ember.age < 0) continue;
@@ -181,7 +184,7 @@
         ember.x += (ember.vx + Math.sin(ember.age * 2.6 + ember.sway) * .22) * dt;
         ember.y += ember.vy * dt;
       }
-      for (const puff of puffs) {
+      for (const puff of fewer(puffs)) {
         puff.age += dt;
         if (puff.age >= puff.life) smoke(puff, view);
         puff.y += puff.vy * dt;
@@ -190,7 +193,7 @@
 
     const life = {
       mood, pieces,
-      /** Whether there are embers, smoke and steam. */
+      /** How much there is of embers, smoke and steam: all, a share of it, or none. */
       airy: true,
       /** Whether the dead move. */
       lively: true,
@@ -225,7 +228,7 @@
       /** Smoke, over the ground and under everyone. */
       back(ctx) {
         if (!life.airy) return;
-        for (const { x, y, age, life: long, size } of puffs) {
+        for (const { x, y, age, life: long, size } of fewer(puffs)) {
           if (!size) continue;
           const t = age / long, wide = size * (1 + t * 1.2);
           ctx.globalAlpha = .75 * Math.min(1, t * 4) * (1 - t);
@@ -239,7 +242,7 @@
         // On a phone an ember would be less than a dot.
         const grown = Math.max(1, 34 / view.scale);
         ctx.globalCompositeOperation = 'lighter';
-        for (const { x, y, age, life: long, size, tint } of embers) {
+        for (const { x, y, age, life: long, size, tint } of fewer(embers)) {
           if (age <= 0 || !size) continue;
           const wide = size * grown * 2;
           ctx.globalAlpha = Math.min(1, age * 6, (long - age) * 2.2);

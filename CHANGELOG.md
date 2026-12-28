@@ -1,5 +1,23 @@
 # Ash & Obol update log
 
+### 2026-12-28 09:07 +0100 · Switch the showcase to 3D
+
+A new "3D fighters" button under the showcase's arena turns all six fighters into real 3D models and back, at any moment of the bout. Clashes now throw white-hot sparks and light up the fighters, hammers and falling bodies raise dust, and blood flies in finer drops. If your device falls below 60 frames a second, the arena leaves out effects step by step until it runs smoothly.
+
+**Check:** open [Astrid against Kalypso](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=axe-blades), press "3D fighters" while they fight and watch a blocked blow in slow motion.
+
+### 2026-12-28 07:57 +0100 · Fire, heat and new blood in the lava arena
+
+The lava arena burns: big flames in every bowl, tongues of fire from the cracks and the lava, bursting bubbles, hot air and falling ash. Blood now flies in strands that tear into drops, narrow for a thrust and wide for a crushing blow, and a pool spreads under the fallen. The Fight Sim's arenas keep their own blood.
+
+**Check:** open `showcase.html`, watch a heavy hit in slow motion and wait for the first death.
+
+### 2026-12-28 07:23 +0100 · Varro and Kalypso in real 3D
+
+A trial page shows Varro against Kalypso as real 3D models over the lava, with every move they have. They turn smoothly to any side, and one movement flows into the next. Switch to the baked pictures and back during the bout, or look closer and turn either fighter by hand.
+
+**Check:** this trial page is gone: open `showcase.html` and press "3D fighters" instead.
+
 ### 2026-12-28 07:06 +0100 · Choose your fighters in the showcase
 
 The showcase now asks who shall fight. Pick 1 v 1 or 2 v 2, drag the six fighters into the red and the blue team, or just tap them, and press Fight. "Surprise me" picks for you, and "Fighters" under the arena brings you back to choose again.

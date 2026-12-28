@@ -79,7 +79,9 @@
 
   // Dust, chips and water that start at the floor stay under the bodies: they are kicked up round the
   // feet, and in front they would bury the legs.
-  function spray(x, y, z, count, colors, { dirX = 0, dirY = 0, speed = 3, up = 2.5, gravity = 8, size = .06, life = .5, glowing = false, stain = false } = {}) {
+  function spray(x, y, z, count, colors, { dirX = 0, dirY = 0, speed = 3, up = 2.5, gravity = 8, size = .06, life = .5, glowing = false, stain = false, kind } = {}) {
+    if (stain && S.stage?.blood) return S.stage.blood.shed(S.particles, x, y, z, count, { dirX, dirY, speed, up, gravity, size, life, kind });
+    if (!stain && S.stage?.sparks) return S.stage.sparks.shed(S.particles, x, y, z, count, { dirX, dirY, speed, up, size, life, glowing });
     for (let i = 0; i < count; i++) {
       const a = rand(0, Math.PI * 2), v = rand(.2, 1) * speed;
       S.particles.push({
@@ -118,6 +120,11 @@
   // long one throws a smaller drop ahead.
   function stain(x, y, r, alpha = .75, dir = 0, stretch = 1) {
     if (!S.decalCtx) return;
+    if (S.stage?.blood) {
+      // A pool is drawn anew in every frame there, and only wets the floor.
+      if (alpha > .3) onLayer(x, y, dir, g => S.stage.blood.drop(g, r, alpha, stretch));
+      return soak(x, y, r);
+    }
     const long = r * Math.sqrt(stretch), wide = r / Math.sqrt(stretch) * (stretch > 1 ? 1.1 : 1);
     onLayer(x, y, dir, g => {
       g.fillStyle = `rgba(${Math.round(rand(80, 125))},8,26,${alpha})`;
@@ -172,11 +179,11 @@
   // The heavy blow's splat: `long` units thrown from (x, y) along the floor angle `dir`.
   function splat(x, y, dir, long, alpha = .8) {
     if (!S.decalCtx) return;
-    splats ||= makeSplats();
+    const art = S.stage?.blood?.splats ?? (splats ||= makeSplats());
     onLayer(x, y, dir, g => {
       if (Math.random() < .5) g.scale(1, -1);
       g.globalAlpha = alpha;
-      g.drawImage(splats[Math.floor(Math.random() * splats.length)], -long * .23, -long * .25, long, long * .5);
+      g.drawImage(art[Math.floor(Math.random() * art.length)], -long * .23, -long * .25, long, long * .5);
     });
     for (let d = 0; d <= long * .5; d += .4) soak(x + Math.cos(dir) * d, y + Math.sin(dir) * d, .35);
   }
@@ -316,7 +323,7 @@
       shoved.set(e.who, { x: who.x, y: who.y });
       const contact = strikePoint(duel, e, who);
       if (e.style !== 'magic' && e.damage) {
-        spray(contact.x, contact.y, contact.z, Math.min(40, (e.glance ? 3 : 8) + e.damage), bloods, { dirX: e.dirX, dirY: e.dirY, speed: e.heavy ? 5.5 : 3.5, stain: true, size: .075, life: .8 });
+        spray(contact.x, contact.y, contact.z, Math.min(40, (e.glance ? 3 : 8) + e.damage), bloods, { dirX: e.dirX, dirY: e.dirY, speed: e.heavy ? 5.5 : 3.5, stain: true, size: .075, life: .8, kind: blowKind(e, duel) });
         const along = Math.atan2(e.dirY, e.dirX);
         for (let i = 0; i < (e.glance ? 2 : e.heavy ? 12 : 6); i++) {
           const d = rand(.3, e.heavy ? 2.4 : 1.5);
@@ -748,8 +755,12 @@
   // Drawn twice a frame: the low ones before the bodies, the rest after them.
   function drawParticles(low) {
     S.ctx.save();
+    const own = S.stage?.blood;
+    if (low) own?.lie(S.ctx, S.pools, sx, sy, S.unit, K);
+    else own?.fly(S.ctx, S.particles, sx, sy, S.unit);
+    S.stage?.sparks?.draw(S.ctx, S.particles, low, sx, sy, S.unit);
     for (const p of S.particles) {
-      if (!!p.low !== low) continue;
+      if (!!p.low !== low || p.look || (own && p.stain)) continue;
       S.ctx.globalCompositeOperation = p.glowing ? 'lighter' : 'source-over';
       S.ctx.globalAlpha = clamp(2 * (1 - p.age / p.life), 0, 1);
       const x = sx(p.x), y = sy(p.y, p.z);
@@ -777,7 +788,7 @@
     S.ctx.save();
     S.ctx.globalCompositeOperation = 'lighter';
     for (const r of S.rings) {
-      if (r.age < 0 || (r.z <= .6) !== flat) continue;
+      if (r.age < 0 || (r.z <= .6) !== flat || !flat && S.stage?.sparks?.covers(r)) continue;
       const t = r.age / r.life;
       const radius = mix(r.r, r.to, 1 - (1 - t) ** 2) * S.unit;
       S.ctx.strokeStyle = r.color;
@@ -880,7 +891,7 @@
       const f = duel.fighters[g.who];
       g.left -= dt;
       g.next -= dt;
-      if (g.next <= 0 && g.left > 0 && shown[g.who]) { g.next = g.swift ? .022 : .035; g.shots.push({ x: f.x, y: f.y, age: 0, sprite: shown[g.who] }); }
+      if (g.next <= 0 && g.left > 0 && shown[g.who]) { g.next = g.swift ? .022 : .035; g.shots.push({ x: f.x, y: f.y, age: 0, sprite: shown[g.who].still?.() ?? shown[g.who] }); }
       for (const shot of g.shots) shot.age += dt;
       g.shots = g.shots.filter(s => s.age < (g.swift ? .34 : .22));
     }
@@ -890,7 +901,7 @@
       // The pool opens once the body is down, under its torso. Paint can't be moved afterwards.
       if (!fall.bleeds || fall.age <= .5) continue;
       fall.bleeds = false;
-      const f = duel.fighters[index], out = f.kit.monster ? .3 * (f.size ?? 1) : 1.2;
+      const f = duel.fighters[index], out = S.stage?.blood?.reach(index) ?? (f.kit.monster ? .3 * (f.size ?? 1) : 1.2);
       S.pools.push({ x: f.x + fall.x * out, y: f.y + fall.y * out, r: .1, to: rand(.9, 1.25) });
     }
     for (const pool of S.pools) {

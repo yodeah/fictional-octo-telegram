@@ -1,0 +1,187 @@
+// The showcase's fighters as 3D models in place of its pictures. This stands between the page (showcase.js) and
+// showcase-cast.js: it hands out fighters who can be either, and nobody who asks for one has to know which he is just now.
+(function () {
+  const Cast = window.HadesShowcaseCast, Model = window.HadesLiveModel, Paint = window.HadesLivePaint;
+  const TURN = Math.PI * 2;
+  // Seconds in which one movement passes into the next, faster for whoever is struck; how fast he turns; how much finer than the
+  // screen he is drawn; how long a smear is, in seconds, and in how many steps.
+  const FADE = .09, STRUCK = .045, SWIVEL = 16, FINER = 2, FINE = 1.5, COARSE = 1.1, SMEAR = .045, STEPS = 12, FINEST = 280;
+  // A canvas that has to grow gets room for the next larger poses too, as growing costs time.
+  const ROOM = 1.25;
+
+  const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
+
+  /** One man in a bout as a model. `density` says how many pixels an arena unit is on the screen just now. */
+  function sculpt(model, paint, { blue, density, shadows, finer }) {
+    const shown = new Float32Array(model.size), from = new Float32Array(model.size), canvas = document.createElement('canvas'), brush = canvas.getContext('2d');
+    // One object for all his pictures, as the renderer knows him by it.
+    const picture = { image: canvas, live: true, unbent: true, at: [0, 0], still };
+    let doing, key = '', drawn = -1, began = -1, facing, lamp;
+
+    // What he looks like now, for an afterimage.
+    function still() {
+      const copy = document.createElement('canvas');
+      copy.width = canvas.width;
+      copy.height = canvas.height;
+      copy.getContext('2d').drawImage(canvas, 0, 0);
+      const { x, y, w, h } = picture;
+      return { image: copy, x, y, w, h, unbent: true };
+    }
+
+    function show(name, at, angle, now) {
+      const first = drawn < 0;
+      if (name !== doing) {
+        // From whatever he was in the middle of.
+        from.set(shown);
+        began = first ? -1 : now;
+        doing = name;
+      }
+      model.pose(name, at, shown);
+      const fade = (now - began) / 1000 / (name.startsWith('hurt') ? STRUCK : FADE);
+      if (began >= 0 && fade < 1) {
+        const share = fade * fade * (3 - 2 * fade);
+        for (let i = 0; i < shown.length; i++) shown[i] = from[i] + (shown[i] - from[i]) * share;
+      } else began = -1;
+      facing = first ? angle : facing + wrap(angle - facing) * (1 - Math.exp(-(now - drawn) / 1000 * SWIVEL));
+      drawn = now;
+
+      const paths = [0, 1].map(hand => model.smear(name, at, hand, SMEAR, STEPS)).filter(Boolean);
+      const place = paint.draw(model, shown, { angle: facing, density: Math.min(FINEST, density() * finer()), blue, shadows: shadows(), paths, lamp });
+      if (!place) return;
+      const { wide, high } = place;
+      if (canvas.width < wide || canvas.height < high) {
+        canvas.width = Math.max(canvas.width, Math.ceil(wide * ROOM / 64) * 64);
+        canvas.height = Math.max(canvas.height, Math.ceil(high * ROOM / 64) * 64);
+      }
+      brush.clearRect(0, 0, canvas.width, canvas.height);
+      brush.drawImage(paint.canvas, 0, paint.canvas.height - high, wide, high, 0, 0, wide, high);
+      // The whole canvas is his picture, also where it is empty.
+      const unit = place.w / wide;
+      picture.at = [place.x, place.y];
+      Object.assign(picture, { w: canvas.width * unit, h: canvas.height * unit });
+    }
+
+    canvas.width = canvas.height = 64;
+    const names = Object.keys(model.clips);
+    return {
+      /** A flash near him, as live-paint.js wants it, or nothing. */
+      light(flash) { lamp = flash; },
+      markAt: model.markAt, marks: Object.fromEntries(names.map(name => [name, model.clips[name].marks])),
+      blows: Object.fromEntries(names.filter(name => model.clips[name].times).map(name => [name, model.clips[name]])),
+      /** Body and shadow ask for the same moment one after the other: he is drawn once for both. */
+      picture(view, name, _frame, at) {
+        const now = performance.now(), wanted = `${view} ${name} ${at}`;
+        if (wanted !== key || began >= 0 && now - drawn > 4 || Math.abs(wrap(view * TURN / 16 - facing)) > .01 && now - drawn > 4) {
+          key = wanted;
+          show(name, at, view * TURN / 16, now);
+        }
+        return picture;
+      }
+    };
+  }
+
+  /** Where the fighters wait. `solid` says whether they come as models or as pictures, `show` changes that at any time, also
+   * in the middle of a bout, and only then fetches what it needs. Whoever asks for a fighter need not know which he is. */
+  function hall({ solid = false, density = () => 60, step = () => 0, ...options } = {}) {
+    const pictures = Cast.hall(options), men = [];
+    // What the slower steps (showcase-pace.js) leave out: first some sharpness, which nobody sees on a phone, then the shadows a man throws on himself.
+    const shadows = () => step() < 3, finer = () => step() < 2 && !options.small ? FINER : step() < 5 ? FINE : COARSE;
+    let paint;
+
+    // The graphics chip is only woken once somebody wants to see models.
+    const able = () => (paint ??= Paint.open() ?? null) !== null;
+    async function sculpted({ fighter, team }) {
+      const model = await Model.load(fighter);
+      // The chip takes in the model and learns to draw it now, while nobody waits for the next picture.
+      paint.warm(model);
+      return { ...sculpt(model, paint, { blue: team === 'blue', density, shadows, finer }), model };
+    }
+
+    // Asks each time what he is now.
+    function either(one, live, flat) {
+      const man = { one, live, flat };
+      const viewOf = angle => (Math.round(angle / TURN * 8) % 8 + 8) % 8 * 2;
+      const moves = () => man.live.model.clips;
+      man.clips = {
+        get turns() { return solid ? true : undefined; },
+        get markAt() { return solid ? man.live.markAt : undefined; },
+        // Both are made from the same poses, so what one says of a clip holds for the other.
+        blows: flat?.blows ?? live.blows, marks: flat?.marks ?? live.marks, viewOf,
+        has: name => name in man.clips.marks,
+        loaded: name => solid ? name in moves() : man.flat.loaded(name),
+        frameOf: (name, at) => solid ? Model.between(moves()[name], at)[0] : man.flat.frameOf(name, at),
+        // A model may face any way, a picture only eight.
+        picture: (view, name, frame, at) => solid ? man.live.picture(view, name, frame, at) : man.flat.picture(viewOf(view * TURN / 16), name, frame),
+        ready: (view, name) => solid ? Promise.resolve() : man.flat.ready(view, name),
+        here: (view, name) => solid || man.flat.here(view, name),
+        expect: (view, name, first) => { if (!solid) man.flat.expect(viewOf(view * TURN / 16), name, first); },
+        light(flash) { man.live?.light(flash); },
+        /** Whether his pictures are the large ones, and how many pixels of them are unpacked. */
+        get sharp() { return man.flat?.sharp ?? false; },
+        get used() { return man.flat?.used ?? 0; },
+        leave() {
+          man.flat?.leave();
+          if (men.includes(man)) men.splice(men.indexOf(man), 1);
+        }
+      };
+      men.push(man);
+      return man.clips;
+    }
+
+    async function load(cast, progress = () => {}) {
+      solid &&= able();
+      const own = await (solid ? modelled(cast, progress) : painted(cast, progress));
+      // Somebody may have asked for the other way while they came.
+      await whole(() => solid);
+      return own;
+    }
+    const painted = async (cast, progress) => (await pictures.load(cast, progress)).map((flat, i) => either(cast[i], undefined, flat));
+    async function modelled(cast, progress) {
+      let done = 0;
+      const made = await Promise.all(cast.map(async one => {
+        const live = await sculpted(one);
+        progress(++done / cast.length);
+        return live;
+      }));
+      return made.map((live, i) => either(cast[i], live));
+    }
+
+    // Until nobody here lacks what he needs to be seen that way. Others may come in meanwhile.
+    async function whole(way) {
+      for (let lacking; (lacking = men.filter(man => way() ? !man.live : !man.flat)).length;) await complete(lacking, way());
+    }
+    async function complete(lacking, wanted) {
+      const cast = lacking.map(man => man.one);
+      if (wanted) {
+        const made = await Promise.all(cast.map(sculpted));
+        for (const [i, man] of lacking.entries()) man.live = made[i];
+        return;
+      }
+      const flat = await pictures.load(cast);
+      await pictures.arm(cast);
+      await pictures.rest(cast);
+      await Promise.all(flat.flatMap(clips => ['idle', 'run'].map(name => clips.ready(0, name))));
+      for (const [i, man] of lacking.entries()) man.flat = flat[i];
+    }
+
+    /** Shows everyone as models, or as pictures again, once all is there. False where models cannot be drawn. */
+    async function show(wanted) {
+      if (wanted && !able()) return false;
+      await whole(() => wanted);
+      solid = wanted;
+      return true;
+    }
+
+    return {
+      load, show,
+      arm: async (cast, progress) => { if (!solid) await pictures.arm(cast, progress); },
+      rest: async cast => { if (!solid) await pictures.rest(cast); },
+      sharpen: async one => { if (!solid) await pictures.sharpen(one); },
+      keep: (...casts) => pictures.keep(...casts),
+      get held() { return pictures.held; },
+      get solid() { return solid; }
+    };
+  }
+
+  window.HadesLiveCast = { hall, sculpt };
+})();

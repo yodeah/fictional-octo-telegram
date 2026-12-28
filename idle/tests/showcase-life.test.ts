@@ -8,7 +8,7 @@ import { seeded } from './render-harness.ts';
 interface Life {
   mood: { clock: number; heat: number; flares: Float32Array };
   pieces: { depth: number; draw: (ctx: object) => void }[];
-  airy: boolean; lively: boolean;
+  airy: boolean | number; lively: boolean;
   step: (view: View) => void; back: (ctx: object) => void; front: (ctx: object, view: View) => void;
   hear: (e: object, duel: object, impact?: { push: number }) => void;
 }
@@ -53,6 +53,16 @@ function arena({ small = false, lava = pools, places = layout, crowd = true, sca
   };
 }
 const flares = ({ mood }: Life) => [mood.flares[2]!, mood.flares[5]!];
+
+test('GIVEN a machine that cannot afford all of it WHEN half is asked for THEN half the embers and smoke are left', () => {
+  const at = arena();
+  at.pass(12);
+  const all = [at.embers().length, at.smoke().length];
+  at.life.airy = .5;
+  at.pass(1 / 60);
+  const half = [at.embers().length, at.smoke().length];
+  assert.ok(half[0]! <= 30 && half[1]! <= 5 && half.every((count, i) => count > 0 && count < all[i]!), `${half} of ${all}`);
+});
 
 test('GIVEN a computer or a phone WHEN the arena lives for a while THEN there are never more embers and smoke than allowed, and they rise', () => {
   for (const [small, embers, puffs] of [[false, 60, 10], [true, 24, 5]] as const) {

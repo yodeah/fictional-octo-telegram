@@ -43,7 +43,7 @@
       .stage { aspect-ratio: auto; height: 58dvh; max-height: none; flex: none; }
       header p { font-size: 15px; }
       #cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-      .deck button { flex: 1; min-width: 0; }
+      .deck button { flex: 1; min-width: 0; align-self: stretch; }
       .deck p { width: 100%; margin: 0; text-align: center; }
     }
   </style>
@@ -90,8 +90,15 @@
   <script src="./engine/showcase-ground.js" defer></script>
   <script src="./engine/showcase-crowd.js" defer></script>
   <script src="./engine/showcase-life.js" defer></script>
+  <script src="./engine/showcase-fire.js" defer></script>
+  <script src="./engine/showcase-blood.js" defer></script>
+  <script src="./engine/showcase-sparks.js" defer></script>
   <script src="./engine/showcase-arena.js" defer></script>
   <script src="./engine/showcase-cast.js" defer></script>
+  <script src="./engine/live-model.js" defer></script>
+  <script src="./engine/live-shaders.js" defer></script>
+  <script src="./engine/live-paint.js" defer></script>
+  <script src="./engine/live-cast.js" defer></script>
   <script src="./engine/showcase-lineup.js" defer></script>
   <script src="./engine/showcase-picker.js" defer></script>
   <script src="./engine/showcase-feet.js" defer></script>
@@ -126,6 +133,7 @@
     <div class="deck">
       <button id="again" type="button" class="primary" disabled>New bout</button>
       <button id="slow" type="button" aria-pressed="false" disabled>Slow motion</button>
+      <button id="solid" type="button" aria-pressed="false" disabled>3D fighters</button>
       <button id="teams" type="button" disabled>Fighters</button>
       <p>Bouts won: <span id="score" aria-label="Red to blue">0 : 0</span> <small id="fps"></small></p>
     </div>

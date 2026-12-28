@@ -182,6 +182,7 @@
       drawSweep(duel, t, true);
     }
     for (const hit of S.impacts) {
+      if (S.stage?.sparks?.covers(hit)) continue;
       const t = hit.age / hit.life;
       if (hit.kind === 'cut' || hit.kind === 'point' || hit.kind === 'blunt') { drawBlow(hit, t); continue; }
       if (hit.kind) {

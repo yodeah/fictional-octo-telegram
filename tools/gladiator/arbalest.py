@@ -153,7 +153,7 @@ def hose(s, fields):
     return parts
 
 
-def skirts(s, fields, sway):
+def tails(s, fields, sway):
     """The coat's crimson skirts, split before and behind so that he can stride, to the knee."""
     parts = []
     for side in (-1, 1):
@@ -161,6 +161,12 @@ def skirts(s, fields, sway):
         angles = np.sort(angles)
         lengths = .66 + .10 * np.cos(np.abs(angles) - np.pi) + .010 * np.sin(angles * 11)
         parts.append(armor.cloth(s, fields, angles, lengths, sway, hem=.91, offset=.030, pleats=8, flare=.10, pleat=.026))
+    return parts
+
+
+def skirts(s, fields, sway):
+    """The skirts and the belt they hang from."""
+    parts = tails(s, fields, sway)
     c, m = s.trunk(.10), s.axes(.10)
     up = along(c, m[:, 2])
     f = shell(fields['waist'], c, (.52, .52, .30), .066, lambda x, y, z: np.abs(up(x, y, z)) - .062)
@@ -282,26 +288,39 @@ def stock():
 bent = {}
 
 
+def tip(d):
+    """Where the end of a limb is, ahead and aside, when the string is drawn by `d`."""
+    return PROD - .15 - .24 * d, .88 - .10 * max(0, d)
+
+
+def limb(d, side):
+    """One limb from the stock to its tip: stiff in the middle and whippy at the ends, with the tips turned forward again."""
+    x, y = tip(d)
+    return np.array([vec(PROD + .035 - (PROD + .035 - x) * t ** 1.7 + .055 * smoothstep(.86, 1, t), side * (.04 + (y - .04) * t), 0) for t in np.linspace(0, 1, 13)])
+
+
+def string(d):
+    """Its two ends, the left one first, and its middle."""
+    x, y = tip(d)
+    return [vec(x + .055, side * y, .012) for side in (1, -1)], vec(SLACK + (NUT - SLACK) * d, 0, .058)
+
+
 def limbs(draw, bolt):
     """The steel limbs bend with the string: `draw` 0 is loose and 1 is on the nut. Below 0 it has whipped past."""
     key = (round(draw * 12) / 12, bolt)
     if key not in bent:
         d = key[0]
-        tip_x, tip_y = PROD - .15 - .24 * d, .88 - .10 * max(0, d)
+        tip_x, _ = tip(d)
         parts = []
         f = Field((tip_x - .10, -1.0, -.09), (PROD + .12, 1.0, .09), .011)
         for side in (-1, 1):
-            q = np.linspace(0, 1, 13)
-            # Stiff in the middle and whippy at the ends, with the tips turned forward again.
-            path = [vec(PROD + .035 - (PROD + .035 - tip_x) * t ** 1.7 + .055 * smoothstep(.86, 1, t), side * (.04 + (tip_y - .04) * t), 0) for t in q]
+            path = list(limb(d, side))
             f.add(tube(path, list(np.linspace(.058, .026, 13))), .01)
             f.add(ellipsoid(path[-1], (.034, .030, .040)), .006)
         wrap = lambda v: (np.abs(v[:, 1]) > .10) & (np.abs(v[:, 1]) < .27)
         parts.append(solid('Limbs', f, lambda v, n, o: np.where(wrap(v)[:, None], mix(RED, RED_DEEP, (np.mod(np.abs(v[:, 1]) / .040, 1) < .3) * .8), worn(STEEL * .92, IRON_DEEP, (1, 1, 1))(v, n, o)), lambda v, n, o: 1. - wrap(v), .04))
-        string = SLACK + (NUT - SLACK) * d
-        ends = [vec(tip_x + .055, side * tip_y, .012) for side in (1, -1)]
-        middle = vec(string, 0, .058)
-        g = Field((min(string, tip_x) - .06, -1.0, -.04), (max(string, tip_x) + .10, 1.0, .11), .010)
+        ends, middle = string(d)
+        g = Field((min(middle[0], tip_x) - .06, -1.0, -.04), (max(middle[0], tip_x) + .10, 1.0, .11), .010)
         g.add(tube([ends[0], middle, ends[1]], .0165))
         parts.append(solid('String', g, BONE, 0, .03, line=.5))
         if bolt:

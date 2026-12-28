@@ -246,15 +246,26 @@ public/fight.html ── <script> tags ─────────────�
    what it always drew; `render-stage.test.ts` and the pinned traces hold that.
 
    - `showcase-arena.js` loads the pictures, adds the map and makes the stage: cut-outs a fighter can walk behind, and the fire in the bowls.
+   - `showcase-fire.js` paints fire and heat: the bowls' flames, tongues on open lava and in cracks, bubbles that burst, glowing air over everything hot and
+     falling ash (at most 14 tongues, 7 bubbles, 16 curls of air and 26 flakes, on phones 6, 3, 7 and 10). They choose places the camera sees. A flame is worked out
+     from the clock alone, so it stands still in a pause. On computers the ground's shader also makes the air tremble over lava, grates and cracks.
+   - `showcase-blood.js` is the stage's `blood`. Where a stage has one, `render-effects.js` asks it for the drops of a wound (`shed`, by the kind of blow), their
+     look in the air (`fly`) and on the floor (`drop`, `splats`), the pools (`lie`) and where a body lies (`reach`). The game's own arenas have none and keep theirs.
    - `showcase-ground.js` draws the arena on a second canvas underneath, in one WebGL pass: two copies of the lava texture slide along a flow map and
      fade into each other, cracks and grates pulse, and lava and bowls light the stone. Without WebGL, or after its context is lost, the still
      picture is drawn in 2D.
    - `showcase-life.js` moves embers, smoke and steam (at most 60 and 10, on phones 24 and 5) and turns what happens in the bout into flares of the cracks
      and a surge of the lava. `showcase-crowd.js` seats the dead (`dead` and `seats` in `arena.json`) and lets them stir, leap and cheer; the graphics chip
      draws them all in one call. Both hear of a blow through `arena.hear` and never touch the bout: no dice of the sim's, no damage.
-   - `showcase-pace.js` watches the frame times. Under 50 fps for two seconds it goes one step down: 1 no embers and smoke, 2 no moving crowd, 3 lava at half
-     the rate, 4 still lava, 5 canvases at 70%. A steady 30 fps with little work is the browser's own limit (an iPhone in Low Power Mode): it tries
-     the last step for a moment and goes back if nothing got faster. The step stands beside the frame rate; `?step=3` forces one.
+   - `showcase-sparks.js` is the stage's `sparks`: what a clash throws. Where a stage has them, `render-effects.js` hands them everything it would spray but blood
+     (`shed`), moves the particles with its own and lets the stage draw those that have a `look` (`draw`); `covers` names the marks and hoops of the game that
+     they stand for. `hear` adds sparks out of struck iron, dust under a hammer, a hard push and a falling body, and a flash, whose light falls on the sand and,
+     through `lamp`, on the 3D fighters near it. At most 340 particles at once, on phones 170.
+   - `showcase-pace.js` watches the frame times; the aim is 60. Under 57 fps for two seconds it goes one step down, under 45 two at once: 1 half of all that flies about (embers, smoke,
+     flames, ash, sparks, dust), 2 no embers, smoke, ash, heat and flames but those of the bowls, 3 no moving crowd and sparks and dust at 30%, 4 lava at half the
+     rate, 5 still lava, 6 canvases at 70%. Blood, the flash and a few sparks always stay, as they show where a blow lands. A steady 30 fps
+     with little work is the browser's own limit (an iPhone in Low Power Mode): it tries the last step for a moment and goes back if nothing got faster. The step
+     stands beside the frame rate; `?step=3` forces one. A switch between 2D and 3D starts it at 0 again.
 
    `arena.py` models and paints that arena in Blender with the fighters' material and camera, and writes everything in
    `idle/public/sprites/arena/`; the files are listed in [showcase-plan.md](showcase-plan.md).
@@ -283,6 +294,31 @@ public/fight.html ── <script> tags ─────────────�
    pictures and the length of each as little-endian 32-bit numbers, then the WebP pictures, clips by name. One
    `index.json` has their sizes and where the foot is in each. Finished poses stay in `work/stage/`, so a stopped bake goes on, `--clips NAME` redoes one
    clip and `--pack` only writes the packs again.
+
+   **3D fighters.** The button "3D fighters" under the arena, or `view=3d` in the address, shows the same bout with models drawn by the graphics chip in every
+   frame instead of baked pictures, for all six fighters. It can be thrown at any time during a bout; models and pictures are only fetched once somebody wants
+   to see them. `tools/gladiator/live.py` makes the models, and `live_kit.py` says what each fighter wears, holds and lets hang:
+
+   ```bash
+   python3 tools/gladiator/live.py axe blades          # a few minutes each on an M1
+   python3 tools/gladiator/live.py axe blades --mesh   # only the shape again, much faster
+   ```
+
+   It builds the sculpture once in an open stance, thins it to about 63,000 triangles and hangs every vertex on up to four bones: the skeleton
+   `person.py` bends the body by, one for each hand's weapon, and nets of bones for skirt, sashes, hair and plume, fitted to the cloth the pictures' own code
+   shapes for each pose. `models/FIGHTER.bin` holds 28 bytes a vertex, the triangles, then twelve 16-bit numbers for each bone in each pose; `FIGHTER.json` has
+   the clips with the same times, contacts and marks as the pictures (`live.test.ts` holds them together: export again after a change to the clips).
+   Paint and shade lie on the vertices: there are no textures.
+
+   - `live-model.js` reads that and works out the bones for any moment between two poses, the smear behind a blade and the room a fighter takes.
+   - `live-shaders.js` is `cel_material` and `finish.py` again as shaders: paint, light, a flash near by, painted metal, then ink and rim from depth, shape and cover.
+   - `live-paint.js` draws one fighter in three passes (his shadow on himself, himself, ink) on a WebGL 2 canvas that is not on the page. It is made anew when a
+     phone gives back a graphics chip it took away.
+   - `live-cast.js` stands between the page and `showcase-cast.js` and hands out fighters who can be either. A model's picture is one object with `live: true`:
+     the renderer makes its floor shadow anew in every frame, and afterimages keep a `still()` of it. `turns` and `markAt` tell `showcase-moves.js` that he may
+     face any way and stand between two poses. Movements pass into each other in 0.09 s. Without WebGL 2 the pictures stay. From step 2 of `showcase-pace.js` on
+     models are drawn less fine, from step 3 without a shadow on themselves, from step 5 coarser still.
+
 3. Edit shapes and materials in the `sprites-*.js` files (listed under the engine above). Start with
    `championFigure` in [`sprites-body.js`](../idle/public/engine/sprites-body.js), `murmilloHead` and `archerHead`
    in `sprites-heads.js` for the body and helmet, and `posture` in `sprites-poses.js` for visual poses. Keep armor and weapon art attached to the rig's joints so it follows each

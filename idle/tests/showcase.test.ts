@@ -74,16 +74,16 @@ test('GIVEN a browser held at 30 pictures a second WHEN the page tries doing les
     if (at.show.pace.step !== seen.at(-1)) seen.push(at.show.pace.step);
     widths.add(at.canvas.width);
   });
-  assert.deepEqual(seen, [0, 5, 0]);
+  assert.deepEqual(seen, [0, 6, 0]);
   assert.deepEqual([...widths], [wide, Math.round(wide * .7)]);
   assert.equal(at.canvas.width, wide);
 });
 
 test('GIVEN an address with a step WHEN the page opens THEN it stays at that step and says so', async () => {
-  const at = await open({ search: '?step=5' });
+  const at = await open({ search: '?step=6' });
   await at.play(5);
-  assert.equal(at.show.pace.step, 5);
-  assert.match(at.ids['fps']!.textContent, / · step 5$/);
+  assert.equal(at.show.pace.step, 6);
+  assert.match(at.ids['fps']!.textContent, / · step 6$/);
   assert.equal(at.canvas.width, Math.round(900 * 2 * .7));
 });
 

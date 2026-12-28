@@ -1,9 +1,12 @@
 // Keeps the showcase smooth where the machine can't: watches how long each picture takes and says how much of the arena
 // to leave out. What is left out at which step is the arena's business (showcase-arena.js).
 (function () {
-  // All of it, without embers and smoke, without the crowd, slow lava, still lava, a coarser canvas.
-  const LAST = 5;
-  const SMOOTH = 50, LOOK = 2000, TRY = 800, START = 1000, SETTLE = 400, HIDDEN = 250, CALM = 5;
+  // All of it, half of what flies about, none of the embers and smoke, without the crowd, slow lava, still lava, a coarser canvas.
+  const LAST = 6;
+  // The aim is 60 pictures a second; a little less is what a clock that is not quite even measures.
+  const SMOOTH = 57, LOOK = 2000, TRY = 800, START = 1000, SETTLE = 400, HIDDEN = 250, CALM = 5;
+  // Far below that it takes two steps at once, so that nobody waits long for a smooth fight.
+  const FAR = 45;
 
   /** `forced` holds one step for good. `tell(gap, work)` hears of every picture how many milliseconds after the last one
    * it came and how many of them the page itself worked, and answers whether `step` has changed. */
@@ -35,7 +38,8 @@
     function judge() {
       const fps = count * 1000 / total;
       if (trial) {
-        const faster = fps > trial * 1.15;
+        // A browser that holds them back does so to the frame.
+        const faster = fps > trial * 1.05 || fps >= SMOOTH;
         // Nothing helped, so that is as fast as pictures come here.
         if (!faster) enough = trial * .85;
         trial = 0;
@@ -49,7 +53,7 @@
       }
       calm = 0;
       if (step === LAST) return false;
-      if (tried || !steady()) return go(step + 1);
+      if (tried || !steady()) return go(Math.min(LAST, step + (fps < FAR ? 2 : 1)));
       tried = true;
       trial = fps;
       from = step;
@@ -58,6 +62,12 @@
 
     return {
       get step() { return step; },
+      /** What is drawn has changed altogether: it finds its step anew. */
+      again() {
+        if (forced !== null) return;
+        [enough, trial, tried, climbed] = [SMOOTH, 0, false, false];
+        go(0);
+      },
       tell(gap, work) {
         if (forced !== null) return false;
         // The tab was hidden, or the page was just opened.
@@ -76,7 +86,7 @@
 
   /** The step an address asks for (?step=3), or null. */
   function asked(text) {
-    return /^[0-5]$/.test(text ?? '') ? Number(text) : null;
+    return /^[0-6]$/.test(text ?? '') ? Number(text) : null;
   }
 
   window.HadesShowcasePace = { watch, asked };

@@ -7,7 +7,7 @@ import { fakeCanvas, renderPage } from './render-harness.ts';
 
 const folder = new URL('../public/', import.meta.url);
 type Happening = Partial<Record<'clientX' | 'clientY' | 'pointerId' | 'button' | 'detail', number>>;
-type Listener = (e: Happening & { type: string }) => void;
+type Listener = (e: any) => unknown;
 
 /** Something on the page: a button, a line of text, a list. */
 class Element {
@@ -19,10 +19,11 @@ class Element {
   setAttribute(name: string, value: string) { this.attributes.set(name, value); }
   addEventListener(name: string, listener: Listener) { this.listeners.set(name, listener); }
   /** Something happens to it, such as a finger that moves. */
-  fire(type: string, e: Happening = {}) { this.listeners.get(type)!({ type, pointerId: 1, button: 0, detail: 1, ...e }); }
+  fire(type: string, e: Happening = {}) { return this.listeners.get(type)!({ type, pointerId: 1, button: 0, detail: 1, ...e }); }
   click() { this.fire('click'); }
   getBoundingClientRect() { return this.box; }
   setPointerCapture() {}
+  replaceChildren(...children: Element[]) { this.children = children; }
 }
 
 interface Blow { times: number[]; contact?: number; seconds: number; again?: number; impact?: { push: number; stagger: number; lift: number; freeze: number } }
@@ -72,9 +73,9 @@ function stuffed(fighter: string, sheet: string): Uint8Array {
 /** The page on the real engine and the shipped indexes. `broken` is part of a file name that can't be fetched, `full` gives
  * everyone every attack, in both colors, and `drawn: false` leaves the drawing out, for many bouts. Without a bout in the
  * address the page asks for the fighters first: it is told to take whoever's turn it is, unless the test is to `choose`. */
-export function browser({ width = 1200, dots = 2, broken = '', search = '', full = false, drawn = true, blueOnly = '', choose = false } = {}) {
+export function browser({ width = 1200, dots = 2, broken = '', search = '', full = false, drawn = true, blueOnly = '', choose = false, gl = null as object | null } = {}) {
   const page = renderPage(), scope = page.scope as any;
-  const ids = Object.fromEntries(['again', 'slow', 'retry', 'loading', 'gate', 'bar', 'result', 'winner', 'verdict', 'score', 'fps', 'about', 'late', 'weapons', 'teams', 'page', 'picker', 'size1', 'size2', 'hint', 'ghost', 'back', 'surprise', 'fight'].map(id => [id, new Element()]));
+  const ids = Object.fromEntries(['again', 'slow', 'retry', 'loading', 'gate', 'bar', 'result', 'winner', 'verdict', 'score', 'fps', 'about', 'late', 'weapons', 'teams', 'page', 'picker', 'size1', 'size2', 'hint', 'ghost', 'back', 'surprise', 'fight', 'solid'].map(id => [id, new Element()]));
   ids['cards'] = new Element(4);
   for (const card of ids['cards'].children) card.children = [new Element(), new Element()];
   // The picker: two teams with two places each beside each other, and the six fighters below them, 100 pixels apart.
@@ -86,16 +87,22 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
   const canvas = fakeCanvas(page.trace, 900, 470);
   const frames: ((now: number) => void)[] = [], fetched: string[] = [], bitmaps = { made: 0, closed: 0 }, on = { broken, blind: false };
   let now = 0;
+  // A canvas of the page's own. Only a browser with `gl` can draw models on it.
+  const make = () => {
+    const made = fakeCanvas(page.trace), flat = made.getContext;
+    return Object.assign(made, { getContext: (kind: string) => kind === 'webgl2' ? gl && Object.assign(gl, { canvas: made }) : flat(), addEventListener: (name: string, listener: Listener) => { lost[name] = listener; } });
+  };
+  const lost: Record<string, Listener> = {};
   Object.assign(scope, {
-    window: scope, URL, URLSearchParams, location: { search }, innerWidth: width, devicePixelRatio: dots, setTimeout, performance: { now: () => now },
+    window: scope, URL, URLSearchParams, location: { search, pathname: '/idle/showcase.html' }, history: { replaceState: (_: null, __: string, address: string) => { scope.location.search = address.replace(/^[^?]*/, ''); } }, innerWidth: width, devicePixelRatio: dots, setTimeout, performance: { now: () => now },
     document: {
-      currentScript: { src: new URL('engine/any.js', folder).href }, createElement: () => fakeCanvas(page.trace),
+      currentScript: { src: new URL('engine/any.js', folder).href }, createElement: make,
       getElementById: (id: string) => id === 'arena' ? canvas : id === 'ground' ? { getContext: (): null => null } : ids[id]
     },
     fetch: (url: URL) => {
       // As from a network: never at once.
       const come = <T>(answer: T) => new Promise<T>(done => setImmediate(() => done(answer)));
-      fetched.push(url.href.split('sprites/')[1]!.replace('showcase/', ''));
+      fetched.push(url.href.split(/sprites\/|public\//).at(-1)!.replace('showcase/', ''));
       const ok = (full || existsSync(url)) && !(on.broken && url.href.includes(on.broken));
       const [, fighter, file] = /showcase\/(?:(\w+)\/)?(.+)/.exec(url.href) ?? [];
       if (full && file) {
@@ -119,12 +126,14 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
     runInContext(readFileSync(file, 'utf8'), scope, { filename: file.href });
     if (name === 'showcase' && !ids['picker']!.hidden && !choose) ids['surprise']!.click();
   };
-  for (const part of ['pace', 'ground', 'crowd', 'life', 'arena', 'cast', 'lineup', 'picker', 'feet', 'attacks']) run(`showcase-${part}`);
+  for (const part of ['pace', 'ground', 'crowd', 'life', 'fire', 'blood', 'sparks', 'arena', 'cast']) run(`showcase-${part}`);
+  for (const part of ['model', 'shaders', 'paint', 'cast']) run(`live-${part}`);
+  for (const part of ['lineup', 'picker', 'feet', 'attacks']) run(`showcase-${part}`);
   run('showcase-moves');
   run('showcase-bout');
   if (!drawn) Object.assign(scope.HadesRender, { draw() {}, onEvent() {} });
   return {
-    scope, ids, canvas, fetched, bitmaps, on, run, trace: page.trace,
+    scope, ids, canvas, fetched, bitmaps, on, run, lost, trace: page.trace,
     /** Lets the page draw frame by frame, unpacking sheets in between as a browser would. */
     async play(seconds: number, each: () => void = () => {}) {
       for (let i = 0; i < seconds * 30; i++) {

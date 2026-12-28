@@ -59,8 +59,8 @@ def helmet():
     return parts
 
 
-def mantle(s, fields, sway):
-    """The pelt over his shoulders: rows of coarse hair, longest at the back, that swing after him."""
+def pelt(s, sway):
+    """Rows of coarse hair over his shoulders, longest at the back, that swing after him."""
     back, aside, swirl = sway
     m = s.axes(.86)
     roots, ways, lengths = [], [], []
@@ -75,7 +75,11 @@ def mantle(s, fields, sway):
             roots.append(center + out * reach + m[:, 2] * (drop - .05 * front))
             ways.append(out * .85 + m[:, 2] * (.12 - row * .16) - s.pelvis[:, 0] * back * .35 - s.pelvis[:, 1] * aside * .35)
             lengths.append(long * (1.35 if np.cos(a) < -.3 else 1))
-    fur = locks('Mantle', roots, ways, lengths, .066, (-.25 * back, -.6 * aside, -.75))
+    return locks('Mantle', roots, ways, lengths, .066, (-.25 * back, -.6 * aside, -.75))
+
+
+def mantle(s, fields, sway):
+    m = s.axes(.86)
     # Under the hair, the hide itself, so no skin shows between the tufts.
     up = along(s.trunk(.80), m[:, 2])
     hide = shell(fields['body'], s.trunk(.90), .62, .030, lambda x, y, z: np.maximum(-up(x, y, z), up(x, y, z) - .27))
@@ -83,7 +87,7 @@ def mantle(s, fields, sway):
     clasp = s.trunk(.76, .265, 0)
     f.add(ellipsoid(clasp, (.030, .070, .070), m))
     f.add(ellipsoid(clasp + m[:, 0] * .020, (.022, .034, .040), m), .006)
-    return [solid('Mantle hide', hide, mix(FUR_DEEP, FUR, .4), 0, .04), fur, solid('Mantle clasp', f, worn(GOLD, GOLD_DEEP, (1, .92, .66)), 1, .03)]
+    return [solid('Mantle hide', hide, mix(FUR_DEEP, FUR, .4), 0, .04), pelt(s, sway), solid('Mantle clasp', f, worn(GOLD, GOLD_DEEP, (1, .92, .66)), 1, .03)]
 
 
 def vambrace(s, fields, tag):
@@ -237,12 +241,12 @@ def ball():
     return [solid('Flail head', f, paint, 1, .04)]
 
 
-def chained(points):
-    """The links along the chain's own curve, every other one on edge, and the head at the end of it."""
+def strung(points):
+    """How every link lies and where, along the chain's own curve, every other one on edge, and last the head at the end of it."""
     p = np.array([[x, -y, z] for x, y, z in points], np.float32)
     far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
     spot = lambda d: vec(*(np.interp(d, far, p[:, k]) for k in range(3)))
-    parts, count = [], 7
+    out, count = [], 7
     end = far[-1] - BALL * .9
     for i in range(count):
         at = (i + .5) / count * end
@@ -250,10 +254,15 @@ def chained(points):
         across = unit(np.cross(aim, vec(.13, .31, .94)))
         if i % 2:
             across = np.cross(aim, across)
-        parts += [q.moved(np.stack([aim, across, np.cross(aim, across)], axis=1), spot(at)) for q in link()]
+        out.append((np.stack([aim, across, np.cross(aim, across)], axis=1), spot(at)))
     aim = unit(p[-1] - p[-2])
     across = unit(np.cross(aim, vec(.13, .31, .94)))
-    return parts + [q.moved(np.stack([aim, across, np.cross(aim, across)], axis=1), p[-1]) for q in ball()]
+    return [*out, (np.stack([aim, across, np.cross(aim, across)], axis=1), p[-1])]
+
+
+def chained(points):
+    *links, head = strung(points)
+    return [*(q.moved(*lies) for lies in links for q in link()), *(q.moved(*head) for q in ball())]
 
 
 def carry(s, pose):
