@@ -78,10 +78,6 @@
         return since < REEL ? ['reel', since, facing] : ['stun', (since - REEL) / 1.1, facing];
       }
       if (state.stunned) Object.assign(state, { stunned: false, roseAt: now });
-      if (f.dash) {
-        const { back, angle } = going({ ...f, vx: f.dash.vx, vy: f.dash.vy });
-        return ['dash', (back ? 1 - progress : progress) * .3, angle];
-      }
       // A blow under way is not given up for a hit that did not stagger him, but its end is.
       const spent = f.action && f.action.t > f.action.windup + f.action.active + .1;
       if (name && !(spent && hurt?.at > now - f.action.t + f.action.windup && age < clip.blows[hurt.clip].seconds)) {

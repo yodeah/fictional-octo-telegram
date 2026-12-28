@@ -10,7 +10,8 @@
   /** The bout of a line-up (showcase-lineup.js) and its loaded fighters. The same seed is the same bout. */
   function start(line, cast, seed) {
     const duel = Sim.createBattle(line.map(({ name, weapon, shield, team }) => ({ entry: { kit: 'murmillo', weapon, reserve: weapon, shield }, name, team })), seed, Arena.map);
-    for (const [i, f] of duel.fighters.entries()) f.hp = f.maxHP = line[i].hp;
+    // Nobody dashes here: whoever is attacked blocks, ducks or steps back, and is hit if he is too slow.
+    for (const [i, f] of duel.fighters.entries()) Object.assign(f, { hp: line[i].hp, maxHP: line[i].hp, charges: 0, maxCharges: 0 });
     const stage = Moves.direct(duel, cast), wits = Attacks.wits(duel, cast, duel.seed);
     const helpless = f => f.dead || f.stunnedUntil > duel.time;
 
@@ -62,7 +63,7 @@
         if (e.type === 'shoot') stage.loosed(e.who);
         if (e.type === 'block') stage.guard(e.who, Attacks.guardFor(duel, e));
         if (e.type === 'parry') stage.guard(e.who, 'spin');
-        if (e.type === 'dodge' && !duel.fighters[e.who].dash) stage.guard(e.who, 'duck');
+        if (e.type === 'dodge') stage.guard(e.who, 'duck');
       }
       duel.events.length = 0;
     }

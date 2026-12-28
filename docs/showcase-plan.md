@@ -130,7 +130,7 @@ fastest: always moving, sashes and hair trail behind.
 | Low sweeping kick | A spin on one hand | drops him to a knee |
 
 Guards: **Crossed guard** and **Spin parry** on the game's `parry`, **Duck guard** on `dodge`. The game lets her parry only light melee blows (`PARRY`, 12% with a sword) and
-never block, so she lives by dodging: balance her with health and pace.
+never block, and nobody dashes in the showcase, so she lives by ducking and quick feet: balance her with health and pace.
 
 ## Stages 5 and 6 · The four we have
 

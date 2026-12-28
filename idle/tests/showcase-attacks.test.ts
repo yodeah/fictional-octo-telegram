@@ -35,9 +35,10 @@ test('GIVEN a cast with every attack WHEN ordinary bouts play THEN nobody does t
   let again = 0, all = 0;
   await fetchedAll(at);
   for (let bout = 0; bout < 24; bout++) {
-    const { past, line, winner } = await through(at);
+    const { duel, past, line, winner } = await through(at);
     await fetchedAll(at);
     wins[winner]!++;
+    assert.ok(duel.fighters.every((f: any) => f.dashes === 0), 'and nobody dashes');
     for (const [i, blows] of past.entries()) {
       const who = `${line[i].name} in bout ${bout}: ${blows.join()}`;
       assert.ok(blows.every((name, n) => n < 2 || name !== blows[n - 1] || name !== blows[n - 2]), who);
@@ -272,6 +273,8 @@ test('GIVEN an address or none WHEN the fighters are lined up THEN every pairing
   assert.deepEqual(plain(roster(four, sidesOf('axe-blades')).next()), plain(USUAL), 'nobody has painted them yet');
   assert.deepEqual([sidesOf(undefined), sidesOf('axe'), sidesOf('axe-dragon')], [null, null, null]);
   assert.deepEqual(plain(lineOf([['axe', 'axe'], ['blades']]).map((one: any) => `${one.name} ${one.color}`)), ['Astrid red', 'Sigrun red', 'Kalypso blue']);
+  assert.deepEqual(plain(lineOf([['axe'], ['blades']]).map((one: any) => one.hp)), [men.axe.alone, men.blades.alone], 'one against one has a health of its own');
+  assert.equal(lineOf([['axe', 'axe'], ['blades']])[2].hp, men.blades.hp);
   assert.deepEqual([men.axe.weapon, men.axe.shield, men.blades.weapon, men.blades.shield], ['axe', 'round', 'sword', 'none']);
 });
 

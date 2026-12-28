@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 10:42 +0100 · No more dashes in the lava arena
+
+Nobody in the showcase darts across the sand any more. Fighters walk in, block, duck, parry or take the hit, so you can follow every exchange. Everyone has more life to make up for it, bouts last about as long as before, and Cassius hits harder with bolt and dagger.
+
+**Check:** open [Astrid against Kalypso](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=axe-blades) and watch a bout to its end: no sudden slides and no afterimages.
+
 ### 2026-12-28 09:37 +0100 · Real flames in the lava arena
 
 The showcase's fires are new. Tall flames twist, split and tear off over the bowls and spit sparks, and smaller ones creep up out of the open lava. The camera stays a little farther back, so you see more of the arena around the fighters.

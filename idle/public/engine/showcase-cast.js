@@ -215,7 +215,7 @@
         // What comes next of it is unpacked ahead of time, but not all of it: much is broken off. He may walk or leap
         // backward, and what comes next is then what lies behind.
         shown = key;
-        const round = loops.includes(name) || name === 'dash', back = round && last[0] === name && (frame - last[1] + length) % length > length / 2;
+        const round = loops.includes(name), back = round && last[0] === name && (frame - last[1] + length) % length > length / 2;
         last = [name, frame];
         for (let i = 1; i <= (name === 'idle' ? 1 : round ? BESIDE : AHEAD); i++) if (round || frame + i < length) take(view, name, (frame + (back ? -i : i) + length) % length);
       }

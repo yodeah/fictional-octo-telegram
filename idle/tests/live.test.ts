@@ -279,8 +279,11 @@ test('GIVEN a chip that refuses the shaders or loses its memory WHEN it is asked
 test('GIVEN a live picture WHEN it casts a shadow and leaves an afterimage THEN both are of that very moment', async () => {
   const at = await begin({ gl: chip().gl }), { HadesDraw: { state } } = at.scope;
   let shot: any;
-  await at.play(25, () => { shot ??= state.ghosts.flatMap((ghost: any) => ghost.shots)[0]; });
-  assert.ok(shot, 'somebody dashed');
+  // Nobody dashes in the showcase, so somebody is made to leave one.
+  const [man] = at.show.duel.fighters;
+  at.scope.HadesRender.onEvent({ type: 'dash', who: 0, from: { x: man.x, y: man.y }, angle: 0 }, at.show.duel);
+  await at.play(1, () => { shot ??= state.ghosts.flatMap((ghost: any) => ghost.shots)[0]; });
+  assert.ok(shot, 'he leaves an afterimage');
   assert.ok(!shot.sprite.live && shot.sprite.image !== at.show.cast[0].picture(0, 'idle', 0, 0).image);
   // The shadow's small canvas is wiped and painted again, not made anew.
   const made = () => new Set(at.trace.log!.map(line => line.split(/[.=]/)[0])).size;

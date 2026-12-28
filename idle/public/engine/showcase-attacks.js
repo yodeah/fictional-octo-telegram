@@ -44,11 +44,11 @@
       kick: { room: 1.6, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, guarding: 1.5 } }
     },
     arbalest: {
-      shoot: { room: null, best: 7, from: 3.6, to: 9.8, damage: 31, stance: 38, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { far: 2 } },
-      snap: { room: null, best: 4, from: 2.4, to: 9.8, damage: 20, stance: 26, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { winding: 1.5 } },
-      dagger: { room: 2.75, from: 1.1, leap: .4, back: 1.3, damage: 17, stance: 18, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', often: 2, likes: { near: 1.5 } },
-      backslash: { room: 2.4, from: 1.1, leap: .4, back: 1, damage: 14, stance: 22, hurt: 'turn', falls: 'knees', often: 1.5, likes: { near: 1.3 }, after: ['dagger'] },
-      butt: { room: 1.5, leap: .3, damage: 15, stance: 40, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { winding: 2 } },
+      shoot: { room: null, best: 7, from: 3.6, to: 9.8, damage: 35, stance: 38, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { far: 2 } },
+      snap: { room: null, best: 4, from: 2.4, to: 9.8, damage: 24, stance: 26, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { winding: 1.5 } },
+      dagger: { room: 2.75, from: 1.1, leap: .4, back: 1.3, damage: 21, stance: 18, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', often: 2, likes: { near: 1.5 } },
+      backslash: { room: 2.4, from: 1.1, leap: .4, back: 1, damage: 18, stance: 22, hurt: 'turn', falls: 'knees', often: 1.5, likes: { near: 1.3 }, after: ['dagger'] },
+      butt: { room: 1.5, leap: .3, damage: 19, stance: 40, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { winding: 2 } },
       shove: { room: 1.8, leap: .3, damage: 6, stance: 34, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, after: ['backslash'] },
       kick: { room: 2.15, damage: 6, stance: 30, unblockable: true, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { guarding: 1.5 } }
     },
@@ -180,7 +180,7 @@
     function stand(f) {
       if (!lists[fighterOf(f)].shoot) return;
       if (foesOf(f).every(o => dist(f, o) > NEAR)) firm[f.index] = undefined;
-      else if (firm[f.index] ??= dice() < STANDS) f.charges = 0;
+      else firm[f.index] ??= dice() < STANDS;
     }
 
     // Someone goes for whoever shoots, if nobody does by himself: from afar he can only do the same two things.
@@ -213,7 +213,7 @@
 
     // Who is quick enough to duck sees a high blow coming and lets it pass over.
     function duck(f) {
-      if (!cast[f.index].loaded('brace:duck') || f.action || f.dash || f.dead || f.stunnedUntil > duel.time) return false;
+      if (!cast[f.index].loaded('brace:duck') || f.action || f.dead || f.stunnedUntil > duel.time) return false;
       const threat = foesOf(f).find(({ action: a }) => a?.blow && a.rival === f.index && a.shape !== 'bolt' && a.id !== ducked[f.index] && a.windup > a.t && a.windup - a.t < .12);
       if (!threat) return false;
       ducked[f.index] = threat.action.id;

@@ -1,15 +1,15 @@
 // Who fights whom in the showcase: the fighters there are, the line-up an address asks for, and whose turn is next.
 (function () {
-  // Whoever carries more is slower on his feet. Health is set so that either side wins about as often; the crossbow man
-  // needs more of it with nobody in front of him. The second name is for a bout against his own like. `fighter` is his
+  // Whoever carries more is slower on his feet. Health is set so that either side wins about as often; `alone` is
+  // for one against one, where nobody helps or gets in the way. The second name is for a bout against his own like. `fighter` is his
   // folder in sprites/showcase.
   const men = {
-    crossbow: { fighter: 'arbalest', names: ['Cassius', 'Lucius'], arms: 'Heavy crossbow', weapon: 'heavycrossbow', shield: 'none', pace: 3.4, hp: 310, alone: 410 },
-    flail: { fighter: 'flail', names: ['Drusus', 'Cato'], arms: 'Flail & round shield', weapon: 'flail', shield: 'round', pace: 3.9, hp: 350 },
-    hammer: { fighter: 'maul', names: ['Brutus', 'Gallus'], arms: 'War hammer', weapon: 'maul', shield: 'none', pace: 3.7, hp: 410 },
-    sword: { fighter: 'gladius', names: ['Varro', 'Crixus'], arms: 'Sword & tall shield', weapon: 'gladius', shield: 'scutum', pace: 3.9, hp: 430 },
-    axe: { fighter: 'axe', names: ['Astrid', 'Sigrun'], arms: 'Axe & round shield', weapon: 'axe', shield: 'round', pace: 3.8, hp: 380 },
-    blades: { fighter: 'blades', names: ['Kalypso', 'Thais'], arms: 'Sword & dagger', weapon: 'sword', shield: 'none', pace: 4.4, hp: 300 }
+    crossbow: { fighter: 'arbalest', names: ['Cassius', 'Lucius'], arms: 'Heavy crossbow', weapon: 'heavycrossbow', shield: 'none', pace: 3.6, hp: 540, alone: 450 },
+    flail: { fighter: 'flail', names: ['Drusus', 'Cato'], arms: 'Flail & round shield', weapon: 'flail', shield: 'round', pace: 3.9, hp: 410, alone: 485 },
+    hammer: { fighter: 'maul', names: ['Brutus', 'Gallus'], arms: 'War hammer', weapon: 'maul', shield: 'none', pace: 3.7, hp: 460, alone: 610 },
+    sword: { fighter: 'gladius', names: ['Varro', 'Crixus'], arms: 'Sword & tall shield', weapon: 'gladius', shield: 'scutum', pace: 3.9, hp: 590, alone: 550 },
+    axe: { fighter: 'axe', names: ['Astrid', 'Sigrun'], arms: 'Axe & round shield', weapon: 'axe', shield: 'round', pace: 3.8, hp: 475, alone: 535 },
+    blades: { fighter: 'blades', names: ['Kalypso', 'Thais'], arms: 'Sword & dagger', weapon: 'sword', shield: 'none', pace: 4.4, hp: 470, alone: 400 }
   };
   const USUAL = [['crossbow', 'flail'], ['hammer', 'sword']], DUEL = [['blades'], ['crossbow']], COLORS = ['red', 'blue'];
 
@@ -21,7 +21,7 @@
 
   /** The four or fewer of a bout, with everything known of each. */
   function lineOf(sides) {
-    const line = sides.flatMap((side, team) => side.map(man => ({ ...men[man], man, team, color: COLORS[team], hp: side.length === 1 && men[man].alone || men[man].hp })));
+    const line = sides.flatMap((side, team) => side.map(man => ({ ...men[man], man, team, color: COLORS[team], hp: sides.every(({ length }) => length === 1) ? men[man].alone : men[man].hp })));
     for (const [i, one] of line.entries()) one.name = one.names[line.slice(0, i).filter(other => other.man === one.man).length % 2];
     return line;
   }

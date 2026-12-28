@@ -112,7 +112,7 @@
   }
 
   // What the game would write over the fight: the names of its own attacks, which are others here.
-  const quiet = ['swing', 'technique', 'bash', 'kick', 'dashstrike'];
+  const quiet = ['swing', 'technique', 'bash', 'kick'];
 
   // One word at a time over each man, the loudest; the numbers stay.
   function hush() {

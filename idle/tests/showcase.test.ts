@@ -250,7 +250,7 @@ test('GIVEN a hit WHEN it comes from in front or behind, light or staggering THE
   assert.equal(stage.hit({ by: 2, who: 3, style: 'melee', dirX: 1, dirY: 0 }), undefined, 'nothing is owed to a blow already over');
 });
 
-test('GIVEN a fighter on the move WHEN he goes forward, back or dashes away THEN his feet go the way he goes', async () => {
+test('GIVEN a fighter on the move WHEN he goes forward, back or sideways THEN his feet go the way he goes', async () => {
   const { cast, sword, look, stage } = await staged(), asked: [number, string, number][] = [], { picture } = cast[3];
   cast[3].picture = (view: number, name: string, frame: number) => { asked.push([view, name, frame]); return picture(view, name, frame); };
   sword.facing = 0;
@@ -261,11 +261,8 @@ test('GIVEN a fighter on the move WHEN he goes forward, back or dashes away THEN
   assert.deepEqual(await shown('run', .25), [0, 'run', 9], 'backing off the stride runs backward');
   Object.assign(sword, { vx: 0, vy: 3 });
   assert.deepEqual(await shown('run', 0), [2, 'run', 0], 'sideways he turns half into it');
-  sword.dash = { vx: 9, vy: 0 };
-  assert.deepEqual(await shown('dash', 0), [0, 'dash', 0]);
-  sword.dash = { vx: -9, vy: 0 };
-  assert.deepEqual(await shown('dash', 0), [0, 'dash', 8]);
-  sword.dash = null;
+  Object.assign(sword, { vx: 3, vy: 0 });
+  assert.deepEqual(await shown('run', .25), [0, 'run', 3], 'and back again');
   await look(sword, 'idle', 0, .45);
   assert.equal(asked.at(-1)![0], 0, 'a small turn does not flip him to another side');
   await look(sword, 'idle', 0, .6);
