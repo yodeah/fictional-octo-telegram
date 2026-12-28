@@ -7,7 +7,7 @@ const { cycle, wounds } = require('./axe.cjs');
 const { shaken } = require('./flail.cjs');
 const { samples: reactions, moves } = require('./reactions.cjs');
 const { loadSprites } = require('./poses.cjs');
-const learned = require('./knight-moves.cjs');
+const learned = require('./knight-moves.cjs'), { caught: stops } = require('./knight-caught.cjs');
 
 // The roof guard: left foot in front, knees soft, the hilt at his right shoulder and the blade up and a little back, loaded for a cut. `both` is
 // how far the left hand is on the grip and `slide` where it takes it, behind the right one (blows.cjs); while it is free, `shieldX` to
@@ -191,6 +191,8 @@ const blows = {
 };
 Object.assign(blows, Object.fromEntries(Object.entries(learned.blows).map(([name, blow]) => [name, blow.travels ? learned.grounded(blow, guard) : blow])));
 for (const blow of Object.values(blows)) Object.assign(blow, { weapon: 'knight', kit, shape: 'arc' });
+const caught = stops(blows, guard, ROOF);
+for (const clip of Object.values(caught)) Object.assign(clip, { weapon: 'knight', kit });
 
 // Warding: out of the roof the strong of his blade, the half next to the hilt, meets the blow at `contact`, before his body and at a slant, and leads it
 // off to the side it came from. Where exactly the two blades touch, and how far his is driven back, the page adds (live-ward.js).
@@ -268,8 +270,8 @@ const kick = { ...moves.kick, gives: { ...moves.kick.gives, both: [[.03, 0], [.1
 // What the page wants to know of a clip besides its poses: when its second half lands, and how far it takes him.
 const told = clip => { const { again, travel } = blows[clip.name.slice(7)] ?? guards[clip.name.slice(7)] ?? {}; return { ...clip, ...again && { again }, ...travel && { travel } }; };
 const samples = () => [
-  ...describe(Object.entries(blows).map(([name, blow]) => [`knight:${name}`, blow])), idle(), run(), ...learned.walks(guard, HANGS),
+  ...describe(Object.entries(blows).map(([name, blow]) => [`knight:${name}`, blow])), ...describe(Object.entries(caught).map(([name, clip]) => [`knight:caught:${name}`, clip])), idle(), run(), ...learned.walks(guard, HANGS),
   ...reactions('knight', 'knight:', { ...guards, ...wounds, 'hurt:turn': turned, kick })
 ].map(told);
 
-module.exports = { samples, blows, guards, guard, kit, HANGS };
+module.exports = { samples, blows, caught, guards, guard, kit, HANGS };

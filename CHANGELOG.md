@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-28 17:27 +0100 · No more frozen fighters
+
+When a shield stops Corvin's sword in the showcase, he no longer freezes in mid-blow: the blade is thrown back, he catches himself with half a step and hauls it up into his guard again. Astrid and Brutus keep moving after a stopped blow too. And whoever a hammer throws into the air no longer hangs there with his arms up.
+
+**Check:** open [Corvin against Varro](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=knight-sword&view=3d) and watch Corvin each time the big blue shield stops him.
+
 ### 2026-12-28 16:50 +0100 · Stunned fighters get punished
 
 When a fighter in the showcase is staggered, his nearest rival now breaks off, steps in and lands the hardest blow he can before the stun ends. That one blow is critical: it hits much harder, throws the victim back, and often ends the bout. The victim now visibly reels from it, and everyone has more health so that fights last as long as before.

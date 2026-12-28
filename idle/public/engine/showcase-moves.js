@@ -3,15 +3,15 @@
 (function () {
   const TURN = Math.PI * 2, K = .64, Z = .80;
   const { likely, lineOf, fighterOf } = window.HadesShowcaseAttacks, Shield = window.HadesShowcaseShield, Ward = window.HadesShowcaseWard, Steps = window.HadesShowcaseSteps, Weight = window.HadesLiveWeight;
-  const REEL = .62, SETTLE = .35, RISE = .16, STEADY = .13, GRAVITY = 9, PEAK = .22, CREST = .3;
+  const REEL = .62, SETTLE = .35, RISE = .16, STEADY = .13, GRAVITY = 9, PEAK = .22, DOWN = .40, CREST = .3;
   // Who has no pictures of being hauled or driven down shows the nearest he has.
   const lesser = { drag: 'turn', knee: 'fold' }, held = ['hurt:drag', 'hurt:knee'];
   // A guard: the moment in an older clip at which it stands, how long he keeps his feet where they are after the blow, and how long a shield
   // that hangs low takes to get there and to come up again. For the first instant he holds it whatever else becomes of him.
   const STANDS = .025, PLANTED = .42, DRIVEN = .07, DROPS = .12, LIFTS = .22;
   // A blade thrown back by a shield: how soon it is at its farthest, how long that is drawn out for whoever stands open, and when her feet
-  // go home. Who has no such clip goes back in his blow by so much and then ends it: `HOME` is where his feet do.
-  const WIDE = .17, DRAWN = .10, PLACE = [.34, .20], BACK = .09, QUICK = .035, HOME = .36;
+  // go home. Who has no such clip goes back in his blow by so much, on and on by `DRAGS` for as long as he is open, and then ends it: `HOME` is where his feet do.
+  const WIDE = .17, DRAWN = .10, PLACE = [.34, .20], BACK = .09, QUICK = .035, DRAGS = .12, HOME = .36;
   // What he is thrown up for: seconds in the air, by how high.
   // How much sooner or later than usual a blade may meet a shield, and how much of the way back it can have behind it by then.
   const EARLY = .06, LATE = .01, AHEAD = .03;
@@ -85,8 +85,8 @@
         state.died ??= { at: now, angle: facing, name: hurt && age < .1 ? hurt.falls : 'dead:knees' };
         return [state.died.name, now - state.died.at, state.died.angle];
       }
-      // Hauled or driven down he shows that first, and reels only if there is more to come. In the air his arms fly up.
-      if (hurt && !name && f.stunnedUntil > now && (hurt.open && age < clip.blows[hurt.clip].seconds || age < hurt.air || held.includes(hurt.clip) && age < clip.blows[hurt.clip].seconds)) return [hurt.clip, Math.min(age, hurt.air ? PEAK : Infinity), facing];
+      // Hauled or driven down he shows that first, and reels only if there is more to come.
+      if (hurt && !name && f.stunnedUntil > now && (hurt.open && age < clip.blows[hurt.clip].seconds || age < hurt.air || held.includes(hurt.clip) && age < clip.blows[hurt.clip].seconds)) return [hurt.clip, falling(hurt, age), facing];
       // What staggers him through his shield drives that back first.
       if (state.shove && now - state.shove.at < DRIVEN) return [state.guard, warding(f.index), state.toward ?? facing];
       if (f.stunnedUntil > now) {
@@ -121,6 +121,9 @@
       return ['idle', seconds ? (now - state.rests) / seconds : now * .8 + f.index * .37, facing];
     }
 
+    // In the air his arms fly up, and come down with him for as long as he flies, until his feet have the sand again.
+    const falling = ({ air }, age) => !air || age < PEAK ? age : PEAK + (DOWN - PEAK) * clamp((age - PEAK) / Math.max(.01, air - PEAK), 0, 1) + Math.max(0, age - air);
+
     // Slow, he goes behind his guard, one foot after the other, whichever way; and he keeps going round while he stands still for an instant.
     function strolling(f, state) {
       const now = duel.time, speed = Math.hypot(f.vx, f.vy), clip = cast[f.index];
@@ -144,7 +147,8 @@
         // Stopped sooner than usual, or by a shield that comes at it, the blade is on its way back the sooner.
         return [clip, since + ahead, undefined, [aside[0] * home, aside[1] * home]];
       }
-      const { seconds } = blows[name], goes = left > (Ward.men[fighterOf(f)]?.home ?? HOME), moment = goes ? Math.max(0, time - BACK * bounce * (1 - Math.exp(-age / QUICK))) : seconds - left;
+      const { seconds } = blows[name], goes = left > HOME, share = clamp(age / Math.max(.01, age + left - HOME), 0, 1);
+      const moment = goes ? Math.max(0, time - BACK * bounce * (1 - Math.exp(-age / QUICK)) - DRAGS * soft(share)) : seconds - left;
       return [name, moment, undefined, reach(f, states[f.index], name, moment), goes ? ':back' : ':home'];
     }
 

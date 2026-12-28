@@ -8,11 +8,10 @@
   // ward     how often he tries to turn a blow off that he can (0 to 1), and how often of those he is too late
   // quick    how much oftener that is with a blow that is wound up in less than `QUICK` seconds
   // breath   what he needs left to try, and what every ward costs him besides the weight of the blow
-  // home     how long before the end of a blow of his a shield has stopped he brings the sword back up: with two hands late and fast
   // spare    his shield does this for him: the blade only turns what weighs less than so much, and only while the shield is not there
   // hands    how many hold the weapon, two if it does not say; `arms` is what they weigh behind it, in kilograms
   const men = {
-    knight: { ward: .95, tardy: .16, quick: .6, breath: 5, home: .22 },
+    knight: { ward: .95, tardy: .16, quick: .6, breath: 5 },
     gladius: { ward: .15, spare: .5, breath: 4, hands: 1, arms: 3.5 }
   };
   // Hands and forearms behind a sword that two hands hold, in kilograms, and how much more a blow counts that is dealt with the whole body.

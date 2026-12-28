@@ -256,7 +256,7 @@ public/fight.html ── <script> tags ─────────────�
       for .035 to .14 s, by weight.
    3. The heavier side wins (`weigh`). A light blade is flung back and its owner is open for longer; a hammer drives shield and bearer back. A perfect block pushes the shield at the blade.
       A block costs breath by the weight of the blow. Nobody is hurt and nothing bleeds.
-   4. Kalypso has a recoil clip for each blow a shield can stop (`caught:lunge`, `caught:cross`, `caught:leap`). Everyone else's weapon goes back the way it came, then home.
+   4. Kalypso and Corvin have a recoil clip for each blow a shield can stop (`caught:NAME`). Everyone else's weapon goes back the way it came, keeps sinking back while he is open, then goes home. Nobody may stand still in that time (`showcase-recoil.test.ts`).
    5. `showcase-sparks.js` throws sparks at the spot: a bright burst off boss and rim, splinters and few sparks off wood.
 
    **How a ward works.** The same, for a man with a line in `showcase-ward.js` and no shield. If he is free, faces the blow and has breath, `ward` is how often he tries and `tardy` how often he is then too late: his sword is seen

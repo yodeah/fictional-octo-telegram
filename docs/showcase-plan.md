@@ -122,7 +122,7 @@ Shared work, done here once:
   `up`, `jab`. `flail`: `smash`, `bash`, `whirl`. `arbalest`: `dagger`, `backslash`, `shove`, `kick`, `snap`.
   `knight`: `cleave`, `sweep`, `double`, `thrust`, `answer`, `thwart`, `withdraw`, `rise`, `whirl` and `pommel` with both hands, `lunge`, `charge` and `kick` with one, and `halfsword` with the left on the blade.
 - Guards are `brace` (against blades) and, where a fighter has them, `brace:deflect` (thrusts, bolts), `brace:high` (hammers, overhead blows), `brace:spin` and `brace:duck`. A guard with a `contact` meets the blow at that moment of its clip.
-- `caught:NAME` is what becomes of the blow NAME when a shield stops it, for the 3D models only ([how a block works](architecture.md)). Only Kalypso has them so far.
+- `caught:NAME` is what becomes of the blow NAME when a shield stops it, for the 3D models only ([how a block works](architecture.md)). Kalypso (`blades.cjs`) and Corvin (`knight-caught.cjs`) have them.
 - The clip sets the time: `contact` is the page's windup, `seconds` its end. A second blow in the same clip has its moment in `again` (seconds).
 - Being hit: `hurt:fold`, `hurt:turn`, `hurt:rock` as before, new for everyone `hurt:drag` (hauled forward, stumbling) and `hurt:knee` (driven down on one knee, up again).
   A fighter baked without them shows `hurt:turn` and `hurt:fold`.
@@ -207,7 +207,8 @@ What the next stage must know: names of new functions and files, decisions taken
 - He fights as in [sword-handling.md](sword-handling.md): roof, ox and plough at rest, wards (`showcase-ward.js`), a distance of his own, a step back or aside (`showcase-steps.js`), fourteen blows (`knight-moves.cjs`). Those rules are lines of numbers per
   fighter, so others can join (issue 266, on hold until the user says so).
 - He wards and dodges less than planned, because he is busy striking half the time. More waiting made the bouts longer, not better.
-- There is no `caught:` clip yet: a shield that stops him sends him back in his blow, and `meets` and `off` in the list of attacks keep his point from going through it.
+- His recoils off a shield are in `knight-caught.cjs`: four ways to be thrown back (up, aside, down, back), and each blow says which is its own. Only the shoulder charge has none. `meets` and `off` in the list of attacks keep his point from going
+  through the shield; in the quick answer it still dips into Varro's for an instant.
 - Varro's sword points forward from his hip (`gladius.cjs`), in 3D only.
 - Whoever is staggered takes a critical blow (`showcase-openings.js`), nearly always in duels. It is about 40% of all damage and ends every second or third bout, so everyone's `hp` and `alone` were raised for it. One pairing suffers: Cassius beats Corvin
   8 times in 10.
