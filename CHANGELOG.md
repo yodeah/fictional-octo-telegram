@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-29 18:46 +0100 · How the game runs on slower devices
+
+We timed the game on a computer slowed to behave like an older phone. The Gloam stutters most while it works out your odds, and five fixes are now queued, starting there. Nothing in play changes yet.
+
+**Check:** open the Gloam and notice how the screen responds while the odds fill in. That is the first thing to be fixed.
+
 ### 2026-12-29 18:39 +0100 · Brutus scatters the skeleton
 
 The skeleton keeps its ribs until the killing blow. Then the whole frame breaks apart, and a hammer strike from Brutus can send the bones flying across the arena.
