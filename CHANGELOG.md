@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-29 08:15 +0100 · Isidor steals life and calls the sun
+
+Soul Siphon sends a green spark after Isidor’s opponent and draws half the damage back as health. With Sunburst he drives his staff into the sand, sending a golden wave through shields on every side. His fire now trails curling flames, frost spreads over the fighter in fine branches and lightning forks across the arena.
+
+**Check:** open [Isidor against Varro](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=wizard-sword&view=3d) and watch for the golden ring at his feet. Once Isidor has taken a hit, look for the green light returning to him.
+
 ### 2026-12-28 21:10 +0100 · Azramel parries with contempt
 
 The demon lord now turns far more blows aside: from any side, one after another, even shields and shoulders, and he cuts bolts and fireballs out of the air. He does it standing tall with one hand behind his back, flings the attacker away and often strikes straight back. He has less health in return, so bring kicks, hooks, chains or Isidor's lightning, which no sword can stop.

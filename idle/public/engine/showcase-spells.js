@@ -15,7 +15,7 @@
   const NEAR = 2.6, FAR = [5.2, 4], ROOM = 3.4, WALL = .6, WAYS = 16;
   // How far ahead of him a shot leaves him, fire from the lantern and ice from his palm, or the demon's fire from his, and how far from a man it starts at least. The ice turns after
   // its man so fast, in radians a second.
-  const AHEAD = { flame: 2.4, frost: 1.3, 'demon:fire': 1.5 }, SPACE = .9, SEEKS = 2.5;
+  const AHEAD = { flame: 2.4, frost: 1.3, siphon: 1.3, 'demon:fire': 1.5 }, SPACE = .9, SEEKS = 2.5;
   // Nobody is nearer than this when he has time for a long spell, or he is in ice for so long yet. Broken off, he tries again after so many seconds,
   // and stands there for a moment first.
   const CALM = 5.2, HELD = .85, AGAIN = 5, SHAKEN = .35;
@@ -109,7 +109,15 @@
     p[magic] = { x: p.x, y: p.y };
     // It does as much less to him as the game takes off a shot from too near, which is what this says.
     if (magic === 'flame' && duel.fighters[p.target].fireproof) p.crowded = true;
-    if (magic === 'frost') p.homing = SEEKS;
+    if (magic === 'frost' || magic === 'siphon') p.homing = SEEKS;
+  }
+
+  // Only life actually taken comes back, even on a killing blow. A shot can outlive its caster.
+  function drain(duel, { by, who, damage }, share) {
+    const caster = duel.fighters[by], amount = Math.min(caster.maxHP - caster.hp, Math.round(damage * share));
+    if (caster.dead || amount <= 0) return;
+    caster.hp += amount;
+    emit(duel, 'heal', { who: by, from: who, amount, name: 'Soul Siphon' });
   }
   function fall(duel, f, p) {
     duel.projectiles = duel.projectiles.filter(one => one !== p);
@@ -135,5 +143,5 @@
     Object.assign(victim, { frozenUntil: duel.time, readyAt: duel.time });
   }
 
-  window.HadesShowcaseSpells = { men, GONE, CALM, AGAIN, refuge, spells, kindle, freeze, shatter };
+  window.HadesShowcaseSpells = { men, GONE, CALM, AGAIN, refuge, spells, kindle, drain, freeze, shatter };
 })();

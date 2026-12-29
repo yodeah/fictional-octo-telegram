@@ -6,6 +6,19 @@ file; fix it when they disagree. `docs/architecture.md` covers how it is built, 
 
 Paths are under `idle/src/rules/` unless said otherwise.
 
+## Isidor in the 3D showcase
+
+The [showcase](../idle/public/showcase.html?bout=wizard-sword&view=3d) has its own attacks in
+`idle/public/engine/showcase-attacks.js`. Isidor has two spells alongside fire, frost and lightning.
+
+- Soul Siphon takes .54 s to cast. The shot travels at 14 units a second and turns towards its target
+  at up to 2.5 radians a second. Its base damage is 28. A living caster recovers half the health
+  actually lost by the target, rounded to the nearest point and capped at full health. It is available
+  after 2 s and rests for 8 s between casts.
+- Sunburst takes .66 s to cast. A wave spreads 3.6 units from Isidor in .30 s, hitting each enemy
+  it reaches once for 36 base damage and 42 stance. It goes through guards. It is available after
+  4 s and rests for 10 s between casts.
+
 ## Premise and start
 
 You are a gladiator who died on the sand and fights on in hell. A new shade picks a name and an

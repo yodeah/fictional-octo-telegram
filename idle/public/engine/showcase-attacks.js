@@ -19,7 +19,7 @@
   // meets    the moment in its clip when the blade touches a raised shield; without it, as it would land. drags: how long before it lands it takes hold of the shield
   // off      how much farther away a shield stops him than the man behind it would, so that it meets the middle of the blade
   // with     what he strikes with, if not with his weapon (showcase-shield.js has the weights); rides: kilograms of himself that he throws in behind it
-  // magic    what kind it is, flame, frost or storm (showcase-spells.js); freezes: for how many seconds it locks him in ice; speed: of this shot alone
+  // magic    what kind it is (showcase-spells.js); freezes: how long it locks him in ice; drains: share of damage returned as health; speed: of this shot alone
   // around   goes out from him on every side, so far; only: he begins it by himself and never picks it (showcase-demon.js)
   // casts    takes him so long that he begins it only while nobody is near; any hit breaks it off. rest, first: seconds until he can do it again, and from the beginning of a bout
   const lists = {
@@ -96,6 +96,8 @@
       fire: { room: null, magic: 'flame', best: 5.5, from: 3, to: 10, damage: 34, stance: 36, hurt: 'rock', falls: 'back', kind: 'blunt', guard: 'deflect', often: 1.5, likes: { far: 2, reeling: 1.5 } },
       frost: { room: null, magic: 'frost', freezes: 1.5, speed: 19, rest: 8, first: 3, best: 5, from: 2.4, to: 10, damage: 14, stance: 4, hurt: 'rock', falls: 'back', kind: 'blunt', guard: 'deflect', often: 8 },
       storm: { room: null, magic: 'storm', casts: true, rest: 13, best: 7, from: 2.4, to: 14, damage: 110, stance: 70, unblockable: true, lift: .5, hurt: 'rock', falls: 'back', kind: 'blunt', often: 40 },
+      siphon: { room: null, magic: 'siphon', drains: .5, speed: 14, rest: 8, first: 2, best: 5, from: 2.8, to: 10, damage: 28, stance: 16, hurt: 'fold', falls: 'knees', kind: 'blunt', guard: 'deflect', often: 5 },
+      sunburst: { room: 0, magic: 'sunburst', around: 3.6, rest: 10, first: 4, best: 2.8, from: 2.6, to: 3.2, damage: 36, stance: 42, unblockable: true, heavy: true, lift: .22, hurt: 'rock', falls: 'back', kind: 'blunt', often: 2, likes: { crowd: 5 } },
       smash: { room: 3.2, from: 2.7, back: .9, off: .3, damage: 33, stance: 48, heavy: true, hurt: 'rock', falls: 'back', kind: 'blunt', guard: 'high', likes: { reeling: 3 }, after: ['jab'] },
       sweep: { room: 3.05, from: 2.6, back: .9, off: .3, damage: 25, stance: 36, hits: 2, hurt: 'turn', falls: 'back', kind: 'blunt', likes: { pair: 5 }, after: ['jab', 'smash'] },
       jab: { room: 3.15, from: 2.6, back: 1.2, off: .3, damage: 17, stance: 30, hurt: 'fold', falls: 'back', kind: 'blunt', guard: 'deflect', stops: true, likes: { winding: 2, near: 1.5 } },
@@ -181,7 +183,13 @@
 
     function choose(f, rival) {
       const own = lists[fighterOf(f)], clips = cast[f.index], before = past[f.index], away = dist(f, rival), last = before.at(-1);
-      const seen = sight(f, rival, away), able = name => { const { needs, gives, only } = own[name]; return !only && (!needs || seen[needs]) && (!gives || feet.back(f, rival, gives)) && magic.may(f, rival, name, own[name]); };
+      const seen = sight(f, rival, away);
+      const able = name => {
+        const { needs, gives, only, around } = own[name];
+        // Keep the dagger available at arm's length even when the wave is ready.
+        if (only || around && away < nearest(own[name])) return false;
+        return (!needs || seen[needs]) && (!gives || feet.back(f, rival, gives)) && magic.may(f, rival, name, own[name]);
+      };
       const have = Object.keys(own).filter(name => clips.loaded(name) && able(name)), off = name => Math.max(nearest(own[name]) - away, away - farthest(own[name]), 0);
       // Nobody aims at a man within arm's reach.
       const close = have.filter(name => own[name].room !== null), open = away < ARM && close.length ? close : have;

@@ -249,7 +249,9 @@ public/fight.html ── <script> tags ─────────────�
      In the list of attacks `needs: 'open'` keeps `answer` for the moment after a ward or a step (`open` in `showcase-attacks.js`), and `gives` a cut on the way back for when there is sand behind him.
 
    - `showcase-spells.js` is what only the wizard can do. `spells().step` lets him vanish when somebody crowds him or strikes at him, and puts him down on free sand (`refuge`), again a line of
-     numbers in `men`; the bout is told by an event `blink`. What he casts are shots in the list of attacks with `magic`: `flame`, `frost` or `storm`. `kindle` starts fire at the lantern and ice at his palm.
+     numbers in `men`. The bout emits `blink`. `kindle` starts fire at the lantern and ice and Soul Siphon at his palm.
+     `weigh` in `showcase-bout.js` calls `drain` on a siphon hit. The `heal` event identifies the victim for the light returning to the caster.
+     Sunburst uses `around` and `spreads` for the wave. `showcase.js` passes the ordinary bolts to the renderer while `showcase-magic.js` tracks the paths of magic shots for the sparks layer.
      A hit with `freezes` locks a man in ice (`freeze`: the game's `frozenUntil`, and `stunnedUntil` with it, so that he counts as helpless everywhere); `picture` in `showcase-moves.js` holds his pose, ice counts as an
      opening for a critical blow (`showcase-openings.js`), and the next hit breaks it (`shatter`). A spell with `casts` is long: `may` allows it only while nobody is within `CALM`, or whoever is stands in ice, any hit
      breaks it off (`hold`, event `broken`), and the storm at its end does not fly but strikes its man through `strike` directly (`fall`, event `bolt`), so there is nothing to dodge or block.

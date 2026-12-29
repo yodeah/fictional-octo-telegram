@@ -47,6 +47,7 @@
       if (e.opening) blow.impact = { ...blow.impact, push: blow.impact.push * Openings.THROWS, freeze: blow.impact.freeze * Openings.HOLDS };
       const { push, stagger } = blow.impact, victim = duel.fighters[e.who], way = blow.line.pull ? -1 : 1;
       Spells.shatter(duel, victim);
+      if (blow.line.drains) Spells.drain(duel, e, blow.line.drains);
       victim.vx = e.dirX * push * way * 7;
       victim.vy = e.dirY * push * way * 7;
       // A kick into a shield that is up slams it into him: for a moment he has neither his feet nor his guard, and whoever did it goes on at once.

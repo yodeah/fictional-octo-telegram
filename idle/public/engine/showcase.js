@@ -9,8 +9,6 @@
   const { STEP } = Bout, SLOW = .3, AFTER = 4.6, PATIENCE = 2000;
   // How much of what is needed to walk in is the arena, in bytes.
   const ARENA = .18;
-  // How much higher than a chest the lantern is, on the screen, in units of the floor.
-  const FALLS = .25;
 
   const wins = [0, 0];
   const wishes = new URLSearchParams(location.search), asked = Lineup.sidesOf(wishes.get('bout'));
@@ -181,7 +179,10 @@
     hush();
     arena.stage.sparks.step(duel, dt);
     for (const [i, clips] of troupe.cast.entries()) clips.light(arena.stage.sparks.lamp(duel.fighters[i]));
-    const striking = duel.fighters.flatMap(f => f.action ? [{ action: f.action, shape: f.action.shape, spread: f.action.spread }] : []), bolts = duel.projectiles.map(({ y, weapon, cast }) => ({ y, weapon, cast }));
+    // Magic keeps its own trail in the sparks. Only the bolts need the renderer's projectile painter.
+    const projectiles = duel.projectiles.filter(p => !p.flame && !p.frost && !p.siphon)
+      .map(p => ({ ...p, weapon: duel.fighters[p.owner].weapon, y: p.y + .5 }));
+    const striking = duel.fighters.flatMap(f => f.action ? [{ action: f.action, shape: f.action.shape, spread: f.action.spread }] : []);
     for (const { action } of striking) Object.assign(action, { shape: 'shot', spread: undefined });
     const places = duel.fighters.map(({ x, y }) => ({ x, y }));
     for (const f of duel.fighters) {
@@ -189,15 +190,7 @@
       f.x += x;
       f.y += y;
     }
-    for (const p of duel.projectiles) {
-      p.weapon = duel.fighters[p.owner].weapon;
-      // Fire comes down from the lantern to the height of a chest; the renderer has a ball of it for creatures.
-      if (p.flame) Object.assign(p, { y: p.y - FALLS * Math.max(0, 1 - Math.hypot(p.x - p.flame.x, p.y - p.flame.y) / 3), cast: { key: 'flame' } });
-      else if (p.frost) p.cast = { key: 'light' };
-      else p.y += .5;
-    }
-    Render.draw(duel, dt, { rigs: duel.fighters.map(() => 'original'), fighterSprite: stage.picture, lifeBars: false });
-    for (const [i, p] of duel.projectiles.entries()) Object.assign(p, bolts[i]);
+    Render.draw({ ...duel, projectiles }, dt, { rigs: duel.fighters.map(() => 'original'), fighterSprite: stage.picture, lifeBars: false });
     for (const { action, ...own } of striking) Object.assign(action, own);
     for (const [i, f] of duel.fighters.entries()) Object.assign(f, places[i]);
   }
