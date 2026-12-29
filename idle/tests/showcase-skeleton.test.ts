@@ -117,3 +117,37 @@ test('GIVEN the same model in a rematch WHEN it takes a fresh hit THEN its ribs 
   picture(0, 'hurt:turn', 0, 0, { breakage: { ...hit, fatal: false, age: 0 } });
   assert.ok(rib() > 1);
 });
+
+test('GIVEN the first ribs on the sand WHEN the skeleton steps, turns and takes another hit THEN the ribs stay where they landed', async () => {
+  const fight = await bout('skeleton-sword', 11);
+  const { model, drawn } = fight.cast[0]!;
+  let first = 0, hits = 0;
+  const advance = (until: number) => {
+    while (fight.duel.time < until) fight.frame((e: { type: string; who: number }) => {
+      if (e.type === 'hit' && e.who === 0) {
+        first ||= fight.duel.time;
+        hits++;
+      }
+    });
+  };
+  const position = (point: number[]) => {
+    const [x, y, z] = scope.HadesLiveModel.carried(drawn.matrices, 27, point);
+    const c = Math.cos(drawn.angle), s = Math.sin(drawn.angle);
+    return [drawn.x + x * c + y * s, drawn.y + x * s - y * c, z];
+  };
+  const points = [model.spheres[27], [0, 0, 0]];
+  while (!first && fight.duel.time < 8) advance(fight.duel.time + .01);
+  assert.equal(hits, 1);
+  advance(first + 1);
+  const landed = points.map(position), start = { x: drawn.x, y: drawn.y, angle: drawn.angle };
+  assert.ok(landed[0]![2]! < .5);
+  for (const seconds of [1.5, 2.1, 2.5, 4]) {
+    advance(first + seconds);
+    for (const [i, point] of points.entries()) {
+      const now = position(point);
+      assert.ok(Math.hypot(...now.map((value, j) => value - landed[i]![j]!)) < .001, `rib moved at ${seconds}s`);
+    }
+  }
+  assert.ok(hits > 1 && Math.abs(start.angle - drawn.angle) > .05);
+  assert.ok(Math.hypot(start.x - drawn.x, start.y - drawn.y) > .25);
+});

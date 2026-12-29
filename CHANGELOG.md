@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-29 18:04 +0100 · Loose ribs stay on the sand
+
+The skeleton can lose ribs on the first hit. They now tumble away and stay where they land as the skeleton steps and turns.
+
+**Check:** watch [Skeleton against Varro](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=skeleton-sword&view=3d) and follow the first pair of ribs as the fighters move apart.
+
 ### 2026-12-29 08:20 +0100 · A skeleton enters the arena
 
 The skeleton brings a sword, a rusted helmet and a battered shield to the 3D showcase. It moves slowly and can still land a cut. A hard blow sends its bones flying across the sand, and the fighter picker now runs from weakest to strongest.

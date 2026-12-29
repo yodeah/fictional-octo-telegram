@@ -400,7 +400,8 @@ public/fight.html ── <script> tags ─────────────�
    - `tools/gladiator/skeleton.py` builds the skeleton in Blender from the legionary's rig and exported motion.
      `skeleton.cjs` extends the windup and recovery around the fast strike. The six pairs of ribs each have their
      own bone. `showcase-moves.js` passes the blow to `live-skeleton.js` through `live-cast.js`. Loose pieces
-     tumble from the last pose and settle on the sand. `showcase-bout.js` marks the skeleton bloodless for `render-effects.js`.
+     tumble from the last pose and settle on the sand. Each keeps the position and facing of the blow in arena
+     space, so later steps, turns and lunges leave it there. `showcase-bout.js` marks the skeleton bloodless for `render-effects.js`.
    - `live-model.js` reads that and works out the bones for any moment between two poses, the smear behind a blade and the room a fighter takes.
    - `live-limbs.js` is how arms, legs and weapons get from one pose to another, between two poses of a clip and from one move into the next: each turns about its joint
      and goes with the bone it hangs on, so nothing gets thinner on the way. `joints` in `FIGHTER.json` names them, from the trunk outward: the bone, the one it hangs on,

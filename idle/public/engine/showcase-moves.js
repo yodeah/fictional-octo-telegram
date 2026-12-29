@@ -220,17 +220,21 @@
       // Whatever happens, he is never without a picture.
       if (!clip.loaded(name)) [name, at, angle] = ['idle', duel.time * .8, facing];
       const view = angle === undefined ? state.view : sideOf(f, state, angle), frame = clip.frameOf(name, at);
-      if (state.breakage) state.breakage.age = duel.time - state.breakage.at;
+      const [hips, ahead, aside, high] = clip.markAt?.(name, at) ?? clip.marks[name][frame], turn = view * TURN / 16, air = height(state) * Z;
+      const body = [x + hips * Math.cos(turn), y + hips * Math.sin(turn)], [restX, restY] = settle(f, state, name, body);
+      x += restX - state.shift[0];
+      y += restY - state.shift[1];
+      if (state.breakage) {
+        state.breakage.age = duel.time - state.breakage.at;
+        // The picture's actual origin includes the lunge, the return and any lift off the sand.
+        state.breakage.place = [f.x + x, f.y + y, air / Z];
+      }
       const image = clip.picture(view, name, frame, at, { part, bears: crossing(f, state, burden(f, state)), seen: f.seen, breakage: state.breakage }) ?? state.last;
       if (!image || image.gone) return;
       state.last = image;
-      const [hips, ahead, aside, high] = clip.markAt?.(name, at) ?? clip.marks[name][frame], turn = view * TURN / 16, air = height(state) * Z;
-      const body = [x + hips * Math.cos(turn), y + hips * Math.sin(turn)], [restX, restY] = settle(f, state, name, body);
       state.name = name;
       state.body = [body[0] + restX, body[1] + restY];
       state.next = f.dead ? [restX, restY] : clip.blows[name] ? state.body : [restX, restY];
-      x += restX - state.shift[0];
-      y += restY - state.shift[1];
       // The numbers hang clear of the crest.
       const head = [x + ahead * Math.cos(turn) - aside * Math.sin(turn), (y + ahead * Math.sin(turn) + aside * Math.cos(turn)) * K - high * Z - air - CREST];
       // The renderer keeps the shadow of what is up in the air down on the floor.
