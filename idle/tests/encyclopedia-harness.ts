@@ -1,8 +1,7 @@
 // Renders the Encyclopedia in Node: React's state, the page and the paintings stood in for.
 import { registerHooks } from 'node:module';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { compileScreen } from './screen-compile.ts';
+import { compileScreen, readSource } from './screen-compile.ts';
 
 registerHooks({
   resolve(specifier, context, next) {
@@ -20,15 +19,12 @@ registerHooks({
       export const useCallback = run => run;
       export const useReducer = (_, start) => [start, () => {}];
       export const memo = component => component;`);
-    const art = url.split('?')[0]!.match(/\/src\/(.*\.(?:jpg|svg))$/);
+    const art = url.split('?')[0]!.match(/\/src\/(.*\.(?:jpg|webp|svg))$/);
     if (art) return stand(`export default ${JSON.stringify(art[1])};`);
     const file = url.match(/\/src\/.*\.tsx?$/) ? fileURLToPath(url) : null;
     if (!file) return next(url, context);
     if (file.endsWith('.tsx')) return stand(compileScreen(url));
-    // Vite's eager picture lookups answer with the path asked for.
-    const source = readFileSync(file, 'utf8').replace(/import\.meta\.glob(<[^>]*>)?\([^)]*\)/g,
-      'new Proxy({}, { get: (_, path) => path })');
-    return { format: 'module-typescript', shortCircuit: true, source };
+    return { format: 'module-typescript', shortCircuit: true, source: readSource(file) };
   }
 });
 

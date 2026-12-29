@@ -17,7 +17,7 @@ test('GIVEN the Pit screen help link WHEN the Encyclopedia opens on it THEN only
   const { page } = await encyclopedia('#encyclopedia/' + encodeURIComponent('Read the odds'));
   assert.equal(all(page, n => n.type === 'input')[0]!.props.value, 'Read the odds');
   assert.deepEqual(topics(page), ['Read the odds']);
-  assert.equal(all(page, n => n.type === 'img')[0]!.props.src, 'ui/art/guide/cinder-pit.jpg');
+  assert.equal(all(page, n => n.type === 'img')[0]!.props.src, 'ui/art/guide/cinder-pit.webp');
 });
 
 test('GIVEN a deep link about the Pit WHEN the Encyclopedia opens THEN every article naming it is listed in order', async () => {

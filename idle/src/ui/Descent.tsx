@@ -6,7 +6,7 @@ import { sutlers } from '../rules/shop.ts';
 import type { Game } from '../state/store.ts';
 import { stageArt } from './LocationArt.ts';
 import { perform } from './perform.ts';
-import route from './art/stages/descent.jpg';
+import route from './art/stages/descent.webp';
 
 type Props = { game: Game; say: (message: string | null) => void };
 

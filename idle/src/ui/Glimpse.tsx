@@ -1,7 +1,7 @@
 // Glimpses of the living world: the nearest thing to redemption the descent offers. Each story
 // chapter ends with one, a little closer than the last.
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import livingArena from './art/crossing/living-arena.jpg';
+import livingArena from './art/crossing/living-arena.webp';
 import { illustration } from './GuideArt.ts';
 import { useBackCloses } from './useBackCloses.ts';
 

@@ -3,7 +3,7 @@
 /* Encyclopedia */
 .guide-hero {
   padding: clamp(18px, 4vw, 34px);
-  background: linear-gradient(90deg, #21142bf7, #21142bc7 58%, #21142b45), url(../art/chronicle/infernal-gate.jpg) 50% 46% / cover;
+  background: linear-gradient(90deg, #21142bf7, #21142bc7 58%, #21142b45), url(../art/chronicle/infernal-gate.webp) 50% 46% / cover;
   border: 1px solid #93533b;
 }
 .guide-hero h1 { font-size: clamp(26px, 6vw, 45px); letter-spacing: .01em; }

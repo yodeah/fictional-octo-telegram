@@ -16,12 +16,12 @@ import { illustration } from './GuideArt.ts';
 import { Forge } from './Forge.tsx';
 import { Cooking, Fishing, rankProgress } from './Hearth.tsx';
 import { stationLabel, workshopHref, workshopItemHref, workshopStations, type WorkshopStation } from './workshopRoutes.ts';
-import panorama from './art/guide/workshop-hall.jpg';
-import smithingArt from './art/guide/workshop-smithing.jpg';
-import cookingArt from './art/guide/workshop-cooking.jpg';
-import miningArt from './art/guide/workshop-mining.jpg';
-import fishingArt from './art/guide/workshop-fishing.jpg';
-import enchantingArt from './art/guide/workshop-enchanting.jpg';
+import panorama from './art/guide/workshop-hall.webp';
+import smithingArt from './art/guide/workshop-smithing.webp';
+import cookingArt from './art/guide/workshop-cooking.webp';
+import miningArt from './art/guide/workshop-mining.webp';
+import fishingArt from './art/guide/workshop-fishing.webp';
+import enchantingArt from './art/guide/workshop-enchanting.webp';
 
 type Props = { game: Game; say: (m: string | null) => void };
 

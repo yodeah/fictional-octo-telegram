@@ -108,6 +108,8 @@ public/fight.html ── <script> tags ─────────────�
   lineups come from `rules/odds.ts` either way.
 - **`public/sprite-preview.html`** uses the same engine scripts to inspect champion poses over
   the Drowned Temple at phone size. It sets a pose for the renderer without stepping combat.
+- **Paintings** in `src/ui/art/chronicle`, `crossing`, `guide` and `stages` are loaded as WebP. Each has a JPEG
+  original beside it that the build leaves out; `tests/art.test.ts` keeps the two sets equal.
 - **Back button:** each screen is its own history entry (`selectTab` in `ui/Grind.tsx`). Anything that opens on
   top of a screen calls `useBackCloses` (`ui/useBackCloses.ts`), which holds one extra entry with the same address
   while it is open, so Back closes it first. A new overlay should use the hook.

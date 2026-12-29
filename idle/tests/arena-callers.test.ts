@@ -2,9 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire, registerHooks } from 'node:module';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { compileScreen } from './screen-compile.ts';
+import { compileScreen, readSource } from './screen-compile.ts';
 import { pitCard, trialOdds } from '../src/rules/pit.ts';
 import { newShade } from '../src/rules/shade.ts';
 
@@ -14,9 +13,7 @@ const hooks = registerHooks({
     if (/\.(jpg|png|webp|svg|css)$/.test(url)) return { format: 'module', shortCircuit: true, source: "export default ''" };
     if (!/\/src\/.*\.tsx?$/.test(url)) return next(url, context);
     if (url.endsWith('.tsx')) return { format: 'module', shortCircuit: true, source: compileScreen(url) };
-    const source = readFileSync(fileURLToPath(url), 'utf8');
-    // Vite fills these folders of art in at build time.
-    return { format: 'module-typescript', shortCircuit: true, source: source.replace(/import\.meta\.glob.*;$/gm, '{};') };
+    return { format: 'module-typescript', shortCircuit: true, source: readSource(fileURLToPath(url)) };
   }
 });
 

@@ -2,7 +2,7 @@
 .menu { max-width: 1040px; margin: auto; padding: 12px 14px 28px; position: relative; isolation: isolate; }
 .menu-bg { position: fixed; inset: 0; pointer-events: none; z-index: -1; background: radial-gradient(ellipse at top, #4a2336, #110d16 74%); }
 .menu header { display: flex; flex-direction: column; justify-content: end; padding: 22px 18px; min-height: clamp(245px, 55vw, 455px);
-  background: linear-gradient(0deg,#140a08 0%,#190d088f 24%,transparent 70%),url(../art/chronicle/infernal-gate.jpg) 52% 50% / cover;
+  background: linear-gradient(0deg,#140a08 0%,#190d088f 24%,transparent 70%),url(../art/chronicle/infernal-gate.webp) 52% 50% / cover;
   border-bottom: 2px solid var(--gold); }
 .menu h1 { font: bold clamp(36px, 9.5vw, 83px)/.98 var(--serif); letter-spacing: -.035em; color: #fff0d5; text-shadow: 0 3px 1px #200805, 0 5px 26px #110805; text-transform: uppercase; }
 .menu h1 em { font-weight: 400; color: #ff955d; }

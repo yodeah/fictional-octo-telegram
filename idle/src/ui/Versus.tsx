@@ -1,6 +1,6 @@
 import type { LineupSlot, SimEntry } from '../rules/build.ts';
 import { itemName, weapons } from '../rules/gear.ts';
-import portraits from './art/guide/versus.jpg';
+import portraits from './art/guide/versus.webp';
 
 // The six portraits are archetypes. The name and weapon come from the actual lineup.
 function portrait(entry: SimEntry) {

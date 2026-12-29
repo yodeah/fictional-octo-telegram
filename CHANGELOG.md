@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-29 19:21 +0100 · A smaller offline copy
+
+The game takes about 4 MB less to save for offline play, so it installs sooner on a slow connection. The paintings look the same and are still there without a network.
+
+**Check:** open the start screen and the Encyclopedia and look over the paintings.
+
 ### 2026-12-29 19:11 +0100 · The Gloam answers while it sizes up rivals
 
 Scrolling and taps in the Gloam no longer stall while your odds are being worked out. The practice bouts now run in the background, with the same results and the same order as before.

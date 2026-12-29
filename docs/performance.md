@@ -14,7 +14,7 @@ each experiment, including when it fails. A dash means pending.
 | Experiment | Measured starting point | Target | Impact | Tokens | Score | Measured change |
 | --- | --- | --- | --- | ---: | ---: | ---: |
 | [267](../issues/267-gloam-odds-worker.md) Move Gloam trials to a worker | 49 long tasks, 50 ms p95 frame gap | ≤10 long tasks in 14 s, p95 ≤25 ms | 5 | 9k | 5.6 | Long tasks 8 → 0 alone, 23 → 0 with a Sworn |
-| [268](../issues/268-offline-art.md) Re-encode the largest paintings | 15.69 MB of JPEGs in 17.70 MB of offline files | Save ≥2 MB with readable art and offline access | 4 | 6k | 6.7 | — |
+| [268](../issues/268-offline-art.md) Re-encode the largest paintings | 15.69 MB of JPEGs in 17.70 MB of offline files | Save ≥2 MB with readable art and offline access | 4 | 6k | 6.7 | 3.98 MB saved; install 17.1 → 13.1 s at 10 Mbit/s |
 | [269](../issues/269-3d-shadows.md) Reduce the cost of 3D self-shadows | 1,486 shadow draws in 350 frames, provisional | ≥20% fewer gaps over 25 ms per second | 4 | 6k | 6.7 | — |
 | [270](../issues/270-raid-schedule.md) Reuse daily raid times | 1.5–2.5 ms median per 250 ms callback across screens | ≥25% less callback time with identical raids | 2 | 5k | 4.0 | — |
 | [271](../issues/271-world-ranks.md) Reuse bot standings | 240 bots, two Pit calculations per bot per render | ≥90% fewer Pit calculations on Hunt | 2 | 4k | 5.0 | — |
@@ -90,3 +90,4 @@ attributing it to rendering.
 | Issue | Parent → candidate | Device and runs | Metric before → after | Change | Actual tokens | Decision |
 | --- | --- | --- | --- | --- | --- | --- |
 | [267](../issues/267-gloam-odds-worker.md) | `eb12342` → the worker commit | Headless Chrome, 4× slowdown, 3 alternating pairs | Median long tasks 8 → 0 alone, 23 → 0 with a Sworn; p95 16.8 → 16.7 ms alone, 33.3 → 16.8 ms with a Sworn | All long tasks gone; same odds | Not measured | Kept |
+| [268](../issues/268-offline-art.md) | `cd75030` → the WebP commit | Headless Chrome, paced 10 Mbit/s, 3 alternating pairs | Offline files 17.70 → 13.72 MB; install 17.07 → 13.14 s | −3.98 MB, −23% install time | Not measured | Kept |

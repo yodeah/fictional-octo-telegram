@@ -1,4 +1,4 @@
-import art from './art/guide/gloam-ranks.jpg';
+import art from './art/guide/gloam-ranks.webp';
 
 /** The atlas runs left to right, five shields per row. */
 export function RankEmblem({ rank }: { rank: number }) {

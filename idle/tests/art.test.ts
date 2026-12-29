@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { errands } from '../src/rules/errands.ts';
 import { armors, FERRY_CHARM, helms, HOOD, item, MAX_TIER, relics, shields, weapons } from '../src/rules/gear.ts';
 import { apprenticeships } from '../src/rules/skillUnlocks.ts';
@@ -8,8 +8,9 @@ import { uniques } from '../src/rules/uniques.ts';
 
 // The UI looks pictures up by name (ItemView.tsx and GuideArt.ts), so a missing file only shows as a
 // plain icon or an empty frame. These follow the same lookups.
-const names = (dir: string) => new Set(readdirSync(new URL(`../src/ui/art/${dir}/`, import.meta.url)).map(f => f.replace(/\.jpg$/, '')));
-const items = names('items'), chronicle = names('chronicle');
+const files = (dir: string) => readdirSync(new URL(`../src/ui/art/${dir}/`, import.meta.url));
+const names = (dir: string, ending: string) => new Set(files(dir).filter(f => f.endsWith(ending)).map(f => f.slice(0, -ending.length)));
+const items = names('items', '.jpg'), chronicle = names('chronicle', '.webp');
 
 function hasItemArt(key: string) {
   const it = item(key);
@@ -40,4 +41,13 @@ test('every quest and ore has a chronicle picture', () => {
     ...Array.from({ length: MAX_TIER }, (_, i) => `ore-${i + 1}`)
   ];
   assert.deepEqual(wanted.filter(id => !chronicle.has(id)), []);
+});
+
+// The large paintings ship as WebP. Their JPEG originals stay beside them and out of the build.
+test('GIVEN the large painting folders WHEN the game asks for one THEN it asks for the WebP copy of every original', () => {
+  for (const dir of ['chronicle', 'crossing', 'guide', 'stages']) assert.deepEqual(names(dir, '.webp'), names(dir, '.jpg'), dir);
+  const src = new URL('../src/', import.meta.url);
+  const asking = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter(f => /\.(tsx?|css)$/.test(f))
+    .filter(f => /art\/(chronicle|crossing|guide|stages)\/[^'")]*\.jpg/.test(readFileSync(new URL(f, src), 'utf8')));
+  assert.deepEqual(asking, []);
 });
