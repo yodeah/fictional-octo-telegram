@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-29 18:39 +0100 · Brutus scatters the skeleton
+
+The skeleton keeps its ribs until the killing blow. Then the whole frame breaks apart, and a hammer strike from Brutus can send the bones flying across the arena.
+
+**Check:** watch [Skeleton against Brutus](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=skeleton-hammer&view=3d) and follow the skull, sword and shield on the last hit.
+
 ### 2026-12-29 18:04 +0100 · Loose ribs stay on the sand
 
 The skeleton can lose ribs on the first hit. They now tumble away and stay where they land as the skeleton steps and turns.

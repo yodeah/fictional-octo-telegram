@@ -62,9 +62,9 @@ test('GIVEN the same skeleton pose WHEN different blows break it apart THEN a th
   const { model } = await sculpted('skeleton');
   const start = model.pose('idle', 0, new Float32Array(model.size));
   const { carried } = scope.HadesLiveModel;
-  const fly = (kind: string, heavy: boolean, fatal = true) => {
+  const fly = (kind: string, heavy: boolean, hammer = false) => {
     const scatter = scope.HadesLiveSkeleton.scatter(model);
-    const hit = { x: 1, y: 0, force: heavy ? 1 : .3, heavy, kind, fatal, at: 1, age: .2 };
+    const hit = { x: 1, y: 0, force: heavy ? 1 : .3, heavy, kind, hammer, arena: { a: 10.2, b: 6.9, obstacles: [] }, at: 1, age: .2 };
     const pose = start.slice();
     scatter(pose, start, hit, 0);
     const place = (bone: number) => carried(pose, bone, model.spheres[bone]) as number[];
@@ -83,12 +83,11 @@ test('GIVEN the same skeleton pose WHEN different blows break it apart THEN a th
   assert.ok(Math.abs(thrust.displacement[1]!) < Math.abs(cut.displacement[1]!));
   assert.ok(crush.displacement[2]! > cut.displacement[2]!);
   assert.ok(crush.place(10)[0]! > cut.place(10)[0]!);
-  const rattled = fly('cut', false, false);
-  assert.deepEqual(rattled.place(10), carried(start, 10, model.spheres[10]));
-  assert.ok(rattled.place(27)[2]! < .5);
+  const hammer = fly('blunt', true, true);
+  assert.ok(hammer.place(10)[0]! > crush.place(10)[0]! * 1.5);
 });
 
-test('GIVEN a hammer blow before the first frame WHEN the skeleton is drawn THEN the broken ribs leave its guard and only dry chips fly', async () => {
+test('GIVEN a hammer blow before the first frame WHEN the skeleton is drawn THEN the ribs stay attached and only dry chips fly', async () => {
   const { duel, cast, stage, men } = await bout('skeleton-hammer', 11);
   const { HadesDraw: D, HadesRender: Render } = browser().scope;
   const [skeleton, hammer] = men;
@@ -104,50 +103,71 @@ test('GIVEN a hammer blow before the first frame WHEN the skeleton is drawn THEN
   const high = rib();
   duel.time += 2;
   stage.picture(skeleton, 0, 'idle', '', 0);
-  assert.ok(high > 1 && rib() < .5);
+  assert.ok(high > 1 && rib() > 1);
 });
 
 test('GIVEN the same model in a rematch WHEN it takes a fresh hit THEN its ribs start attached again', async () => {
   const { model, drawn, picture } = await sculpted('skeleton');
   const rib = () => scope.HadesLiveModel.carried(drawn.matrices, 27, model.spheres[27])[2];
-  const hit = { x: 1, y: 0, force: .4, heavy: false, kind: 'cut', fatal: true, at: 1, age: 2 };
+  const hit = { x: 1, y: 0, force: .4, heavy: false, kind: 'cut', arena: { a: 10.2, b: 6.9, obstacles: [] }, at: 1, age: 2 };
   picture(0, 'dead', 0, 2, { breakage: hit });
   assert.ok(rib() < .5);
   picture(0, 'idle', 0, 0, {});
-  picture(0, 'hurt:turn', 0, 0, { breakage: { ...hit, fatal: false, age: 0 } });
+  picture(0, 'hurt:turn', 0, 0, {});
   assert.ok(rib() > 1);
 });
 
-test('GIVEN the first ribs on the sand WHEN the skeleton steps, turns and takes another hit THEN the ribs stay where they landed', async () => {
-  const fight = await bout('skeleton-sword', 11);
+test('GIVEN Brutus against the skeleton WHEN the hammer lands THEN the ribs stay attached until death and the pieces scatter across the pit', async () => {
+  const fight = await bout('skeleton-hammer', 12);
   const { model, drawn } = fight.cast[0]!;
-  let first = 0, hits = 0;
-  const advance = (until: number) => {
-    while (fight.duel.time < until) fight.frame((e: { type: string; who: number }) => {
-      if (e.type === 'hit' && e.who === 0) {
-        first ||= fight.duel.time;
-        hits++;
-      }
-    });
-  };
-  const position = (point: number[]) => {
-    const [x, y, z] = scope.HadesLiveModel.carried(drawn.matrices, 27, point);
+  const position = (bone: number) => {
+    const [x, y, z] = scope.HadesLiveModel.carried(drawn.matrices, bone, model.spheres[bone]);
     const c = Math.cos(drawn.angle), s = Math.sin(drawn.angle);
     return [drawn.x + x * c + y * s, drawn.y + x * s - y * c, z];
   };
-  const points = [model.spheres[27], [0, 0, 0]];
-  while (!first && fight.duel.time < 8) advance(fight.duel.time + .01);
-  assert.equal(hits, 1);
-  advance(first + 1);
-  const landed = points.map(position), start = { x: drawn.x, y: drawn.y, angle: drawn.angle };
-  assert.ok(landed[0]![2]! < .5);
-  for (const seconds of [1.5, 2.1, 2.5, 4]) {
-    advance(first + seconds);
-    for (const [i, point] of points.entries()) {
-      const now = position(point);
-      assert.ok(Math.hypot(...now.map((value, j) => value - landed[i]![j]!)) < .001, `rib moved at ${seconds}s`);
+  let hits = 0;
+  while (fight.duel.winner === null && fight.duel.time < 20) {
+    fight.frame((e: { type: string; who: number }) => {
+      if (e.type === 'hit' && e.who === 0) hits++;
+    });
+    if (fight.men[0].dead) break;
+    for (let bone = 27; bone <= 32; bone++) {
+      const spine = 5 + Math.floor((bone - 27) / 2);
+      const rib: Float32Array = drawn.matrices.subarray(bone * 12, bone * 12 + 12);
+      const back: Float32Array = drawn.matrices.subarray(spine * 12, spine * 12 + 12);
+      // The shield can bend the trunk slightly differently at each height.
+      assert.ok(rib.every((value, i) => Math.abs(value - back[i]!) < .06));
     }
   }
-  assert.ok(hits > 1 && Math.abs(start.angle - drawn.angle) > .05);
-  assert.ok(Math.hypot(start.x - drawn.x, start.y - drawn.y) > .25);
+  assert.ok(hits > 1);
+  assert.equal(fight.duel.winner, 1);
+  assert.equal(fight.men[1].action.blow, 'side');
+  const impact = position(6), death = fight.duel.time;
+  while (fight.duel.time < death + 1.8) fight.frame();
+  const pieces = model.spheres.flatMap((sphere: number[], bone: number) => sphere[3] ? [position(bone)] : []);
+  const distances = pieces.map(([x, y]: number[]) => Math.hypot(x! - impact[0]!, y! - impact[1]!));
+  assert.ok(distances.filter((d: number) => d > 5).length > pieces.length / 2);
+  assert.ok(pieces.every(([x, y, z]: number[]) => Math.hypot(x! / fight.duel.arena.a, y! / fight.duel.arena.b) <= 1 && z! < 1));
+  const settled = [position(10), position(27), position(25), position(26)];
+  for (let i = 0; i < 30; i++) fight.frame();
+  for (const [i, bone] of [10, 27, 25, 26].entries()) {
+    assert.ok(Math.hypot(...position(bone).map((value, j) => value - settled[i]![j]!)) < .001);
+  }
+});
+
+test('GIVEN a skeleton falling in the showcase WHEN the camera closes in THEN it follows the scattered bones on a phone and desktop', async () => {
+  const { duel } = await bout('skeleton-hammer', 11);
+  const { HadesDraw: D, HadesRender: Render } = browser().scope;
+  duel.winner = 1;
+  const [victim, by] = duel.fighters;
+  Object.assign(victim, { x: 0, y: 0, dead: true });
+  Object.assign(by, { x: 2, y: 0 });
+  Render.onEvent({ type: 'death', who: 0, by: 1, dirX: -1, dirY: 0, heavy: true }, duel);
+  for (const [width, height] of [[390, 480], [1280, 640]]) {
+    Object.assign(D.state, { width, height, unit: width! / 23.6 });
+    Object.assign(D.camera, { x: 0, y: 0, zoom: 1 });
+    D.aimCamera(duel, 1);
+    assert.ok(D.camera.x < -1);
+    assert.ok(D.camera.zoom < (width! < height! ? 2.2 : 1.3));
+  }
 });

@@ -127,9 +127,16 @@
     if (kill && !reducedMotion) {
       // The slow motion slows the camera too, so it leans in on a kill faster.
       const near = 1 - Math.exp(-dt * 9), by = (portrait ? 3.5 : 1.6) / far;
+      // Follow the scatter beyond the point of impact, with enough room for both hands and the skull.
+      const scatter = S.finisher.who.bloodless;
+      if (scatter) {
+        const { x, y } = fallen.get(S.finisher.who.index);
+        kill.x += x * 1.9;
+        kill.y += y * 1.9;
+      }
       camera.x += (clamp(kill.x, -roomX - 3, roomX + 3) - camera.x) * near;
       camera.y += (clamp(kill.y * K - 1.2, -roomY - 2, roomY) - camera.y) * near;
-      camera.zoom += (by - camera.zoom) * near;
+      camera.zoom += ((scatter ? (portrait ? 2.1 : 1.25) / far : by) - camera.zoom) * near;
       S.heroSeen = false;
       return;
     }

@@ -27,8 +27,8 @@ equal-health duels. The arena uses different health for each fighter and adjusts
 The skeleton has 100 health in a duel or on a team, moves at 2.45 units per second and can block
 with its round shield. Its slash, thrust, rising cut, chop and kick deal 8, 10, 8, 12 and 4 base damage
 and 12, 10, 15, 20 and 12 stance damage respectively. Each has .22 s more windup and .20 s more
-recovery than Varro's equivalent. A hit can knock loose one pair of ribs, or two on a hard blow.
-The killing blow scatters the remaining bones and gear. The skeleton sheds no blood.
+recovery than Varro's equivalent. The ribs stay attached until the killing blow scatters
+the skeleton's bones and gear. Brutus's hammer throws them farther than other weapons. The skeleton sheds no blood.
 
 ## Premise and start
 

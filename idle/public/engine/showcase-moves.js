@@ -251,9 +251,9 @@
       const behind = Math.abs(wrap(Math.atan2(-e.dirY, -e.dirX) - victim.facing)) > 2;
       const clip = `hurt:${behind ? 'turn' : clips.loaded(`hurt:${wound}`) ? wound : lesser[wound]}`, air = airOf(lift);
       states[victim.index].hurt = { clip, falls: falls === 'back' ? 'dead' : 'dead:knees', at: duel.time, air, open: e.opening };
-      if (victim.bloodless) states[victim.index].breakage = {
+      if (victim.bloodless && victim.dead) states[victim.index].breakage = {
         age: 0, at: duel.time, x: e.dirX, y: e.dirY, force: cast[by.index].blows[name].impact.push,
-        kind: line.kind ?? 'cut', heavy: e.heavy || e.critical, fatal: victim.dead
+        kind: line.kind ?? 'cut', heavy: e.heavy || e.critical, hammer: by.weapon === 'maul' && name !== 'kick', arena: duel.arena
       };
       if (e.opening) states[victim.index].stunned = false;
       // How long he has other things to do than to fight back: flying, stumbling or getting up from his knee.

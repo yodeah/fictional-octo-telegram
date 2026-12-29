@@ -1,8 +1,8 @@
-// The skeleton's ribs can break loose while he fights. At death the whole rig comes apart.
+// Only the killing blow breaks the skeleton apart.
 // Each piece starts at the last drawn pose, with its own turn, flight and landing on the sand.
 (function () {
   const { carried, move, about } = window.HadesLiveLimbs;
-  const RIBS = [27, 28, 29, 30, 31, 32], GRAVITY = 12;
+  const GRAVITY = 12;
 
   // Keep the outside of each piece for its landing. The bounding sphere alone would leave
   // a sword floating above the ground by half its length.
@@ -16,36 +16,40 @@
   }
 
   function scatter(model) {
-    const points = supports(model), loose = new Map();
-    let last;
+    const points = supports(model);
+    let pieces;
 
     function release(bone, pose, hit, facing, place) {
       const origin = carried(pose, bone, model.spheres[bone]), turn = Math.cos(facing), side = Math.sin(facing);
       const x = hit.x * turn + hit.y * side, y = hit.x * side - hit.y * turn;
       const weight = Math.min(1.6, hit.force + (hit.heavy ? .55 : 0));
-      const spread = (.65 + weight) * (hit.fatal ? 1 : .65);
+      // Brutus's hammer throws the whole frame outwards, including the ribs behind the blow.
+      const power = hit.hammer ? 2.65 : 1.6;
+      const spread = (.65 + weight) * power;
       // A thrust drives straight through, a cut sweeps sideways, a crush kicks the pieces up.
       const across = hit.kind === 'point' ? .28 : hit.kind === 'cut' ? 1.15 : .8;
       const sideways = Math.sin(bone * 7.3) * spread * across;
-      const speed = (.5 + weight * 1.45) * (.7 + .28 * Math.cos(bone * 3.1));
-      const up = (.22 + weight) * (hit.kind === 'blunt' ? 1.7 : .85) * (1 + .55 * Math.cos(bone * 4.7));
-      const axis = [Math.cos(bone), Math.sin(bone), 0], spin = 2.8 + spread * 3.8;
+      const speed = (1.2 + weight * 1.8) * power * (.74 + .26 * Math.cos(bone * 3.1));
+      const up = (.6 + weight) * (hit.kind === 'blunt' ? 1.9 : 1.15) * (1 + .5 * Math.cos(bone * 4.7));
+      const axis = [Math.cos(bone), Math.sin(bone), 0], spin = 3.8 + spread * 2.2;
       const flight = (up + Math.sqrt(up * up + 2 * GRAVITY * (origin[2] + place[2]))) / GRAVITY;
       const start = pose.slice(bone * 12, bone * 12 + 12);
-      loose.set(bone, { hit, facing, place, origin, axis, spin, flight, start, up, vx: x * speed - y * sideways, vy: y * speed + x * sideways });
+      const vx = x * speed - y * sideways, vy = y * speed + x * sideways;
+      // Keep the landing inside the pit, even when the last blow comes against the wall.
+      const end = { x: place[0] + (origin[0] + vx * flight) * turn + (origin[1] + vy * flight) * side,
+        y: place[1] + (origin[0] + vx * flight) * side - (origin[1] + vy * flight) * turn };
+      window.HadesSimCore.constrain(hit.arena, end, model.spheres[bone][3]);
+      const dx = end.x - place[0], dy = end.y - place[1];
+      return { bone, facing, place, origin, axis, spin, flight, start, up,
+        vx: (dx * turn + dy * side - origin[0]) / flight, vy: (dx * side - dy * turn - origin[1]) / flight };
     }
 
     return function draw(pose, before, hit, facing) {
       const place = hit.place ?? [0, 0, 0];
-      if (hit !== last) {
-        last = hit;
-        const count = hit.heavy || hit.force >= .8 ? 2 : 1;
-        const parts = hit.fatal ? points.map((_, bone) => bone) : RIBS.filter(bone => !loose.has(bone)).slice(0, count);
-        for (const bone of parts) if (points[bone].length && !loose.has(bone)) release(bone, before, hit, facing, place);
-      }
-      for (const [bone, piece] of loose) {
-        const { start, origin, axis, spin, flight, up, vx, vy } = piece;
-        const age = hit.at + hit.age - piece.hit.at, t = Math.min(age, flight);
+      pieces ??= points.flatMap((coords, bone) => coords.length ? [release(bone, before, hit, facing, place)] : []);
+      for (const piece of pieces) {
+        const { bone, start, origin, axis, spin, flight, up, vx, vy } = piece;
+        const t = Math.min(hit.age, flight);
         if (piece.landed) pose.set(piece.landed, bone * 12);
         else {
           pose.set(start, bone * 12);
