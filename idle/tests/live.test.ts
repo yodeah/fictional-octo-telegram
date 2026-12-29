@@ -18,7 +18,7 @@ async function begin({ search = '?bout=sword-blades&view=3d', ...options }: Para
 }
 const until = async (done: () => boolean) => { for (let i = 0; i < 4000 && !done(); i++) await settle(); assert.ok(done()); };
 
-for (const fighter of ['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades', 'knight', 'wizard', 'demon']) test(`GIVEN the shipped model of ${fighter} WHEN it is read THEN it has every move of the pictures and stands where they do`, async () => {
+for (const fighter of ['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades', 'knight', 'wizard', 'demon', 'skeleton']) test(`GIVEN the shipped model of ${fighter} WHEN it is read THEN it has every move of the pictures and stands where they do`, async () => {
   const { scope } = browser(), model = await scope.HadesLiveModel.load(fighter);
   assert.equal(await scope.HadesLiveModel.load(fighter), model);
   // Who was never baked has no pictures to be held against.

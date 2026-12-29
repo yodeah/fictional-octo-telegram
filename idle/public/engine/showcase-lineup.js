@@ -4,6 +4,7 @@
   // for one against one, where nobody helps or gets in the way. The second name is for a bout against his own like. `fighter` is his
   // folder in sprites/showcase. `against` is the health of one who is made to be outnumbered: by one foe, two, three or four, less the friends he has.
   const men = {
+    skeleton: { fighter: 'skeleton', names: ['Skeleton', 'Stalker'], arms: 'Sword & rusted shield', weapon: 'bonesword', shield: 'round', pace: 2.45, hp: 100, alone: 100 },
     crossbow: { fighter: 'arbalest', names: ['Cassius', 'Lucius'], arms: 'Heavy crossbow', weapon: 'heavycrossbow', shield: 'none', pace: 3.6, hp: 800, alone: 790 },
     flail: { fighter: 'flail', names: ['Drusus', 'Cato'], arms: 'Flail & round shield', weapon: 'flail', shield: 'round', pace: 3.9, hp: 375, alone: 450 },
     hammer: { fighter: 'maul', names: ['Brutus', 'Gallus'], arms: 'War hammer', weapon: 'maul', shield: 'none', pace: 3.7, hp: 530, alone: 725 },
@@ -15,7 +16,7 @@
     demon: { fighter: 'demon', names: ['Azramel', 'Malphas'], arms: 'Long sword & hellfire', weapon: 'demonsword', shield: 'none', pace: 4, against: [340, 340, 800, 1450] }
   };
   // Who was never baked into pictures and exists as a 3D model only, with his colors as cast.json has them for the others.
-  const modelled = { knight: ['red', 'blue'], wizard: ['red', 'blue'], demon: ['red', 'blue'] };
+  const modelled = { skeleton: ['red', 'blue'], knight: ['red', 'blue'], wizard: ['red', 'blue'], demon: ['red', 'blue'] };
   const USUAL = [['crossbow', 'flail'], ['hammer', 'sword']], DUEL = [['blades'], ['crossbow']], COLORS = ['red', 'blue'];
   // How many a side there is room for.
   const MOST = 4;

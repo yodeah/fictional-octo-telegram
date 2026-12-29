@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-29 08:20 +0100 · A skeleton enters the arena
+
+The skeleton brings a sword, a rusted helmet and a battered shield to the 3D showcase. It moves slowly and can still land a cut. A hard blow sends its bones flying across the sand, and the fighter picker now runs from weakest to strongest.
+
+**Check:** open [Skeleton against Brutus](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=skeleton-hammer&view=3d) and watch where the hammer sends the bones.
+
 ### 2026-12-29 08:15 +0100 · Isidor steals life and calls the sun
 
 Soul Siphon sends a green spark after Isidor’s opponent and draws half the damage back as health. With Sunburst he drives his staff into the sand, sending a golden wave through shields on every side. His fire now trails curling flames, frost spreads over the fighter in fine branches and lightning forks across the arena.

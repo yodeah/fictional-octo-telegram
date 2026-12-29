@@ -230,9 +230,11 @@ public/fight.html ── <script> tags ─────────────�
      whoever is in it, up to `MOST` (`showcase-lineup.js`): dropped there, or anywhere else in the team's box, a fighter joins; tapped, the plus takes whoever is tapped next. Chosen teams
      fight again and again; "Surprise 1 v 3" takes a new line-up each time, with as many a side as stand in the picker. While it is open, or others arm, the bout stands still (`frame` in `showcase.js`). Its
      pictures, `sprites/showcase/faces.webp`, are cut from the packs by `tools/gladiator/faces.py`: run it again after a bake. Who has no packs is sculpted for it there.
+     The picker orders fighters by equal-health duels and maps their names to the sheet's original columns.
+     The skeleton has its own two portraits in `sprites/showcase/skeleton.webp`, drawn from its live model.
    - `showcase-lineup.js` says who there is (`men`, with one health for teams, `hp`, and one for a duel, `alone`), reads `?bout=` and gives every bout the next pairing. `sprites/showcase/cast.json` lists the fighters that
      are baked, with their colors: add a new one there. The next bout's packs load while this one fights. `modelled` names those who were never baked and exist
-     as 3D models only (Corvin, Isidor, Azramel): whoever chooses one switches the page to 3D, and by themselves they come only while it is in 3D.
+     as 3D models only (the skeleton, Corvin, Isidor, Azramel): whoever chooses one switches the page to 3D, and by themselves they come only while it is in 3D.
      Whoever has `against` instead of `hp` is made to be outnumbered: it is his health against one, two, three or four, and drawn by lot he comes only alone against more, in every such bout.
    - A bout starts with everybody's `stand` pack, small on every screen: they walk in and circle, and `wits.armed` allows no attack until `struck` and `blows` are
      there. Then come `more`, the large pictures man by man where the screen shows them, and the next line-up.
@@ -378,7 +380,7 @@ public/fight.html ── <script> tags ─────────────�
 
    **3D fighters.** This is the showcase's direction ([decision](showcase-plan.md#direction-real-time-3d)): new work goes into the models, and the baked pictures described above
    stay as they are. The button "3D fighters" under the arena, or `view=3d` in the address, shows the same bout with models drawn by the graphics chip in every
-   frame instead of baked pictures, for all nine fighters. It can be thrown at any time during a bout; models and pictures are only fetched once somebody wants
+   frame instead of baked pictures, for all ten fighters. It can be thrown at any time during a bout; models and pictures are only fetched once somebody wants
    to see them. `tools/gladiator/live.py` makes the models, and `live_kit.py` says what each fighter wears, holds and lets hang:
 
    ```bash
@@ -393,8 +395,12 @@ public/fight.html ── <script> tags ─────────────�
    older form, are named in `ahead` in `clips.cjs`; `live.test.ts` holds those against the keys instead.
    Paint and shade lie on the vertices: there are no textures.
    A shin and a forearm share the axis across the joint with the half above (`hinged` in `body.py`), and an elbow is carried along by its arm (`elbowOf` in `blows.cjs`), so neither jumps
-   to the other side however far it bends. `live-limbs.test.ts` holds every limb of all nine at 300 moments of every clip.
+   to the other side however far it bends. `live-limbs.test.ts` holds every limb of all ten at 300 moments of every clip.
 
+   - `tools/gladiator/skeleton.py` builds the skeleton in Blender from the legionary's rig and exported motion.
+     `skeleton.cjs` extends the windup and recovery around the fast strike. The six pairs of ribs each have their
+     own bone. `showcase-moves.js` passes the blow to `live-skeleton.js` through `live-cast.js`. Loose pieces
+     tumble from the last pose and settle on the sand. `showcase-bout.js` marks the skeleton bloodless for `render-effects.js`.
    - `live-model.js` reads that and works out the bones for any moment between two poses, the smear behind a blade and the room a fighter takes.
    - `live-limbs.js` is how arms, legs and weapons get from one pose to another, between two poses of a clip and from one move into the next: each turns about its joint
      and goes with the bone it hangs on, so nothing gets thinner on the way. `joints` in `FIGHTER.json` names them, from the trunk outward: the bone, the one it hangs on,

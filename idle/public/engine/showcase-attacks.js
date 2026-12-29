@@ -23,6 +23,13 @@
   // around   goes out from him on every side, so far; only: he begins it by himself and never picks it (showcase-demon.js)
   // casts    takes him so long that he begins it only while nobody is near; any hit breaks it off. rest, first: seconds until he can do it again, and from the beginning of a bout
   const lists = {
+    skeleton: {
+      slash: { room: 2.6, damage: 8, stance: 12, hurt: 'turn', falls: 'knees' },
+      stab: { room: 2.75, damage: 10, stance: 10, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect' },
+      rising: { room: 2.4, damage: 8, stance: 15, hurt: 'turn', falls: 'back', guard: 'right' },
+      chop: { room: 2.5, damage: 12, stance: 20, hurt: 'rock', falls: 'knees', guard: 'high' },
+      kick: { room: 2.1, damage: 4, stance: 12, unblockable: true, opens: .4, hurt: 'fold', falls: 'back', kind: 'blunt', likes: { near: 2 } }
+    },
     gladius: {
       slash: { room: 2.6, damage: 13, stance: 28, hurt: 'turn', falls: 'knees', likes: { far: 1.3 }, after: ['shove', 'rim'] },
       slam: { room: 2.5, with: 'scutum', damage: 12, stance: 42, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, likes: { winding: 2 } },
@@ -117,6 +124,7 @@
   };
   // How far each may be from his man to begin anything, for the game's own choice of the moment. `alt` is the farthest.
   const reaches = {
+    skeleton: { weapon: 'bonesword', like: 'gladius', reach: 2.95, alt: { reach: 2.8 } },
     gladius: { weapon: 'gladius', reach: 2.95, alt: { reach: 2.8 } }, maul: { weapon: 'maul', reach: 2.6, radius: 1.2, alt: { reach: 1.9 } },
     flail: { weapon: 'flail', reach: 3.2, alt: { reach: 2.75 } }, arbalest: { weapon: 'heavycrossbow', reach: 9.8, alt: {} },
     axe: { weapon: 'axe', reach: 3, alt: { reach: 2.7 } }, blades: { weapon: 'sword', reach: 3.1, alt: { reach: 4.5, lunge: 0 } },

@@ -2,7 +2,10 @@
 // two teams, or by tapping them. Beside whoever stands in a team is a small plus, the place of the next one. `teams` only knows who stands where; `picker` is what is seen of it. What happens then is up to showcase.js.
 (function () {
   const { men, MOST } = window.HadesShowcaseLineup;
-  const everyone = Object.keys(men), TEAMS = [0, 1], NAMES = ['red', 'blue'];
+  // Equal-health duels, weakest first. The sheet still has its original column order.
+  const everyone = ['skeleton', 'hammer', 'sword', 'blades', 'axe', 'knight', 'crossbow', 'flail', 'wizard', 'demon'];
+  const faces = ['crossbow', 'flail', 'hammer', 'sword', 'axe', 'blades', 'knight', 'wizard', 'demon'];
+  const TEAMS = [0, 1], NAMES = ['red', 'blue'];
   // How far a finger may stray and still tap, and how far beside a place he may be let go, in pixels.
   const STRAY = 7, BESIDE = 26;
 
@@ -49,7 +52,10 @@
 
     // The second name is for a fighter who meets his own like, as in the line-up.
     const nameOf = (man, team) => men[man].names[team && chosen.sides[0].includes(man) ? 1 : 0];
-    const paint = (node, man, team) => { node.style.backgroundPosition = `${everyone.indexOf(man) * 100 / (everyone.length - 1)}% ${team * 100}%`; };
+    const paint = (node, man, team) => {
+      node.dataset.skeleton = String(man === 'skeleton');
+      node.style.backgroundPosition = `${faces.indexOf(man) * 100 / (faces.length - 1)}% ${team * 100}%`;
+    };
     // Two names for the same movement: a change of name starts it anew.
     const play = (node, movement) => { node.dataset[movement] = ++turns % 2 ? 'odd' : 'even'; };
     const say = text => { $('hint').textContent = text; };

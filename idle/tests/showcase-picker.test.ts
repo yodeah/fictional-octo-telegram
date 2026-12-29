@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { browser, fetchedAll, open, plain, settle } from './showcase-harness.ts';
 
 type Page = ReturnType<typeof browser>;
-const CASSIUS = 0, DRUSUS = 1, BRUTUS = 2, VARRO = 3, ASTRID = 4, KALYPSO = 5, CORVIN = 6, ISIDOR = 7;
+const CASSIUS = 6, DRUSUS = 7, BRUTUS = 1, VARRO = 2, ASTRID = 4, KALYPSO = 3, CORVIN = 5, ISIDOR = 8;
 // Where each stands on the sheet of faces, as the page writes it.
 const across = (i: number, team = 0) => `${i * 100 / 8}% ${team * 100}%`;
 const choosing = (options = {}) => { const at = browser({ choose: true, ...options }); at.run('showcase'); return at; };
@@ -49,8 +49,8 @@ test('GIVEN the plain page WHEN it opens THEN it asks for the fighters, fetches 
   await fetchedAll({ show: { busy: false } });
   assert.deepEqual([picker.hidden, page.inert, back.hidden, fight.disabled, hint.textContent], [false, true, true, true, 'Drag a fighter into a team, or tap one.']);
   assert.ok(at.fetched.length && at.fetched.every(name => name.startsWith('arena/')), 'only the arena is on its way');
-  assert.deepEqual(at.ids['pool']!.children.map(one => one.children[1]!.textContent), ['Cassius', 'Drusus', 'Brutus', 'Varro', 'Astrid', 'Kalypso', 'Corvin', 'Isidor', 'Azramel']);
-  assert.deepEqual([KALYPSO, ISIDOR].map(i => card(at, i).children[0]!.style['backgroundPosition']), [across(KALYPSO), '87.5% 0%']);
+  assert.deepEqual(at.ids['pool']!.children.map(one => one.children[1]!.textContent), ['Skeleton', 'Brutus', 'Varro', 'Kalypso', 'Astrid', 'Corvin', 'Cassius', 'Drusus', 'Isidor', 'Azramel']);
+  assert.deepEqual([KALYPSO, ISIDOR].map(i => card(at, i).children[0]!.style['backgroundPosition']), [across(5), '87.5% 0%']);
   assert.deepEqual(seen(at), [[FREE], [FREE]]);
   assert.equal(slot(at, 'blue').attributes.get('aria-label'), 'Add a fighter to the blue team');
 });
@@ -59,9 +59,9 @@ test('GIVEN a fighter under a finger WHEN it is dragged into a team THEN he foll
   const at = choosing(), { ghost, picker, hint, blue } = at.ids as Record<string, any>, astrid = card(at, ASTRID), place = slot(at, 'blue');
   astrid.fire('pointerdown', middle(astrid));
   astrid.fire('pointermove', HALFWAY);
-  assert.deepEqual([ghost.hidden, ghost.style.backgroundPosition, ghost.style.transform, picker.dataset.dragging, astrid.dataset['held']], [false, across(ASTRID), 'translate(200px, 200px)', 'true', 'true']);
+  assert.deepEqual([ghost.hidden, ghost.style.backgroundPosition, ghost.style.transform, picker.dataset.dragging, astrid.dataset['held']], [false, across(4), 'translate(200px, 200px)', 'true', 'true']);
   astrid.fire('pointermove', { clientX: 580, clientY: 80 });
-  assert.deepEqual([ghost.style.backgroundPosition, place.dataset['over'], slot(at, 'red').dataset['over']], [across(ASTRID, 1), 'true', 'false'], 'a near miss will do');
+  assert.deepEqual([ghost.style.backgroundPosition, place.dataset['over'], slot(at, 'red').dataset['over']], [across(4, 1), 'true', 'false'], 'a near miss will do');
   astrid.fire('pointermove', { ...HALFWAY, pointerId: 2 });
   astrid.fire('pointerup', { ...HALFWAY, pointerId: 2 });
   assert.equal(ghost.hidden, false, 'a second finger changes nothing');
@@ -92,7 +92,7 @@ test('GIVEN a fighter under a finger WHEN it is dragged into a team THEN he foll
   assert.ok(hint.dataset.shake);
   place.fire('pointerdown', middle(place));
   place.fire('pointermove', HALFWAY);
-  assert.equal(ghost.style.backgroundPosition, across(ASTRID, 1), 'out of a team the color stays');
+  assert.equal(ghost.style.backgroundPosition, across(4, 1), 'out of a team the color stays');
   place.fire('pointerup', HALFWAY);
   assert.deepEqual(seen(at), [['Astrid', '+'], ['Drusus', 'Brutus', 'Varro', '+']], 'dragged out of the team, she is out of it and the others close up');
   drag(slot(at, 'blue', 2), middle(slot(at, 'red', 1)));

@@ -322,7 +322,9 @@
       } else floater(who, 'ABSORBED', who.wardColor || '#fff', .9);
       shoved.set(e.who, { x: who.x, y: who.y });
       const contact = strikePoint(duel, e, who);
-      if (e.style !== 'magic' && e.damage) {
+      if (who.bloodless && e.style !== 'magic' && e.damage) {
+        spray(contact.x, contact.y, contact.z, e.heavy ? 18 : 7, ['#ffe5b6', '#c4a482'], { dirX: e.dirX, dirY: e.dirY, speed: e.heavy ? 5 : 2, up: 2, size: .05, life: .45 });
+      } else if (e.style !== 'magic' && e.damage) {
         spray(contact.x, contact.y, contact.z, Math.min(40, (e.glance ? 3 : 8) + e.damage), bloods, { dirX: e.dirX, dirY: e.dirY, speed: e.heavy ? 5.5 : 3.5, stain: true, size: .075, life: .8, kind: blowKind(e, duel) });
         const along = Math.atan2(e.dirY, e.dirX);
         for (let i = 0; i < (e.glance ? 2 : e.heavy ? 12 : 6); i++) {
@@ -338,7 +340,7 @@
       if (kind === 'magic') {
         S.rings.push({ x: who.x, y: who.y, z: 1.15, r: .2, to: e.heavy || e.critical ? 1.4 : .85, age: 0, life: .2, color: rgb });
         S.impacts.push({ x: who.x, y: who.y, z: 1.2, size: e.heavy || e.critical ? 2.1 : 1.3, turn: rand(0, 6.3), age: 0, life: .17, rgb: looks[team].glow });
-      } else blowMark(kind, e, who, team, contact);
+      } else if (!who.bloodless) blowMark(kind, e, who, team, contact);
       jolt(e.heavy ? .22 : e.critical ? .16 : .07);
     } else if (e.type === 'block') {
       spray(e.x, e.y, 1.15, e.sparks ?? (e.perfect ? 30 : 14), ['#ffe9a8', '#ffb63f', '#fff'], { dirX: -e.dirX, dirY: -e.dirY, speed: 4, glowing: true, size: .05, life: .3 });
@@ -517,7 +519,7 @@
     } else if (e.type === 'death') {
       // Struck down by a blow of this instant, or by an old wound.
       const last = reactions.get(who), force = last?.time === duel.time ? last.force : 0;
-      fallen.set(e.who, { x: e.dirX, y: e.dirY, age: 0, bleeds: e.style !== 'magic', force });
+      fallen.set(e.who, { x: e.dirX, y: e.dirY, age: 0, bleeds: !who.bloodless && e.style !== 'magic', force });
       if (duel.winner !== null && !S.finisher) {
         // A little toward the killer and no more: the body falls the other way and needs the room,
         // and halfway to a distant caster is bare sand.
@@ -525,7 +527,7 @@
         // Held as an offset from the fallen, whose body the blow still slides along the sand.
         S.finisher = { who, dx: (by.x - who.x) * part, dy: (by.y - who.y) * part, age: 0 };
       }
-      if (e.style !== 'magic') {
+      if (!who.bloodless && e.style !== 'magic') {
         spray(who.x, who.y, 1.2, e.heavy ? 90 : 55, bloods, { dirX: e.dirX, dirY: e.dirY, speed: e.heavy ? 7 : 4.5, up: 3.5, stain: true, size: .09, life: 1.1 });
         splat(who.x + e.dirX * .6, who.y + e.dirY * .6, Math.atan2(e.dirY, e.dirX), e.heavy ? 3.8 : 3);
       }

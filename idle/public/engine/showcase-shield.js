@@ -10,7 +10,7 @@
   // The one table of weights, in kilograms, as the moves are made with them (tools/gladiator/weights.cjs). Behind a shield is an arm.
   const KILOS = { gladius: 1.4, scutum: 11, maul: 13, flail: 1.6, ball: 4.2, round: 4.5, arbalest: 12, axe: 3, sword: 1.5, longsword: 2.4, dagger: .6, staff: 2.8, greatsword: 3 }, ARM = 3;
   // What a fighter strikes with, if the blow does not say `with`.
-  const HOLDS = { gladius: 'gladius', maul: 'maul', flail: 'ball', arbalest: 'dagger', axe: 'axe', blades: 'sword', knight: 'longsword', wizard: 'staff', demon: 'greatsword' };
+  const HOLDS = { skeleton: 'gladius', gladius: 'gladius', maul: 'maul', flail: 'ball', arbalest: 'dagger', axe: 'axe', blades: 'sword', knight: 'longsword', wizard: 'staff', demon: 'greatsword' };
 
   /** Whether his shield is up and between him and the other, and he has his hands and his breath free to hold it there. */
   function ready(duel, f, by) {
@@ -35,6 +35,7 @@
   // The shields as the models have them in their hands: the bone each hangs on, its middle, the way it looks, how far it reaches
   // (round, or half its width and height) and how far its face stands out at each distance from the middle. Boss and rim are of iron.
   const boards = {
+    skeleton: { bone: 26, at: [.579, 1.004, 1.662], way: [.967, .252, .021], round: .54, boss: .15, face: [[0, .143], [.09, .128], [.15, .082], [.16, .05], [.47, .05], [.48, .07], [.54, .07]] },
     axe: { bone: 26, at: [.734, .998, 1.603], way: [.963, .267, .024], round: .62, boss: .17, face: [[0, .154], [.11, .15], [.2, .062], [.3, .024], [.4, .007], [.5, -.019], [.62, -.075]] },
     flail: { bone: 26, at: [.750, .987, 1.509], way: [.965, .262, .006], round: .62, boss: .15, face: [[0, .338], [.1, .10], [.2, .029], [.3, .006], [.4, -.027], [.5, -.036], [.62, -.08]] },
     gladius: { bone: 26, at: [.714, 1.041, 1.690], way: [.967, .254, .015], half: [.44, .80], boss: .17, face: [[0, .17], [.11, .14], [.2, .07], [.3, .049], [2, .049]] }

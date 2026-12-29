@@ -19,6 +19,17 @@ The [showcase](../idle/public/showcase.html?bout=wizard-sword&view=3d) has its o
   it reaches once for 36 base damage and 42 stance. It goes through guards. It is available after
   4 s and rests for 10 s between casts.
 
+## Skeleton warrior in the 3D showcase
+
+The [fighter picker](../idle/public/showcase.html?view=3d) orders fighters by their performance in
+equal-health duels. The arena uses different health for each fighter and adjusts it for team size.
+
+The skeleton has 100 health in a duel or on a team, moves at 2.45 units per second and can block
+with its round shield. Its slash, thrust, rising cut, chop and kick deal 8, 10, 8, 12 and 4 base damage
+and 12, 10, 15, 20 and 12 stance damage respectively. Each has .22 s more windup and .20 s more
+recovery than Varro's equivalent. A hit can knock loose one pair of ribs, or two on a hard blow.
+The killing blow scatters the remaining bones and gear. The skeleton sheds no blood.
+
 ## Premise and start
 
 You are a gladiator who died on the sand and fights on in hell. A new shade picks a name and an

@@ -10,6 +10,7 @@ const sheetOf = (name, fighter) => Object.keys(sheets).find(sheet => sheets[shee
 
 // Whose clips come from where, so that one fighter's are made without the others'.
 const makers = {
+  skeleton: () => require('./skeleton.cjs').samples(),
   gladius: () => gladius.samples(),
   maul: () => maul.samples(),
   flail: () => [...flail.samples(), ...close.samples().filter(clip => clip.name.startsWith('flail:')), ...reactions.samples('flail')],
@@ -21,7 +22,7 @@ const makers = {
   demon: () => demon.samples()
 };
 // Who is there as a 3D model only and has no pictures (docs/showcase-plan.md).
-const solid = ['knight', 'wizard', 'demon'];
+const solid = ['knight', 'wizard', 'demon', 'skeleton'];
 // Whose pictures are older than these moves: strike a name off with his next bake.
 const unbaked = ['flail'], added = /:hurt:(drag|knee)$/;
 const known = {}, madeFor = fighter => known[fighter] ??= makers[fighter]().filter(clip => !(unbaked.includes(fighter) && added.test(clip.name)));

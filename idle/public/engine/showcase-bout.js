@@ -15,7 +15,9 @@
   function start(line, cast, seed) {
     const duel = Sim.createBattle(line.map(({ name, weapon, shield, team }) => ({ entry: { kit: 'murmillo', weapon, reserve: weapon, shield }, name, team })), seed, Arena.map);
     // Nobody dashes here: whoever is attacked blocks, ducks or steps back, and is hit if he is too slow.
-    for (const [i, f] of duel.fighters.entries()) Object.assign(f, { hp: line[i].hp, maxHP: line[i].hp, charges: 0, maxCharges: 0 });
+    for (const [i, f] of duel.fighters.entries()) {
+      Object.assign(f, { hp: line[i].hp, maxHP: line[i].hp, charges: 0, maxCharges: 0, bloodless: line[i].fighter === 'skeleton' });
+    }
     const stage = Moves.direct(duel, cast), wits = Attacks.wits(duel, cast, duel.seed);
     const helpless = f => f.dead || f.stunnedUntil > duel.time, busy = f => helpless(f) || !!f.action || stage.guarding(f.index);
     const carry = Steps.carrier(duel, cast, stage.moment);

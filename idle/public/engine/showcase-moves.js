@@ -220,7 +220,8 @@
       // Whatever happens, he is never without a picture.
       if (!clip.loaded(name)) [name, at, angle] = ['idle', duel.time * .8, facing];
       const view = angle === undefined ? state.view : sideOf(f, state, angle), frame = clip.frameOf(name, at);
-      const image = clip.picture(view, name, frame, at, { part, bears: crossing(f, state, burden(f, state)), seen: f.seen }) ?? state.last;
+      if (state.breakage) state.breakage.age = duel.time - state.breakage.at;
+      const image = clip.picture(view, name, frame, at, { part, bears: crossing(f, state, burden(f, state)), seen: f.seen, breakage: state.breakage }) ?? state.last;
       if (!image || image.gone) return;
       state.last = image;
       const [hips, ahead, aside, high] = clip.markAt?.(name, at) ?? clip.marks[name][frame], turn = view * TURN / 16, air = height(state) * Z;
@@ -246,6 +247,10 @@
       const behind = Math.abs(wrap(Math.atan2(-e.dirY, -e.dirX) - victim.facing)) > 2;
       const clip = `hurt:${behind ? 'turn' : clips.loaded(`hurt:${wound}`) ? wound : lesser[wound]}`, air = airOf(lift);
       states[victim.index].hurt = { clip, falls: falls === 'back' ? 'dead' : 'dead:knees', at: duel.time, air, open: e.opening };
+      if (victim.bloodless) states[victim.index].breakage = {
+        age: 0, at: duel.time, x: e.dirX, y: e.dirY, force: cast[by.index].blows[name].impact.push,
+        kind: line.kind ?? 'cut', heavy: e.heavy || e.critical, fatal: victim.dead
+      };
       if (e.opening) states[victim.index].stunned = false;
       // How long he has other things to do than to fight back: flying, stumbling or getting up from his knee.
       const down = Math.max(air && air + .25, held.includes(clip) ? clips.blows[clip].seconds - .06 : 0);

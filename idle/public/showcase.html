@@ -106,6 +106,7 @@
   <script src="./engine/live-ward.js" defer></script>
   <script src="./engine/live-shaders.js" defer></script>
   <script src="./engine/live-paint.js" defer></script>
+  <script src="./engine/live-skeleton.js" defer></script>
   <script src="./engine/live-cast.js" defer></script>
   <script src="./engine/showcase-lineup.js" defer></script>
   <script src="./engine/showcase-picker.js" defer></script>
@@ -176,7 +177,9 @@
         </div>
       </div>
       <p id="hint" role="status"></p>
-      <div id="pool" role="group" aria-label="The fighters">
+      <p id="strength"><strong>Weakest to strongest</strong> in duels with equal health. In the arena, health varies by matchup. The slow skeleton can still land a cut. Heavy blows scatter its bones farther.</p>
+      <div id="pool" role="group" aria-label="The fighters, weakest to strongest">
+        <button type="button"><i></i><strong></strong><span></span></button>
         <button type="button"><i></i><strong></strong><span></span></button>
         <button type="button"><i></i><strong></strong><span></span></button>
         <button type="button"><i></i><strong></strong><span></span></button>

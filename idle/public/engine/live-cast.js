@@ -20,6 +20,7 @@
     const shown = new Float32Array(model.size), from = new Float32Array(model.size), borne = new Float32Array(model.size), canvas = document.createElement('canvas'), brush = canvas.getContext('2d');
     // One object for all his pictures, as the renderer knows him by it.
     const picture = { image: canvas, live: true, unbent: true, at: [0, 0], still };
+    let scatter, before;
     let was, doing, key = '', drawn = -1, began = -1, passes = FADE, shownNow, facing, lamp;
 
     // What he looks like now, for an afterimage.
@@ -38,7 +39,13 @@
       return name.startsWith('hurt') ? STRUCK : name.startsWith('caught') ? THROWN : name.startsWith('walk') ? SETS_OFF : calm ? Math.min(LEAVES, (clips[name].contact ?? 1) * BEFORE) : FADE;
     }
 
-    function show(name, at, angle, now, part, bears, seen) {
+    function show(name, at, angle, now, part, bears, seen, breakage) {
+      // A rematch can reuse the same model. Start whole, without blending in from the scattered pieces.
+      if (scatter && !breakage) {
+        scatter = undefined;
+        drawn = -1;
+        doing = undefined;
+      }
       const first = drawn < 0;
       if (name + part !== doing) {
         const last = shownNow;
@@ -48,6 +55,11 @@
         began = first ? -1 : now;
         passes = fadeOf(name, last);
         doing = name + part;
+      }
+      if (breakage) {
+        before ??= new Float32Array(model.size);
+        if (first) model.pose('idle', 0, before);
+        else before.set(shown);
       }
       model.pose(name, at, shown);
       const fade = (now - began) / 1000 / passes;
@@ -64,7 +76,12 @@
       const paths = part ? [] : [0, 1].map(hand => model.smear(name, at, hand, SMEAR, STEPS)).filter(Boolean);
       // What his shield or sword has to take comes on top, and is not carried on into the next movement.
       if (bears) borne.set(shown);
-      const place = paint.draw(model, bears ? (bears.on ? cross : Weight.bear)(model, borne, bears) : shown, { angle: facing, density: Math.min(FINEST, density() * finer()), blue, shadows: shadows(), paths, lamp });
+      const pose = bears ? (bears.on ? cross : Weight.bear)(model, borne, bears) : shown;
+      if (breakage) {
+        scatter ??= window.HadesLiveSkeleton.scatter(model);
+        scatter(pose, before, breakage, facing);
+      }
+      const place = paint.draw(model, pose, { angle: facing, density: Math.min(FINEST, density() * finer()), blue, shadows: shadows(), paths, lamp });
       if (!place) return;
       const { wide, high } = place;
       if (canvas.width < wide || canvas.height < high) {
@@ -90,11 +107,11 @@
       /** Body and shadow ask for the same moment one after the other: he is drawn once for both. `part` tells two stretches of a clip apart
        * that pass into each other, `bears` is what his shield takes (live-weight.js), or his sword (live-ward.js), and `seen`
        * how much of him there is to see, 0 to 1 (showcase-demon.js). */
-      picture(view, name, _frame, at, { part = '', bears, seen = 1 } = {}) {
-        const now = performance.now(), wanted = `${view} ${name}${part} ${at} ${bears?.age} ${bears?.low} ${bears?.high} ${bears?.on} ${seen}`;
+      picture(view, name, _frame, at, { part = '', bears, seen = 1, breakage } = {}) {
+        const now = performance.now(), wanted = `${view} ${name}${part} ${at} ${bears?.age} ${bears?.low} ${bears?.high} ${bears?.on} ${seen} ${breakage?.age}`;
         if (wanted !== key || began >= 0 && now - drawn > 4 || Math.abs(wrap(view * TURN / 16 - facing)) > .01 && now - drawn > 4) {
           key = wanted;
-          show(name, at, view * TURN / 16, now, part, bears, seen);
+          show(name, at, view * TURN / 16, now, part, bears, seen, breakage);
         }
         return picture;
       }

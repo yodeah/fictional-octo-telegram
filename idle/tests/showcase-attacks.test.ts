@@ -15,9 +15,9 @@ async function through(at: any) {
   return { duel, past: wits.past as string[][], line, winner: duel.winner as number };
 }
 
-test('GIVEN the list of attacks WHEN it is held against the plan THEN all nine have at least four of their own, each with all it needs', async () => {
+test('GIVEN the list of attacks WHEN it is held against the plan THEN all ten have at least four of their own, each with all it needs', async () => {
   const { lists, shared } = browser().scope.HadesShowcaseAttacks;
-  assert.deepEqual(Object.keys(lists).sort(), [...everyone, 'knight', 'wizard', 'demon'].sort());
+  assert.deepEqual(Object.keys(lists).sort(), [...everyone, 'knight', 'wizard', 'demon', 'skeleton'].sort());
   for (const [fighter, own] of Object.entries<any>(lists)) {
     assert.ok(Object.keys(own).filter(name => name !== shared).length >= 4, fighter);
     for (const [name, { room, around, damage, stance, hurt, falls, after = [], likes = {} }] of Object.entries<any>(own)) {
