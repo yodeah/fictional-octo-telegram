@@ -4,6 +4,30 @@ import { createRequire } from 'node:module';
 import { bout, scope, sculpted } from './showcase-fight.ts';
 import { browser, chip, fetchedAll } from './showcase-harness.ts';
 
+test('GIVEN the skeleton in guard and mid-swing WHEN the shoulders turn THEN both collarbones meet the arm joints', async () => {
+  const { model } = await sculpted('skeleton');
+  const { carried } = scope.HadesLiveModel;
+  const bytes = new DataView(model.mesh.buffer, model.mesh.byteOffset);
+  for (const collar of [11, 18]) {
+    const points: number[][] = [];
+    for (let i = 0; i < model.vertices; i++) {
+      const start = i * 28;
+      if (bytes.getUint8(start + 20) === collar) {
+        points.push([0, 2, 4].map(axis => bytes.getInt16(start + axis, true) * model.spread / 32767));
+      }
+    }
+    const arm = collar + 1, pivot = model.limbs.spotOf(arm);
+    for (const [clip, time] of [['idle', 0], ['slash', model.clips.slash.contact], ['brace:high', .5]] as const) {
+      const pose = model.pose(clip, time, new Float32Array(model.size));
+      const shoulder = carried(pose, arm, pivot);
+      assert.ok(points.some(point => {
+        const end = carried(pose, collar, point);
+        return Math.hypot(end[0] - shoulder[0], end[1] - shoulder[1], end[2] - shoulder[2]) < .05;
+      }), `${clip} shoulder ${arm}`);
+    }
+  }
+});
+
 test('GIVEN the weakest fighter WHEN chosen with Varro THEN the skeleton takes its place in 3D with a slower sword and less health', async () => {
   const page = browser({ choose: true, gl: chip().gl });
   page.run('showcase');

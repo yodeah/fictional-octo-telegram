@@ -404,6 +404,7 @@ public/fight.html ── <script> tags ─────────────�
    to the other side however far it bends. `live-limbs.test.ts` holds every limb of all ten at 300 moments of every clip.
 
    - `tools/gladiator/skeleton.py` builds the skeleton in Blender from the legionary's rig and exported motion.
+     Its collarbones run from the breastbone to the arm pivots. The shield and sword keep their original grip and reach.
      `skeleton.cjs` extends the windup and recovery around the fast strike. The six pairs of ribs each have their
      own bone. Only the killing blow goes from `showcase-moves.js` to `live-skeleton.js` through `live-cast.js`.
      Each piece tumbles from its last pose and settles inside the pit. It keeps the position and facing of the blow

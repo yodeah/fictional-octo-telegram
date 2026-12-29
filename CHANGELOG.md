@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-29 19:47 +0100 · A new look for the skeleton
+
+The skeleton has a sharper jaw, slimmer joints and a curved rib cage. A torn scarf and sash mark his team colours, and his rusted shield has a chipped brass rim.
+
+**Check:** open [Skeleton against Brutus](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=skeleton-hammer&view=3d) and tap Slow motion to see the skeleton raise his shield.
+
 ### 2026-12-29 19:21 +0100 · A smaller offline copy
 
 The game takes about 4 MB less to save for offline play, so it installs sooner on a slow connection. The paintings look the same and are still there without a network.
