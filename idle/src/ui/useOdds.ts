@@ -1,10 +1,11 @@
-// Runs the Gloam's practice bouts one at a time, so the screen stays responsive meanwhile.
+// Runs the Gloam's practice bouts one at a time in a worker, so the screen stays responsive meanwhile.
 
 import { useEffect, useRef, useState } from 'react';
 import { loadHades } from '../fight/arena.ts';
+import { fightAway } from '../fight/trials.ts';
 import type { BotView } from '../rules/bots.ts';
 import type { SimFighter } from '../rules/build.ts';
-import { trialBout, trialCount, trialSlots } from '../rules/odds.ts';
+import { trialCount, trialRequest, trialSlots } from '../rules/odds.ts';
 import type { Shade } from '../rules/shade.ts';
 
 /** Practice wins by bot id, filled in as they are fought. */
@@ -24,9 +25,10 @@ export function useOdds(shade: Shade, targets: BotView[], ally: SimFighter | nul
         if (cache.has(keys[n]!)) continue;
         let wins = 0;
         for (let i = 0; i < trialCount(ally); i++) {
-          await new Promise(next => setTimeout(next, 0));
+          const winner = await fightAway(sim, trialRequest(shade, v, i, ally));
+          // A bout that ends after the kit, the ally or the screen changed counts for nothing.
           if (!alive) return;
-          if (trialBout(sim, shade, v, i, ally)) wins++;
+          if (winner === 0) wins++;
         }
         cache.set(keys[n]!, wins);
         redraw(x => x + 1);

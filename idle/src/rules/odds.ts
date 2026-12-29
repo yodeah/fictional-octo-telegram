@@ -4,7 +4,7 @@ import { lineup, lineup2v2, shadeFighter, type LineupSlot, type SimFighter } fro
 import { swornFor } from './ladder.ts';
 import { botFighter } from './pk.ts';
 import type { BotView } from './bots.ts';
-import { runBout, type SimApi } from './arena/index.ts';
+import { runBout, type BoutRequest, type SimApi } from './arena/index.ts';
 import { hash } from './rng.ts';
 import { withBoons } from './boons.ts';
 import type { Shade } from './shade.ts';
@@ -19,10 +19,16 @@ export const trialSlots = (shade: Shade, v: BotView, ally: SimFighter | null = n
   ? lineup2v2(shadeFighter(shade), ally, botFighter(v), swornFor(v.bot.name, v.level, shade.seed))
   : lineup(shadeFighter(shade), botFighter(v));
 
+/** Practice bout i against this rival: who fights, with which dice and where. */
+export const trialRequest = (shade: Shade, v: BotView, i: number, ally: SimFighter | null = null): BoutRequest => {
+  const seed = hash(`${shade.seed}:odds:${v.bot.id}:${i}`) >>> 0;
+  return { slots: withBoons(trialSlots(shade, v, ally), seed), seed, map: v.hunting.zone };
+};
+
 /** Whether the shade wins practice bout i against this rival. */
 export const trialBout = (sim: SimApi, shade: Shade, v: BotView, i: number, ally: SimFighter | null = null) => {
-  const seed = hash(`${shade.seed}:odds:${v.bot.id}:${i}`) >>> 0;
-  return runBout(sim, withBoons(trialSlots(shade, v, ally), seed), seed, v.hunting.zone) === 0;
+  const { slots, seed, map } = trialRequest(shade, v, i, ally);
+  return runBout(sim, slots, seed, map) === 0;
 };
 
 /** A rival with its trial wins, the obols a win pays you and the XP it earns. */

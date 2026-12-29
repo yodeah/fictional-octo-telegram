@@ -102,6 +102,10 @@ public/fight.html ── <script> tags ─────────────�
   load so the next call starts again. Screens import it through `fight/arena.ts`, without React. One arena
   canvas is shared; the view mounted last has it, except the live hunt, which stays below a watched bout
   (`claimArena` in `fight/FightView.tsx`).
+- **The Gloam's practice bouts** run in `public/engine/odds-worker.js`, a classic worker that loads the sim scripts
+  alone (`SIM_SCRIPTS` in `adapters/arena.ts`) and fights one bout per message. `adapters/trials.ts` owns the one
+  worker. If it can't start or fails, the page fights the rest itself, yielding between bouts. The seeds and
+  lineups come from `rules/odds.ts` either way.
 - **`public/sprite-preview.html`** uses the same engine scripts to inspect champion poses over
   the Drowned Temple at phone size. It sets a pose for the renderer without stepping combat.
 - **Back button:** each screen is its own history entry (`selectTab` in `ui/Grind.tsx`). Anything that opens on

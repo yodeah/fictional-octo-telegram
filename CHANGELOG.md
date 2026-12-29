@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-29 19:11 +0100 · The Gloam answers while it sizes up rivals
+
+Scrolling and taps in the Gloam no longer stall while your odds are being worked out. The practice bouts now run in the background, with the same results and the same order as before.
+
+**Check:** open the Gloam and scroll while rows still read “Sizing them up…”.
+
 ### 2026-12-29 18:46 +0100 · How the game runs on slower devices
 
 We timed the game on a computer slowed to behave like an older phone. The Gloam stutters most while it works out your odds, and five fixes are now queued, starting there. Nothing in play changes yet.

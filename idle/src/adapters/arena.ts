@@ -68,7 +68,9 @@ const RENDER = ['kit', 'blows', 'floor', 'scenery', 'stands', 'ambient', 'themes
 // The sprites-* parts of the sprite painter load the same way, and sprites.js last.
 const SPRITES = ['kit', 'effects', 'shots', 'poses', 'limbs', 'gear', 'weapons', 'rig', 'shields', 'heads', 'hats', 'armor',
   'body'].map(part => `sprites-${part}`);
-const SCRIPTS = ['data', ...SIM, 'sim', ...SPRITES, 'sprites', 'monsters', ...RENDER, 'render'];
+/** What a headless bout needs, in load order. The practice-bout worker loads these alone. */
+export const SIM_SCRIPTS = ['data', ...SIM, 'sim'];
+const SCRIPTS = [...SIM_SCRIPTS, ...SPRITES, 'sprites', 'monsters', ...RENDER, 'render'];
 
 /** The functions the app calls on each script's global. */
 const REQUIRED = {
