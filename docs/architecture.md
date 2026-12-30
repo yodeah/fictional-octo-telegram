@@ -791,6 +791,8 @@ future upgrades, validation and recovery.
   bouts hash a seed from the save, so reloading doesn't reroll them.
 - Bots are not stored. All 240 are derived from the save's `seed` and `created`, and their level at
   any time is computed. Only what happened between you and them is saved.
+- Hunt and Highscores show the bots as of the start of the current ten seconds and share one copy of their rows
+  (`ui/Board.tsx`), so those rows are never changed in place. Your own row is read live.
 - A replay is `lineup + seed + map` run again. Stored raids keep the result too, but **an engine
   change can make an old raid replay disagree with its recorded result** (signature effects did, for a
   shade holding a unique weapon). Open Pit wagers regenerate

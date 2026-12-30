@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { botAt, botInfamy, botPit, makeBots, type BotView } from '../rules/bots.ts';
+import { botAt, botInfamy, botPit, makeBots, type Bot, type BotView } from '../rules/bots.ts';
 import { combatLevel, type Stats } from '../rules/combat.ts';
 import { shadeFighter, type SimFighter } from '../rules/build.ts';
 import type { Loadout } from '../rules/combat.ts';
@@ -26,22 +26,37 @@ function rankBy(entries: Entry[], board: BoardId): Entry[] {
       : y.stats[board] - x.stats[board] || y.totalXp - x.totalXp);
 }
 
-/** The bots as they stand now, refreshed every ten seconds, with you among them. */
+interface World { seed: number; created: number; at: number; bots: Bot[]; views: BotView[]; rows: Entry[] }
+let shared: World | null = null;
+
+/** The bots at the start of the current ten seconds, worked out once however often the screens ask.
+ * Its rows are handed out again and again, so they are never changed in place. */
+function worldAt(seed: number, created: number, now: number): World {
+  const at = Math.floor(now / 10000) * 10000;
+  const same = shared?.seed === seed && shared.created === created ? shared : null;
+  if (same?.at === at) return same;
+  const bots = same?.bots ?? makeBots(seed, created);
+  const views = bots.map(b => botAt(b, at)).filter((v): v is BotView => !!v);
+  const rows = views.map(v => {
+    const pit = botPit(v.bot, at, v.level);
+    return {
+      botId: v.bot.id, name: v.bot.name, level: v.level, totalXp: v.totalXp, stats: v.stats, cl: v.cl, you: false,
+      style: v.bot.arch.name, hunting: v.hunting.name, infamy: botInfamy(v.bot, at), pitNet: pit.net, pitBest: pit.best
+    };
+  });
+  return shared = { seed, created, at, bots, views, rows };
+}
+
+/** The bots as they stand now, refreshed every ten seconds, with you among them as you are this instant. */
 export function useWorld(shade: Shade, now: number) {
-  const bots = useMemo(() => makeBots(shade.seed, shade.created), [shade.seed, shade.created]);
-  const bucket = Math.floor(now / 10000);
-  const views = useMemo(() => bots.map(b => botAt(b, bucket * 10000)).filter((v): v is BotView => !!v), [bots, bucket]);
+  const { bots, views, rows } = worldAt(shade.seed, shade.created, now);
   const rec = pitRecord(shade);
   const you: Entry = {
     name: shade.name, level: shade.level, totalXp: shade.totalXp, stats: shade.stats, cl: combatLevel(shade.stats),
     you: true, style: 'You', hunting: '', infamy: shade.infamy ?? 0,
     pitNet: rec.returned - rec.staked, pitBest: rec.best
   };
-  const entries: Entry[] = [you, ...views.map(v => ({
-    botId: v.bot.id, name: v.bot.name, level: v.level, totalXp: v.totalXp, stats: v.stats, cl: v.cl, you: false,
-    style: v.bot.arch.name, hunting: v.hunting.name, infamy: botInfamy(v.bot, bucket * 10000),
-    pitNet: botPit(v.bot, bucket * 10000, v.level).net, pitBest: botPit(v.bot, bucket * 10000, v.level).best
-  }))];
+  const entries: Entry[] = [you, ...rows];
   const overall = rankBy(entries, 'overall');
   const index = overall.indexOf(you);
   return { bots, views, entries, rank: index + 1, total: overall.length, rival: index > 0 ? overall[index - 1] : null };

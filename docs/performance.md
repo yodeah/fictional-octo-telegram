@@ -17,7 +17,7 @@ each experiment, including when it fails. A dash means pending.
 | [268](../issues/268-offline-art.md) Re-encode the largest paintings | 15.69 MB of JPEGs in 17.70 MB of offline files | Save ≥2 MB with readable art and offline access | 4 | 6k | 6.7 | 3.98 MB saved; install 17.1 → 13.1 s at 10 Mbit/s |
 | [269](../issues/269-3d-shadows.md) Reduce the cost of 3D self-shadows | 1,486 shadow draws in 350 frames, provisional | ≥20% fewer gaps over 25 ms per second | 4 | 6k | 6.7 | None: 512 sheet not kept |
 | [270](../issues/270-raid-schedule.md) Reuse daily raid times | 1.5–2.5 ms median per 250 ms callback across screens | ≥25% less callback time with identical raids | 2 | 5k | 4.0 | Median tick 1.7 → 0.9 ms (−47%) |
-| [271](../issues/271-world-ranks.md) Reuse bot standings | 240 bots, two Pit calculations per bot per render | ≥90% fewer Pit calculations on Hunt | 2 | 4k | 5.0 | — |
+| [271](../issues/271-world-ranks.md) Reuse bot standings | 240 bots, two Pit calculations per bot per render | ≥90% fewer Pit calculations on Hunt | 2 | 4k | 5.0 | Pit calculations −98.8%; Hunt render 148 → 95 ms per 20 s |
 
 ## Initial measurements
 
@@ -93,3 +93,4 @@ attributing it to rendering.
 | [268](../issues/268-offline-art.md) | `cd75030` → the WebP commit | Headless Chrome, paced 10 Mbit/s, 3 alternating pairs | Offline files 17.70 → 13.72 MB; install 17.07 → 13.14 s | −3.98 MB, −23% install time | Not measured | Kept |
 | [269](../issues/269-3d-shadows.md) | `71dd1c7` → 512 sheet (dropped) | Apple M1, headless Chrome, 3 alternating pairs | Four fighters at 6×: 9.16 → 8.9 gaps over 25 ms a second (runs 4.2–9.9 and 2.8–13.5) | Within noise | Not measured | Dropped |
 | [270](../issues/270-raid-schedule.md) | `71dd1c7` → the schedule commit | Headless Chrome, 4× slowdown, 3 alternating pairs | Median 250 ms callback on Hunt 1.7 → 0.9 ms; identical raids | −47% | Not measured | Kept |
+| [271](../issues/271-world-ranks.md) | `6f3ccc2` → the rankings commit | Headless Chrome, 4× slowdown, 3 alternating pairs, 20 s on Hunt | Pit calculations 36,408–36,852 → 444; Hunt render 148 → 95 ms; identical ranks and tables | −98.8%, −36% render time | Not measured | Kept |

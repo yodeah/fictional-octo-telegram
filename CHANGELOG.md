@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-30 21:13 +0100 · Quicker ranks on Hunt
+
+Hunt and Highscores now count your rivals once every ten seconds and share the result, instead of starting over at every update. Your own numbers still change at once, and a slow phone spends less time drawing Hunt.
+
+**Check:** note your rank above the Journal on **Hunt**, then open **Highscores**; the same rival sits just above you.
+
 ### 2026-12-30 21:01 +0100 · Lighter ticks on Hunt
 
 The game now works out once a day when each rival might raid you, instead of four times a second. In our slow-phone test a typical update on Hunt takes about half as long, and raids come at the same times with the same rewards.
