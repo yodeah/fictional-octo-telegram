@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-30 21:01 +0100 · Lighter ticks on Hunt
+
+The game now works out once a day when each rival might raid you, instead of four times a second. In our slow-phone test a typical update on Hunt takes about half as long, and raids come at the same times with the same rewards.
+
+**Check:** start a hunt and leave it for a minute; kills, loot and raid reports behave as before.
+
 ### 2026-12-30 20:33 +0100 · The fighters keep their shadows
 
 We tried a coarser shadow on the 3D fighters to make the showcase smoother on small screens. It made no difference we could measure, so nothing in the showcase has changed.

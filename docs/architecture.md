@@ -666,6 +666,8 @@ future upgrades, validation and recovery.
 - Catching up moves `lastSeen`, and raids need the sim, so a session ticks only once the engine has
   answered (`Game.ready`; `Playing` shows no screen until then). If the engine fails to load, farming
   continues without raids.
+- The moments bots may raid are worked out once per bot list and UTC day, and each catch-up picks its window from them
+  (`rules/raid.ts`). A bot list is therefore never changed in place.
 - `tick(now)` catches up, restocks the sutlers and notes why a hunt stopped. A gap over 90 s or any raid
   is told as an away report (merged with one still open) and saved; anything less is told as moments.
 - `ui` changes the save only through `game.execute(action)`, over the session's `execute()`: catch up,

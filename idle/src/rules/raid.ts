@@ -41,30 +41,48 @@ interface Candidate { bot: Bot; at: number; day: number; i: number }
  * bot's grudges on a day, comes out nearly the same, so it seeds the generator instead. */
 const roll = (key: string) => next(hash(key))[0];
 
+/** A catch-up is capped at 48 h, which touches three UTC days at most. */
+const DAYS_KEPT = 4;
+const schedules = new WeakMap<Bot[], Map<number, Candidate[]>>();
+
+/** Every grudge any bot might spend on one UTC day, in time order. It depends on the roster and the day
+ * alone, so a day is worked out once and ticks only pick from it. */
+function scheduleOn(bots: Bot[], day: number): Candidate[] {
+  let days = schedules.get(bots);
+  if (!days) schedules.set(bots, days = new Map());
+  let out = days.get(day);
+  if (out) return out;
+  out = [];
+  for (const bot of bots) {
+    const start = raidsFrom(bot);
+    const rate = 4 * aggressionOf(bot); // grudges spent a day, on average (plan §5.8)
+    if (rate <= 0 || start >= (day + 1) * DAY) continue;
+    const whole = Math.floor(rate), frac = rate - whole;
+    const extra = roll(`${bot.name}:raid-extra:${day}`) < frac ? 1 : 0;
+    const n = whole + extra;
+    for (let i = 0; i < n; i++) {
+      const at = day * DAY + roll(`${bot.name}:raid-time:${day}:${i}`) * DAY;
+      if (at >= start) out.push({ bot, at, day, i });
+    }
+  }
+  out.sort((a, b) => a.at - b.at);
+  // Oldest asked for goes first, so a clock moved about can't pile days up.
+  if (days.size >= DAYS_KEPT) days.delete(days.keys().next().value!);
+  days.set(day, out);
+  return out;
+}
+
 /**
  * Every moment some bot might spend a grudge in `[from, to)`, before we know who it targets. Pure
  * and seeded off the bot's own name and day, so the same window always offers the same candidates.
  */
 export function raidCandidates(bots: Bot[], from: number, to: number): Candidate[] {
   if (to <= from) return [];
-  const fromDay = Math.floor(from / DAY), toDay = Math.floor(to / DAY);
   const out: Candidate[] = [];
-  for (const bot of bots) {
-    const start = raidsFrom(bot);
-    if (start > to) continue;
-    const rate = 4 * aggressionOf(bot); // grudges spent a day, on average (plan §5.8)
-    if (rate <= 0) continue;
-    for (let day = fromDay; day <= toDay; day++) {
-      const whole = Math.floor(rate), frac = rate - whole;
-      const extra = roll(`${bot.name}:raid-extra:${day}`) < frac ? 1 : 0;
-      const n = whole + extra;
-      for (let i = 0; i < n; i++) {
-        const at = day * DAY + roll(`${bot.name}:raid-time:${day}:${i}`) * DAY;
-        if (at >= from && at < to && at >= start) out.push({ bot, at, day, i });
-      }
-    }
+  for (let day = Math.floor(from / DAY); day <= Math.floor(to / DAY); day++) {
+    for (const c of scheduleOn(bots, day)) if (c.at >= from && c.at < to) out.push(c);
   }
-  return out.sort((a, b) => a.at - b.at);
+  return out;
 }
 
 interface Raider { cl: number; rate: number }
