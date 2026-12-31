@@ -73,7 +73,8 @@
       if (models.has(model)) return models.get(model);
       const shape = gl.createVertexArray();
       gl.bindVertexArray(shape);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      const vertices = gl.createBuffer(), indices = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vertices);
       gl.bufferData(gl.ARRAY_BUFFER, model.mesh, gl.STATIC_DRAW);
       const kinds = { at: [gl.SHORT, 0], normal: [gl.BYTE, 8], paint: [gl.UNSIGNED_BYTE, 12], surface: [gl.UNSIGNED_BYTE, 16] };
       for (const [i, name] of NAMES.entries()) {
@@ -84,9 +85,9 @@
       gl.vertexAttribIPointer(4, 4, gl.UNSIGNED_BYTE, 28, 20);
       gl.enableVertexAttribArray(5);
       gl.vertexAttribPointer(5, 4, gl.UNSIGNED_BYTE, true, 28, 24);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, model.faces, gl.STATIC_DRAW);
-      const held = { shape, count: model.faces.length, motion: sheet(gl, gl.RGBA32F, model.bones * 3, 1) };
+      const held = { shape, vertices, indices, count: model.faces.length, motion: sheet(gl, gl.RGBA32F, model.bones * 3, 1) };
       models.set(model, held);
       return held;
     }
@@ -212,7 +213,17 @@
       draw(model, model.pose('idle', 0, new Float32Array(model.size)), { angle: 0, density: 60 });
     }
 
-    return { canvas, draw, warm, get lost() { return lost; } };
+    function forget(model) {
+      const held = models.get(model);
+      if (!held) return;
+      gl.deleteVertexArray(held.shape);
+      gl.deleteBuffer(held.vertices);
+      gl.deleteBuffer(held.indices);
+      gl.deleteTexture(held.motion);
+      models.delete(model);
+    }
+
+    return { canvas, draw, warm, forget, get lost() { return lost; } };
   }
 
   window.HadesLivePaint = { open };

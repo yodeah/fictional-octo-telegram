@@ -9,6 +9,7 @@
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./engine/style.css">
   <link rel="stylesheet" href="./engine/showcase-picker.css">
+  <link rel="stylesheet" href="./engine/showcase-creator.css">
   <style>
     body { display: grid; min-height: 100dvh; }
     main { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 1240px; min-width: 0; padding: 14px max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
@@ -102,6 +103,7 @@
   <script src="./engine/showcase-cast.js" defer></script>
   <script src="./engine/live-limbs.js" defer></script>
   <script src="./engine/live-model.js" defer></script>
+  <script src="./engine/live-creator.js" defer></script>
   <script src="./engine/live-weight.js" defer></script>
   <script src="./engine/live-ward.js" defer></script>
   <script src="./engine/live-shaders.js" defer></script>
@@ -109,6 +111,7 @@
   <script src="./engine/live-skeleton.js" defer></script>
   <script src="./engine/live-cast.js" defer></script>
   <script src="./engine/showcase-lineup.js" defer></script>
+  <script src="./engine/showcase-creator.js" defer></script>
   <script src="./engine/showcase-picker.js" defer></script>
   <script src="./engine/showcase-feet.js" defer></script>
   <script src="./engine/showcase-shield.js" defer></script>
@@ -194,6 +197,10 @@
         <button type="button"><i></i><strong></strong><span></span></button>
         <button type="button"><i></i><strong></strong><span></span></button>
       </div>
+      <div class="my-fighter">
+        <button id="custom" type="button" hidden><i></i><strong></strong><span></span></button>
+        <button id="create" type="button">Create fighter</button>
+      </div>
       <div class="go">
         <button id="back" type="button" hidden>Back</button>
         <button id="surprise" type="button">Surprise 2 v 2</button>
@@ -202,5 +209,35 @@
     </div>
     <i id="ghost" hidden></i>
   </section>
+  <dialog id="creator" aria-labelledby="creator-title">
+    <div class="workshop">
+      <div class="figure">
+        <canvas id="figure" tabindex="0" aria-label="Gladiator in 3D. Drag or use the arrow keys to turn."></canvas>
+        <div class="turns">
+          <button type="button" id="turn-left" aria-label="Turn left">↶</button>
+          <button type="button" id="try-move" disabled>Try move</button>
+          <button type="button" id="turn-right" aria-label="Turn right">↷</button>
+        </div>
+      </div>
+      <div class="choices">
+        <h2 id="creator-title">Your gladiator</h2>
+        <label>Name <input id="fighter-name" maxlength="16" autocomplete="off"></label>
+        <label>Weapon <select id="weapon-set"><option value="">Empty hands</option></select></label>
+        <fieldset>
+          <legend>Clothes</legend>
+          <label><input id="torso" type="checkbox">Leather vest</label>
+          <label><input id="arms" type="checkbox">Bracers</label>
+          <label><input id="feet" type="checkbox">Sandals</label>
+          <label><input id="head" type="checkbox">Helmet</label>
+        </fieldset>
+        <p id="creator-status" role="status"></p>
+        <div class="actions">
+          <button id="start-over" type="button">Start over</button>
+          <button id="cancel-fighter" type="button">Cancel</button>
+          <button id="keep-fighter" type="button" class="primary" disabled>Save</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
 </body>
 </html>

@@ -45,16 +45,32 @@
   function picker({ fight, surprise, ready }) {
     const $ = id => document.getElementById(id), root = $('picker'), ghost = $('ghost');
     const slots = TEAMS.flatMap(team => [...$(NAMES[team]).children].map((node, i) => ({ node, place: [team, i] }))), cards = [...$('pool').children];
-    const chosen = teams();
+    const chosen = teams(), custom = $('custom');
+    const editor = window.HadesShowcaseCreator.creator(stored => {
+      if (!editor.saved.weapon) {
+        for (const team of TEAMS) {
+          const i = chosen.sides[team].indexOf('custom');
+          if (i >= 0) chosen.take([team, i]);
+        }
+      }
+      changed();
+      if (!stored) say('Saved for this visit only. This browser could not store your fighter.');
+    });
     // Who is held: { man, from, node, id, x, y, moved }. `dragged` keeps the click that ends a drag from counting as a tap.
     // `aim` is the team whose free place was tapped: whoever is tapped next goes there.
     let held, dragged = false, turns = 0, aim;
 
     // The second name is for a fighter who meets his own like, as in the line-up.
-    const nameOf = (man, team) => men[man].names[team && chosen.sides[0].includes(man) ? 1 : 0];
+    const nameOf = (man, team) => man === 'custom' ? editor.saved.name : men[man].names[team && chosen.sides[0].includes(man) ? 1 : 0];
     const paint = (node, man, team) => {
       const column = faces.indexOf(man);
       node.dataset.skin = man;
+      if (man === 'custom') {
+        node.style.backgroundImage = custom.children[0].style.backgroundImage;
+        node.style.backgroundSize = 'contain';
+        node.style.backgroundPosition = 'center';
+        return;
+      }
       node.style.backgroundImage = column < 0 ? `url("./sprites/showcase/${man}.webp")` : '';
       node.style.backgroundSize = column < 0 ? '100% 200%' : '';
       node.style.backgroundPosition = `${Math.max(0, column) * 100 / (faces.length - 1)}% ${team * 100}%`;
@@ -75,6 +91,7 @@
         node.setAttribute('aria-label', man ? `Take ${nameOf(man, team)} out of the ${NAMES[team]} team` : `Add a fighter to the ${NAMES[team]} team`);
       }
       for (const [i, card] of cards.entries()) TEAMS.forEach(team => { card.dataset[NAMES[team]] = String(chosen.sides[team].includes(everyone[i])); });
+      TEAMS.forEach(team => { custom.dataset[NAMES[team]] = String(chosen.sides[team].includes('custom')); });
       TEAMS.forEach(team => { $(NAMES[team]).dataset.count = chosen.sides[team].length; });
       root.dataset.ready = String(chosen.ready);
       $('fight').disabled = !chosen.ready;
@@ -100,7 +117,7 @@
 
     function put(man, place, from) {
       if (!chosen.put(man, place, from)) {
-        say(`${men[man].names[0]} can't stand twice in one team.`);
+        say(`${nameOf(man, 0)} can't stand twice in one team.`);
         play($('hint'), 'shake');
         return;
       }
@@ -109,7 +126,7 @@
     }
 
     function tap(man) {
-      const place = chosen.freeFor(man, aim), name = men[man].names[0];
+      const place = chosen.freeFor(man, aim), name = nameOf(man, 0);
       if (place) return put(man, place);
       if (chosen.full) say('Both teams are full. Drag onto a fighter to swap.');
       else say(`${name} is already in ${aim === undefined && chosen.sides.every(side => side.includes(man)) ? 'both teams' : 'that team'}.`);
@@ -180,6 +197,7 @@
       arms.textContent = men[man].arms;
       grip(card, () => ({ man }), () => tap(man));
     }
+    grip(custom, () => ({ man: 'custom' }), () => tap('custom'));
     for (const { node, place } of slots) grip(node, () => ({ man: chosen.at(place), from: place }), () => {
       if (chosen.at(place)) chosen.take(place);
       else aim = aim === place[0] ? undefined : place[0];
@@ -201,6 +219,7 @@
     $('back').addEventListener('click', close);
 
     return {
+      get saved() { return editor.saved; },
       get open() { return !root.hidden; },
       /** Lays the picker over the page. With `back`, it can be closed again without a new bout. */
       show(back) {

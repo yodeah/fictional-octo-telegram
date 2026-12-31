@@ -31,6 +31,23 @@ recovery than Varro's equivalent. The ribs stay attached until the killing blow 
 the skeleton's bones and gear. Brutus's hammer throws them farther than other weapons. The skeleton sheds no blood.
 The goblin and lesser demon bleed and fall whole.
 
+## Custom fighter in the 3D showcase
+
+The [creator](../idle/public/showcase.html?view=3d) holds one fighter per browser. The empty-handed figure can be dressed and saved.
+For a bout, choose a weapon set. The set gives the custom fighter the original's attacks, movement, defenses and health.
+The four garments affect appearance. Choose the fighter explicitly in the picker to add them to either side.
+
+| Set | Original | Duel health | Team health | Pace |
+| --- | --- | ---: | ---: | ---: |
+| Sword and tall shield | Varro | 920 | 620 | 3.9 |
+| War hammer | Brutus | 725 | 530 | 3.7 |
+| Axe and round shield | Astrid | 485 | 435 | 3.8 |
+| Sword and dagger | Kalypso | 820 | 680 | 4.4 |
+| Flail and round shield | Drusus | 450 | 375 | 3.9 |
+| Heavy crossbow | Cassius | 790 | 800 | 3.6 |
+
+These are the defaults from `idle/public/engine/showcase-lineup.js`. The lab can change them for the current tab.
+
 ## Premise and start
 
 You are a gladiator who died on the sand and fights on in hell. A new shade picks a name and an

@@ -20,14 +20,14 @@
   // Who was chosen, or how many of whoever's turn it is stand in each team; who has to be there before the bout can begin; which choice
   // this is, so that what is still under way for an older one is dropped; whether they are still arming;
   // whether the page draws yet; and when the bout last asked for has begun.
-  let wanted = asked, sizes = [2, 2], due, choice = 0, starting = false, running = false, ready;
+  let wanted = asked, sizes = [2, 2], due, choice = 0, starting = false, running = false, ready, fighter;
   const rosters = {};
   // The small pictures do wherever the large ones would only be shrunk again; everywhere else they come first.
   const wide = window.innerWidth, density = Math.min(wide, 1240) / 23.6 * 1.29 * Math.min(window.devicePixelRatio, 2), small = wide < 700 || density < 75;
   // What has been fetched, or given up, during this bout, and when to ask for the weapons again.
   const tried = new Set();
   let again = 0;
-  const castOf = line => line.map(({ fighter, color }) => ({ fighter, team: color }));
+  const castOf = line => line.map(({ fighter, color, look }) => ({ fighter, team: color, look }));
 
   function begin() {
     bout = Bout.start(troupe.line, troupe.cast, seed++);
@@ -235,7 +235,7 @@
   // How the button says what the fighters are now: pictures, or 3D models.
   function label(text = '3D fighters', busy = false) {
     $('solid').textContent = text;
-    $('solid').disabled = busy;
+    $('solid').disabled = busy || troupe.line.some(one => one.look);
     $('solid').setAttribute('aria-pressed', String(hall.solid));
   }
 
@@ -347,13 +347,14 @@
     begin();
   }
 
-  const flatless = line => line.some(one => Lineup.modelled[one.fighter]);
+  const flatless = line => line.some(one => one.look || Lineup.modelled[one.fighter]);
   // Whose turn it is. Unless they were chosen, those without pictures take part only while the others are models too.
-  const draws = () => Lineup.lineOf(roster.next(sides => hall.solid || !flatless(Lineup.lineOf(sides))));
+  const draws = () => Lineup.lineOf(roster.next(sides => hall.solid || !flatless(Lineup.lineOf(sides))), fighter);
 
   // New teams, and a new count of who won. Those who were chosen fight again and again; without them, others come each time.
   function choose(sides, many = sizes) {
     [wanted, sizes, due] = [sides, many, undefined];
+    fighter = picker.saved;
     wins.fill(0);
     tally();
     ready = open();
@@ -369,7 +370,8 @@
     surprise: many => choose(undefined, many),
     // They come while somebody still looks at them, so that the bout begins the sooner. What fails is asked for again then.
     ready: sides => {
-      const line = Lineup.lineOf(sides);
+      const line = Lineup.lineOf(sides, picker.saved);
+      if (line.some(one => one.look)) return;
       // Nobody's pictures are fetched for a bout that will be in 3D.
       if (flatless(line) && !hall.solid) for (const { fighter } of line) Model.load(fighter).catch(() => {});
       else hall.load(castOf(line)).catch(() => {});

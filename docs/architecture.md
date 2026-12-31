@@ -238,6 +238,11 @@ public/fight.html ── <script> tags ─────────────�
      pictures, `sprites/showcase/faces.webp`, are cut from the packs by `tools/gladiator/faces.py`: run it again after a bake. Who has no packs is sculpted for it there.
      The picker orders fighters by equal-health duels and maps their names to the sheet's original columns.
      The three warriors have their own portraits in `sprites/showcase/FIGHTER.webp`, drawn from each live model with red above blue.
+   - **Create fighter** opens `showcase-creator.js` from the picker. It keeps one named fighter in `ash.showcase.creator.v1` in local storage.
+     The saved name, weapon set and four clothing switches live apart from the game save. A draft can be turned, reset, tested and cancelled.
+     The empty-handed figure can be saved and dressed. Equipping one of the six original sets makes the card available to either team.
+     `lineOf` takes the saved look for an explicit `custom` slot. Its `fighter` and `weapon` come from the set so shields, attacks, wards and
+     health use the original profile. The page snapshots the look at team selection, keeps the bout in 3D and leaves the surprise roster alone.
    - `showcase-lineup.js` says who there is (`men`, with one health for teams, `hp`, and one for a duel, `alone`), reads `?bout=` and gives every bout the next pairing. `sprites/showcase/cast.json` lists the fighters that
      are baked, with their colors: add a new one there. The next bout's packs load while this one fights. `modelled` names those who were never baked and exist
      as 3D models only (the skeleton, goblin, lesser demon, Corvin, Isidor, Azramel): whoever chooses one switches the page to 3D, and by themselves they come only while it is in 3D.
@@ -409,6 +414,11 @@ public/fight.html ── <script> tags ─────────────�
    A shin and a forearm share the axis across the joint with the half above (`hinged` in `body.py`), and an elbow is carried along by its arm (`elbowOf` in `blows.cjs`), so neither jumps
    to the other side however far it bends. `live-limbs.test.ts` holds every limb of all twelve at 300 moments of every clip.
 
+   - `tools/gladiator/creator.py` builds the neutral figure and fits it to the six weapon rigs. Run it in Blender after the original models.
+     `custom.bin` includes the neutral pose. Each `custom-SET.bin` ends at the triangles and uses the named rig's motion through `live-model.js`.
+     The accompanying JSON names the pieces, their vertex and triangle ranges, rest transforms and cloth nets. The short rag rides the waist,
+     thighs and the rig's own cloth. `live-creator.js` selects the visible triangles from a shared mesh. `live-paint.js` releases the buffers
+     of replaced previews and departing custom fighters. See the [creator plan](character-creator-plan.md).
    - `tools/gladiator/skeleton.py` builds the skeleton in Blender from the legionary's rig and exported motion.
      Its collarbones run from the breastbone to the arm pivots. The shield and sword keep their original grip and reach.
      `skeleton.cjs` extends the windup and recovery around the fast strike. The six pairs of ribs each have their

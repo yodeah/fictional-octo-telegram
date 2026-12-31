@@ -1,10 +1,10 @@
 ---
 title: Create a fresh gladiator in the 3D showcase
-status: open
+status: in-progress
 depends_on: []
 priority: 55
 tokens: 10k
-tags: [open-issue, ready]
+tags: [open-issue, in-progress]
 source: docs/character-creator-plan.md
 ---
 

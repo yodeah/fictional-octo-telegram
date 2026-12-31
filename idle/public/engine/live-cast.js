@@ -126,12 +126,12 @@
     // What the slower steps (showcase-pace.js) leave out: first some sharpness, which nobody sees on a phone, then the shadows a man throws on himself.
     const shadows = () => step() < 3, finer = () => step() < 2 && !options.small ? FINER : step() < 5 ? FINE : COARSE;
     let paint;
-    const flat = one => !solid && !only.includes(one.fighter), flats = cast => cast.filter(flat);
+    const flat = one => !solid && !one.look && !only.includes(one.fighter), flats = cast => cast.filter(flat);
 
     // The graphics chip is only woken once somebody wants to see models.
     const able = () => (paint ??= Paint.open() ?? null) !== null;
-    async function sculpted({ fighter, team }) {
-      const model = await Model.load(fighter);
+    async function sculpted({ fighter, team, look }) {
+      const model = await (look ? window.HadesLiveCreator.outfit(look) : Model.load(fighter));
       // The chip takes in the model and learns to draw it now, while nobody waits for the next picture.
       paint.warm(model);
       return { ...sculpt(model, paint, { blue: team === 'blue', density, shadows, finer }), model };
@@ -161,6 +161,7 @@
         get used() { return man.flat?.used ?? 0; },
         leave() {
           man.flat?.leave();
+          if (one.look) paint.forget(man.live.model);
           if (men.includes(man)) men.splice(men.indexOf(man), 1);
         }
       };
@@ -191,7 +192,7 @@
 
     // Until nobody here lacks what he needs to be seen that way. Others may come in meanwhile.
     async function whole(way) {
-      for (let lacking; (lacking = men.filter(man => way() || only.includes(man.one.fighter) ? !man.live : !man.flat)).length;) await complete(lacking, way());
+      for (let lacking; (lacking = men.filter(man => way() || man.one.look || only.includes(man.one.fighter) ? !man.live : !man.flat)).length;) await complete(lacking, way());
     }
     async function complete(lacking, wanted) {
       const cast = lacking.map(man => man.one);

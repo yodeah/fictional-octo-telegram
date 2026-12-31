@@ -1,10 +1,10 @@
 ---
 title: Dress the custom gladiator piece by piece
-status: open
+status: in-progress
 depends_on: [273]
 priority: 54
 tokens: 10k
-tags: [open-issue, blocked]
+tags: [open-issue, in-progress]
 source: docs/character-creator-plan.md
 ---
 

@@ -11,6 +11,13 @@ type Listener = (e: any) => unknown;
 
 /** Something on the page: a button, a line of text, a list. */
 class Element {
+  checked = false; clientWidth = 340; clientHeight = 460; width = 0; height = 0;
+  showModal() { this.hidden = false; }
+  close() { this.hidden = true; }
+  select() {}
+  append(node: Element) { this.children.push(node); }
+  getContext() { return { clearRect() {}, drawImage() {} }; }
+  toDataURL() { return 'data:image/png;base64,portrait'; }
   textContent = ''; content = ''; hidden = false; disabled = false; inert = false; value = 0; box = { left: 0, top: 0, right: 0, bottom: 0 };
   style: Record<string, string> = {}; dataset: Record<string, unknown> = {}; attributes = new Map<string, string>();
   children: Element[];
@@ -97,6 +104,8 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
   const page = renderPage(), scope = page.scope as any;
   const ids = Object.fromEntries(['again', 'slow', 'retry', 'loading', 'gate', 'bar', 'result', 'winner', 'verdict', 'score', 'fps', 'about', 'late', 'weapons', 'teams', 'page', 'picker', 'hint', 'ghost', 'back', 'surprise', 'fight', 'solid', 'tuned'].map(id => [id, new Element()]));
   ids['cards'] = new Element(8);
+  for (const id of ['create', 'creator', 'figure', 'fighter-name', 'weapon-set', 'keep-fighter', 'try-move', 'creator-status', 'torso', 'arms', 'feet', 'head', 'turn-left', 'turn-right', 'cancel-fighter', 'start-over']) ids[id] = new Element();
+  ids['custom'] = new Element(3);
   for (const card of ids['cards'].children) card.children = [new Element(), new Element()];
   // The picker: two teams with four places each beside each other, and the fighters below them, 100 pixels apart.
   const cards = readFileSync(new URL('showcase.html', folder), 'utf8').split('id="pool"')[1]!.split('</div>')[0]!.match(/<button/g)!.length;
@@ -112,6 +121,7 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
   // A canvas of the page's own. Only a browser with `gl` can draw models on it.
   const make = () => {
     const made = fakeCanvas(page.trace), flat = made.getContext;
+    Object.assign(made, { toDataURL: () => 'data:image/png;base64,portrait' });
     return Object.assign(made, { getContext: (kind: string) => kind === 'webgl2' ? gl && Object.assign(gl, { canvas: made }) : flat(), addEventListener: (name: string, listener: Listener) => { lost[name] = listener; } });
   };
   const lost: Record<string, Listener> = {};
@@ -151,8 +161,8 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
     if (name === 'showcase' && !ids['picker']!.hidden && !choose) ids['surprise']!.click();
   };
   for (const part of ['pace', 'ground', 'crowd', 'life', 'fire', 'blood', 'bats', 'magic', 'sparks', 'arena', 'cast']) run(`showcase-${part}`);
-  for (const part of ['limbs', 'model', 'weight', 'ward', 'shaders', 'paint', 'skeleton', 'cast']) run(`live-${part}`);
-  for (const part of ['lineup', 'picker', 'feet', 'shield', 'ward', 'steps', 'openings', 'spells', 'guile', 'demon', 'attacks', 'tune']) run(`showcase-${part}`);
+  for (const part of ['limbs', 'model', 'creator', 'weight', 'ward', 'shaders', 'paint', 'skeleton', 'cast']) run(`live-${part}`);
+  for (const part of ['lineup', 'creator', 'picker', 'feet', 'shield', 'ward', 'steps', 'openings', 'spells', 'guile', 'demon', 'attacks', 'tune']) run(`showcase-${part}`);
   run('showcase-moves');
   run('showcase-bout');
   if (!drawn) Object.assign(scope.HadesRender, { draw() {}, onEvent() {} });

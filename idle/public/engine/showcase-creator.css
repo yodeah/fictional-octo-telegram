@@ -1,0 +1,55 @@
+/* A fighter of your own, beside the team picker. */
+.my-fighter, .turns, .actions { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.my-fighter { max-width: 100%; }
+.my-fighter button, #creator button, #creator input, #creator select { min-height: 44px; min-width: 44px; }
+#custom { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; column-gap: 8px; text-align: left; padding: 2px 10px; cursor: grab; touch-action: none; user-select: none; }
+#custom i { grid-row: span 2; width: 48px; background: none center / contain no-repeat; }
+#picker #custom i { background-size: contain; background-position: center; }
+#custom strong, #custom span { overflow-wrap: anywhere; }
+#custom span { font-size: 13px; color: #e8d8c5; }
+#custom[data-red="true"] { border-color: #ff6a5c; }
+#custom[data-blue="true"] { border-color: #5cb8ff; }
+#picker i[data-skin="custom"] { background-size: contain; background-position: center; }
+#picker .side span, #cards strong, #result span { overflow-wrap: anywhere; }
+
+#creator { width: min(840px, 96vw); max-width: 100%; max-height: 96dvh; padding: 0; border: 1px solid #ac7744; border-radius: 12px; color: #fff3e3; background: #1b1220; }
+#creator::backdrop { background: #09050bcc; }
+.workshop { display: grid; grid-template-columns: 1.1fr 1fr; }
+.figure, .choices { min-width: 0; padding: 20px; }
+.figure { display: grid; grid-template-rows: 1fr auto; gap: 10px; background: radial-gradient(ellipse at 50% 70%, #783420ac, #1a101af2 75%), url("../sprites/arena/floor-small.webp") center / cover; }
+#figure { display: block; width: 100%; height: 100%; min-height: 0; cursor: grab; touch-action: none; }
+.turns button { font-size: 20px; }
+#try-move { font-size: 16px; }
+.choices { display: grid; align-content: center; gap: 12px; }
+.choices h2 { margin: 0; color: #ffce86; font: bold 28px Georgia, serif; }
+.choices label { display: grid; gap: 4px; font-size: 16px; }
+#fighter-name, #weapon-set { width: 100%; padding: 6px 10px; border: 1px solid #76585c; border-radius: 4px; color: inherit; background: #291d2e; font: inherit; }
+.choices fieldset { display: grid; grid-template-columns: repeat(2, 1fr); padding: 0; margin: 0; border: 0; }
+.choices legend { padding: 0 0 4px; }
+.choices fieldset label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+#creator input[type="checkbox"] { width: 20px; height: 20px; min-width: 0; min-height: 0; margin: 0; accent-color: #ffce86; }
+.choices fieldset label { min-height: 44px; }
+#creator-status { margin: 0; min-height: 2.5em; color: #e1ccbd; font-size: 15px; line-height: 1.25; }
+.actions button { flex: 1; padding: 6px; }
+#creator .primary { min-width: 72px; }
+@media (max-width: 720px) {
+  #picker .table { gap: 6px; }
+  #picker #strength { font-size: 13px; }
+  #picker #pool i { width: min(100%, 7.6dvh); }
+  #picker #pool button { padding-bottom: 4px; }
+  #picker .side { height: clamp(92px, 13dvh, 185px); }
+  .workshop { grid-template-columns: minmax(0, 1fr); }
+  .figure, .choices { padding: 10px 14px; gap: 6px; }
+  .figure { grid-template-rows: clamp(180px, 35dvh, 360px) auto; }
+  .choices h2 { font-size: 22px; }
+  .choices > label { grid-template-columns: 4em minmax(0, 1fr); align-items: center; }
+  .choices fieldset { column-gap: 6px; }
+  .choices fieldset label { font-size: 15px; }
+  #creator-status { min-height: 1.25em; font-size: 14px; }
+  .actions { gap: 6px; }
+  .actions button { font-size: 15px; }
+  .my-fighter { gap: 5px; }
+  #custom { grid-template-columns: 38px minmax(0, 1fr); padding: 2px 6px; }
+  #custom i { width: 38px; }
+  .my-fighter button { font-size: 15px; }
+}

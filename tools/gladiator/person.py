@@ -106,9 +106,10 @@ def posed(s):
         wrist = H - unit(H - E) * .10
         low = ((e0, h0, body.limb_axes(e0, h0, ahead)), (E, wrist, body.hinged(E, wrist, up)))
         out += limb(v, *low, G['arm']) * man.weight('lowerarm_' + t)[:, None]
-        # Open hands cannot hold a sword: they shrink into the closed ones that can.
-        stump = limb(h0 + (v - h0) * .25, *low, G['arm'])
-        out += stump * man.weight('hand_' + t, *(f'{f}_{t}' for f in FINGERS))[:, None]
+        # In the creator's empty-handed stance the fingers hang past the wrist.
+        fingers = v if G.get('relaxed') else h0 + (v - h0) * .25
+        hand = limb(fingers, *low, G['arm'])
+        out += hand * man.weight('hand_' + t, *(f'{f}_{t}' for f in FINGERS))[:, None]
 
         T, K, F = (s.j[k + tag] for k in ('hip', 'knee', 'foot'))
         A = F + vec(0, 0, .115)

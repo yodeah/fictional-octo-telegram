@@ -4,6 +4,61 @@ Open [the showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showca
 
 The first playable version ends at step 3. Skin color comes in step 4, hairstyles and hair color in step 5. The initial choices below are proposed starting points.
 
+## Implementation and progress
+
+**2026-12-31 · Started on `codex/showcase-creator` from `b7334f7`.** Steps 1–3 are one release. Work in the isolated checkout at `work/creator-3d`. Check off work as it passes, add dated notes for decisions and results, and update the issue queue at each handoff.
+
+**13:14 · First playable build.** The neutral figure and all six weapon sets load in the editor. The saved sword fighter joined Varro in 3D at 375 × 812 and 1280 × 800. The first turntable review showed a loose hem on the axe lunge and a low vest neckline. The next export tightens the waist binding and raises the vest. The automated combinations and seeded fights are next.
+
+**13:19 · Integration.** The rag now follows the thighs and waist with the hem free to swing. The clothing layers have independent shading. The mesh checks passed for all 112 combinations, and six seed-11 duels against Varro matched the original event sequence, damage and winner. Next are the final visual checks, full suite and merge.
+
+**16:17 · Preview.** Checked the bare and armed figures, portrait, reload, picker and controls in Chrome at 375 × 812 and 1280 × 800. The 1024 × 740 team bout with the custom axe fighter and Kalypso against Brutus and Varro finished at 36.92 s. Checked the slow-motion control and the hammer preview. In a short 24-frame sample on Apple M1 with Metal, the original lineup ran at 62 fps and the custom lineup at 61 fps. The first software-rendered run timed out at 1 fps. Created a shade, started a hunt and finished a Fight Sim bout.
+
+**16:19 · Release checks.** All 1,108 tests passed with local server access. The first run stalled in the capture tests when the local server was restricted. Lint, typecheck and build passed. The next steps are the commit hook, merge and live check.
+
+Rebuild the figure and all six sets from the root after a rig or gear change.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b -t 3 --factory-startup --python-exit-code 1 -P tools/gladiator/creator.py
+```
+
+### 1 · A fresh fighter
+
+- [x] Build a neutral pose with relaxed arms, a bare scalp, distinct facial features and bare feet. Fit an uneven, tied wrap over the hips.
+- [x] Export the neutral model and name the body, rag and clothing ranges. Identify skin and preserve the original paint for later tinting.
+- [x] Give the picker a **Create fighter** entry and an editor with a live turntable, drag and keyboard rotation, name, reset, save and cancel.
+- [x] Store one versioned record separately from the game. Validate on read and write, handle storage failure and restore a portrait after reload.
+- [x] Check the empty-handed fighter from front, back and sides. Exercise cancellation, reset, failed loads and private browsing.
+
+### 2 · Weapons and motion
+
+- [x] Fit the same figure to Varro's rig and carry the sword and shield on their original bones. Use the existing motion directly.
+- [x] Bind the rag to the waist, then check the first duel for grip, contact, feet, coverage and recovery.
+- [x] Add hammer, axe, blades, flail and crossbow. Check the chain, shield, bowstring, dagger, quiver and bolts in motion.
+- [x] Select an entire set or empty hands. Play a move on demand. Keep a complete preview while loading and discard stale selections.
+- [x] Place a saved custom fighter on either team. Resolve the combat profile for the chosen set, display the name and portrait, and use 3D throughout.
+- [x] Test all sets against the original data and seeded bouts. Check a mirror match, a team fight, switching equipment and returning to empty hands.
+
+### 3 · Clothing
+
+- [x] Fit a leather vest, paired bracers, sandals and an open helmet. Make each a removable layer on every rig.
+- [x] Keep clothes and weapons independent through changes, reload, reset, portrait and bout. Retain the rag underneath.
+- [x] Check all combinations for valid geometry, weights and bounds. Check raised knees, wrists, shoulders, head and feet in motion.
+- [x] Bound the number of assembled models in memory and release their graphics buffers. Check fast swaps and a four-fighter bout.
+- [x] Run the full tests, typecheck, build and preview. Check desktop and phone layouts, the game start, hunt and a completed Fight Sim bout. Record results here.
+- [ ] Merge the checked branch into main, push and verify the live 3D page. Mark 272–274 done and refresh the queue.
+
+### 4 · Skin tone, later
+
+- [ ] Define named tones, preserve the original as default and validate old records. Use the marked skin paint to preserve facial details and shading.
+- [ ] Add accessible swatches and check each tone under the arena light on both teams, with clothing, in portraits and on reload.
+
+### 5 · Hair, later
+
+- [ ] Fit cropped, tied and braided styles to the scalp, with bald as the default. Bind long strands to the head and spine or the available hair motion.
+- [ ] Add hair color with named swatches, preserve highlights and keep a hidden style under a helmet. Restore it on removal.
+- [ ] Check saved colors, hairstyles, combat clearance and portraits. Repeat the release checks for each later step.
+
 | Step | What you can do | Issue |
 | --- | --- | --- |
 | 1 | Create, turn, name and save a fighter wearing only the rag | [272](../issues/272-bare-gladiator.md) |
@@ -39,7 +94,7 @@ Start with Varro's sword and tall shield. Prove one full duel before adding the 
 
 **Empty hands** removes the entire set and returns to the neutral preview. Allow saving and dressing in this state. For a bout, show **Choose a weapon** until a complete set is equipped. This keeps the first release within the existing combat styles. A separate unarmed fighting style would need its own attacks and contact checks.
 
-Use the selected fighter's rig as the target. Adapt the rest-pose mapping from the outfit mixing prototype. For each shared bone, transform the new mesh from its own rest pose into the weapon rig's rest pose, blending by vertex weights. Match bones by name. Fit the rag to the target waist net, including the crossbow's split cloth. Keep the donor's weapon geometry, hand transforms, chain, bowstring, clips, joints, edges and contact marks together. Recompute the assembled mesh bounds.
+Use the selected fighter's rig as the target. Build the new figure directly on each rig's rest joints in Blender, using the same body and face for every set. Fit the rag to the waist and thigh bones and the target waist net, including the crossbow's split cloth. Keep the donor's weapon geometry, hand transforms, chain, bowstring, clips, joints, edges and contact marks together. Export each set with room for all its clothing. The browser shares the original motion and selects the visible triangles.
 
 Give the custom slot its own identity in [showcase-lineup.js](../idle/public/engine/showcase-lineup.js). Resolve the chosen set's combat profile at bout start, including attacks, reach, shield, wards, pace and health. Check every lookup that uses the fighter key, especially [showcase-moves.js](../idle/public/engine/showcase-moves.js) and [showcase-shield.js](../idle/public/engine/showcase-shield.js). Keep the selected appearance on the live model through the whole bout, including afterimages and the fallen pose.
 

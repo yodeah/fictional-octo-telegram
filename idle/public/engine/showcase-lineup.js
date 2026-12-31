@@ -31,15 +31,17 @@
     return sides?.length === 2 && sides.every(side => side.length) ? sides : null;
   }
 
-  function healthOf(man, own, foes, duel) {
-    const { against, alone, hp } = men[man];
+  function healthOf({ against, alone, hp }, own, foes, duel) {
     return against ? against[Math.max(0, foes - own)] : duel ? alone : hp;
   }
 
   /** Everyone in a bout, with everything known of each. */
-  function lineOf(sides) {
+  function lineOf(sides, saved) {
     const duel = sides.every(({ length }) => length === 1);
-    const line = sides.flatMap((side, team) => side.map(man => ({ ...men[man], man, team, color: COLORS[team], hp: healthOf(man, side.length, sides[1 - team].length, duel) })));
+    const line = sides.flatMap((side, team) => side.map(man => {
+      const profile = man === 'custom' ? { ...men[saved.weapon], names: [saved.name, saved.name], look: saved } : men[man];
+      return { ...profile, man, team, color: COLORS[team], hp: healthOf(profile, side.length, sides[1 - team].length, duel) };
+    }));
     for (const [i, one] of line.entries()) one.name = one.names[line.slice(0, i).filter(other => other.man === one.man).length % 2];
     return line;
   }
@@ -50,7 +52,7 @@
   /** Whose turn it is, bout after bout, with so many in each team, [2, 2] or [1, 3]. `baked` says in which colors each fighter exists, `asked` are the sides somebody chose. */
   function roster(baked, asked, sizes = [2, 2]) {
     const here = Object.keys(men).filter(man => baked[men[man].fighter]);
-    if (asked?.flat().every(man => here.includes(man))) return { pairings: [asked], next: () => asked };
+    if (asked?.flat().every(man => man === 'custom' || here.includes(man))) return { pairings: [asked], next: () => asked };
     const wears = (man, team) => baked[men[man].fighter].includes(COLORS[team]);
     const [reds, blues] = sizes.map((many, team) => groups(here.filter(man => wears(man, team)), many));
     const pairs = fits => reds.flatMap(red => blues.filter(blue => fits(red, blue)).map(blue => [red, blue]));

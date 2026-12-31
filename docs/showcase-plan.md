@@ -15,6 +15,12 @@ everything below that says otherwise.
 - The lava arena is a painted ground with cut-outs, and stays.
 - New fighters are models only. Corvin (`knight`) is the first: no packs, no entry in `cast.json`, but one in `modelled` (`showcase-lineup.js`) and `solid` (`clips.cjs`).
 
+## Custom fighter
+
+The [creator](character-creator-plan.md) opens in the team picker. Name and dress a new gladiator, choose a weapon set and try a move.
+The short rag stays on under all four clothing choices. A saved fighter with a weapon can join either team, including against the original
+owner of the weapon. Each set uses that fighter's existing moves. Skin tone and hair are later steps.
+
 ## Stages
 
 In this order. The prompt at the end works through them by itself, and picks up at the first open one whenever it is started again.

@@ -434,7 +434,7 @@ def slimmed(model, verts, normals, much):
     return out
 
 
-def lightened(model):
+def lightened(model, layers=None):
     """Every piece in few triangles, each vertex on at most four bones."""
     s, light, offset, worn = model.s, [], 0, {part.name for part in model.parts}
     for number, (part, (first, weights)) in enumerate(zip(model.parts, bind(model))):
@@ -454,8 +454,11 @@ def lightened(model):
                       'bones': top + first, 'weights': value / value.sum(1, keepdims=True)})
         offset += len(verts)
     # Weapons lie on nobody's skin: what they shade is themselves.
-    for held in (False, True):
-        pile = [one for one in light if (one['number'] in model.stiff and one['part'].name not in ('Belt sheath', 'Quiver', 'Quiver bolts') or one['part'].name in model.kit.get('bow', ())) == held]
+    if layers is None:
+        layers = [one['number'] in model.stiff and one['part'].name not in ('Belt sheath', 'Quiver', 'Quiver bolts')
+                  or one['part'].name in model.kit.get('bow', ()) for one in light]
+    for kind in dict.fromkeys(layers):
+        pile = [one for one, layer in zip(light, layers) if layer == kind]
         shift, faces = 0, []
         for one in pile:
             faces.append(one['faces'] - one['faces'].min() + shift)
@@ -575,7 +578,7 @@ def grown(model, light):
     return size
 
 
-def write(model, output, light, motion, clips, rig=None):
+def write(model, output, light, motion, clips, rig=None, pieces=None):
     """FIGHTER.bin: vertices (28 bytes each), triangles, then the poses; FIGHTER.json says how to read them."""
     join = lambda key: np.concatenate([one[key] for one in light])
     verts, faces, count = join('verts'), join('faces'), sum(len(one['verts']) for one in light)
@@ -594,7 +597,7 @@ def write(model, output, light, motion, clips, rig=None):
     weights[:, 0] += 255 - weights.sum(1)
     table['bones'], table['weights'] = join('bones'), weights
     # A number for each of a bone's twelve, a scale for turns and one for places.
-    turns, places = float(np.abs(motion[:, :, :, :3]).max()), float(np.abs(motion[:, :, :, 3]).max())
+    turns, places = float(np.abs(motion[:, :, :, :3]).max()), float(np.abs(motion[:, :, :, 3]).max()) or 1.
     poses = np.round(motion / np.array((turns, turns, turns, places)) * 32767).astype('<i2')
     # How far what hangs on a bone reaches, to know how large a picture must be.
     bones, spheres = join('bones'), []
@@ -618,6 +621,11 @@ def write(model, output, light, motion, clips, rig=None):
         head['rig'] = rig
     else:
         blob += poses.tobytes()
+    if pieces is not None:
+        head['pieces'] = pieces
+        head['names'] = model.names
+        head['rest'] = [m[:3].round(6).tolist() for m in model.rest]
+        head['nets'] = [[name, net.first, net.size] for (name, _), net in model.nets.items()]
     (output / f'{weapon}.bin').write_bytes(blob)
     (output / f'{weapon}.json').write_text(json.dumps(head, separators=(',', ':')) + '\n')
     print('WROTE', weapon, len(blob), 'bytes', flush=True)

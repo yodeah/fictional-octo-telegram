@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-31 16:18 +0100 · Create your own gladiator
+
+Start with a barefoot fighter in a short rag, give them a name and add a vest, bracers, sandals or a helmet. Choose one of six weapon sets to borrow its moves, then save your fighter and put them on either team.
+
+**Check:** open the [3D showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?view=3d), choose **Create fighter**, pick a war hammer and tap **Try move**. Save, add your fighter and an opponent, then tap **Fight!**
+
 ### 2026-12-31 13:42 +0100 · Corvin gets both hands on his sword
 
 Corvin's left arm no longer disappears into his breastplate: both gauntlets stay on the grip, whichever way he faces. He stands taller, lifts the sword over his head for the great cut, pulls it back before he strikes with the pommel, and charges with his arm folded behind his shoulder. He also flows back into his guard after a move instead of freezing for a moment.
