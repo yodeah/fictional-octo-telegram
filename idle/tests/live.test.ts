@@ -18,7 +18,7 @@ async function begin({ search = '?bout=sword-blades&view=3d', ...options }: Para
 }
 const until = async (done: () => boolean) => { for (let i = 0; i < 4000 && !done(); i++) await settle(); assert.ok(done()); };
 
-for (const fighter of ['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades', 'knight', 'wizard', 'demon', 'skeleton']) test(`GIVEN the shipped model of ${fighter} WHEN it is read THEN it has every move of the pictures and stands where they do`, async () => {
+for (const fighter of ['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades', 'knight', 'wizard', 'demon', 'skeleton', 'goblin', 'lesser']) test(`GIVEN the shipped model of ${fighter} WHEN it is read THEN it has every move of the pictures and stands where they do`, async () => {
   const { scope } = browser(), model = await scope.HadesLiveModel.load(fighter);
   assert.equal(await scope.HadesLiveModel.load(fighter), model);
   // Who was never baked has no pictures to be held against.
@@ -26,7 +26,7 @@ for (const fighter of ['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades', 
   assert.equal(existsSync(baked), !(fighter in scope.HadesShowcaseLineup.modelled));
   const index = existsSync(baked) ? JSON.parse(readFileSync(baked, 'utf8')) : { marks: {}, blows: {}, sheets: {} };
   // The models go ahead of the pictures: they have moves of their own, and some in another shape.
-  const own = moves.of(fighter), ahead = (name: string) => own.find(clip => clip.name === name)!.ahead;
+  const own = moves.of(model.rig ?? fighter), ahead = (name: string) => own.find(clip => clip.name === name)!.ahead;
   assert.deepEqual(Object.keys(model.clips).sort(), own.map(clip => clip.name).sort());
   assert.ok(Object.keys(index.marks).every(name => name in model.clips));
   for (const { name, times, contact, seconds } of own) if (times) assert.deepEqual(plain([model.clips[name].times, model.clips[name].contact ?? null, model.clips[name].seconds]), [times, contact ?? null, seconds], `${name} as it is keyed`);

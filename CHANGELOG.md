@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-31 11:09 +0100 · Goblin and lesser demon
+
+The goblin and lesser demon join the 3D showcase with the skeleton's sword strikes, kicks and shield blocks. Look for the goblin's long ears and the demon's curved horns among the first three fighters.
+
+**Check:** choose both warriors in the [showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?view=3d) and tap Slow motion to see them block each other's blows.
+
 ### 2026-12-30 21:13 +0100 · Quicker ranks on Hunt
 
 Hunt and Highscores now count your rivals once every ten seconds and share the result, instead of starting over at every update. Your own numbers still change at once, and a slow phone spends less time drawing Hunt.

@@ -172,6 +172,9 @@ class Sculpture:
         self.tube([(-.05,-.28,0), (-.05,.28,0)], .032, DARK)
         for t in a[3::12]:
             self.oval((.069, .45*np.cos(t), .45*np.sin(t)), (.015,.021,.021), BRASS, .6)
+        self.shield_mark()
+
+    def shield_mark(self):
         for side in (-1, 1):
             self.tube([(.055, -.26, side*.17), (.055, -.14, side*.275), (.055, 0, side*.32),
                        (.055,.14,side*.275), (.055,.26,side*.17)], [.012,.029,.035,.029,.012], CLOTH)
@@ -187,6 +190,9 @@ class Sculpture:
                        (.082, side*.047, -.231), (.064, 0, -.228)], [.046,.034,.031,.034])
             self.tube([(-.068, side*.186, -.118), (-.087, side*.144, -.204),
                        (.043, side*.058, -.224)], .032)
+        self.belt()
+
+    def belt(self):
         angle = np.arange(32)*math.tau/32
         def belt(z, size):
             return np.stack([.178*size*np.cos(angle), .327*size*np.sin(angle), z+.015*np.cos(2*angle)], 1)
@@ -313,15 +319,7 @@ class Sculpture:
     def body(self, rig, rest):
         self.use(10, rest[10])
         self.skull()
-        self.use(3, rest[3])
-        self.pelvis()
-        for i in range(3, 10):
-            self.use(i, rest[i])
-            self.tube([(0,0,-.116),(0,0,.116)], .046)
-            for height in (-.048,.048):
-                self.oval((0,0,height), (.067,.069,.04))
-                self.rod((-.029,0,height), (-.091,0,height-.024), .017)
-        self.chest(rest)
+        self.trunk(rest)
         for tag, side in [('L', 1), ('R', -1)]:
             for kind in ('upper', 'lower', 'thigh', 'calf'):
                 self.limb(kind, list(rig).index(kind+tag), side, rest)
@@ -336,6 +334,20 @@ class Sculpture:
         self.use(26, rest[26])
         self.shield()
         self.use(25, rest[25])
+        self.sword()
+
+    def trunk(self, rest):
+        self.use(3, rest[3])
+        self.pelvis()
+        for i in range(3, 10):
+            self.use(i, rest[i])
+            self.tube([(0,0,-.116),(0,0,.116)], .046)
+            for height in (-.048,.048):
+                self.oval((0,0,height), (.067,.069,.04))
+                self.rod((-.029,0,height), (-.091,0,height-.024), .017)
+        self.chest(rest)
+
+    def sword(self):
         self.tube([(-.19,0,0),(.12,0,0)], .043, DARK)
         self.oval((-.19,0,0), (.065,.062,.059), RUST)
         self.oval((.105,0,0), (.042,.16,.052), RUST)
@@ -346,7 +358,7 @@ class Sculpture:
         self.rings([[(x,y,z) for y,z in [(w*.5,0),(0,h*1.18),(-w*.5,0),(0,-h*1.18)]] for x,w,h in blade], IRON, .75)
 
 
-def build():
+def build(skins=None):
     Studio(samples=1)
     clips = json.loads(subprocess.check_output(['node', '-p', 'JSON.stringify(require(process.argv[1]).of("skeleton"))', str(HERE/'clips.cjs')]))
     pose = live.open_stance(next(c for c in clips if c['name']=='idle')['poses'][0])
@@ -354,8 +366,11 @@ def build():
     rig = live.skeleton(s, person.man)
     kit = KITS['gladius']
     rest = [*rig.values(), *(m for m, _ in kit['held'](s, pose))]
-    sculpture = Sculpture()
-    sculpture.body(rig, rest)
+    if skins:
+        motion, clips = live.kept(MODELS, 'skeleton')
+        for name, sculpt in skins.items():
+            export(name, sculpt(), rig, rest, kit, motion, clips, 'skeleton')
+        return
     motion, source = live.kept(MODELS, 'gladius')
     told = {}
     for clip in clips:
@@ -363,7 +378,14 @@ def build():
         old = source[name]
         assert old['count'] == len(clip['poses'])
         told[name] = {**old, **{k: clip[k] for k in ('times','contact','seconds','impact') if k in clip}}
-    model = SimpleNamespace(weapon='skeleton', kit=kit, rest=rest, names=list(rig), held=len(rig))
+    # Each pair of ribs follows its section of spine until the blow that breaks it loose.
+    bones = [*range(len(rest)), 5, 5, 6, 6, 7, 7]
+    export('skeleton', Sculpture(), rig, rest, kit, motion[:,bones], told)
+
+
+def export(name, sculpture, rig, rest, kit, motion, clips, parent=None):
+    sculpture.body(rig, rest)
+    model = SimpleNamespace(weapon=name, kit=kit, rest=rest, names=list(rig), held=len(rig))
     light, offset = [], 0
     for number, (bone, part) in enumerate(sculpture.parts):
         count = len(part.verts)
@@ -373,10 +395,7 @@ def build():
     air = live.shaded(np.vstack([p['verts'] for p in light]), np.vstack([p['normals'] for p in light]), np.vstack([p['faces'] for p in light]), rays=10)
     for p in light:
         p['air'], air = air[:len(p['verts'])], air[len(p['verts']):]
-    # Each pair of ribs follows its section of spine until the blow that breaks it loose.
-    bones = [*range(len(rest)), 5, 5, 6, 6, 7, 7]
-    live.write(model, MODELS, light, motion[:,bones], told)
-    print('SHIELD', rest[26], flush=True)
+    live.write(model, MODELS, light, motion, clips, parent)
 
 
 if __name__ == '__main__':

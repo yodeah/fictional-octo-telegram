@@ -19,11 +19,12 @@
     return [i, next, next > i ? Math.min(1, Math.max(0, (at - times[i]) / (times[next] - times[i]))) : 0];
   }
 
-  /** Reads what live.py wrote. */
-  function decode(head, buffer) {
+  /** A skin supplies its own mesh and bounds, with the original rig's motion and weapon anchors. */
+  function decode(head, buffer, rig) {
+    if (rig) head = { ...rig, ...head };
     const { vertices, triangles, bones, poses, turns, places, clips, spheres, joints } = head;
     const from = vertices * VERTEX, faces = new Uint16Array(buffer, from, triangles * 3);
-    const motion = new Int16Array(buffer, from + triangles * 6, poses * bones * PART), size = bones * PART;
+    const motion = rig?.motion ?? new Int16Array(buffer, from + triangles * 6, poses * bones * PART), size = bones * PART;
     const scale = Float32Array.from({ length: PART }, (_, i) => (i % 4 === 3 ? places : turns) / 32767);
 
     const held = new Float32Array(size), own = new Float32Array(PART);
@@ -105,7 +106,7 @@
     /** The middle of his trunk, which every shadow on him is measured from. */
     const middle = matrices => carried(matrices, TRUNK, spheres[TRUNK].slice(0, 3));
 
-    return { ...head, limbs, mesh: new Uint8Array(buffer, 0, from), faces, size, bytes: buffer.byteLength, pose, bone, markAt, smear, box, middle };
+    return { ...head, limbs, mesh: new Uint8Array(buffer, 0, from), faces, motion, size, bytes: buffer.byteLength, pose, bone, markAt, smear, box, middle };
   }
 
   const known = new Map();
@@ -117,7 +118,8 @@
   /** A fighter by the name of his folder. Fetched once; what failed is asked for again the next time. */
   function load(fighter) {
     if (!known.has(fighter)) {
-      const coming = Promise.all([read(`${fighter}.json`).then(r => r.json()), read(`${fighter}.bin`).then(r => r.arrayBuffer())]).then(([head, buffer]) => decode(head, buffer));
+      const coming = Promise.all([read(`${fighter}.json`).then(r => r.json()), read(`${fighter}.bin`).then(r => r.arrayBuffer())])
+        .then(async ([head, buffer]) => decode(head, buffer, head.rig ? await load(head.rig) : undefined));
       known.set(fighter, coming);
       coming.catch(() => known.delete(fighter));
     }

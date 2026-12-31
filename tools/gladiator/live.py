@@ -575,7 +575,7 @@ def grown(model, light):
     return size
 
 
-def write(model, output, light, motion, clips):
+def write(model, output, light, motion, clips, rig=None):
     """FIGHTER.bin: vertices (28 bytes each), triangles, then the poses; FIGHTER.json says how to read them."""
     join = lambda key: np.concatenate([one[key] for one in light])
     verts, faces, count = join('verts'), join('faces'), sum(len(one['verts']) for one in light)
@@ -609,10 +609,16 @@ def write(model, output, light, motion, clips):
         m = model.rest[hands[-1]]
         edges.append([np.round(m[:3, 3] + m[:3, 0] * far, 4).tolist() for far in edge[1:]] if edge else None)
     output.mkdir(parents=True, exist_ok=True)
-    blob = table.tobytes() + faces.astype('<u2').tobytes() + poses.tobytes()
-    (output / f'{weapon}.bin').write_bytes(blob)
+    blob = table.tobytes() + faces.astype('<u2').tobytes()
     head = {'vertices': count, 'triangles': len(faces), 'bones': motion.shape[1], 'poses': len(motion), 'spread': spread, 'turns': turns, 'places': places,
             'hands': hands, 'edges': edges, 'spheres': spheres, 'joints': joints(model), 'clips': clips}
+    if rig:
+        # A skin only needs the vertices, faces and bounds of its own sculpture.
+        head = {key: head[key] for key in ('vertices', 'triangles', 'spread', 'spheres')}
+        head['rig'] = rig
+    else:
+        blob += poses.tobytes()
+    (output / f'{weapon}.bin').write_bytes(blob)
     (output / f'{weapon}.json').write_text(json.dumps(head, separators=(',', ':')) + '\n')
     print('WROTE', weapon, len(blob), 'bytes', flush=True)
 

@@ -4,6 +4,60 @@ import { createRequire } from 'node:module';
 import { bout, scope, sculpted } from './showcase-fight.ts';
 import { browser, chip, fetchedAll } from './showcase-harness.ts';
 
+test('GIVEN the goblin and lesser demon WHEN they are chosen together THEN each has its own mesh and both use one skeleton rig', async () => {
+  const page = browser({ choose: true, gl: chip().gl });
+  page.run('showcase');
+  const cards = page.ids['pool']!.children;
+  cards[1]!.click();
+  cards[2]!.click();
+  page.ids['fight']!.click();
+  const show = page.scope.HadesShowcase;
+  await show.ready;
+  await fetchedAll({ show });
+  const [goblin, lesser] = show.cast.map((man: { model: object }) => man.model);
+  const skeleton = await page.scope.HadesLiveModel.load('skeleton');
+  assert.equal(show.hall.solid, true);
+  assert.deepEqual([page.ids['red']!, page.ids['blue']!].map(team => team.children[0]!.children[0]!.dataset.skin), ['goblin', 'lesser']);
+  assert.equal(page.fetched.filter(file => file === 'models/skeleton.bin').length, 1);
+  assert.notDeepEqual(goblin.mesh, lesser.mesh);
+  for (const skin of [goblin, lesser]) {
+    assert.equal(skin.motion, skeleton.motion);
+    assert.equal(skin.clips, skeleton.clips);
+    assert.equal(skin.bytes, skin.vertices * 28 + skin.triangles * 6);
+    assert.ok(skin.faces.every((index: number) => index < skin.vertices));
+    assert.ok(skin.spheres[10][3] > 0 && skin.spheres[26][3] > 0);
+    for (const clip of ['slash', 'stab', 'rising', 'chop', 'kick', 'brace:high', 'brace:deflect']) {
+      const pose = (model: typeof skeleton) => model.pose(clip, .36, new Float32Array(model.size));
+      assert.deepEqual(pose(skin), pose(skeleton));
+    }
+  }
+});
+
+test('GIVEN each warrior against Varro WHEN the seed is the same THEN blows and blocks match and only the skeleton scatters', async () => {
+  async function fight(name: string) {
+    const { duel, frame, men, cast, wits } = await bout(`${name}-sword`, 11);
+    const events: string[] = [];
+    while (duel.winner === null && duel.time < 40) {
+      frame((event: { type: string; who: number; damage?: number }) => {
+        if (['hit', 'block', 'death'].includes(event.type)) events.push(`${duel.time} ${event.type} ${event.who} ${event.damage}`);
+      });
+    }
+    assert.equal(duel.winner, 1);
+    assert.ok(events.some(e => e.includes('block 0')));
+    assert.equal(men[0].bloodless, name === 'skeleton');
+    for (let i = 0; i < 100; i++) frame();
+    const { model, drawn, shown } = cast[0]!;
+    const last = shown.at(-1)!;
+    const whole = model.pose(last.name, last.at, new Float32Array(model.size));
+    const matrices: Float32Array = drawn.matrices;
+    assert.equal(matrices.every((value, i) => value === whole[i]), name !== 'skeleton');
+    return { events, moves: [...wits.past[0]] };
+  }
+  const original = await fight('skeleton');
+  assert.deepEqual(await fight('goblin'), original);
+  assert.deepEqual(await fight('lesser'), original);
+});
+
 test('GIVEN the skeleton in guard and mid-swing WHEN the shoulders turn THEN both collarbones meet the arm joints', async () => {
   const { model } = await sculpted('skeleton');
   const { carried } = scope.HadesLiveModel;
@@ -33,8 +87,8 @@ test('GIVEN the weakest fighter WHEN chosen with Varro THEN the skeleton takes i
   page.run('showcase');
   const cards = page.ids['pool']!.children;
   cards[0]!.click();
-  cards[2]!.click();
-  assert.equal(page.ids['red']!.children[0]!.children[0]!.dataset.skeleton, 'true');
+  cards[4]!.click();
+  assert.equal(page.ids['red']!.children[0]!.children[0]!.dataset.skin, 'skeleton');
   page.ids['fight']!.click();
   const show = page.scope.HadesShowcase;
   await show.ready;

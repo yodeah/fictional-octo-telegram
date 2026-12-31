@@ -3,7 +3,7 @@
 (function () {
   const { men, MOST } = window.HadesShowcaseLineup;
   // Equal-health duels, weakest first. The sheet still has its original column order.
-  const everyone = ['skeleton', 'hammer', 'sword', 'blades', 'axe', 'knight', 'crossbow', 'flail', 'wizard', 'demon'];
+  const everyone = ['skeleton', 'goblin', 'lesser', 'hammer', 'sword', 'blades', 'axe', 'knight', 'crossbow', 'flail', 'wizard', 'demon'];
   const faces = ['crossbow', 'flail', 'hammer', 'sword', 'axe', 'blades', 'knight', 'wizard', 'demon'];
   const TEAMS = [0, 1], NAMES = ['red', 'blue'];
   // How far a finger may stray and still tap, and how far beside a place he may be let go, in pixels.
@@ -53,8 +53,11 @@
     // The second name is for a fighter who meets his own like, as in the line-up.
     const nameOf = (man, team) => men[man].names[team && chosen.sides[0].includes(man) ? 1 : 0];
     const paint = (node, man, team) => {
-      node.dataset.skeleton = String(man === 'skeleton');
-      node.style.backgroundPosition = `${faces.indexOf(man) * 100 / (faces.length - 1)}% ${team * 100}%`;
+      const column = faces.indexOf(man);
+      node.dataset.skin = man;
+      node.style.backgroundImage = column < 0 ? `url("./sprites/showcase/${man}.webp")` : '';
+      node.style.backgroundSize = column < 0 ? '100% 200%' : '';
+      node.style.backgroundPosition = `${Math.max(0, column) * 100 / (faces.length - 1)}% ${team * 100}%`;
     };
     // Two names for the same movement: a change of name starts it anew.
     const play = (node, movement) => { node.dataset[movement] = ++turns % 2 ? 'odd' : 'even'; };
