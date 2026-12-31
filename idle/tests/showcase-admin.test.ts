@@ -282,3 +282,10 @@ test('GIVEN the showcase’s scripts load in an order that works WHEN the lab lo
   assert.equal(lab.pop(), 'showcase-admin');
   assert.deepEqual(lab, show.filter(name => lab.includes(name)));
 });
+
+test('GIVEN the showcase WHEN teams are chosen or a bout is on THEN the lab can be opened, and leads back', () => {
+  const page = (name: string) => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8'), show = page('showcase.html');
+  const [deck, picker] = [show.match(/<div class="deck">[^]*?<\/div>/)![0], show.match(/<section id="picker"[^]*?<\/section>/)![0]];
+  for (const part of [deck, picker]) assert.match(part, /<a class="lab" href="\.\/showcase-admin\.html">Showcase lab<\/a>/);
+  assert.match(page('showcase-admin.html'), /<a href="\.\/showcase\.html[^"]*"[^>]*>Back to the showcase<\/a>/);
+});

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-31 20:17 +0100 · The way into the showcase lab
+
+The showcase now has a **Showcase lab** button, both where you choose your fighters and under the fight. There you can turn every fighter around in 3D, play his moves and change his numbers. On a small phone the last row of buttons no longer hides behind the bar with **Fight!**.
+
+**Check:** open the [showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?view=3d), tap **Showcase lab** and go back with the link at the top.
+
 ### 2026-12-31 17:12 +0100 · Your saved look in the arena
 
 The portrait in the team picker shows your gladiator's skin tone and hairstyle. You can try different colors and weapons in the editor, then cancel to return to the last look you saved.

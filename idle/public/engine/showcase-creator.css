@@ -63,7 +63,10 @@
   .my-fighter { gap: 5px; }
   #custom { grid-template-columns: 38px minmax(0, 1fr); padding: 2px 6px; }
   #custom i { width: 38px; }
-  .my-fighter button { font-size: 15px; }
+  .my-fighter :is(button, .lab) { font-size: 15px; line-height: 1.15; }
+  /* A long name is cut short: the row stays one row, above the bar with the fight button. */
+  .my-fighter #custom { flex: 0 1 auto; min-width: 0; }
+  #custom :is(strong, span) { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }
 @media (max-width: 368px) {
   .palette { display: grid; }

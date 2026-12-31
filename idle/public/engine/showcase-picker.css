@@ -92,6 +92,8 @@
   #picker .table { gap: 7px; padding-top: 8px; }
   #pool i { width: min(90%, 8dvh); }
   #pool button { padding-bottom: 5px; }
+  /* What it says besides would push the last buttons under the bar. */
+  #strength span { display: none; }
   .go { position: sticky; bottom: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
