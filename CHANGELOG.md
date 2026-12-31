@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-31 12:01 +0100 · Plans for a custom gladiator
+
+The 3D showcase plan starts with a new gladiator wearing a short rag. You’ll be able to dress them and pick a weapon that brings its own fighting moves. Skin tone, hairstyles and hair color come later.
+
+**Check:** open [the showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?view=3d) and choose **Fighters** to see the six weapon sets planned for the creator.
+
 ### 2026-12-31 11:09 +0100 · Goblin and lesser demon
 
 The goblin and lesser demon join the 3D showcase with the skeleton's sword strikes, kicks and shield blocks. Look for the goblin's long ears and the demon's curved horns among the first three fighters.
