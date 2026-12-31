@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-31 16:33 +0100 · Keep your gladiator between bouts
+
+The showcase remembers one gladiator in your browser. You can change their weapon while keeping the clothes you picked, or choose **Empty hands** to dress them before deciding how they fight.
+
+**Check:** save your gladiator, reload the [showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?view=3d) and tap **Edit fighter**. Choose **Start over** to see them in the rag again, then **Cancel** to keep your saved look.
+
 ### 2026-12-31 16:18 +0100 · Create your own gladiator
 
 Start with a barefoot fighter in a short rag, give them a name and add a vest, bracers, sandals or a helmet. Choose one of six weapon sets to borrow its moves, then save your fighter and put them on either team.

@@ -16,6 +16,8 @@ The first playable version ends at step 3. Skin color comes in step 4, hairstyle
 
 **16:19 · Release checks.** All 1,108 tests passed with local server access. The first run stalled in the capture tests when the local server was restricted. Lint, typecheck and build passed. The next steps are the commit hook, merge and live check.
 
+**16:33 · Steps 1–3 complete.** The creator is on `codex/showcase-creator` at `1ed4e78`, based on Corvin's update `20e411b`. The hook covered all 279 changed JavaScript and TypeScript lines. The integrated build passed 1,115 tests, typecheck and build. In the 375 × 812 preview, Nero with sword and dagger beat Corvin in 36.83 s. The next planned work is the skin editor in [275](../issues/275-creator-skin.md), then hair in [276](../issues/276-creator-hair.md).
+
 Rebuild the figure and all six sets from the root after a rig or gear change.
 
 ```sh

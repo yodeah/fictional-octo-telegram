@@ -4,7 +4,7 @@ status: open
 depends_on: [274]
 priority: 53.8
 tokens: 8k
-tags: [open-issue, blocked]
+tags: [open-issue, ready]
 source: docs/character-creator-plan.md
 ---
 

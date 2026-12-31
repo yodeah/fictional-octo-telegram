@@ -1,10 +1,10 @@
 ---
 title: Equip the custom gladiator and reuse the six weapon styles
-status: in-progress
+status: done
 depends_on: [272]
 priority: 54.2
 tokens: 12k
-tags: [open-issue, in-progress]
+tags: [done]
 source: docs/character-creator-plan.md
 ---
 
