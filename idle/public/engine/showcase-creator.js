@@ -1,18 +1,18 @@
 // One fighter belongs to this browser. The picker uses the saved look, the editor works on a draft.
 (function () {
   const { men } = window.HadesShowcaseLineup;
-  const { outfit, slots } = window.HadesLiveCreator;
+  const { outfit, slots, appearance, skinTones, hairColors } = window.HadesLiveCreator;
   const key = 'ash.showcase.creator.v1';
   const sets = ['sword', 'hammer', 'axe', 'blades', 'flail', 'crossbow'];
   const front = Math.PI * .42;
   const $ = id => document.getElementById(id);
 
-  /** @typedef {{name: string, weapon: string, rig: string, torso: boolean, arms: boolean, feet: boolean, head: boolean}} Look */
+  /** @typedef {{name: string, weapon: string, rig: string, torso: boolean, arms: boolean, feet: boolean, head: boolean, skin: string, hair: string, color: string}} Look */
   /** @param {Partial<Look> | null} value */
   function clean(value) {
     const name = typeof value?.name === 'string' ? value.name.trim().slice(0, 16) : '';
     const weapon = sets.includes(value?.weapon) ? value.weapon : '';
-    return { name: name || 'Gladiator', weapon, rig: weapon ? men[weapon].fighter : '',
+    return { name: name || 'Gladiator', weapon, rig: weapon ? men[weapon].fighter : '', ...appearance(value),
       torso: value?.torso === true, arms: value?.arms === true, feet: value?.feet === true, head: value?.head === true };
   }
 
@@ -27,8 +27,8 @@
 
   function write(look) {
     try {
-      const { name, weapon, torso, arms, feet, head } = look;
-      window.localStorage.setItem(key, JSON.stringify({ v: 1, name, weapon, torso, arms, feet, head }));
+      const { name, weapon, torso, arms, feet, head, skin, hair, color } = look;
+      window.localStorage.setItem(key, JSON.stringify({ v: 1, name, weapon, torso, arms, feet, head, skin, hair, color }));
       return true;
     } catch {
       return false;
@@ -59,6 +59,29 @@
     const name = $('fighter-name'), weapon = $('weapon-set'), save = $('keep-fighter'), move = $('try-move');
     const [portrait, title, arms] = $('custom').children;
     let saved = read(), draft, model, paint, turn, held, request = 0, playing = 0;
+    const hair = $('hair-style');
+
+    function swatches(id, palette) {
+      const row = $(id + '-swatches');
+      for (const [label, color] of Object.entries(palette)) {
+        const choice = document.createElement('button');
+        choice.type = 'button';
+        choice.title = label;
+        choice.setAttribute('aria-label', label);
+        choice.style.backgroundColor = color;
+        choice.addEventListener('click', () => {
+          draft[id] = label;
+          refresh();
+        });
+        row.append(choice);
+      }
+      return () => {
+        $(id + '-name').textContent = draft[id];
+        for (const choice of row.children) choice.setAttribute('aria-pressed', String(choice.title === draft[id]));
+      };
+    }
+
+    const showSkin = swatches('skin', skinTones), showColor = swatches('color', hairColors);
     for (const set of sets) {
       const option = document.createElement('option');
       option.value = set;
@@ -98,6 +121,9 @@
     async function refresh() {
       const mine = ++request;
       playing++;
+      showSkin();
+      showColor();
+      $('hair-color').hidden = draft.hair === 'bald';
       save.disabled = move.disabled = true;
       status.textContent = 'Fitting equipment…';
       if (!ready()) {
@@ -112,7 +138,8 @@
         show();
         save.disabled = false;
         move.disabled = !draft.weapon;
-        status.textContent = draft.weapon ? 'Drag to turn. Try a strike.' : 'Drag to turn. Choose a weapon to fight.';
+        status.textContent = draft.head && draft.hair !== 'bald' ? 'Hair tucked under the helmet.'
+          : draft.weapon ? 'Drag to turn. Try a strike.' : 'Drag to turn. Choose a weapon to fight.';
       } catch {
         if (mine === request) status.textContent = 'Could not load this look. Choose again.';
       }
@@ -122,6 +149,7 @@
       draft = clean(value);
       name.value = draft.name;
       weapon.value = draft.weapon;
+      hair.value = draft.hair;
       for (const slot of slots) $(slot).checked = draft[slot];
       turn = front;
       return refresh();
@@ -177,6 +205,10 @@
     });
     weapon.addEventListener('change', () => {
       draft = clean({ ...draft, weapon: weapon.value });
+      refresh();
+    });
+    hair.addEventListener('change', () => {
+      draft = clean({ ...draft, hair: hair.value });
       refresh();
     });
     for (const slot of slots) $(slot).addEventListener('change', () => {

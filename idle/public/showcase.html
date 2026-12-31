@@ -222,6 +222,20 @@
       <div class="choices">
         <h2 id="creator-title">Your gladiator</h2>
         <label>Name <input id="fighter-name" maxlength="16" autocomplete="off"></label>
+        <div class="palette" role="group" aria-label="Skin tone">
+          <span>Skin <strong id="skin-name"></strong></span>
+          <div id="skin-swatches"></div>
+        </div>
+        <label>Hair <select id="hair-style">
+          <option value="bald">Bald</option>
+          <option value="cropped">Cropped</option>
+          <option value="tied">Tied back</option>
+          <option value="braided">Braided</option>
+        </select></label>
+        <div class="palette" id="hair-color" role="group" aria-label="Hair color" hidden>
+          <span>Color <strong id="color-name"></strong></span>
+          <div id="color-swatches"></div>
+        </div>
         <label>Weapon <select id="weapon-set"><option value="">Empty hands</option></select></label>
         <fieldset>
           <legend>Clothes</legend>

@@ -11,11 +11,12 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import armor
+import hanging
 import kalypso
 import legionary
 import live
 import person
-from sdf import Part, smoothstep, vec
+from sdf import Field, Part, ellipsoid, smoothstep, solid, tube, vec
 from studio import Studio
 
 MODELS = HERE.parents[1] / 'idle/public/models'
@@ -96,6 +97,65 @@ def wardrobe(s, fields):
     return {'torso': [top], 'arms': arms, 'feet': armor.sandals(s, fields), 'head': helmet}
 
 
+def hair(s):
+    """A cropped cap, swept-back locks and a plait tied at the nape, all built in head space."""
+    origin, axes = s.j['head'], s.head
+    fitted = lambda part: part.moved(axes, origin)
+    dark, middle, pale = (np.full(3, value) for value in (.23, .62, .96))
+
+    def cap(short):
+        f = Field((-.32, -.28, -.32), (.30, .28, .34), .007)
+        f.add(ellipsoid((-.029, 0, .035), (.218, .180, .227) if short else (.235, .195, .246)))
+        # A low taper behind the ears and a hairline that clears the brows.
+        x, y, z = f.axes()
+        line = -.115 + .19 * smoothstep(-.13, .13, x) + .035 * smoothstep(.065, .14, np.abs(y))
+        line -= .082 * smoothstep(.12, .17, np.abs(y)) * smoothstep(.035, .09, x)
+        line += .016 * np.cos(y * 36) * smoothstep(.10, .17, x)
+        f.d = np.maximum(f.d, line - z).astype(np.float32)
+        if short:
+            f.d += (.009 * np.sin(x * 108 + z * 92) * np.sin(y * 112 - z * 83)).astype(np.float32)
+        else:
+            hanging.combed(f, (0, 0, -.10), ridges=24, deep=.008)
+
+        def paint(v, n, o):
+            wave = armor.grain(v, 42) if short else np.sin(np.arctan2(v[:, 1], v[:, 2] + .10) * 24)
+            shine = .16 * np.sin(v[:, 0] * 31 + v[:, 2] * 19) + .10 * armor.grain(v, 32)
+            sheen = np.clip(.48 + .27 * wave + .12 * n[:, 2] + .12 * (o - .7) + shine, 0, 1)
+            return armor.mix(dark, pale, sheen)
+
+        return fitted(solid('Hair', f, paint, 0, .05, line=.72))
+
+    root = vec(-.225, 0, -.045)
+    bun = Field((-.48, -.19, -.22), (-.12, .19, .23), .007)
+    bun.add(ellipsoid((-.29, 0, .015), (.113, .132, .128)))
+    bun.add(tube([root, vec(-.255, 0, .02)], .077), .02)
+    hanging.combed(bun, (-.29, 0, .015), ridges=12, deep=.009)
+    knot = solid('Hair knot', bun, armor.worn(middle, dark, pale), 0, .05)
+    path = [root, vec(-.305, 0, -.135), vec(-.36, 0, -.29), vec(-.385, 0, -.46),
+            vec(-.385, .024, -.61), vec(-.38, .06, -.74)]
+    braid = hanging.plait('Braid', path, .082, vec(-1, 0, .4), (dark, middle, pale), thin=.53)
+    return {'cropped': [cap(True)], 'swept': [cap(False)], 'tied': [fitted(knot)], 'braided': [fitted(braid)]}
+
+
+def bind_braid(model, number):
+    """The root moves with the head. Lower strands trail down the back on the upper spine."""
+    s = model.s
+    part = model.parts[number]
+    down = -((part.verts - s.j['head']) @ s.head[:, 2])
+    back = smoothstep(.16, .64, down)
+    weights = np.zeros((len(down), model.bones))
+    weights[:, model.names.index('head')] = 1 - back
+    weights[:, model.names.index('spine8')] = back * .64
+    weights[:, model.names.index('spine7')] = back * .36
+    for (name, _), net in model.nets.items():
+        if name in ('Braid', 'Dreads'):
+            # Take only the small swing of the last strands, leaving the plait behind the neck.
+            swing = back * .12
+            weights *= 1 - swing[:, None]
+            weights[:, net.first + net.size - 1] = swing
+    model.hung[number] = SimpleNamespace(first=0, weights=weights)
+
+
 def armed(weapon):
     """Keep the original rest frame, held pieces and nets. Shape the new person on those joints."""
     model = live.Model(weapon)
@@ -146,21 +206,26 @@ def bind_rag(model, cloth, number):
 def build(weapon):
     model = armed(weapon) if weapon else neutral()
     s, fields = person.sculpt(model.s)
-    skin = person.skin(s, fields)
+    detail = np.zeros(len(s.man[0]))
+    skin = person.skin(s, fields, details=detail)
     if not weapon:
         skin = [p for p in skin if p.name != 'Hands']
     rag = wrap(s, fields)
-    groups = {'weapon': getattr(model, 'parts', []), 'skin': skin, 'rag': rag, **wardrobe(s, fields)}
+    groups = {'weapon': getattr(model, 'parts', []), 'skin': skin, 'rag': rag, **wardrobe(s, fields), **hair(s)}
     model.parts = [part for group in groups.values() for part in group]
     if weapon:
         bind_rag(model, rag[0], len(groups['weapon']) + len(skin))
+    bind_braid(model, len(model.parts) - 1)
     # Removable clothes must never leave a shadow on the bare figure.
     layers = ['body' if group in ('skin', 'rag') else group for group, parts in groups.items() for _ in parts]
     light = live.lightened(model, layers)
-    pieces, first = [], 0
+    pieces, first, details = [], 0, []
     for group, parts in groups.items():
         for part in parts:
             one = light[len(pieces)]
+            if part.name == 'Body':
+                mask = np.round(detail[one['near']] * 255).astype(int)
+                details = [[first + int(i), int(mask[i])] for i in np.flatnonzero(mask)]
             pieces.append([group, part.name, first, len(one['verts']), len(one['faces'])])
             first += len(one['verts'])
     model.weapon = 'custom-' + weapon if weapon else 'custom'
@@ -168,11 +233,11 @@ def build(weapon):
         rig = json.loads((MODELS / f'{weapon}.json').read_text())
         assert model.bones == rig['bones']
         motion = np.tile(np.eye(4)[:3], (1, model.bones, 1, 1))
-        live.write(model, MODELS, light, motion, {}, rig=weapon, pieces=pieces)
+        live.write(model, MODELS, light, motion, {}, rig=weapon, pieces=pieces, details=details)
     else:
         motion = np.tile(np.eye(4)[:3], (1, model.bones, 1, 1))
         clips = {'idle': {'first': 0, 'count': 1, 'loop': True, 'marks': [[0, 0, 0, 2.75]], 'wakes': [[False, False]]}}
-        live.write(model, MODELS, light, motion, clips, pieces=pieces)
+        live.write(model, MODELS, light, motion, clips, pieces=pieces, details=details)
 
 
 if __name__ == '__main__':

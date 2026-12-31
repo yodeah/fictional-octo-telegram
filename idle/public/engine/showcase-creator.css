@@ -23,7 +23,15 @@
 .choices { display: grid; align-content: center; gap: 12px; }
 .choices h2 { margin: 0; color: #ffce86; font: bold 28px Georgia, serif; }
 .choices label { display: grid; gap: 4px; font-size: 16px; }
-#fighter-name, #weapon-set { width: 100%; padding: 6px 10px; border: 1px solid #76585c; border-radius: 4px; color: inherit; background: #291d2e; font: inherit; }
+#fighter-name, #weapon-set, #hair-style { width: 100%; padding: 6px 10px; border: 1px solid #76585c; border-radius: 4px; color: inherit; background: #291d2e; font: inherit; }
+.palette { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.palette span { display: grid; font-size: 15px; }
+.palette strong { color: #ffce86; font-size: 14px; }
+.palette > div { display: flex; gap: 2px; }
+#creator .palette button { position: relative; border: 0; padding: 0; border-radius: 50%; background: transparent; }
+#creator .palette button::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: inherit; border: 1px solid #e6caaa88; }
+#creator .palette button[aria-pressed="true"]::before { border: 2px solid #fff4d8; box-shadow: 0 0 0 2px #c38947; }
+#creator .palette button[aria-pressed="true"]::after { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; color: white; text-shadow: 0 1px 3px #160c17, 0 0 3px #160c17; font-size: 21px; }
 .choices fieldset { display: grid; grid-template-columns: repeat(2, 1fr); padding: 0; margin: 0; border: 0; }
 .choices legend { padding: 0 0 4px; }
 .choices fieldset label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
@@ -40,9 +48,13 @@
   #picker .side { height: clamp(92px, 13dvh, 185px); }
   .workshop { grid-template-columns: minmax(0, 1fr); }
   .figure, .choices { padding: 10px 14px; gap: 6px; }
-  .figure { grid-template-rows: clamp(180px, 35dvh, 360px) auto; }
+  .figure { grid-template-rows: clamp(165px, 27dvh, 310px) auto; }
   .choices h2 { font-size: 22px; }
   .choices > label { grid-template-columns: 4em minmax(0, 1fr); align-items: center; }
+  .choices { gap: 4px; }
+  .choices fieldset { margin-top: 2px; }
+  .palette > div { gap: 0; }
+  .palette span, .palette strong { font-size: 13px; }
   .choices fieldset { column-gap: 6px; }
   .choices fieldset label { font-size: 15px; }
   #creator-status { min-height: 1.25em; font-size: 14px; }
@@ -52,4 +64,13 @@
   #custom { grid-template-columns: 38px minmax(0, 1fr); padding: 2px 6px; }
   #custom i { width: 38px; }
   .my-fighter button { font-size: 15px; }
+}
+@media (max-width: 368px) {
+  .palette { display: grid; }
+  .palette span { display: flex; gap: 6px; }
+  .choices { padding-inline: 8px; }
+}
+@media (max-width: 720px) and (max-height: 790px) {
+  .figure { position: sticky; top: 0; z-index: 1; background-color: #1b1220; }
+  .figure { grid-template-rows: clamp(135px, 26dvh, 205px) auto; }
 }

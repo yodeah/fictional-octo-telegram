@@ -19,7 +19,8 @@ everything below that says otherwise.
 
 The [creator](character-creator-plan.md) opens in the team picker. Name and dress a new gladiator, choose a weapon set and try a move.
 The short rag stays on under all four clothing choices. A saved fighter with a weapon can join either team, including against the original
-owner of the weapon. Each set uses that fighter's existing moves. Skin tone and hair are later steps.
+owner of the weapon. Each set uses that fighter's existing moves. Choose one of six skin tones and go bald, cropped, tied back or braided.
+The five hair colors follow the style. A helmet hides the hair until it comes off again.
 
 ## Stages
 

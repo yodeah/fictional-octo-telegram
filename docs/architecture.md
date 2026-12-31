@@ -239,7 +239,8 @@ public/fight.html ── <script> tags ─────────────�
      The picker orders fighters by equal-health duels and maps their names to the sheet's original columns.
      The three warriors have their own portraits in `sprites/showcase/FIGHTER.webp`, drawn from each live model with red above blue.
    - **Create fighter** opens `showcase-creator.js` from the picker. It keeps one named fighter in `ash.showcase.creator.v1` in local storage.
-     The saved name, weapon set and four clothing switches live apart from the game save. A draft can be turned, reset, tested and cancelled.
+     The saved name, weapon set, four clothing switches, skin, hair and color live apart from the game save. A draft can be turned, reset, tested and cancelled.
+     The three appearance fields are optional in v1. Older or unfamiliar choices fall back to Bronze, bald and Brown. A helmet covers the hair while retaining the style and color.
      The empty-handed figure can be saved and dressed. Equipping one of the six original sets makes the card available to either team.
      `lineOf` takes the saved look for an explicit `custom` slot. Its `fighter` and `weapon` come from the set so shields, attacks, wards and
      health use the original profile. The page snapshots the look at team selection, keeps the bout in 3D and leaves the surprise roster alone.
@@ -417,7 +418,8 @@ public/fight.html ── <script> tags ─────────────�
    - `tools/gladiator/creator.py` builds the neutral figure and fits it to the six weapon rigs. Run it in Blender after the original models.
      `custom.bin` includes the neutral pose. Each `custom-SET.bin` ends at the triangles and uses the named rig's motion through `live-model.js`.
      The accompanying JSON names the pieces, their vertex and triangle ranges, rest transforms and cloth nets. The short rag rides the waist,
-     thighs and the rig's own cloth. `live-creator.js` selects the visible triangles from a shared mesh. `live-paint.js` releases the buffers
+     thighs and the rig's own cloth. The cropped cap, swept hair and knot ride the head. The braid follows the head and upper spine with some of Astrid's or Kalypso's hair motion where available.
+     `person.py` marks the brow, eyelid and lip paint in the custom model's `details`. `live-creator.js` selects the visible triangles, applies the skin and hair colors to a private copy of the vertex paint and uses the marks to preserve those details. `live-paint.js` releases the buffers
      of replaced previews and departing custom fighters. See the [creator plan](character-creator-plan.md).
    - `tools/gladiator/skeleton.py` builds the skeleton in Blender from the legionary's rig and exported motion.
      Its collarbones run from the breastbone to the arm pivots. The shield and sword keep their original grip and reach.

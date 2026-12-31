@@ -10,6 +10,7 @@ type Look = { name: string; weapon: string; rig: string; torso: boolean; arms: b
 type Piece = [string, string, number, number, number];
 interface Model {
   pieces: Piece[];
+  details: [number, number][];
   vertices: number;
   bones: number;
   faces: Uint16Array;
@@ -243,6 +244,126 @@ test('GIVEN missing graphics or models WHEN the creator opens THEN it explains t
   await until(() => restored.node('custom').children[2]!.textContent === 'Edit to reload');
 });
 
+test('GIVEN an older saved fighter WHEN the editor opens THEN the default skin and bald head are selected and the original look is kept', async () => {
+  const at = page('{"v":1,"name":"Rufus","weapon":"sword","arms":true}');
+  at.click('create');
+  await ready(at);
+  assert.equal(at.node('skin-name').textContent, 'Bronze');
+  assert.equal(at.node('hair-style').value, 'bald');
+  assert.equal(at.node('color-name').textContent, 'Brown');
+  assert.ok(at.node('hair-color').hidden);
+  assert.ok(at.node('arms').checked);
+  assert.equal(at.node('weapon-set').value, 'sword');
+  const tones = at.node('skin-swatches').children;
+  assert.deepEqual(tones.map(button => button.attributes.get('aria-label')), ['Ivory', 'Sand', 'Bronze', 'Copper', 'Umber', 'Ebony']);
+  assert.equal(tones[2]!.attributes.get('aria-pressed'), 'true');
+  for (const bad of [{ skin: ['Ivory'], hair: 'ponytail', color: 'toString' }, { skin: null, hair: 1, color: {} }]) {
+    assert.deepEqual(plain(at.scope.HadesLiveCreator.appearance(bad)), { skin: 'Bronze', hair: 'bald', color: 'Brown' });
+  }
+});
+
+test('GIVEN a braid and a new skin tone WHEN a helmet is worn, saved and removed THEN the chosen style and color return', async () => {
+  const at = page();
+  at.click('create');
+  await ready(at);
+  const hair = at.node('hair-style');
+  Object.assign(hair, { value: 'braided' });
+  hair.fire('change');
+  at.node('skin-swatches').children[0]!.click();
+  at.node('skin-swatches').children[5]!.click();
+  at.node('color-swatches').children[4]!.click();
+  at.select('axe');
+  at.dress('head', true);
+  await ready(at);
+  assert.match(at.node('creator-status').textContent, /helmet/);
+  assert.equal(at.node('skin-name').textContent, 'Ebony');
+  assert.equal(at.node('color-name').textContent, 'Silver');
+  assert.ok(!at.node('hair-color').hidden);
+  at.click('keep-fighter');
+  const stored = JSON.parse(at.kept.get(key)!);
+  assert.deepEqual([stored.hair, stored.color, stored.skin, stored.head], ['braided', 'Silver', 'Ebony', true]);
+  const restored = page(at.kept.get(key)!);
+  restored.click('create');
+  await ready(restored);
+  restored.dress('head', false);
+  await ready(restored);
+  assert.equal(restored.node('hair-style').value, 'braided');
+  assert.equal(restored.node('color-swatches').children[4]!.attributes.get('aria-pressed'), 'true');
+  restored.click('keep-fighter');
+  restored.node('pool').children[4]!.click();
+  restored.click('custom');
+  restored.click('fight');
+  const show = restored.scope.HadesShowcase;
+  await show.ready;
+  assert.equal(show.line[1].look.color, 'Silver');
+  assert.equal(show.line[1].look.skin, 'Ebony');
+  const model: Model = show.cast[1].model;
+  const braid = model.pieces.find(([group]) => group === 'braided')!;
+  assert.ok(model.faces.includes(braid[2]));
+  restored.click('teams');
+  restored.click('create');
+  await ready(restored);
+  restored.click('start-over');
+  await ready(restored);
+  assert.equal(restored.node('skin-name').textContent, 'Bronze');
+  assert.ok(restored.node('hair-color').hidden);
+  restored.click('cancel-fighter');
+  assert.equal(JSON.parse(restored.kept.get(key)!).hair, 'braided');
+});
+
+test('GIVEN six tones and five hair colors WHEN a figure is painted THEN only the intended vertices change and the source stays intact', async () => {
+  const { scope } = browser(), creator = scope.HadesLiveCreator;
+  const packed: Model = await scope.HadesLiveModel.load('custom-gladius');
+  const original = packed.mesh.slice();
+  const paint = (model: Model, v: number) => model.mesh.subarray(v * 28 + 12, v * 28 + 15);
+  const changed = (model: Model, piece: Piece) => {
+    const [, , first, count] = piece;
+    for (let i = first; i < first + count; i++) if (paint(model, i).some((value, k) => value !== paint(packed, i)[k])) return true;
+    return false;
+  };
+  const body = packed.pieces.find(([, name]) => name === 'Body')!;
+  const crown = packed.pieces.find(([group]) => group === 'swept')!;
+  const protectedVertex = packed.details.find(([, weight]) => weight === 255)![0];
+  for (const skin of Object.keys(creator.skinTones)) {
+    const model: Model = await creator.outfit({ rig: 'gladius', skin });
+    for (const piece of packed.pieces) {
+      assert.equal(changed(model, piece), skin !== 'Bronze' && ['Body', 'Hands'].includes(piece[1]), piece[1]);
+    }
+    assert.deepEqual(paint(model, protectedVertex), paint(packed, protectedVertex));
+    assert.equal(changed(model, body), skin !== 'Bronze');
+  }
+  const colors = new Set<string>();
+  for (const color of Object.keys(creator.hairColors)) {
+    const model: Model = await creator.outfit({ rig: 'gladius', hair: 'braided', color });
+    for (const piece of packed.pieces) assert.equal(changed(model, piece), ['swept', 'braided'].includes(piece[0]));
+    colors.add(paint(model, crown[2]).join(','));
+    assert.ok(new Set(Array.from({ length: crown[3] }, (_, i) => paint(model, crown[2] + i)[0])).size > 10);
+  }
+  assert.equal(colors.size, 5);
+  assert.deepEqual(packed.mesh, original);
+});
+
+test('GIVEN every hairstyle and weapon rig WHEN a helmet is added and removed THEN the chosen hair alone is drawn on the shared motion', async () => {
+  const { scope } = browser(), creator = scope.HadesLiveCreator;
+  for (const set of ['', ...sets]) {
+    const rig = set ? scope.HadesShowcaseLineup.men[set].fighter : '';
+    const bare: Model = await creator.outfit({ rig });
+    const helmet: Model = await creator.outfit({ rig, head: true });
+    for (const hair of creator.styles) {
+      const styled: Model = await creator.outfit({ rig, hair, color: 'Auburn' });
+      const covered: Model = await creator.outfit({ rig, hair, color: 'Auburn', head: true });
+      assert.deepEqual(covered.faces, helmet.faces);
+      assert.equal(styled.motion, bare.motion);
+      const shown = new Set(styled.faces);
+      for (const [group, , first, count] of styled.pieces) {
+        if (!['swept', 'cropped', 'tied', 'braided'].includes(group)) continue;
+        const selected = group === hair || (group === 'swept' && ['tied', 'braided'].includes(hair));
+        assert.equal(Array.from({ length: count }, (_, i) => first + i).some(i => shown.has(i)), selected, group);
+      }
+    }
+  }
+});
+
 test('GIVEN each weapon and empty hands WHEN every clothing combination is assembled THEN only the selected pieces draw on valid bones', async () => {
   const { scope } = browser(), { men } = scope.HadesShowcaseLineup;
   for (const set of ['', ...sets]) {
@@ -263,7 +384,7 @@ test('GIVEN each weapon and empty hands WHEN every clothing combination is assem
     for (let outfit = 0; outfit < 16; outfit++) {
       const choices = Object.fromEntries(slots.map((id, i) => [id, !!(outfit & (1 << i))]));
       const model: Model = await scope.HadesLiveCreator.outfit({ rig, ...choices });
-      const expected = packed.pieces.filter(([id]) => !slots.includes(id) || choices[id]);
+      const expected = packed.pieces.filter(([id]) => ['weapon', 'skin', 'rag'].includes(id) || choices[id]);
       assert.equal(model.faces.length, expected.reduce((sum, p) => sum + p[4] * 3, 0));
       const allowed = new Set<number>();
       for (const [, , first, count] of expected) for (let i = first; i < first + count; i++) allowed.add(i);
@@ -312,7 +433,7 @@ test('GIVEN all six weapon sets WHEN a custom fighter and the original fight wit
   for (const weapon of sets) {
     const rig = Lineup.men[weapon].fighter;
     async function fight(custom: boolean) {
-      const look: Look = { weapon, rig, name: 'Lucan', head: true, torso: true, arms: true, feet: true };
+      const look = { weapon, rig, name: 'Lucan', head: false, torso: true, arms: true, feet: true, skin: 'Umber', hair: 'braided', color: 'Silver' };
       const line = Lineup.lineOf([[custom ? 'custom' : weapon], ['sword']], look);
       const cast = await hall.load(line.map((one: { fighter: string; color: string; look?: Look }) => ({ ...one, team: one.color })));
       const { duel, step } = Bout.start(line, cast, 11);

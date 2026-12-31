@@ -18,6 +18,14 @@ The first playable version ends at step 3. Skin color comes in step 4, hairstyle
 
 **16:33 · Steps 1–3 complete.** The creator is on `codex/showcase-creator` at `1ed4e78`, based on Corvin's update `20e411b`. The hook covered all 279 changed JavaScript and TypeScript lines. The integrated build passed 1,115 tests, typecheck and build. In the 375 × 812 preview, Nero with sword and dagger beat Corvin in 36.83 s. The next planned work is the skin editor in [275](../issues/275-creator-skin.md), then hair in [276](../issues/276-creator-hair.md).
 
+**16:50 · Steps 4–5 started on `codex/creator-appearance` from `5e66428`.** The previous release is live. This branch adds six skin tones, three hairstyles alongside bald, and five hair colors. First fit the new pieces and mark the face paint in Blender, then connect the editor and verify the same choices in the arena.
+
+**First appearance preview.** The creator now reads the old v1 record and saves three optional choices. The first seven exports loaded in Chrome. At 375 × 812 and 1280 × 800 the swatches and helmet controls fitted the screen, and a silver braid returned after a reload and helmet removal. The next export refines the hairline and highlights. A short-phone layout keeps the figure visible while the controls scroll.
+
+**17:02 · Appearance checks.** The revised hairline, strand highlights and braid are in all seven model packs. Checked all six skin tones and five hair colors in the creator, and reviewed the three styles from the front and back and through contact and recovery on every weapon rig. The 320 × 640 preview scrolls with the figure held at the top. The tests cover the original v1 record, invalid choices, saving a helmet over a braid, revealing it again, and the paint and triangle ranges. Next are the full checks and live deployment.
+
+**17:06 · Release checks.** All 1,119 tests, lint, typecheck and build passed. A mobile preview with Umber skin and a silver braid on the blue team beat Brutus in 53.5 s. Checked the full-speed and slow-motion views, a new shade, a hunt and a finished Fight Sim bout. The preview reported no console errors.
+
 Rebuild the figure and all six sets from the root after a rig or gear change.
 
 ```sh
@@ -48,18 +56,21 @@ Rebuild the figure and all six sets from the root after a rig or gear change.
 - [x] Check all combinations for valid geometry, weights and bounds. Check raised knees, wrists, shoulders, head and feet in motion.
 - [x] Bound the number of assembled models in memory and release their graphics buffers. Check fast swaps and a four-fighter bout.
 - [x] Run the full tests, typecheck, build and preview. Check desktop and phone layouts, the game start, hunt and a completed Fight Sim bout. Record results here.
-- [ ] Merge the checked branch into main, push and verify the live 3D page. Mark 272–274 done and refresh the queue.
+- [x] Merge the checked branch into main, push and verify the live 3D page. Mark 272–274 done and refresh the queue.
 
-### 4 · Skin tone, later
+### 4 · Skin tone
 
-- [ ] Define named tones, preserve the original as default and validate old records. Use the marked skin paint to preserve facial details and shading.
-- [ ] Add accessible swatches and check each tone under the arena light on both teams, with clothing, in portraits and on reload.
+- [x] Preserve the starting tone as the default. Add five more tones, with names and accessible swatches. Keep the saved v1 record readable when the new fields are absent.
+- [x] Protect the brows, eyes and lips, keep the shading and scars, and apply the same tint to the face, hands and feet. Keep equipment and team colors independent.
+- [x] Check the six tones with clothing, in portraits, on both teams and after a reload.
 
-### 5 · Hair, later
+### 5 · Hair and hair color
 
-- [ ] Fit cropped, tied and braided styles to the scalp, with bald as the default. Bind long strands to the head and spine or the available hair motion.
-- [ ] Add hair color with named swatches, preserve highlights and keep a hidden style under a helmet. Restore it on removal.
-- [ ] Check saved colors, hairstyles, combat clearance and portraits. Repeat the release checks for each later step.
+- [x] Fit cropped, tied and braided styles to the scalp, with bald as the default. Bind the braid to the head and upper spine with a share of the existing hair motion where available.
+- [x] Choose black, brown, auburn, blond or silver. Keep the strands' highlights. Hide hair under a helmet, preserve both choices and restore them on removal.
+- [x] Check every rig with the new styles in idle, attack and recovery. Test saving, cancelling, reset, invalid data, rapid choices and older records.
+- [x] Check touch, keyboard and layout at 375 × 812 and desktop size. Run the full repository checks and the game preview.
+- [ ] Merge the branch and verify the live page.
 
 | Step | What you can do | Issue |
 | --- | --- | --- |
@@ -116,7 +127,7 @@ Keep the last complete preview visible while a new choice loads. Only display th
 
 ## 4. Add skin color
 
-Add a **Skin** row with named swatches from light to deep, including the starting tone. Preview each choice immediately on the same body. Use the skin paint marked in step 1 to preserve shading, lips, brows, eyes and scars. Keep team dye on its existing materials. Apply the tone to the portrait and both sides of the arena.
+The **Skin** row offers Ivory, Sand, Bronze, Copper, Umber and Ebony. Bronze is the starting tone. Preview each choice immediately on the same body. Use the skin paint marked in step 1 to preserve shading, lips, brows, eyes and scars. Keep team dye on its existing materials. Apply the tone to the portrait and both sides of the arena.
 
 **Ready when** every tone reads on the face, hands and feet under the lava light, with consistent color across the neck and wrists. Check the saved choice after a reload and after changing clothes and weapon.
 
@@ -124,7 +135,7 @@ Add a **Skin** row with named swatches from light to deep, including the startin
 
 Add **Hair** with bald, cropped, tied back and braided options. Fit each style to the same scalp. Short hair follows the head. For longer styles, reuse the existing hair and braid motion where available and fit the strands to the head and upper spine on the other rigs. Check turns, overhead swings and falls with a cloak or collar in the way.
 
-Offer named hair colors such as black, brown, auburn, blond and silver. Tint the strands while retaining highlights. Hide the color row when bald. For a helmet, use a fitted version of the style or tuck the hair inside. Removing the helmet restores the chosen style and color.
+The hair colors are Black, Brown, Auburn, Blond and Silver. Brown is the starting color. Tint the strands while retaining highlights. Hide the color row when bald. Tuck the hair inside a helmet. Removing the helmet restores the chosen style and color.
 
 **Ready when** a player can save a braid, change its color, put on a helmet, fight and take the helmet off to see the same braid. Check that the hair clears the face and weapon and that the portrait matches.
 

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-31 17:02 +0100 · Skin tones and hairstyles
+
+Give your gladiator one of six skin tones and choose a cropped cut, tied-back hair or a braid in five colors. A helmet covers the hairstyle and keeps your choice ready for when you take it off.
+
+**Check:** open the [3D showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?view=3d), choose **Create fighter** or **Edit fighter**, then select **Braided** and **Silver**. Turn the fighter around, try a helmet and take it off again.
+
 ### 2026-12-31 16:33 +0100 · Keep your gladiator between bouts
 
 The showcase remembers one gladiator in your browser. You can change their weapon while keeping the clothes you picked, or choose **Empty hands** to dress them before deciding how they fight.

@@ -106,6 +106,7 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
   ids['cards'] = new Element(8);
   for (const id of ['create', 'creator', 'figure', 'fighter-name', 'weapon-set', 'keep-fighter', 'try-move', 'creator-status', 'torso', 'arms', 'feet', 'head', 'turn-left', 'turn-right', 'cancel-fighter', 'start-over']) ids[id] = new Element();
   ids['custom'] = new Element(3);
+  for (const id of ['hair-style', 'hair-color', 'skin-swatches', 'skin-name', 'color-swatches', 'color-name']) ids[id] = new Element();
   for (const card of ids['cards'].children) card.children = [new Element(), new Element()];
   // The picker: two teams with four places each beside each other, and the fighters below them, 100 pixels apart.
   const cards = readFileSync(new URL('showcase.html', folder), 'utf8').split('id="pool"')[1]!.split('</div>')[0]!.match(/<button/g)!.length;
@@ -128,7 +129,7 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
   Object.assign(scope, {
     window: scope, URL, URLSearchParams, location: { search, pathname: '/idle/showcase.html' }, history: { replaceState: (_: null, __: string, address: string) => { scope.location.search = address.replace(/^[^?]*/, ''); } }, innerWidth: width, devicePixelRatio: dots, setTimeout, performance: { now: () => now },
     document: {
-      currentScript: { src: new URL('engine/any.js', folder).href }, createElement: make,
+      currentScript: { src: new URL('engine/any.js', folder).href }, createElement: (tag: string) => tag === 'button' ? new Element() : make(),
       getElementById: (id: string) => id === 'arena' ? canvas : id === 'ground' ? { getContext: (): null => null } : ids[id]
     },
     fetch: (url: URL) => {

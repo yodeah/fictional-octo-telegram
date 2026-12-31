@@ -219,7 +219,7 @@ def sculpt(s, step=.012):
     return s, fields
 
 
-def skin(s, fields, clad=None):
+def skin(s, fields, clad=None, details=None):
     """The man's own surface, not a remeshed one, so the face keeps its features. `clad` is the cloth that covers all of him but
     head and hands, for one so armored that no skin should show in the gaps, or a function that colors what is covered."""
     verts, normals, faces = s.man
@@ -244,13 +244,22 @@ def skin(s, fields, clad=None):
         # Brows, the shade round the eyes, stubble on the jaw and a mouth.
         for eye in eyes:
             d = np.hypot((q[:, 1] - eye[1]) / .040, (q[:, 2] - low - .042 - np.abs(q[:, 1]) * .22) / s.face['brow'][1])
-            color = mix(color, s.face['brow'][0], smoothstep(1.15, .75, d) * front)
+            brow = smoothstep(1.15, .75, d) * front
+            color = mix(color, s.face['brow'][0], brow)
+            if details is not None:
+                np.maximum(details, brow, out=details)
             d = np.hypot((q[:, 1] - eye[1]) / .058, (q[:, 2] - low) / .034)
-            color = mix(color, s.face['shade'], smoothstep(1.25, .6, d) * front * .75)
+            shade = smoothstep(1.25, .6, d) * front * .75
+            color = mix(color, s.face['shade'], shade)
+            if details is not None:
+                np.maximum(details, shade, out=details)
         jaw = smoothstep(low - .075, low - .125, q[:, 2]) * on_head * smoothstep(-.10, .02, q[:, 0])
         color = mix(color, STUBBLE, jaw * (.55 + .15 * grain(v, 60)) * s.face['beard'])
         lips = np.hypot(q[:, 1] / .048, (q[:, 2] - low + .132) / .014)
-        return mix(color, s.face['lips'], smoothstep(1.2, .7, lips) * front * .85)
+        mouth = smoothstep(1.2, .7, lips) * front * .85
+        if details is not None:
+            np.maximum(details, mouth, out=details)
+        return mix(color, s.face['lips'], mouth)
 
     open_ = np.clip(1 - (1 - cavity(whole, verts, normals, .05)) * 1.7, 0, 1)
     parts = [Part('Body', verts, faces, normals, paint(verts, normals, open_, True), 0, open_),

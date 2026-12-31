@@ -1,10 +1,10 @@
 ---
 title: Choose the custom gladiator’s hairstyle and hair color
-status: open
+status: in-progress
 depends_on: [275]
 priority: 53.3
 tokens: 12k
-tags: [open-issue, blocked]
+tags: [open-issue, in-progress]
 source: docs/character-creator-plan.md
 ---
 

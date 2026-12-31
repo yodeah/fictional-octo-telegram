@@ -49,7 +49,7 @@ SHARE, LEAST = .10, 240
 SLIM, SLIMMER = .035, .075
 # Whose pattern is finer than the light mesh: it takes the middle of what is round each of its points.
 FINE = {'axe': ('Mail', 'Pteruges'), 'arbalest': ('Coat', 'Coif')}
-HEAD = ('Helmet bowl', 'Helmet cheeks', 'Horn', 'Brim', 'Visor', 'Crest box', 'Shade', 'Eye', 'Eyeball', 'Hair', 'Hair plait', 'Hair wisp', 'Hair lock', 'Beard', 'Eye glow')
+HEAD = ('Helmet bowl', 'Helmet cheeks', 'Horn', 'Brim', 'Visor', 'Crest box', 'Shade', 'Eye', 'Eyeball', 'Hair', 'Hair knot', 'Hair plait', 'Hair wisp', 'Hair lock', 'Beard', 'Eye glow')
 # Hard little pieces that must not bend, those that lie on the trunk whatever the legs do, and those the arms do not move either.
 STIFF = ('Buckle', 'Obol', 'Medallion', 'Knot', 'Knee plate', 'Greave', 'Harness buckle', 'Pouch', 'Mantle clasp', 'Spaulder guard')
 CHEST = ('Breastplate', 'Emblem', 'Gorget', 'Collar', 'Scarf', 'Mantle hide', 'Mantle clasp', 'Spaulder guard', 'Coif', 'Harness', 'Harness buckle', 'Buttons', 'Coal')
@@ -578,7 +578,7 @@ def grown(model, light):
     return size
 
 
-def write(model, output, light, motion, clips, rig=None, pieces=None):
+def write(model, output, light, motion, clips, rig=None, pieces=None, details=None):
     """FIGHTER.bin: vertices (28 bytes each), triangles, then the poses; FIGHTER.json says how to read them."""
     join = lambda key: np.concatenate([one[key] for one in light])
     verts, faces, count = join('verts'), join('faces'), sum(len(one['verts']) for one in light)
@@ -623,6 +623,7 @@ def write(model, output, light, motion, clips, rig=None, pieces=None):
         blob += poses.tobytes()
     if pieces is not None:
         head['pieces'] = pieces
+        head['details'] = details
         head['names'] = model.names
         head['rest'] = [m[:3].round(6).tolist() for m in model.rest]
         head['nets'] = [[name, net.first, net.size] for (name, _), net in model.nets.items()]
