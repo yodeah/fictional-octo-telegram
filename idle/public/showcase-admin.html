@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#110d16">
+  <meta name="robots" content="noindex">
+  <title>Showcase lab · Ash &amp; Obol</title>
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./engine/style.css">
+  <style>
+    main { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 1340px; min-width: 0; margin: 0 auto; padding: 14px max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+    h1 { font-size: clamp(24px, 4vw, 34px); }
+    h2 { margin: 6px 0 0; font-size: 18px; }
+    h2 small { color: #cbb6a8; font-weight: 400; font-size: 13px; }
+    p { margin: 0; }
+    a { color: var(--gold); margin: 0; }
+    #fighters { display: flex; flex-wrap: wrap; gap: 6px; }
+    #fighters button[aria-pressed="true"] { border-color: var(--gold); background: #5a3b52; }
+    #fighters button[data-changed="true"]::after { content: " ●"; color: var(--gold); }
+    .bench { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+    .view { position: sticky; top: 8px; display: grid; gap: 8px; }
+    #model { width: 100%; height: calc(100dvh - 270px); min-height: 360px; border: 2px solid var(--gold); border-radius: 6px; background: radial-gradient(circle at 50% 40%, #4a3050, #110d16 80%); touch-action: none; cursor: grab; }
+    .motions, .match { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .motions input { flex: 1; min-width: 80px; accent-color: var(--gold); }
+    .numbers { display: grid; gap: 10px; min-width: 0; }
+    #stats { display: grid; gap: 10px; }
+    fieldset { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; margin: 0; padding: 8px 10px 10px; border: 1px solid #76585c; border-radius: 6px; min-width: 0; }
+    legend { padding: 0 6px; font-weight: 700; color: #ffe0a2; }
+    fieldset > button { grid-column: 1 / -1; justify-self: start; }
+    label { display: grid; gap: 2px; align-content: end; font-size: 13px; }
+    label input { width: 100%; min-width: 0; font: inherit; color: inherit; background: #221a28; border: 1px solid #76585c; border-radius: 4px; padding: 5px 8px; font-size: 16px; }
+    label small { color: #b9a99c; }
+    label[data-changed="true"] input { border-color: var(--gold); background: #4a3418; }
+    label[data-changed="true"] small { color: var(--gold); }
+    input[aria-invalid="true"] { outline: 2px solid #ff6b5e; }
+    #bout { display: inline-block; padding: 8px 16px; border-radius: 4px; background: linear-gradient(#ffce86, #c8883c); color: #1d1204; font-weight: 800; text-decoration: none; }
+    [hidden] { display: none !important; }
+    @media (max-width: 800px) {
+      .bench { grid-template-columns: minmax(0, 1fr); }
+      .view { top: 0; z-index: 1; padding: 6px 0; background: #150f1b; }
+      #model { height: 46dvh; min-height: 220px; }
+      button, select { min-height: 40px; }
+    }
+    @media (max-width: 500px) {
+      #model { height: 36dvh; }
+      .view h2 { margin: 0; font-size: 16px; }
+    }
+  </style>
+  <script src="./engine/data.js" defer></script>
+  <script src="./engine/sim-core.js" defer></script>
+  <script src="./engine/sim-fighter.js" defer></script>
+  <script src="./engine/sim-damage.js" defer></script>
+  <script src="./engine/sim-hazards.js" defer></script>
+  <script src="./engine/sim-actions.js" defer></script>
+  <script src="./engine/live-limbs.js" defer></script>
+  <script src="./engine/live-model.js" defer></script>
+  <script src="./engine/live-shaders.js" defer></script>
+  <script src="./engine/live-paint.js" defer></script>
+  <script src="./engine/showcase-lineup.js" defer></script>
+  <script src="./engine/showcase-shield.js" defer></script>
+  <script src="./engine/showcase-ward.js" defer></script>
+  <script src="./engine/showcase-steps.js" defer></script>
+  <script src="./engine/showcase-openings.js" defer></script>
+  <script src="./engine/showcase-spells.js" defer></script>
+  <script src="./engine/showcase-guile.js" defer></script>
+  <script src="./engine/showcase-demon.js" defer></script>
+  <script src="./engine/showcase-attacks.js" defer></script>
+  <script src="./engine/showcase-tune.js" defer></script>
+  <script src="./engine/showcase-admin.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Showcase lab</h1>
+      <p>Change a fighter's numbers, then watch him fight. They last until you close this tab, and nobody else sees them. <a href="./showcase.html?view=3d">Back to the showcase</a></p>
+    </header>
+    <nav id="fighters" aria-label="Fighters"></nav>
+    <div class="bench">
+      <div class="view">
+        <h2 id="name"></h2>
+        <canvas id="model" tabindex="0" aria-label="The fighter in 3D. Drag or use the arrow keys to turn him."></canvas>
+        <div class="motions">
+          <button id="stand" type="button">Stand</button>
+          <button id="run" type="button">Run</button>
+          <label for="zoom">Size</label>
+          <input id="zoom" type="range" min="0.6" max="1.8" step="0.05" value="1">
+          <small id="status" role="status"></small>
+        </div>
+      </div>
+      <div class="numbers">
+        <div class="match">
+          <a id="bout" href="./showcase.html?view=3d">Watch him fight</a>
+          <label for="foe">against</label>
+          <select id="foe"></select>
+        </div>
+        <div class="match">
+          <button id="reset" type="button">Reset this fighter</button>
+          <button id="all" type="button">Reset all</button>
+          <small id="count" role="status"></small>
+        </div>
+        <p id="unsaved" role="alert" hidden>This browser won't keep the changes, so fights use the usual numbers.</p>
+        <form id="stats" autocomplete="off" onsubmit="return false"></form>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

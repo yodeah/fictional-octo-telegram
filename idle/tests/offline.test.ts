@@ -52,6 +52,6 @@ test('GIVEN a page of the game WHEN its files are looked up THEN each one it loa
 
 test('GIVEN a controlling worker WHEN an experiment asks for its files THEN it leaves them to the browser and keeps answering the game', () => {
   const { answers } = worker();
-  for (const path of ['sprites/weighty-varro/0-scutum.webp', 'team-fight.html', 'engine/sculpted-frames.js', 'showcase.html', 'models/blades.bin', 'engine/live-cast.js', 'engine/showcase-picker.css']) assert.equal(answers(path), false, path);
+  for (const path of ['sprites/weighty-varro/0-scutum.webp', 'team-fight.html', 'engine/sculpted-frames.js', 'showcase.html', 'showcase-admin.html', 'engine/showcase-admin.js', 'models/blades.bin', 'engine/live-cast.js', 'engine/showcase-picker.css']) assert.equal(answers(path), false, path);
   for (const path of ['fight.html', 'engine/render.js', 'assets/app.js']) assert.equal(answers(path), true, path);
 });

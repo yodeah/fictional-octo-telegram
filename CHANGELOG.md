@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-31 12:21 +0100 · A lab for the showcase fighters
+
+The new showcase lab shows each fighter large in 3D, with their health, speeds, damage and spells. Change any number, play their moves, then watch them fight with your settings. The changes stay in your browser tab and are gone when you close it.
+
+**Check:** open the [showcase lab](https://yodeah.github.io/fictional-octo-telegram/idle/showcase-admin.html), double Varro's attack speed and tap **Watch him fight**.
+
 ### 2026-12-31 12:01 +0100 · Plans for a custom gladiator
 
 The 3D showcase plan starts with a new gladiator wearing a short rag. You’ll be able to dress them and pick a weapon that brings its own fighting moves. Skin tone, hairstyles and hair color come later.

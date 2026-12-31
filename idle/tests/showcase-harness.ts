@@ -93,9 +93,9 @@ export function chip({ links = true } = {}) {
 /** The page on the real engine and the shipped indexes. `broken` is part of a file name that can't be fetched, `full` gives
  * everyone every attack, in both colors, and `drawn: false` leaves the drawing out, for many bouts. Without a bout in the
  * address the page asks for the fighters first: it is told to take whoever's turn it is, unless the test is to `choose`. */
-export function browser({ width = 1200, dots = 2, broken = '', search = '', full = false, drawn = true, blueOnly = '', choose = false, gl = null as object | null } = {}) {
+export function browser({ width = 1200, dots = 2, broken = '', search = '', full = false, drawn = true, blueOnly = '', choose = false, gl = null as object | null, tuned = undefined as Record<string, number> | undefined } = {}) {
   const page = renderPage(), scope = page.scope as any;
-  const ids = Object.fromEntries(['again', 'slow', 'retry', 'loading', 'gate', 'bar', 'result', 'winner', 'verdict', 'score', 'fps', 'about', 'late', 'weapons', 'teams', 'page', 'picker', 'hint', 'ghost', 'back', 'surprise', 'fight', 'solid'].map(id => [id, new Element()]));
+  const ids = Object.fromEntries(['again', 'slow', 'retry', 'loading', 'gate', 'bar', 'result', 'winner', 'verdict', 'score', 'fps', 'about', 'late', 'weapons', 'teams', 'page', 'picker', 'hint', 'ghost', 'back', 'surprise', 'fight', 'solid', 'tuned'].map(id => [id, new Element()]));
   ids['cards'] = new Element(8);
   for (const card of ids['cards'].children) card.children = [new Element(), new Element()];
   // The picker: two teams with four places each beside each other, and the fighters below them, 100 pixels apart.
@@ -143,6 +143,8 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
     },
     requestAnimationFrame: (callback: (now: number) => void) => { frames.push(callback); }
   });
+  // What the showcase lab left behind in this tab (showcase-tune.js).
+  if (tuned) scope.sessionStorage = { getItem: () => JSON.stringify(tuned) };
   const run = (name: string) => {
     const file = new URL(`engine/${name}.js`, folder);
     runInContext(readFileSync(file, 'utf8'), scope, { filename: file.href });
@@ -150,7 +152,7 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
   };
   for (const part of ['pace', 'ground', 'crowd', 'life', 'fire', 'blood', 'bats', 'magic', 'sparks', 'arena', 'cast']) run(`showcase-${part}`);
   for (const part of ['limbs', 'model', 'weight', 'ward', 'shaders', 'paint', 'skeleton', 'cast']) run(`live-${part}`);
-  for (const part of ['lineup', 'picker', 'feet', 'shield', 'ward', 'steps', 'openings', 'spells', 'guile', 'demon', 'attacks']) run(`showcase-${part}`);
+  for (const part of ['lineup', 'picker', 'feet', 'shield', 'ward', 'steps', 'openings', 'spells', 'guile', 'demon', 'attacks', 'tune']) run(`showcase-${part}`);
   run('showcase-moves');
   run('showcase-bout');
   if (!drawn) Object.assign(scope.HadesRender, { draw() {}, onEvent() {} });

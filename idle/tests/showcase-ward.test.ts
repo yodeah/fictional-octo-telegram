@@ -167,5 +167,5 @@ test('GIVEN the game and the Fight Sim WHEN the showcase brings its own sword TH
   const { weapons } = scope.HadesData, { greatsword, longsword } = weapons;
   assert.deepEqual([greatsword.reach, greatsword.alt.name, greatsword.damage, longsword.reach > 3], [2.45, 'Whirlwind', 39, true]);
   const { readFileSync, readdirSync } = await import('node:fs'), pages = new URL('../public/', import.meta.url);
-  for (const file of [...readdirSync(pages).filter(name => name.endsWith('.html') && name !== 'showcase.html'), '../index.html', '../src/adapters/arena.ts']) assert.doesNotMatch(readFileSync(new URL(file, pages), 'utf8'), /showcase-(ward|attacks|bout|moves)/, file);
+  for (const file of [...readdirSync(pages).filter(name => name.endsWith('.html') && !/^showcase(-admin)?\.html$/.test(name)), '../index.html', '../src/adapters/arena.ts']) assert.doesNotMatch(readFileSync(new URL(file, pages), 'utf8'), /showcase-(ward|attacks|bout|moves)/, file);
 });

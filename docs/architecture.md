@@ -244,6 +244,9 @@ public/fight.html ── <script> tags ─────────────�
      Whoever has `against` instead of `hp` is made to be outnumbered: it is his health against one, two, three or four, and drawn by lot he comes only alone against more, in every such bout.
    - A bout starts with everybody's `stand` pack, small on every screen: they walk in and circle, and `wits.armed` allows no attack until `struck` and `blows` are
      there. Then come `more`, the large pictures man by man where the screen shows them, and the next line-up.
+   - `showcase-admin.html` is the lab: not linked from the game, it changes nothing for anyone else. `showcase-tune.js` lists every number that may be changed (health, walk and attack speed, and each blow's
+     damage, stance and spell numbers), keeps changes in `sessionStorage` and, on the showcase, puts them into `men` and `lists` before `showcase-bout.js` arms the weapons. Attack speed is a faster clock for that man's blows
+     (`hasten`, around `Sim.step`). `showcase-admin.js` is the page: the live model drawn by `live-paint.js`, and the boxes. Its scripts keep the order of `showcase.html`.
    - `showcase-feet.js` draws ring, life and name at each man's feet; the overhead bars are off (`lifeBars: false` in `Render.draw`).
    - `showcase-bout.js` has the rules of a bout here, shared by the page and `node tools/showcase-balance.ts` (in `idle/`), which plays many bouts and
      prints wins, attacks used and repeats, how far apart they stand while neither strikes, how many blows begin where the other could not begin one, and what becomes of the blows aimed at each. **Nobody dashes here**: all start and stay at 0 charges, so whoever is attacked blocks, ducks, parries or walks.
