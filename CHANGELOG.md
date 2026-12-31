@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-31 17:12 +0100 · Your saved look in the arena
+
+The portrait in the team picker shows your gladiator's skin tone and hairstyle. You can try different colors and weapons in the editor, then cancel to return to the last look you saved.
+
+**Check:** choose **Edit fighter** in the [showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?view=3d), try a new color and tap **Cancel**. Put the saved fighter on the blue team and watch their first strike.
+
 ### 2026-12-31 17:02 +0100 · Skin tones and hairstyles
 
 Give your gladiator one of six skin tones and choose a cropped cut, tied-back hair or a braid in five colors. A helmet covers the hairstyle and keeps your choice ready for when you take it off.

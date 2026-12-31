@@ -1,10 +1,10 @@
 ---
 title: Choose the custom gladiator’s skin tone
-status: in-progress
+status: done
 depends_on: [274]
 priority: 53.8
 tokens: 8k
-tags: [open-issue, in-progress]
+tags: [done]
 source: docs/character-creator-plan.md
 ---
 

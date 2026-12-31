@@ -26,6 +26,8 @@ The first playable version ends at step 3. Skin color comes in step 4, hairstyle
 
 **17:06 · Release checks.** All 1,119 tests, lint, typecheck and build passed. A mobile preview with Umber skin and a silver braid on the blue team beat Brutus in 53.5 s. Checked the full-speed and slow-motion views, a new shade, a hunt and a finished Fight Sim bout. The preview reported no console errors.
 
+**17:12 · Steps 4–5 complete.** Pushed `5634d35` on `codex/creator-appearance`. The repository hook passed all 1,119 tests and covered all 85 changed JavaScript lines. Issues 275 and 276 are closed. The final check is the Pages deployment after merging into `main`.
+
 Rebuild the figure and all six sets from the root after a rig or gear change.
 
 ```sh
