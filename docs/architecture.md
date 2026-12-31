@@ -372,6 +372,9 @@ public/fight.html ── <script> tags ─────────────�
    ([why](sword-handling.md)): `both` in a key is how far the left hand is on the grip, `slide` behind the right one (`skeleton` in `blows.cjs`), and it leaves it only for the charge, the lunge and
    the kick, and in `halfsword` to take the blade by its middle. At rest he passes through ox and plough. That loop says how long it takes (`seconds`): the page then begins it anew each time he comes to rest, and a blow or guard out of it takes
    a little longer to pass into (`LEAVES` in `live-cast.js`). The length of his blade is in `sword()` in `knight.py`, `edges` in `live_kit.py`, `LENGTH` in `knight.cjs`, and `room` and `reaches` in `showcase-attacks.js`.
+   His keys know nothing of his plate, which is wider than a man. `knight-arms.cjs` goes over every finished pose: `OUTLINE` is how far the plate reaches at each height, and `clear` swings the elbows outside of it and moves
+   the hilt out in front of him, by as little as will do. Speed and impact are worked out before that and stay. Whoever changes his plate measures `OUTLINE` anew; `knight-arms.test.ts` checks poses and shipped model.
+   Every move ends with a pose at its last second (`home` in `knight.cjs`), or he would stand still until it is over.
 
    Isidor (`wizard`: `wizard.py`, `wizard.cjs`) is a model only too. His blows with the staff and his wards are Corvin's keys (`borrowed`) and his dagger is the crossbow man's thrust seen in a mirror (`mirrored`), so a
    change to theirs changes his: export him again. `feed` in a pose is how far the staff has run out through his hands; `told` keeps its foot above the sand with it. The length of the staff is in `FOOT`, `LIGHT` and `TOP` in

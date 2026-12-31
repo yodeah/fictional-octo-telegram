@@ -58,9 +58,11 @@ function mirrored({ keys: k, times, contact, seconds, eases, speed, drawn }) {
 const { cleave, sweep, thrust } = knight.blows;
 const blows = {
   // Up over his head in both hands and down, the lantern through helmet and all.
-  smash: borrowed(cleave, { feed: runsOut(cleave, .50), bladeLift: [[.10, 1.84], [.20, 2.04], [.31, 2.34], [.43, 2.44], [.47, 2.05], [.50, 1.08], [.52, .34], [.56, 0], [.62, -.14], [.84, -.08], [1.02, .50], [1.18, 1.30]] }),
-  sweep: borrowed(sweep, { feed: runsOut(sweep, .45), bladeLift: [[0, OVER[1]], [.14, .74], [.36, .20], [.46, .08], [.56, .08], [.74, .14], [.92, .90]] }),
-  jab: borrowed(thrust, { feed: runsOut(thrust, .35) }),
+  // His knees, and how high his hands go over his head, are his own: no plate is in his way.
+  smash: borrowed(cleave, { feed: runsOut(cleave, .50), open: [[.16, .9], [.44, .5], [.60, .4], [.86, .4], [1.10, .9]], handLift: [[.10, -.26], [.20, .24], [.31, 1.05], [.43, 1.12], [.48, .72], [.52, .10], [.58, -.62], [.82, -.60], [1.04, -.52]],
+    reach: [[.12, .44], [.30, .62], [.43, .60], [.52, .92], [.60, .95], [.84, .90], [1.06, .66]], bladeLift: [[.10, 1.84], [.20, 2.04], [.31, 2.34], [.43, 2.44], [.47, 2.05], [.50, 1.08], [.52, .34], [.56, 0], [.62, -.14], [.84, -.08], [1.02, .50], [1.18, 1.30]] }),
+  sweep: borrowed(sweep, { feed: runsOut(sweep, .45), open: [[.36, 1.0], [.50, .5], [.78, .5], [1.0, .9]], bladeLift: [[0, OVER[1]], [.14, .74], [.36, .20], [.46, .08], [.56, .08], [.74, .14], [.92, .90]] }),
+  jab: borrowed(thrust, { feed: runsOut(thrust, .35), open: [[.14, .8], [.34, .3], [.60, .3], [.82, .9]] }),
   dagger: mirrored(arbalest.blows.dagger),
   // Fire: the staff goes up and back while his left hand finds the man, the light in it swells, and then it comes down and points, and what was in it is gone.
   fire: {

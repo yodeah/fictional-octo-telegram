@@ -432,4 +432,4 @@ function describe(list) {
   });
 }
 
-module.exports = { samples, describe, skeleton, circle, faceOf, animate, speedOf, blows, guard, hammerGuard, kits, BOW, curve, way, add, sub, unit, size };
+module.exports = { samples, describe, skeleton, circle, faceOf, animate, speedOf, blows, guard, hammerGuard, kits, BOW, UPPER, FORE, curve, way, add, sub, unit, size };

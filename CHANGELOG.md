@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2026-12-31 13:42 +0100 · Corvin gets both hands on his sword
+
+Corvin's left arm no longer disappears into his breastplate: both gauntlets stay on the grip, whichever way he faces. He stands taller, lifts the sword over his head for the great cut, pulls it back before he strikes with the pommel, and charges with his arm folded behind his shoulder. He also flows back into his guard after a move instead of freezing for a moment.
+
+**Check:** open [Corvin against Varro](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=knight-sword&view=3d) and watch both of his hands in Slow motion, or turn him around in the [showcase lab](https://yodeah.github.io/fictional-octo-telegram/idle/showcase-admin.html#knight).
+
 ### 2026-12-31 12:21 +0100 · A lab for the showcase fighters
 
 The new showcase lab shows each fighter large in 3D, with their health, speeds, damage and spells. Change any number, play their moves, then watch them fight with your settings. The changes stay in your browser tab and are gone when you close it.
