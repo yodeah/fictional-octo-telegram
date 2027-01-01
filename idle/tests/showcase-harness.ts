@@ -106,7 +106,7 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
   ids['cards'] = new Element(8);
   for (const id of ['create', 'creator', 'figure', 'fighter-name', 'weapon-set', 'keep-fighter', 'try-move', 'creator-status', 'torso', 'arms', 'feet', 'head', 'turn-left', 'turn-right', 'cancel-fighter', 'start-over']) ids[id] = new Element();
   ids['custom'] = new Element(3);
-  for (const id of ['hair-style', 'hair-color', 'skin-swatches', 'skin-name', 'color-swatches', 'color-name', 'shield-set', 'shield-choice']) ids[id] = new Element();
+  for (const id of ['hair-style', 'hair-color', 'skin-swatches', 'skin-name', 'color-swatches', 'color-name', 'shield-set', 'shield-choice', 'finish-set', 'finish-choice']) ids[id] = new Element();
   for (const card of ids['cards'].children) card.children = [new Element(), new Element()];
   // The picker: two teams with four places each beside each other, and the fighters below them, 100 pixels apart.
   const cards = readFileSync(new URL('showcase.html', folder), 'utf8').split('id="pool"')[1]!.split('</div>')[0]!.match(/<button/g)!.length;
@@ -162,7 +162,7 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
     if (name === 'showcase' && !ids['picker']!.hidden && !choose) ids['surprise']!.click();
   };
   for (const part of ['pace', 'ground', 'crowd', 'life', 'fire', 'blood', 'bats', 'magic', 'sparks', 'arena', 'cast']) run(`showcase-${part}`);
-  for (const part of ['limbs', 'model', 'weight', 'shield', 'creator', 'ward', 'shaders', 'paint', 'skeleton', 'cast']) run(`live-${part}`);
+  for (const part of ['limbs', 'model', 'weight', 'shield', 'finish', 'creator', 'ward', 'shaders', 'paint', 'skeleton', 'cast']) run(`live-${part}`);
   for (const part of ['attributes', 'lineup', 'creator', 'picker', 'feet', 'shield', 'ward', 'steps', 'openings', 'spells', 'guile', 'demon', 'attacks', 'tune']) run(`showcase-${part}`);
   run('showcase-moves');
   run('showcase-bout');

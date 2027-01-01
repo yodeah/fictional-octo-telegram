@@ -1,20 +1,20 @@
 // One fighter belongs to this browser. The picker uses the saved look, the editor works on a draft.
 (function () {
-  const { men, shields, ownShield, shieldFor, armed } = window.HadesShowcaseLineup;
-  const { outfit, slots, appearance, skinTones, hairColors } = window.HadesLiveCreator;
+  const { men, shields, ownShield, shieldFor, finishFor, armed } = window.HadesShowcaseLineup;
+  const { outfit, slots, appearance, skinTones, hairColors } = window.HadesLiveCreator, { finishes } = window.HadesLiveFinish;
   const key = 'ash.showcase.creator.v1';
   const sets = ['sword', 'hammer', 'axe', 'blades', 'flail', 'crossbow'];
   const front = Math.PI * .42;
   const $ = id => document.getElementById(id);
 
-  /** @typedef {{name: string, weapon: string, shield: string, rig: string, board: string, torso: boolean, arms: boolean, feet: boolean, head: boolean, skin: string, hair: string, color: string}} Look */
+  /** @typedef {{name: string, weapon: string, shield: string, finish: string, rig: string, board: string, torso: boolean, arms: boolean, feet: boolean, head: boolean, skin: string, hair: string, color: string}} Look */
   /** A look as it may be worn. `shield` is the one he chose, `rig` and `board` are the models that weapon and shield come from.
    * @param {Partial<Look> | null} value */
   function clean(value) {
     const name = typeof value?.name === 'string' ? value.name.trim().slice(0, 16) : '';
     const weapon = sets.includes(value?.weapon) ? value.weapon : '';
     const shield = shieldFor(weapon, value?.shield);
-    return { name: name || 'Gladiator', weapon, shield, rig: weapon ? men[weapon].fighter : '', board: shield ? men[shields[shield].from].fighter : '', ...appearance(value),
+    return { name: name || 'Gladiator', weapon, shield, finish: finishFor(weapon, value?.finish), rig: weapon ? men[weapon].fighter : '', board: shield ? men[shields[shield].from].fighter : '', ...appearance(value),
       torso: value?.torso === true, arms: value?.arms === true, feet: value?.feet === true, head: value?.head === true };
   }
 
@@ -29,8 +29,8 @@
 
   function write(look) {
     try {
-      const { name, weapon, shield, torso, arms, feet, head, skin, hair, color } = look;
-      window.localStorage.setItem(key, JSON.stringify({ v: 1, name, weapon, shield, torso, arms, feet, head, skin, hair, color }));
+      const { name, weapon, shield, finish, torso, arms, feet, head, skin, hair, color } = look;
+      window.localStorage.setItem(key, JSON.stringify({ v: 1, name, weapon, shield, finish, torso, arms, feet, head, skin, hair, color }));
       return true;
     } catch {
       return false;
@@ -58,7 +58,7 @@
 
   function creator(changed) {
     const panel = $('creator'), canvas = $('figure'), button = $('create'), status = $('creator-status');
-    const name = $('fighter-name'), weapon = $('weapon-set'), shield = $('shield-set'), save = $('keep-fighter'), move = $('try-move');
+    const name = $('fighter-name'), weapon = $('weapon-set'), shield = $('shield-set'), finish = $('finish-set'), save = $('keep-fighter'), move = $('try-move');
     const [portrait, title, arms] = $('custom').children;
     let saved = read(), draft, model, paint, turn, held, request = 0, playing = 0;
     const hair = $('hair-style');
@@ -93,6 +93,7 @@
     // A shield is a choice of its own, so its weapon is called without it.
     for (const set of sets) offer(weapon, set, ownShield(set) ? men[set].arms.split(' & ')[0] : men[set].arms);
     for (const [id, one] of Object.entries(shields)) offer(shield, id, one.name);
+    for (const [id, name] of Object.entries(finishes)) offer(finish, id, name);
 
     function card() {
       $('custom').hidden = !saved;
@@ -131,6 +132,8 @@
       $('hair-color').hidden = draft.hair === 'bald';
       $('shield-choice').hidden = !draft.shield;
       shield.value = draft.shield;
+      $('finish-choice').hidden = draft.weapon !== 'sword';
+      finish.value = draft.finish;
       save.disabled = move.disabled = true;
       status.textContent = 'Fitting equipment…';
       if (!ready()) {
@@ -217,6 +220,10 @@
     });
     shield.addEventListener('change', () => {
       draft = clean({ ...draft, shield: shield.value });
+      refresh();
+    });
+    finish.addEventListener('change', () => {
+      draft = clean({ ...draft, finish: finish.value });
       refresh();
     });
     hair.addEventListener('change', () => {

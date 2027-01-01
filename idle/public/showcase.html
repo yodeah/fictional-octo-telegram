@@ -107,6 +107,7 @@
   <script src="./engine/live-model.js" defer></script>
   <script src="./engine/live-weight.js" defer></script>
   <script src="./engine/live-shield.js" defer></script>
+  <script src="./engine/live-finish.js" defer></script>
   <script src="./engine/live-creator.js" defer></script>
   <script src="./engine/live-ward.js" defer></script>
   <script src="./engine/live-shaders.js" defer></script>
@@ -243,7 +244,10 @@
           <div id="color-swatches"></div>
         </div>
         <label>Weapon <select id="weapon-set"><option value="">Empty hands</option></select></label>
-        <label id="shield-choice" hidden>Shield <select id="shield-set"></select></label>
+        <div class="pair">
+          <label id="finish-choice" hidden>Blade <select id="finish-set"></select></label>
+          <label id="shield-choice" hidden>Shield <select id="shield-set"></select></label>
+        </div>
         <fieldset>
           <legend>Clothes</legend>
           <label><input id="torso" type="checkbox">Leather vest</label>

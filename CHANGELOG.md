@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-01 17:33 +0100 · A rusty sword
+
+Your own gladiator can now carry Varro’s sword gone to rust: orange and brown patches over dull iron, thickest at the guard, with a worn bright edge. It cuts as well as the clean one, and goes with any of the three shields.
+
+**Check:** open the [showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?view=3d), choose **Create fighter** or **Edit fighter**, take **Sword** and set **Blade** to **Rusty**. Save, then fight Varro and compare the two blades.
+
 ### 2027-01-01 17:21 +0100 · The road to 3D hunts
 
 There is now a plan for bringing the 3D fighters into the real game. It starts with what the showcase already has: goblins and skeletons to hunt, and a rusty version of Varro’s sword to wake up with. Bows, spears and more enemies follow one batch at a time. Nothing in the game changes yet.

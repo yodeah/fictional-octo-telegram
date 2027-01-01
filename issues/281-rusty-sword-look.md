@@ -1,10 +1,10 @@
 ---
 title: A rusty version of Varro's sword in the 3D showcase
-status: open
+status: done
 depends_on: []
 priority: 53.0
 tokens: 10k
-tags: [open-issue, ready]
+tags: [done]
 source: docs/game-3d-plan.md
 ---
 

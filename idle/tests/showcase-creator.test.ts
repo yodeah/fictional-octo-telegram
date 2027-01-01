@@ -510,3 +510,82 @@ test('GIVEN saves without a shield, with a wrong one or with one no hand is free
   broken.node('shield-set').fire('change');
   await ready(broken);
 });
+
+test('GIVEN a sword in rust WHEN the figure is painted THEN only blade, guard and pommel change, in the same way each time, and clean steel stays as sculpted', async () => {
+  const { scope } = browser(), creator = scope.HadesLiveCreator;
+  const packed: Model = await scope.HadesLiveModel.load('custom-gladius'), original = packed.mesh.slice();
+  const rusty: Model = await creator.outfit({ rig: 'gladius', finish: 'rust' });
+  for (const [, name, first, count] of packed.pieces) {
+    const own = (model: Model) => model.mesh.slice(first * 28, (first + count) * 28);
+    assert.equal(Buffer.compare(own(rusty), own(packed)) !== 0, ['Blade', 'Guard and pommel'].includes(name), name);
+  }
+  const [, , first, count] = packed.pieces.find(([, name]) => name === 'Blade')!;
+  const tones = Array.from({ length: count }, (_, i) => [...rusty.mesh.subarray((first + i) * 28 + 12, (first + i) * 28 + 16)]);
+  // Orange where it has rusted, grey where it has not, and duller the thicker the rust is.
+  const isRust = ([r, , b]: number[]) => r! > b! * 2.5, rusted = tones.filter(isRust), bare = tones.filter(([r, , b]) => r! < b! * 1.4);
+  assert.ok(rusted.length > count * .2 && bare.length > count * .1, `${rusted.length} and ${bare.length} of ${count}`);
+  assert.ok(Math.max(...rusted.map(tone => tone[3]!)) < Math.max(...bare.map(tone => tone[3]!)));
+  // Where he stands, how he moves and what he is made of stay the same.
+  for (let v = 0; v < packed.vertices; v++) assert.deepEqual([...rusty.mesh.subarray(v * 28, v * 28 + 12)], [...packed.mesh.subarray(v * 28, v * 28 + 12)]);
+  assert.deepEqual(rusty.faces, (await creator.outfit({ rig: 'gladius' })).faces);
+  assert.equal(rusty.motion, packed.motion);
+  assert.deepEqual((await creator.outfit({ rig: 'gladius', finish: 'rust' })).mesh, rusty.mesh);
+  assert.equal((await creator.outfit({ rig: 'gladius', finish: 'clean' })).mesh, packed.mesh);
+  assert.deepEqual(packed.mesh, original);
+  // With another man's shield in his hand it is the same rust.
+  const swapped: Model = await creator.outfit({ rig: 'gladius', board: 'axe', finish: 'rust' }), blade = swapped.pieces.find(([, name]) => name === 'Blade')!;
+  assert.deepEqual(tones, Array.from({ length: count }, (_, i) => [...swapped.mesh.subarray((blade[2] + i) * 28 + 12, (blade[2] + i) * 28 + 16)]));
+});
+
+test('GIVEN a rusty sword WHEN it is chosen, saved and taken into a bout THEN it stays rusty, and another weapon is never rusty', async () => {
+  const at = page(), pick = (finish: string) => { Object.assign(at.node('finish-set'), { value: finish }); at.node('finish-set').fire('change'); };
+  at.click('create');
+  await ready(at);
+  assert.ok(at.node('finish-choice').hidden);
+  assert.deepEqual(at.node('finish-set').children.map(one => one.textContent), ['Clean steel', 'Rusty']);
+  at.select('sword');
+  assert.deepEqual([at.node('finish-choice').hidden, at.node('finish-set').value], [false, 'clean']);
+  pick('rust');
+  await ready(at);
+  at.click('keep-fighter');
+  assert.equal(at.node('custom').children[2]!.textContent, 'Rusty sword & tall shield');
+  assert.equal(JSON.parse(at.kept.get(key)!).finish, 'rust');
+
+  const restored = page(at.kept.get(key)!);
+  await until(() => !!restored.node('custom').children[0]!.style.backgroundImage);
+  restored.click('custom');
+  restored.node('pool').children[4]!.click();
+  restored.click('fight');
+  const show = restored.scope.HadesShowcase;
+  await show.ready;
+  assert.deepEqual([show.line[0].look.finish, show.line[0].arms, show.line[1].arms], ['rust', 'Rusty sword & tall shield', 'Sword & tall shield']);
+  const rusty: Model = await restored.scope.HadesLiveCreator.outfit({ rig: 'gladius', finish: 'rust' });
+  assert.deepEqual(show.cast[0].model.mesh, rusty.mesh);
+
+  at.click('create');
+  await ready(at);
+  assert.equal(at.node('finish-set').value, 'rust');
+  at.select('axe');
+  await ready(at);
+  assert.ok(at.node('finish-choice').hidden);
+  at.click('keep-fighter');
+  assert.deepEqual([JSON.parse(at.kept.get(key)!).finish, at.node('custom').children[2]!.textContent], ['clean', 'Axe & round shield']);
+});
+
+test('GIVEN older or damaged records WHEN the finish is read THEN the blade is clean', () => {
+  const { finishFor } = browser().scope.HadesShowcaseLineup;
+  assert.equal(finishFor('sword', 'rust'), 'rust');
+  for (const [weapon, asked] of [['sword', undefined], ['sword', 'gold'], ['sword', ['rust']], ['axe', 'rust'], ['', 'rust']]) assert.equal(finishFor(weapon, asked), 'clean');
+});
+
+test('GIVEN the same seed WHEN the sword is clean or rusty THEN the bout is the same', async () => {
+  const { scope } = browser({ gl: chip().gl }), { HadesShowcaseLineup: Lineup, HadesShowcaseBout: Bout } = scope, hall = scope.HadesLiveCast.hall({ solid: true });
+  const fight = async (finish: string) => {
+    const line = Lineup.lineOf([['custom'], ['goblin']], { weapon: 'sword', rig: 'gladius', name: 'Lucan', finish });
+    const cast = await hall.load(line.map((one: { color: string }) => ({ ...one, team: one.color }))), { duel, step } = Bout.start(line, cast, 11), events: unknown[] = [];
+    while (duel.winner === null && duel.time < 90) step((event: { type: string; who: number }) => events.push([duel.time, event.type, event.who]));
+    for (const clips of cast) clips.leave();
+    return [duel.winner, duel.time, events];
+  };
+  assert.deepEqual(await fight('rust'), await fight('clean'));
+});

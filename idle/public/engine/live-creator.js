@@ -1,7 +1,7 @@
 // The creator's packs include the body, rag and optional clothes in the selected weapon's rest pose.
 // The original rig supplies motion. Each look chooses triangles and paints a private copy of the mesh. `board` is the rig whose shield is carried.
 (function () {
-  const { load } = window.HadesLiveModel, { fitted } = window.HadesLiveShield;
+  const { load } = window.HadesLiveModel, { fitted } = window.HadesLiveShield, Finish = window.HadesLiveFinish;
   const slots = ['torso', 'arms', 'feet', 'head'];
   const styles = ['bald', 'cropped', 'tied', 'braided'];
   const skinTones = { Ivory: '#f5cbac', Sand: '#dda57e', Bronze: '#bd7c57', Copper: '#a65e3b', Umber: '#7d4934', Ebony: '#523025' };
@@ -49,8 +49,9 @@
     const faces = [];
     const { skin, hair, color } = appearance(look);
     const style = look.head ? 'bald' : hair;
-    const mesh = skin === 'Bronze' && style === 'bald' ? model.mesh : model.mesh.slice();
+    const mesh = skin === 'Bronze' && style === 'bald' && look.finish !== 'rust' ? model.mesh : model.mesh.slice();
     if (skin !== 'Bronze') skinPaint(mesh, model, skin);
+    Finish.paint(mesh, model, look.finish);
     const strands = rgb(hairColors[color]).map(value => value / 158);
     let start = 0;
     for (const [group, , first, vertices, count] of model.pieces) {

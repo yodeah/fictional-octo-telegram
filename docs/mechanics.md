@@ -89,6 +89,8 @@ The shield decides the defense, the breath a block costs, how far a blow drives 
 A slam, shove, rim blow or bash keeps its damage and its balance damage. Its push, reel and pause grow or shrink with the weight of the shield: a tall one throws 1.7 times as far
 as a round one. Each weapon comes with the shield of its original, and that pair fights exactly like the original. Health is not adjusted for a swapped shield.
 
+The sword can be clean steel or rusty. That is only how it looks: damage, reach and bouts are the same.
+
 ## Premise and start
 
 You are a gladiator who died on the sand and fights on in hell. A new shade picks a name and an
