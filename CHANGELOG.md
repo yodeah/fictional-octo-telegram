@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-01 17:21 +0100 · The road to 3D hunts
+
+There is now a plan for bringing the 3D fighters into the real game. It starts with what the showcase already has: goblins and skeletons to hunt, and a rusty version of Varro’s sword to wake up with. Bows, spears and more enemies follow one batch at a time. Nothing in the game changes yet.
+
+**Check:** read the [plan](https://github.com/yodeah/fictional-octo-telegram/blob/main/docs/game-3d-plan.md), then watch [Varro against the goblin](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=sword-goblin&view=3d), the kind of fight that comes to the hunts first.
+
 ### 2027-01-01 13:00 +0100 · Your shield comes along
 
 A shield you picked yourself stays with your gladiator when you switch between sword, axe and flail. Fighters saved before today keep the shield their weapon always had.

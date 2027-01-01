@@ -9,6 +9,7 @@ source: docs/mechanics.md
 ---
 
 **On hold until the user puts the 3D fighters into the game, and chooses how the ten attributes become the player's.**
+This is the start of [stage 3](../docs/game-3d-plan.md#stage-3--fights-that-count) of the plan for 3D fights in the game.
 
 The 3D showcase has [ten attributes](../docs/mechanics.md#attributes-in-the-3d-showcase), the RPG five: Attack, Strength, Defence, Ranged and Magic. The ranks fit
 (1 to 99 in both). These do not:

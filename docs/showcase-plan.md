@@ -1,6 +1,7 @@
 # Showcase plan: a living arena, two new fighters, better old ones
 
-For [showcase.html](../idle/public/showcase.html) only. The game's own arenas, fighters and rules do not change. How the page and the Blender tools work
+For [showcase.html](../idle/public/showcase.html) only. The game's own arenas, fighters and rules do not change. How the 3D fighters get into the game is a
+plan of its own: [game-3d-plan.md](game-3d-plan.md). How the page and the Blender tools work
 today is in [architecture.md](architecture.md) ("Sculpted Varro", "The new blows", "The showcase").
 
 ## Direction: real-time 3D
