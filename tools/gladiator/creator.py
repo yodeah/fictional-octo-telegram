@@ -1,4 +1,4 @@
-"""Build the showcase creator's neutral figure and the same figure on the six weapon rigs.
+"""Build the showcase creator's neutral figure and the same figure on the eight weapon rigs.
 Run from the root with Blender, as for skeleton.py. Pass a set after -- to rebuild just that one.
 """
 import json
@@ -20,7 +20,7 @@ from sdf import Field, Part, ellipsoid, smoothstep, solid, tube, vec
 from studio import Studio
 
 MODELS = HERE.parents[1] / 'idle/public/models'
-SETS = ('gladius', 'maul', 'axe', 'blades', 'flail', 'arbalest')
+SETS = ('gladius', 'maul', 'axe', 'blades', 'flail', 'arbalest', 'knight', 'wizard')
 BUILD = {'trunk': 1.47, 'arm': 1.39, 'leg': 1.32, 'head': 1.96, 'foot': 1.55,
          'face': {'skin': np.array((.86, .79, .75)), 'beard': .16, 'brow': (np.array((.15, .08, .045)), .014),
                   'iris': (.29, .22, .09), 'chin': .12}}
@@ -178,15 +178,17 @@ def armed(weapon):
 def bind_rag(model, cloth, number):
     """Read the weights of the closest waist threads, including the archer's split skirt."""
     nets = [net for (name, _), net in model.nets.items() if name == 'Loincloth']
-    points = np.concatenate([net.rest for net in nets])
-    weights = np.zeros((len(points), model.bones))
-    start = 0
-    for net in nets:
-        end = start + len(net.rest)
-        weights[start:end, net.first:net.first + net.size] = net.weights
-        start = end
-    index, share = live.near(cloth.verts, points, 4)
-    mapped = (weights[index] * share[:, :, None]).sum(1)
+    mapped = None
+    if nets:
+        points = np.concatenate([net.rest for net in nets])
+        weights = np.zeros((len(points), model.bones))
+        start = 0
+        for net in nets:
+            end = start + len(net.rest)
+            weights[start:end, net.first:net.first + net.size] = net.weights
+            start = end
+        index, share = live.near(cloth.verts, points, 4)
+        mapped = (weights[index] * share[:, :, None]).sum(1)
     # A long skirt can swing wide. This short wrap stays with the pelvis at the top
     # and follows each thigh through a lunge, with the loose hem riding the cloth.
     s = model.s
@@ -194,13 +196,14 @@ def bind_rag(model, cloth, number):
     side = (cloth.verts - s.hips) @ s.pelvis[:, 1]
     thigh = smoothstep(-.09, -.38, height) * .72
     left = smoothstep(-.20, .20, side)
-    anchor = np.zeros_like(mapped)
+    anchor = np.zeros((len(cloth.verts), model.bones))
     anchor[:, 2] = 1 - thigh
     anchor[:, model.names.index('thighL')] = thigh * left
     anchor[:, model.names.index('thighR')] = thigh * (1 - left)
-    share = smoothstep(-.05, -.36, height) * .44
-    mapped = armor.mix(anchor, mapped, share)
-    model.hung[number] = SimpleNamespace(first=0, weights=mapped)
+    # Whoever wears mail or breeches has no such threads: there the wrap goes with hips and thighs alone.
+    if mapped is not None:
+        anchor = armor.mix(anchor, mapped, smoothstep(-.05, -.36, height) * .44)
+    model.hung[number] = SimpleNamespace(first=0, weights=anchor)
 
 
 def build(weapon):

@@ -1,8 +1,9 @@
 // The creator's packs include the body, rag and optional clothes in the selected weapon's rest pose.
 // The original rig supplies motion. Each look chooses triangles and paints a private copy of the mesh. `board` is the rig whose shield is carried, or `none`. `paint` has
-// colors of the game's own for skin and hair, in place of the names of these (hunt-3d.js).
+// colors of the game's own for skin and hair, in place of the names of these, and for the metal of his weapon (hunt-3d.js). `shape` is a weapon of live-forge.js
+// in place of the rig's own.
 (function () {
-  const { load } = window.HadesLiveModel, { fitted, isShield } = window.HadesLiveShield, Finish = window.HadesLiveFinish;
+  const { load } = window.HadesLiveModel, { figure } = window.HadesLiveForge, { fitted, isShield } = window.HadesLiveShield, Finish = window.HadesLiveFinish;
   const slots = ['torso', 'arms', 'feet', 'head'];
   const styles = ['bald', 'cropped', 'tied', 'braided'];
   const skinTones = { Ivory: '#f5cbac', Sand: '#dda57e', Bronze: '#bd7c57', Copper: '#a65e3b', Umber: '#7d4934', Ebony: '#523025' };
@@ -16,6 +17,8 @@
     };
   }
 
+  // What of a weapon shows the metal it was made of, and how bright that is as it was sculpted.
+  const METALS = { Blade: 222, 'Axe head': 170, 'Maul head': 146, 'Maul bands': 96, 'Flail head': 114, Limbs: 184 };
   const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   const base = rgb(skinTones.Bronze);
 
@@ -50,7 +53,8 @@
     const faces = [];
     const { skin: named, hair, color } = appearance(look), skin = look.paint?.skin ?? skinTones[named], bronze = skin === skinTones.Bronze;
     const style = look.head ? 'bald' : hair;
-    const mesh = bronze && style === 'bald' && look.finish !== 'rust' ? model.mesh : model.mesh.slice();
+    const metal = look.paint?.metal && rgb(look.paint.metal);
+    const mesh = bronze && !metal && style === 'bald' && look.finish !== 'rust' ? model.mesh : model.mesh.slice();
     if (!bronze) skinPaint(mesh, model, skin);
     Finish.paint(mesh, model, look.finish);
     const strands = rgb(look.paint?.hair ?? hairColors[color]).map(value => value / 158);
@@ -61,6 +65,7 @@
         start = end;
         continue;
       }
+      if (metal && group === 'weapon' && METALS[name]) tint(mesh, first, vertices, metal.map(value => value / METALS[name]));
       const isHair = styles.includes(group) || group === 'swept';
       if (isHair) {
         if (group === style || (group === 'swept' && (style === 'tied' || style === 'braided'))) {
@@ -81,7 +86,7 @@
 
   async function outfit(look) {
     const swapped = look.board && look.board !== 'none' && look.board !== look.rig;
-    const model = await (swapped ? fitted(look.rig, look.board) : load(look.rig ? 'custom-' + look.rig : 'custom'));
+    const model = await (swapped ? fitted(look.rig, look.board, look.shape) : look.rig ? figure(look.rig, look.shape) : load('custom'));
     return dressed(model, look);
   }
 

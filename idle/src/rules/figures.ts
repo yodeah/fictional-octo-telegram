@@ -7,23 +7,33 @@ import { item } from './gear.ts';
 import type { Shade } from './shade.ts';
 
 /** What he holds, by the names of the showcase's line-up (engine/showcase-lineup.js). */
-export type FigureWeapon = 'sword' | 'axe' | 'flail' | 'hammer' | 'crossbow';
+export type FigureWeapon = 'sword' | 'axe' | 'flail' | 'hammer' | 'crossbow' | 'knight' | 'wizard';
+/** The weapons made of other ones' pieces, by their names in engine/live-forge.js. */
+export type FigureShape = 'rapier' | 'khopesh' | 'katar' | 'warhammer' | 'mace' | 'falx' | 'spear' | 'trident' | 'glaive';
 export type FigureShield = 'varro' | 'astrid' | 'none';
 /** The showcase's fighters, by the same names. */
 export type FigureMan = 'goblin' | 'skeleton' | 'lesser' | 'sword' | 'axe' | 'flail' | 'hammer' | 'blades' | 'crossbow' | 'knight' | 'wizard' | 'demon';
 
 export interface HeroFigure {
-  name: string; weapon: FigureWeapon; shield: FigureShield;
-  hair: 'cropped' | 'braided' | 'bald'; paint: { skin: string; hair: string };
+  name: string; weapon: FigureWeapon; shape?: FigureShape; shield: FigureShield;
+  hair: 'cropped' | 'braided' | 'bald'; paint: { skin: string; hair: string; metal: string };
   torso: boolean; arms: boolean; feet: boolean; head: boolean;
 }
 export interface HuntFigures { hero: HeroFigure; foe: { man: FigureMan; name: string } }
 
-// Each weapon by the moves it is fought with. What is missing here has no figure yet.
-const HELD: Partial<Record<string, FigureWeapon>> = {
-  sword: 'sword', rapier: 'sword', khopesh: 'sword', gladius: 'sword',
-  axe: 'axe', flail: 'flail', maul: 'hammer', heavycrossbow: 'crossbow', crossbow: 'crossbow'
+// Each weapon by the moves it is fought with, and its shape where that is not the sculpted one (engine/live-forge.js). What is missing here, as every bow
+// and the sling are, has no figure yet.
+interface Held { weapon: FigureWeapon; shape?: FigureShape }
+const HELD: Partial<Record<string, Held>> = {
+  sword: { weapon: 'sword' }, gladius: { weapon: 'sword' }, rapier: { weapon: 'sword', shape: 'rapier' }, khopesh: { weapon: 'sword', shape: 'khopesh' },
+  katar: { weapon: 'sword', shape: 'katar' }, axe: { weapon: 'axe' }, hammer: { weapon: 'axe', shape: 'warhammer' }, mace: { weapon: 'axe', shape: 'mace' },
+  flail: { weapon: 'flail' }, maul: { weapon: 'hammer' }, greatsword: { weapon: 'knight' }, falx: { weapon: 'knight', shape: 'falx' },
+  spear: { weapon: 'knight', shape: 'spear' }, tidelance: { weapon: 'knight', shape: 'spear' }, trident: { weapon: 'knight', shape: 'trident' },
+  glaive: { weapon: 'knight', shape: 'glaive' }, heavycrossbow: { weapon: 'crossbow' }, crossbow: { weapon: 'crossbow' }
 };
+const STAFF: Held = { weapon: 'wizard' };
+/** The metals by their tier, as they look on a blade: Bronze first, Lantern-gold last. */
+export const metals = ['#c8894a', '#a2a9b2', '#cfd8e0', '#57506a', '#d9683f', '#58a69c', '#7468c8', '#f2c455'];
 const ROUND = ['round', 'buckler'];
 const HAIR: Record<Appearance['hair'], HeroFigure['hair']> = { Cropped: 'cropped', Braided: 'braided', Shaved: 'bald' };
 
@@ -35,9 +45,11 @@ export const foes: Record<string, FigureMan> = {
 };
 
 /** The weapon a shade fights this hunt with: the secondary one if that hits harder (`swapped`). */
-function heldBy(shade: Shade, swapped: boolean): FigureWeapon | undefined {
+function heldBy(shade: Shade, swapped: boolean): (Held & { metal: string }) | null {
   const held = item((swapped ? shade.equip.reserve : shade.equip.weapon) ?? '');
-  return held?.kind === 'weapon' ? HELD[held.def.base ?? held.type] : undefined;
+  if (held?.kind !== 'weapon') return null;
+  const figure = held.def.style === 'magic' ? STAFF : HELD[held.def.base ?? held.type];
+  return figure ? { ...figure, metal: metals[held.tier - 1]! } : null;
 }
 
 function shieldOf(shade: Shade): FigureShield {
@@ -47,12 +59,12 @@ function shieldOf(shade: Shade): FigureShield {
 
 /** Both of them, or null while the shade has no figure: bare hands, a weapon nobody made yet, or any body but a man's. */
 export function huntFigures(shade: Shade, enemy: Enemy, swapped: boolean): HuntFigures | null {
-  const { skin, hair, color, gender } = shade.appearance ?? defaultAppearance, weapon = heldBy(shade, swapped), man = foes[enemy.id];
-  if (!weapon || !man || gender !== 'Man') return null;
-  const clad = !!shade.equip.armor;
+  const { skin, hair, color, gender } = shade.appearance ?? defaultAppearance, held = heldBy(shade, swapped), man = foes[enemy.id];
+  if (!held || !man || gender !== 'Man') return null;
+  const clad = !!shade.equip.armor, { metal, ...weapon } = held;
   return {
     hero: {
-      name: shade.name, weapon, shield: shieldOf(shade), hair: HAIR[hair], paint: { skin: skinTones[skin], hair: hairColors[color] },
+      name: shade.name, ...weapon, shield: shieldOf(shade), hair: HAIR[hair], paint: { skin: skinTones[skin], hair: hairColors[color], metal },
       torso: clad, arms: clad, feet: clad, head: !!shade.equip.head
     },
     foe: { man, name: enemy.name }

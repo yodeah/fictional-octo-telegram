@@ -157,6 +157,9 @@ The game has 25 arena weapons, and every named weapon moves like one of them. Tw
 | **Katar** | Katar | New moves |
 | **Sling** | Sling | New moves |
 
+**Since 2027-01-01** every weapon but bows and the sling has a figure in the hunts, made from pieces there are (`engine/live-forge.js`). Spear, trident, tide lance and glaive borrow Corvin's
+two-handed moves and the katar Varro's, so the new moves above are still worth making.
+
 **In the order players miss them.** First the staff and the bow, as two of the three paths start with them and stay in 2D until then. Then the spear set (four weapons, two enemies), the
 greatsword, the glaive, and last katar and sling.
 

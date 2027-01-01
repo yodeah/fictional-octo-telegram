@@ -7,7 +7,8 @@ import { huntClock, playHunt } from '../src/fight/hitStop.ts';
 import { defaultAppearance } from '../src/rules/appearance.ts';
 import { sampleShade } from '../src/rules/build.ts';
 import { enemies, enemyById } from '../src/rules/enemies.ts';
-import { foes, huntFigures, type FigureMan, type FigureWeapon, type HuntFigures } from '../src/rules/figures.ts';
+import { foes, huntFigures, metals, type FigureMan, type FigureShape, type FigureWeapon, type HuntFigures } from '../src/rules/figures.ts';
+import { MAX_TIER } from '../src/rules/gear.ts';
 import { boutTime, planSolid, SOLID_RATE, type HuntTrial, type Lives } from '../src/rules/huntBout.ts';
 import { browser, chip } from './showcase-harness.ts';
 
@@ -22,7 +23,7 @@ const goblin = enemyById('shade')!;
 test('GIVEN a shade with a sword WHEN his hunt is cast in 3D THEN he keeps his colors, shield and clothes, and every enemy of the game has a fighter', () => {
   const bare = huntFigures(shade(), goblin, false)!;
   assert.deepEqual(bare, {
-    hero: { name: 'Lucan', weapon: 'sword', shield: 'none', hair: 'cropped', paint: { skin: '#ab704c', hair: '#241923' }, torso: false, arms: false, feet: false, head: false },
+    hero: { name: 'Lucan', weapon: 'sword', shield: 'none', hair: 'cropped', paint: { skin: '#ab704c', hair: '#241923', metal: metals[0] }, torso: false, arms: false, feet: false, head: false },
     foe: { man: 'goblin', name: 'Restless Shade' }
   });
   const clad = huntFigures(shade({ shield: 'buckler@1', armor: 'leather@1', head: 'hood@1' }, { hair: 'Shaved' }), goblin, false)!.hero;
@@ -33,7 +34,7 @@ test('GIVEN a shade with a sword WHEN his hunt is cast in 3D THEN he keeps his c
 });
 
 test('GIVEN a shade nobody has modelled yet WHEN his hunt is cast THEN it stays in 2D, and the weapon that does the killing decides', () => {
-  for (const weapon of [null, 'bow@1', 'staff@1', 'spear@1']) assert.equal(huntFigures(shade({ weapon }), goblin, false), null, String(weapon));
+  for (const weapon of [null, 'bow@1', 'longbow@1', 'sling@1']) assert.equal(huntFigures(shade({ weapon }), goblin, false), null, String(weapon));
   for (const gender of ['Woman', 'Nonbinary']) assert.equal(huntFigures(shade({}, { gender }), goblin, false), null, gender);
   assert.equal(huntFigures(shade(), { ...goblin, id: 'nobody' }, false), null);
   const both = shade({ weapon: 'bow@1', reserve: 'axe@1' });
@@ -43,6 +44,16 @@ test('GIVEN a shade nobody has modelled yet WHEN his hunt is cast THEN it stays 
   assert.equal(huntFigures(shade({ weapon: 'widow@1' }), goblin, false)!.hero.weapon, 'sword');
   delete both.appearance;
   assert.equal(huntFigures(both, goblin, true)!.hero.hair, 'cropped');
+});
+
+test('GIVEN a weapon made of others’ pieces WHEN its hunt is cast THEN it has the moves it is fought with, its own shape and the metal of its tier', () => {
+  const held = (weapon: string) => { const { weapon: moves, shape, paint } = huntFigures(shade({ weapon }), goblin, false)!.hero; return [moves, shape, paint.metal]; };
+  assert.deepEqual(held('spear@1'), ['knight', 'spear', metals[0]]);
+  assert.deepEqual(held('mace@3'), ['axe', 'mace', metals[2]]);
+  assert.deepEqual(held('greatsword@8'), ['knight', undefined, metals[7]]);
+  // Whatever does magic is carried as a staff.
+  for (const staff of ['staff@2', 'reedwand@2', 'cinderstaff@2']) assert.deepEqual(held(staff), ['wizard', undefined, metals[1]], staff);
+  assert.equal(metals.length, MAX_TIER);
 });
 
 /** Plays a plan to its end, however often it yields. */
@@ -85,8 +96,8 @@ test('GIVEN a kill in 3D WHEN the bout is timed THEN it never runs faster than b
 const at = browser({ gl: chip().gl, width: 360 });
 at.run('hunt-3d');
 const stage = at.scope.HadesHunt3D as HuntStage;
-const figures = (man: FigureMan, weapon: FigureWeapon = 'sword', shield: 'varro' | 'astrid' | 'none' = 'astrid'): HuntFigures => ({
-  hero: { name: 'Lucan', weapon, shield, hair: 'cropped', paint: { skin: '#edc3a4', hair: '#c9c3b8' }, torso: true, arms: false, feet: false, head: false }, foe: { man, name: 'Somebody' }
+const figures = (man: FigureMan, weapon: FigureWeapon = 'sword', shield: 'varro' | 'astrid' | 'none' = 'astrid', shape?: FigureShape): HuntFigures => ({
+  hero: { name: 'Lucan', weapon, ...shape && { shape }, shield, hair: 'cropped', paint: { skin: '#edc3a4', hair: '#c9c3b8', metal: '#c8894a' }, torso: true, arms: false, feet: false, head: false }, foe: { man, name: 'Somebody' }
 });
 /** One kill as the hunt window shows it, picture by picture. Answers with when he fell. */
 function hunt(one: SolidHunt, seed: number, ttk: number, cycle = ttk + 6) {
@@ -116,8 +127,10 @@ test('GIVEN every fighter an enemy may be WHEN he is hunted THEN he falls as the
 });
 
 test('GIVEN every weapon a shade can show WHEN he hunts a goblin THEN he wins on time, also in the quick first kills', async () => {
-  for (const [weapon, shield] of [['sword', 'none'], ['sword', 'varro'], ['axe', 'astrid'], ['flail', 'varro'], ['hammer', 'none'], ['crossbow', 'none']] as const) {
-    const one = await stage.open(figures('goblin', weapon, shield));
+  const sets: [FigureWeapon, 'varro' | 'astrid' | 'none', FigureShape?][] = [['sword', 'none'], ['sword', 'varro', 'khopesh'], ['axe', 'astrid', 'mace'], ['flail', 'varro'], ['hammer', 'none'],
+    ['crossbow', 'none'], ['knight', 'none', 'spear'], ['wizard', 'none']];
+  for (const [weapon, shield, shape] of sets) {
+    const one = await stage.open(figures('goblin', weapon, shield, shape));
     for (const ttk of [3, 4, 12]) {
       const { fell } = hunt(one, 20 + ttk, ttk);
       assert.ok(Math.abs(fell - ttk) < .1, `${weapon}: ${fell} for ${ttk}`);

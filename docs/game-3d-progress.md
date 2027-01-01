@@ -5,7 +5,8 @@ The log of [game-3d-plan.md](game-3d-plan.md). Read this first when you pick the
 **Now:** steps 1 to 3 are done. The user allowed 3D hunts on 2027-01-01, **without a switch**, and said that the monsters' names and looks don't matter and that missing assets may now be
 developed, reusing what is there.
 
-**Next:** missing assets for the shade, so that more hunts leave 2D: weapons built from the pieces we have (mace and hammer heads, greatsword, falx, spear, staff, bow), then a woman's body.
+**Next:** what still keeps a hunt in 2D, in this order: a woman's body on the eight rigs (`tools/gladiator/woman.npz` is there), bows (Cassius's moves with another weapon would look wrong, so
+they need some of their own), bare hands, the sling. After that, armor: every one is drawn as the same leather.
 
 **Open for the user:** the [iPhone check](game-3d-plan.md#before-stage-1-one-look-on-the-iphone). No frame rate from a real phone yet.
 
@@ -26,6 +27,11 @@ developed, reusing what is there.
   Everything that asks who a fighter is must ask `fighterOf`, not `line[i].fighter`, which is only the folder of his model.
 - `npm run typecheck` in the main checkout reports errors from stray copies such as `uniques.test 2.ts`. They are untracked and not ours. The commit hook checks a clean copy.
 - `git fetch` stumbles over a broken local ref (`claude/blender-gladiator-v3 2`).
+
+- **Another weapon from what there is:** one entry in `recipes` of `idle/public/engine/live-forge.js`, its name in `FigureShape` and a line in `HELD`, both in `idle/src/rules/figures.ts`. `live-forge.test.ts` checks
+  every recipe by itself. A piece of metal that is new there needs its brightness in `METALS` of `live-creator.js`, or the tier's color does not show.
+- **Another rig for the creator's body:** add it to `SETS` in `tools/gladiator/creator.py` and run only that one, `… --python tools/gladiator/creator.py -- knight`. Under half a minute each.
+- **Looking at blows in a fast loop:** poses pass into each other by `performance.now()`. Move that along with the bout, or everybody seems to stand in his guard as he hits.
 
 ## Log
 
@@ -52,3 +58,13 @@ developed, reusing what is there.
 - Tested with real bouts: all 12 fighters at kills of 9 and 16 s, six weapon sets at 3, 4 and 12 s. He falls within .1 s of the kill.
 - Looked at 375 × 812 and 1280 × 800, small and full screen, and with a watched 2D bout on top.
 - **Not done:** loading only the motion of a rig whose body nobody sees. A first hunt against a goblin is about 5 MB. And still **no frame rate from a real phone**, so nothing new in performance.md.
+
+**2027-01-01 20:05 +0100 · Weapons from the pieces there are.** Every weapon but bows and the sling now has a figure in the hunts.
+
+- **Two bodies from Blender:** the creator's figure on Corvin's rig (greatsword) and on Isidor's (staff and magic), about 1 MB each before compression. Neither wears threads the rag could hang on, so it goes with the hips
+  and thighs alone.
+- **Nine shapes without a download of their own:** rapier, khopesh, katar, war hammer, mace, falx, spear, trident, glaive. They fetch the packs they borrow from.
+- **Metals:** the eight tiers have a color each (`metals` in `figures.ts`).
+- Two-handed weapons show no shield, also if the shade has one with its spear. Spears strike with Corvin's moves, so they cut more than a spear should.
+- Tested: all recipes as models, and real hunts with eight sets at kills of 3, 4 and 12 s. Looked at the contact of spear, trident, glaive and mace, frame by frame.
+- **Not done:** these weapons are not in the showcase's editor.

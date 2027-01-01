@@ -162,7 +162,7 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
     if (name === 'showcase' && !ids['picker']!.hidden && !choose) ids['surprise']!.click();
   };
   for (const part of ['pace', 'ground', 'crowd', 'life', 'fire', 'blood', 'bats', 'magic', 'sparks', 'arena', 'cast']) run(`showcase-${part}`);
-  for (const part of ['limbs', 'model', 'weight', 'shield', 'finish', 'creator', 'ward', 'shaders', 'paint', 'skeleton', 'cast']) run(`live-${part}`);
+  for (const part of ['limbs', 'model', 'weight', 'forge', 'shield', 'finish', 'creator', 'ward', 'shaders', 'paint', 'skeleton', 'cast']) run(`live-${part}`);
   for (const part of ['attributes', 'lineup', 'creator', 'picker', 'feet', 'shield', 'ward', 'steps', 'openings', 'spells', 'guile', 'demon', 'attacks', 'tune']) run(`showcase-${part}`);
   run('showcase-moves');
   run('showcase-bout');

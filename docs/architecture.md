@@ -435,7 +435,7 @@ public/fight.html ── <script> tags ─────────────�
    A shin and a forearm share the axis across the joint with the half above (`hinged` in `body.py`), and an elbow is carried along by its arm (`elbowOf` in `blows.cjs`), so neither jumps
    to the other side however far it bends. `live-limbs.test.ts` holds every limb of all twelve at 300 moments of every clip.
 
-   - `tools/gladiator/creator.py` builds the neutral figure and fits it to the six weapon rigs. Run it in Blender after the original models.
+   - `tools/gladiator/creator.py` builds the neutral figure and fits it to the eight weapon rigs. Run it in Blender after the original models.
      `custom.bin` includes the neutral pose. Each `custom-SET.bin` ends at the triangles and uses the named rig's motion through `live-model.js`.
      The accompanying JSON names the pieces, their vertex and triangle ranges, rest transforms and cloth nets. The short rag rides the waist,
      thighs and the rig's own cloth. The cropped cap, swept hair and knot ride the head. The braid follows the head and upper spine with some of Astrid's or Kalypso's hair motion where available.
@@ -443,7 +443,9 @@ public/fight.html ── <script> tags ─────────────�
      of replaced previews and departing custom fighters. `live-shield.js` puts the shield of one pack into another (`join`): the rest transform of the bone that holds it there times the inverse of the one
      it was made on, for places, normals, its bounding sphere and its `boards` line. It reads the bone from the vertices and refuses a shield that is not stiff. The pair a weapon comes with never goes
      through it. Only the other pack is fetched, not the other rig's motion (`pack` in `live-model.js`), and each of the six pairs is made once. A shield of another depth would lie in the
-     sand or above it after a fall, so `settled` lifts it, with hand and arm, to where the old one came to lie. `live-finish.js` holds the finishes of a weapon: paint, metal and glow
+     sand or above it after a fall, so `settled` lifts it, with hand and arm, to where the old one came to lie. `live-forge.js` makes weapons from the pieces of other packs by `recipes`: whose
+     moves (`rig`), which pieces go, change shape or come from elsewhere, all measured from the hand. They stay stiff on the hand's bone, and `compose` widens the pack's `spread` for one that is
+     longer. Only the game's hunts use them so far (`HELD` in `rules/figures.ts`). `paint.metal` in `live-creator.js` gives the metal pieces the color of their tier. `live-finish.js` holds the finishes of a weapon: paint, metal and glow
      of the pieces named in `METALS`, put on the private copy by their place measured from the hand, so that any shield or pose has the same spots. Only the sword offers one (`finishFor` in `showcase-lineup.js`).
      The sword goes without a shield too: `board: 'none'` leaves the shield's pieces out, and `armed` gives him the weapon `lonesword`, so that attacks, wards and weights know him as `lone` and not as Varro (`gladius`). See the [creator plan](character-creator-plan.md).
    - `tools/gladiator/skeleton.py` builds the skeleton in Blender from the legionary's rig and exported motion.

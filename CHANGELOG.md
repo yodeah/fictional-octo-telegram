@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-01 20:05 +0100 · More weapons for 3D hunts
+
+Maces, war hammers, spears, tide lances, tridents, glaives, greatswords, falxes, katars and every staff now fight your live hunts in 3D, and staves throw fire, frost and lightning. Rapiers and khopeshes have blades of their own, and each weapon shows the color of its metal, from bronze to lantern-gold. Bows, slings, bare hands, women and nonbinary shades still hunt in the old arena.
+
+**Check:** put a spear or a staff in your main hand, open **Hunt** and watch a few kills in **Full screen**. Then change to the same weapon in another metal.
+
 ### 2027-01-01 19:49 +0100 · Hunts in 3D
 
 Your live hunt is now fought by the 3D gladiators in the lava arena. Your shade carries its own sword, axe, flail, war maul or crossbow, with its skin, hair, shield and helmet, and every enemy has a fighter of its own, from goblins to a demon lord. Other weapons, women and nonbinary shades still hunt in the old arena until their 3D figures are made.
