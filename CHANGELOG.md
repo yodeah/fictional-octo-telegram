@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-01 20:25 +0100 · Skull Gate
+
+There’s a new arena for 3D bouts in the showcase. Lava pours through the teeth of a giant skull and runs around an eight-sided platform, where fire lights the bronze inlay and sparks rise from the braziers.
+
+**Check:** open the showcase, turn on **3D fighters** and choose **Skull Gate** below the fight. Use **Slow motion** to watch the flames in the skull’s eyes.
+
 ### 2027-01-01 20:05 +0100 · More weapons for 3D hunts
 
 Maces, war hammers, spears, tide lances, tridents, glaives, greatswords, falxes, katars and every staff now fight your live hunts in 3D, and staves throw fire, frost and lightning. Rapiers and khopeshes have blades of their own, and each weapon shows the color of its metal, from bronze to lantern-gold. Bows, slings, bare hands, women and nonbinary shades still hunt in the old arena.

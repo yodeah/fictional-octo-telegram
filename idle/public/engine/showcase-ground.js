@@ -35,7 +35,20 @@
   const STILL = `${HEAD}
     void main() { gl_FragColor = vec4(ground(vec2(0.)) * frame(), 1.); }`;
   // `shimmer`: hot air trembles over the lava, the grates and the cracks, and for a way up from them.
-  const flowing = shimmer => `${HEAD}
+  // Skull Gate's flow map marks the falls in both red and green. Stretch the
+  // streaks vertically there and let the lake carry a second, slower skin.
+  const gate = `
+      float cascade = what.r * what.g;
+      vec2 uv = lava * vec2(1.7, .55) - vec2(.0, time * .37);
+      float trail = texture2D(lavaPicture, uv).g;
+      float crest = texture2D(lavaPicture, lava * 1.65 - push * sin(time * .8) * .12).g;
+      float veins = smoothstep(.18, .66, crest + molten.g * .45);
+      molten = mix(molten, vec3(1., .48, .09), .38 * veins);
+      molten = mix(molten, vec3(1., .22, .025) + vec3(.1, .8, .44) * trail, cascade);
+      // The glow of the molten rock reaches beyond the edge of the stream.
+      color += vec3(.13, .045, .008) * what.b * (.6 + .4 * beat);
+  `;
+  const flowing = (shimmer, skull) => `${HEAD}
     uniform sampler2D flowMap, lavaPicture;
     uniform highp float time;
     uniform float heat;
@@ -62,6 +75,7 @@
       vec2 push = (way.rg - .5) * vec2(.6, .94);
       highp float turn = time * .16 + way.b;
       vec3 molten = mix(slide(push, turn), slide(push, turn + .5), abs(1. - 2. * fract(turn)));
+      ${skull ? gate : ''}
       // Fire flickers faster than lava breathes.
       float flicker = .75 + .25 * sin(time * 11. + way.b * 40.) * sin(time * 7.3 + way.b * 25.);
       float blaze = max(0., 1. - dot(one, one)) * flares[0].z + max(0., 1. - dot(other, other)) * flares[1].z;
@@ -114,7 +128,7 @@
   /** The ground on `canvas`. `read(name)` unpacks one of the pictures floor, beyond, flow, lava and, with a `crowd` (see
    * showcase-crowd.js), dead, of which `dots` pixels are one of the crowd's; `lost` hears when the browser took the
    * graphics chip away. The promise is kept once it can be drawn, or it is clear that it can't. */
-  async function open(canvas, { read, lost, sharpest = 1.5, shimmer = false, crowd = null, dots = 1 }) {
+  async function open(canvas, { read, lost, sharpest = 1.5, shimmer = false, crowd = null, dots = 1, skull = false }) {
     const units = crowd ? { ...PICTURES, deadPicture: 'dead' } : PICTURES, names = Object.values(units);
     const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false });
     let alive = false, moving, resting, sitting, sheet, wide = 0, high = 0, spare = 0, skipped = false, shifted = false;
@@ -124,7 +138,7 @@
     async function build() {
       try {
         const pictures = await Promise.all(names.map(read));
-        moving = program(gl, VERTEX, flowing(shimmer), units);
+        moving = program(gl, VERTEX, flowing(shimmer, skull), units);
         resting = program(gl, VERTEX, STILL, units);
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 2, 0, 0, 2]), gl.STATIC_DRAW);

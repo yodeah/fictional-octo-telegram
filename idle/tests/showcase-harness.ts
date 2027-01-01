@@ -18,7 +18,7 @@ class Element {
   append(node: Element) { this.children.push(node); }
   getContext() { return { clearRect() {}, drawImage() {} }; }
   toDataURL() { return 'data:image/png;base64,portrait'; }
-  textContent = ''; content = ''; hidden = false; disabled = false; inert = false; value = 0; box = { left: 0, top: 0, right: 0, bottom: 0 };
+  href = ''; textContent = ''; content = ''; hidden = false; disabled = false; inert = false; value = 0; box = { left: 0, top: 0, right: 0, bottom: 0 };
   style: Record<string, string> = {}; dataset: Record<string, unknown> = {}; attributes = new Map<string, string>();
   children: Element[];
   private listeners = new Map<string, Listener>();
@@ -102,7 +102,7 @@ export function chip({ links = true } = {}) {
  * address the page asks for the fighters first: it is told to take whoever's turn it is, unless the test is to `choose`. */
 export function browser({ width = 1200, dots = 2, broken = '', search = '', full = false, drawn = true, blueOnly = '', choose = false, gl = null as object | null, tuned = undefined as Record<string, number> | undefined } = {}) {
   const page = renderPage(), scope = page.scope as any;
-  const ids = Object.fromEntries(['again', 'slow', 'retry', 'loading', 'gate', 'bar', 'result', 'winner', 'verdict', 'score', 'fps', 'about', 'late', 'weapons', 'teams', 'page', 'picker', 'hint', 'ghost', 'back', 'surprise', 'fight', 'solid', 'tuned'].map(id => [id, new Element()]));
+  const ids = Object.fromEntries(['map', 'again', 'slow', 'retry', 'loading', 'gate', 'bar', 'result', 'winner', 'verdict', 'score', 'fps', 'about', 'late', 'weapons', 'teams', 'page', 'picker', 'hint', 'ghost', 'back', 'surprise', 'fight', 'solid', 'tuned'].map(id => [id, new Element()]));
   ids['cards'] = new Element(8);
   for (const id of ['create', 'creator', 'figure', 'fighter-name', 'weapon-set', 'keep-fighter', 'try-move', 'creator-status', 'torso', 'arms', 'feet', 'head', 'turn-left', 'turn-right', 'cancel-fighter', 'start-over']) ids[id] = new Element();
   ids['custom'] = new Element(3);

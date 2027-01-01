@@ -56,13 +56,15 @@
   const levelsOf = step => ({ airy: [1, .5][step] ?? 0, sparks: [1, .5, .5][step] ?? .3, lively: step < 3, half: step >= 4, still: step >= 5, sharpness: step >= 6 ? .7 : 1 });
 
   /** Downloads the arena, `small` for phones, and opens its ground on `canvas`. `progress` hears how much is there, 0 to 1. */
-  async function load(canvas, { small = false, progress = () => {} } = {}) {
+  async function load(canvas, { skull = false, small = false, progress = () => {} } = {}) {
     const size = small ? '-small' : '', dots = small ? SMALL : 1;
     const files = { layout: 'arena.json', floor: `floor${size}.webp`, beyond: 'beyond.webp', flow: 'flow.webp', lava: 'lava.webp', pieces: `pieces${size}.webp`, flames: `flames${size}.webp` };
     const packed = {};
     let done = 0;
     async function bring(name, file) {
-      const response = await fetch(new URL(file, folder));
+      // Both maps share the simulated flames, the lava texture and the dead.
+      const local = skull && !['flames', 'lava', 'dead'].includes(name);
+      const response = await fetch(new URL(local ? 'skull/' + file : file, folder));
       if (!response.ok) throw new Error(`The showcase could not load ${file}`);
       packed[name] = await (name === 'layout' ? response.json() : response.blob());
     }
@@ -79,7 +81,7 @@
     // The still picture, unpacked only where or while the ground can't be drawn.
     let still = null;
     const stand = async () => { still = await Promise.all(['floor', 'beyond', ...crowd ? ['dead'] : []].map(read)); };
-    const ground = await Ground.open(canvas, { read, lost: stand, sharpest: small ? 1.3 : 1.5, shimmer: !small, crowd, dots });
+    const ground = await Ground.open(canvas, { read, lost: stand, sharpest: small ? 1.3 : 1.5, shimmer: !small, crowd, dots, skull });
     if (!ground.alive) await stand();
 
     const [atlas, flames, flow] = await Promise.all(['pieces', 'flames', 'flow'].map(read)), { lava, open } = poolsOf(flow);
@@ -89,7 +91,8 @@
     flow.close();
     let levels = levelsOf(0);
     const stage = {
-      sharpness: 1, far: FAR,
+      // Keep the skull and the foot of the falls in the wide shot.
+      sharpness: 1, far: skull ? 1.52 : FAR, headroom: skull ? 2.2 : 0,
       blood: Blood.pour(),
       sparks: Sparks.strike({ small }),
       pieces: [...pieces.map(piece => pieceOf(atlas, dots, piece)), ...bowls.map((bowl, i) => fireOf(fire, bowl, i)), ...life.pieces],

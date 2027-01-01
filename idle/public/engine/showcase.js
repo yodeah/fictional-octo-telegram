@@ -12,6 +12,7 @@
 
   const wins = [0, 0];
   const wishes = new URLSearchParams(location.search), asked = Lineup.sidesOf(wishes.get('bout'));
+  const skull = wishes.get('view') === '3d' && wishes.get('arena') === 'skull';
   // ?step=3 leaves out as much of the arena as a slow phone would; without it the page finds its own step.
   const pace = Pace.watch(Pace.asked(wishes.get('step')));
   let arena, floor, hall, baked, roster, bout, duel, stage, wits, seed = 11, owed = 0, pause = 0, slow = 0, over = 0, slowed = false, last = 0;
@@ -183,7 +184,14 @@
   // How the button says what the fighters are now: pictures, or 3D models.
   function label(text = '3D fighters', busy = false) {
     $('solid').textContent = text;
-    $('solid').disabled = busy || troupe.line.some(one => one.look);
+    $('map').hidden = !hall.solid;
+    const next = new URLSearchParams(wishes);
+    next.set('view', '3d');
+    if (skull) next.delete('arena');
+    else next.set('arena', 'skull');
+    $('map').textContent = skull ? 'Fire pit' : 'Skull Gate';
+    $('map').href = '?' + next;
+    $('solid').disabled = skull || busy || troupe.line.some(one => one.look);
     $('solid').setAttribute('aria-pressed', String(hall.solid));
   }
 
@@ -237,7 +245,7 @@
 
   // The arena, asked for once; what failed is asked for again.
   let laid = () => {};
-  const lay = () => floor ??= Arena.load($('ground'), { small, progress: part => laid(part) }).then(one => { arena = one; }, error => {
+  const lay = () => floor ??= Arena.load($('ground'), { skull, small, progress: part => laid(part) }).then(one => { arena = one; }, error => {
     floor = undefined;
     throw error;
   });

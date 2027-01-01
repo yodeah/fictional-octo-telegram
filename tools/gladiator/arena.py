@@ -33,6 +33,8 @@ BOUNDS, BEYOND = (-15, -10, 30, 20), (-15, -20, 30, 40)     # as in render-kit.j
 MARGIN = .30
 
 p = argparse.ArgumentParser()
+p.add_argument('--skull', action='store_true', help='Build Skull Gate with the shared fire, lava and crowd sheets')
+p.add_argument('--blend', action='store_true', help='Save the editable meshes and camera in work/ and exit')
 p.add_argument('--draft', action='store_true')
 p.add_argument('--keep', action='store_true')
 p.add_argument('--only', nargs='+', default=['floor', 'beyond', 'flow', 'lava', 'pieces', 'json', 'dead'])
@@ -78,6 +80,55 @@ class Site(Studio):
         obj.parent = self.root
         self.scene.collection.objects.link(obj)
         say(f'{len(verts)} points, {s.piece} pieces, {s.tags} stones')
+
+    def save_model(self, shapes, path):
+        """Keep the original coordinates and vertex paint, with a separate object per material."""
+        groups = {}
+        for i, data in enumerate(shapes.data):
+            groups.setdefault(round(float(data[0, 1]) * 16), []).append(i)
+        names = ('Floor', 'Masonry', 'Bronze', 'Iron', 'Rock', 'Lava falls', 'Skull', 'Coals', 'Recesses')
+        for kind, indices in groups.items():
+            name = names[kind]
+            mesh = bpy.data.meshes.new(name)
+            points, faces, offset = [], [], 0
+            for i in indices:
+                points.append(shapes.verts[i])
+                faces.append(shapes.faces[i] - shapes.faces[i].min() + offset)
+                offset += len(points[-1])
+            mesh.from_pydata(np.concatenate(points).tolist(), [], np.concatenate(faces).tolist())
+            mesh.polygons.foreach_set('use_smooth', np.concatenate([shapes.smooth[i] for i in indices]))
+            color = np.concatenate([shapes.paint[i] for i in indices])
+            attr = mesh.color_attributes.new(name='Paint', type='FLOAT_COLOR', domain='POINT')
+            attr.data.foreach_set('color_srgb', np.c_[color, np.ones(len(color))].astype(np.float32).ravel())
+            material = bpy.data.materials.new(name)
+            material.use_nodes = True
+            tree = material.node_tree
+            source = tree.nodes.new('ShaderNodeVertexColor')
+            source.layer_name = 'Paint'
+            shader = tree.nodes.get('Principled BSDF')
+            tree.links.new(source.outputs[0], shader.inputs['Base Color'])
+            if kind in (arena_build.FALL, arena_build.COAL):
+                tree.links.new(source.outputs[0], shader.inputs['Emission Color'])
+                shader.inputs['Emission Strength'].default_value = 2.
+            mesh.materials.append(material)
+            obj = bpy.data.objects.new(name, mesh)
+            obj.parent = self.root
+            self.scene.collection.objects.link(obj)
+        # The lake is implicit in the paint passes. Give it a surface in the editable model.
+        bpy.ops.mesh.primitive_plane_add(size=70, location=(0, 0, arena_build.LAKE))
+        lake = bpy.context.object
+        lake.name = 'Lava lake'
+        lake.parent = self.root
+        lake.data.materials.append(bpy.data.materials['Lava falls'])
+        attr = lake.data.color_attributes.new(name='Paint', type='FLOAT_COLOR', domain='POINT')
+        for vertex in attr.data:
+            vertex.color_srgb = (.98, .32, .04, 1)
+        self.camera.data.ortho_scale = 30
+        self.camera.location = (0, -70 * math.cos(self.elevation), 70 * K)
+        self.camera.rotation_euler = (math.pi / 2 - self.elevation, 0, 0)
+        self.scene.render.resolution_x, self.scene.render.resolution_y = 1500, 1000
+        self.scene.render.film_transparent = False
+        bpy.ops.wm.save_as_mainfile(filepath=str(path))
 
     def passes(self, box, density):
         """The passes over `box` (left, right, top, bottom on the screen, y down)."""
@@ -168,7 +219,8 @@ def half(a, k=2):
     return a[:h, :w].reshape(h // k, k, w // k, k, *a.shape[2:]).mean((1, 3))
 
 
-def save(name, pixels, quality=args.quality, folder=OUT):
+def save(name, pixels, quality=args.quality, folder=None):
+    folder = OUT if folder is None else folder
     folder.mkdir(parents=True, exist_ok=True)
     pixels = (np.clip(pixels, 0, 1) * 255 + .5).astype(np.uint8)
     if str(quality) == 'lossless':
@@ -211,17 +263,31 @@ def save_cutouts(name, sheet):
 
 def note(**keys):
     """Change some keys of arena.json and keep the rest."""
+    OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / 'arena.json'
     known = json.loads(path.read_text()) if path.exists() else {}
     path.write_text(json.dumps({**known, **keys}, separators=(',', ':'), default=lambda number: number.item()))
 
 
 started = time.time()
-shapes, bowls, seats = arena_build.build()
+if args.skull:
+    import skull_gate
+    OUT = OUT / 'skull'
+    WORK = WORK / 'skull'
+    shapes, bowls, seats = skull_gate.build()
+    arena_paint.GRATES = skull_gate.GRATES
+    arena_paint.CRACKS, arena_paint.HEADS = [], []
+    arena_paint.gate = True
+    args.only = [item for item in args.only if item not in ('lava', 'dead')]
+else:
+    shapes, bowls, seats = arena_build.build()
 FULL = 66 if args.draft else 200
 WIDE = FULL if args.draft else 100
 FINE = FULL // 2                    # pixels a unit in the finished floor picture
 WORK.mkdir(parents=True, exist_ok=True)
+if args.blend:
+    Site().save_model(shapes, ROOT / 'work' / ('skull-gate.blend' if args.skull else 'arena.blend'))
+    sys.exit()
 site = None
 floor = np.zeros((BOUNDS[3] * FINE, BOUNDS[2] * FINE, 3), np.float32)
 number = np.zeros(floor.shape[:2], np.uint8)
@@ -281,12 +347,12 @@ for x, y, w, h, density in tiles:
     del g, color, more, coarse
 
 LOOKS.mkdir(parents=True, exist_ok=True)
-name = 'arena-draft' if args.draft else 'arena'
+name = ('skull' if args.skull else 'arena') + ('-draft' if args.draft else '')
 save(f'{name}-desktop.png', shrink(floor, 1600, 1067), None, LOOKS)
 save(f'{name}-phone.png', beyond[:, 180:570], None, LOOKS)
 if args.draft:
-    save('arena-draft-beyond.png', beyond, None, LOOKS)
-    save('arena-draft-maps.png', maps, None, LOOKS)
+    save(f'{name}-beyond.png', beyond, None, LOOKS)
+    save(f'{name}-maps.png', maps, None, LOOKS)
     sys.exit()
 
 
@@ -333,7 +399,7 @@ for x, y, z, size in seats:
         info['seats'].append([round(float(x), 2), round(float(sy), 2), round(float(size), 2), round(float(-x / 15), 2)])
 info['seats'].sort(key=lambda seat: seat[1])
 info['cracks'] = [[round(float(x), 2), round(float(-y), 2)] for x, y in arena_paint.HEADS]
-info['grates'] = [[round(float(g[0]), 2), round(float(-g[1]), 2)] for g in arena_build.GRATES]
+info['grates'] = [[round(float(g[0]), 2), round(float(-g[1]), 2)] for g in arena_paint.GRATES]
 
 if 'floor' in args.only:
     save('floor.webp', floor)
@@ -343,6 +409,8 @@ if 'beyond' in args.only:
 if 'pieces' in args.only:
     save_cutouts('pieces', atlas)
 if 'json' in args.only:
+    if args.skull:
+        info['dead'] = json.loads((OUT.parent / 'arena.json').read_text())['dead']
     note(**info)
     say(f"{len(info['pieces'])} pieces, {len(info['bowls'])} bowls, {len(info['seats'])} seats")
 if 'flow' in args.only:
@@ -352,6 +420,8 @@ if 'flow' in args.only:
     m = np.clip(shrink(maps, w, h), 0, 1)
     # The falls run straight down and fast.
     drop = (sy < -5.6) & (np.abs(sx) < 5)
+    if args.skull:
+        drop = (sy < -5.15) & (np.abs(sx) < 5.3)
     fx, fy = np.where(drop, fx * .25, fx), np.where(drop, .5 + .45 * arena_paint.smoothstep(-6.2, -7.5, sy), fy)
     # Neighbors of the lava keep its direction, so that a page may blend across the edge.
     phase = arena_paint.noise2(sx * .9 + 3, sy * .9 + 8)

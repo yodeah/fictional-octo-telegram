@@ -345,6 +345,10 @@ public/fight.html ── <script> tags ─────────────�
 
    - `showcase-arena.js` loads the pictures, adds the map and makes the stage: cut-outs a fighter can walk behind, and the fire in the bowls. Its `far` keeps the
      camera 10% farther off than in the game (`render-camera.js`).
+   - The 3D showcase links to Skull Gate (`?view=3d&arena=skull`). The link starts a new bout and keeps a pairing chosen in the address.
+     `arena.py -- --skull` builds the platform, guardian, galleries and falls from `skull_gate.py` into `sprites/arena/skull/`.
+     The map shares the lava, flames and crowd sheets with the fire pit. Its flow map marks falling lava in both red and green,
+     so the ground shader can stretch the streaks down the falls and move them faster than the lake.
    - `showcase-fire.js` has fire and heat: the bowls' flames and the sparks they spit, tongues on open lava and in cracks, bubbles that burst, glowing air over
      everything hot and falling ash (at most 10 tongues, 6 bubbles, 16 curls of air and 26 flakes, on phones 5, 3, 7 and 10). They choose places the camera
      sees, on the lava only where a flame covers nothing else (`poolsOf` in `showcase-arena.js`). The flames are pictures from `flames.webp`, 40 of each of
@@ -433,9 +437,9 @@ public/fight.html ── <script> tags ─────────────�
    older form, are named in `ahead` in `clips.cjs`; `live.test.ts` holds those against the keys instead.
    Paint and shade lie on the vertices: there are no textures.
    A shin and a forearm share the axis across the joint with the half above (`hinged` in `body.py`), and an elbow is carried along by its arm (`elbowOf` in `blows.cjs`), so neither jumps
-   to the other side however far it bends. `live-limbs.test.ts` holds every limb of all twelve at 300 moments of every clip.
+   to the other side however far it bends. `live-limbs.test.ts` holds every limb of all thirteen at 300 moments of every clip.
 
-   - `tools/gladiator/creator.py` builds the neutral figure and fits it to the eight weapon rigs. Run it in Blender after the original models.
+   - `tools/gladiator/creator.py` builds the neutral figure and fits it to the nine weapon rigs. Run it in Blender after the original models.
      `custom.bin` includes the neutral pose. Each `custom-SET.bin` ends at the triangles and uses the named rig's motion through `live-model.js`.
      The accompanying JSON names the pieces, their vertex and triangle ranges, rest transforms and cloth nets. The short rag rides the waist,
      thighs and the rig's own cloth. The cropped cap, swept hair and knot ride the head. The braid follows the head and upper spine with some of Astrid's or Kalypso's hair motion where available.

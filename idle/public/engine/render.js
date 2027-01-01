@@ -4,7 +4,7 @@
 (function (root) {
   const D = root.HadesDraw, S = D.state;
   const {
-    isPortrait, MAX_SCENERY, bounds, makeCanvas, paintFloor, fadeEdges, beyond, APRON_RES, paintApron,
+    K, isPortrait, MAX_SCENERY, bounds, makeCanvas, paintFloor, fadeEdges, beyond, APRON_RES, paintApron,
     paintBrazier, paintObstacles, paintLava, Sprites, paintFrame, paintWeather, paintShades, maps,
     isPack, isBoss, updateEffects, places, aimCamera, camera, rand, view, theme, blit, drawFighter,
     drawStair, castShadows, trapFloor, warningMark, telegraph, footing, signatureRings, rootMark,
@@ -153,7 +153,14 @@
       S.shakeY = rand(-S.shake, S.shake);
     }
     const jx = S.shakeX * S.unit * .5, jy = S.shakeY * S.unit * .5;
+    // A wide stage can show more scenery above the fighters. Keep enough room
+    // below the lowest feet even if the camera is zoomed in.
     Object.assign(view, { x: S.width / 2 - camera.x * S.unit * z, y: S.height / 2 + S.unit * .55 * z - camera.y * S.unit * z, z });
+    if (S.stage?.headroom && !isPortrait()) {
+      const lowest = Math.max(...duel.fighters.map(f => f.y * K));
+      const room = S.height / (2 * S.unit * z) + camera.y - lowest - 1.2;
+      view.y += clamp(room, 0, S.stage.headroom) * S.unit * z;
+    }
     // tools/pack-camera.html plays thousands of rooms and only asks where the camera went.
     if (unseen) return;
     S.ctx.setTransform(S.dpr * z, 0, 0, S.dpr * z, S.dpr * (view.x + jx), S.dpr * (view.y + jy));
@@ -360,6 +367,7 @@
   //                     pixels a unit has (scale), both with this frame's shake; width, height, dpr and the clock
   //   pieces            [{ depth, x0, x1, tall, draw(ctx, view) }], sorted among the fighters by the floor's y
   //   front(ctx, view)  optional, over the fighters and under the hits, sparks and names
+  //   headroom          optional, extra space above the ring in screen units
   //   far               optional, how many times farther off than usual the camera stays
   //   closer            optional, how many times closer than usual the camera may come on a wide screen, as long as both stay in view
   //   sharpness         optional, a share of the usual canvas resolution. Call resize() after changing it.

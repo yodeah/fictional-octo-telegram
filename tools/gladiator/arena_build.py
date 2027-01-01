@@ -366,11 +366,11 @@ def gate(s, angle):
     s.block(f, (-1.5, .7, -.75), (1.5, 6., .05), color=DEEP, fine=.5)
 
 
-def stands(s):
+def stands(s, gap=GAP):
     """Two wings of steps with a balustrade, over a wall that runs down into the lava. Returns the bowls on its piers and
     the seats of the dead."""
     rng, ring = s.rng, STANDS
-    open_ = np.arccos(GAP / ring.a)
+    open_ = np.arccos(gap / ring.a)
     wings = [(ring.at(np.radians(-14)), ring.at(open_)), (ring.at(np.pi - open_), ring.at(np.pi + np.radians(14)))]
     bowls, seats = [], []
     base, tiers = .42, 9

@@ -5,7 +5,7 @@ import { fakeCanvas, renderPage, type Duel, type Page } from './render-harness.t
 
 interface View { x: number; y: number; scale: number; width: number; height: number; dpr: number; clock: number }
 interface Piece { depth: number; x0: number; x1: number; tall: boolean; draw: (ctx: any, view: View) => void }
-interface Stage { sharpness?: number; far?: number; pieces: Piece[]; back: (ctx: any, view: View) => void; front?: (ctx: any, view: View) => void }
+interface Stage { headroom?: number; sharpness?: number; far?: number; pieces: Piece[]; back: (ctx: any, view: View) => void; front?: (ctx: any, view: View) => void }
 
 const duelOf = (page: Page): Duel => page.sim.createBattle(['red', 'blue'].map((name, team) => ({ entry: { kit: 'murmillo', weapon: 'gladius', reserve: 'gladius', shield: 'scutum' }, name, team })), 3, 'temple');
 
@@ -82,4 +82,16 @@ test('GIVEN a stage that asks for a coarser canvas WHEN the page resizes THEN on
   page.render.resize();
   assert.equal(canvas.width, 1180);
   assert.equal(page.scope.HadesDraw.state.decals, decals);
+});
+
+test('GIVEN a stage with extra headroom WHEN the fight is drawn THEN the floor and fighters move down together', () => {
+  const { page, duel, views, own } = staged();
+  page.render.draw(duel, 1 / 30);
+  const before = page.render.screen(0, 0);
+  own.headroom = 2;
+  page.render.draw(duel, 0);
+  const after = page.render.screen(0, 0);
+  const view = views.at(-1)!;
+  assert.ok(Math.abs(after.y - before.y - 2 * view.scale) < 1e-6);
+  assert.equal(after.y, view.y);
 });

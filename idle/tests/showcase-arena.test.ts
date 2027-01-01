@@ -351,3 +351,14 @@ test('GIVEN a computer or a phone WHEN the ground is made ready THEN only on the
   };
   assert.deepEqual([await sources(false), await sources(true)], [true, false]);
 });
+
+test('GIVEN Skull Gate on a phone WHEN the ground opens THEN the small floor and moving falls use the shared lava texture', async () => {
+  const at = page({ crowd: true });
+  const arena = await at.load({ skull: true, small: true });
+  assert.ok(at.fetched.includes('skull/floor-small.webp'));
+  assert.ok(at.fetched.includes('skull/flow.webp'));
+  assert.ok(at.fetched.includes('lava.webp'));
+  assert.ok(at.calls.some(([name, , source]) => name === 'shaderSource' && String(source).includes('float cascade')));
+  arena.stage.back(at.ctx, viewed());
+  assert.equal(draws(at.calls), 2);
+});

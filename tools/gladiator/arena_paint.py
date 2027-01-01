@@ -14,6 +14,8 @@ LAVA_STOPS = (0, .08, .20, .34, .50, .66, .82, 1.)
 LAVA_TONES = np.array(((.070, .028, .040), (.150, .052, .052), (.235, .066, .054), (.440, .078, .040), (.640, .142, .036), (.835, .270, .048), (.970, .480, .110), (1, .780, .340)), np.float32)
 TILE = 10.             # floor units that lava.webp covers
 CRACKS, HEADS = at.cracks()
+GRATES = at.GRATES
+gate = False
 
 
 def mix(a, b, t):
@@ -132,6 +134,20 @@ def strokes(u, v, path):
 MEDALS = [(sx * 4.22, sy * 3.09, k) for k, (sx, sy) in enumerate(((1, 1), (-1, 1), (1, -1), (-1, -1)))]
 
 
+def gate_inlay(x, y):
+    """Two crossed bands and the four nested diamonds of the seal."""
+    u, v = np.maximum(abs(x), abs(y)), np.minimum(abs(x), abs(y))
+    d = (abs(x) + abs(y)) * .7071
+    seal = np.minimum.reduce([abs(d - k) for k in (1.25, 1.38, 1.88, 2.04)])
+    key = strokes(np.mod(u, .85) / .85 * 6, (v - .81) * 11,
+                  [(0, 0), (5, 0), (5, 4), (1, 4), (1, 1.55), (3.4, 1.55), (3.4, 2.6)])
+    edging = np.minimum(abs(v - 1.27), key / 11)
+    rune = strokes(np.mod(u, 1.85), v, [(.12, 0), (.48, .55), (.9, .55), (.9, .22),
+                                         (.65, .22), (.65, 0), (1.22, 0), (1.22, .45), (1.7, 0)])
+    distance = np.where(d < 2.04, seal, np.minimum(edging, rune))
+    return .047 - distance
+
+
 def inlay(x, y):
     """The brass let into the floor: how deep inside it a point is, in floor units, below 0 outside."""
     out = np.full(x.shape, -9., np.float32)
@@ -200,7 +216,7 @@ def floor(x, y, glow):
     wx, wy = x + (fbm2(x * 1.3, y * 1.3, 2) - .5) * warp * 4, y + (fbm2(x * 1.3 + 40, y * 1.3, 2) - .5) * warp * 4
     n1, n2 = fbm2(x * .55 + 3, y * .55 + 8, 3), fbm2(x * 3.1, y * 4.4 + 20, 3)
     d_ring, s, _ = ellipse(x, y, 5.70, 4.18)
-    band = np.abs(d_ring) < .64
+    band = np.abs(d_ring) < .64 if not gate else np.minimum(abs(x), abs(y)) < 1.36
     number, edge, ex, ey = cells(wx / 1.62, wy / 1.55, .86, seed=1)
     edge = edge * 1.58
     # Under the key ring the stones are cut to fit it.
@@ -208,6 +224,11 @@ def floor(x, y, glow):
     k = np.floor(s / long)
     along = np.mod(s, long)
     e2 = np.minimum(np.minimum(along, long - along), .64 - np.abs(d_ring))
+    if gate:
+        k = np.floor(np.maximum(abs(x), abs(y)) / long)
+        along = np.mod(np.maximum(abs(x), abs(y)), long)
+        e2 = np.minimum(np.minimum(along, long - along), 1.36 - np.minimum(abs(x), abs(y)))
+        d_ring = np.minimum(abs(x), abs(y)) - .72
     number = np.where(band, np.mod(k * .381, 1), number)
     edge = np.where(band, e2, np.minimum(edge, np.abs(np.abs(d_ring) - .64)))
     chip = smoothstep(.56, .74, n2) * .085
@@ -241,7 +262,7 @@ def floor(x, y, glow):
     color = mix(color, INK, ink * .93)
 
     # Brass, worn away in places down to its bed.
-    b = inlay(x, y)
+    b = gate_inlay(x, y) if gate else inlay(x, y)
     worn = fbm2(x * 1.5 + 60, y * 1.5 + 12, 4)
     b = b - .035 * smoothstep(.50, .66, worn) - .014 * smoothstep(.5, .7, n2)
     gone = smoothstep(.60, .70, worn) * .8
@@ -254,9 +275,14 @@ def floor(x, y, glow):
     color = mix(color, brass, smoothstep(-.012, .004, b) * (1 - gone))
     color = mix(color, INK, ink * bed * .55)
 
+    if gate:
+        # Light the inscriptions along the long axis and leave the central seal in brass.
+        light = smoothstep(2.6, 3.2, abs(x)) * smoothstep(1.42, 1.27, abs(y))
+        color = mix(color, (1., .73, .37), light * smoothstep(-.02, .014, b))
+        glow += light * .6 * np.exp(np.minimum(0, b * 6))
     # The grates in their bronze frames.
     hot = np.zeros(x.shape, np.float32)
-    for g, spec in enumerate(at.GRATES):
+    for g, spec in enumerate(GRATES):
         du, dv, u, v = grate(x, y, spec)
         inside = np.minimum(du, dv)
         m = inside > -.12
@@ -291,8 +317,10 @@ def floor(x, y, glow):
         hot[m] = np.maximum(hot[m], np.where(hole, .55 * smoothstep(.0, .03, bar) * (1 - .8 * smoothstep(.02, 0, low)), 0))
 
     # Glowing cracks: a dark burst lip, then heat. They stop at the frames of the grates.
+    if not CRACKS:
+        return color, hot, ink
     d = segments(x + (n2 - .5) * .10, y + (fbm2(x * 3.1 + 77, y * 3.1, 2) - .5) * .10, CRACKS)
-    for spec in at.GRATES:
+    for spec in GRATES:
         du, dv, *_ = grate(x, y, spec)
         d = np.maximum(d, np.minimum(du, dv) + .10)
     color = mix(color, INK, smoothstep(.055, .018, d) * .92)
@@ -339,12 +367,18 @@ def paint(g, sx, sy, density, bowls, wide=1.):
     ly = (-sy - at.LAKE * Z) / K
     m = ~solid
     if m.any():
-        color[m] = lava_color(lake(sx[m], ly[m], sy[m])) * .90
+        heat = lake(sx[m], ly[m], sy[m])
+        if gate:
+            heat = .26 + .74 * heat
+        color[m] = lava_color(heat) * .90
         red[m] = 1
     m = solid & (kind == at.FALL)
     if m.any():
         x, y, z = p[m].T
         mid, half, _ = at.valley(y)
+        if gate:
+            mid = np.where(x < -2.5, -4.5, np.where(x < 0, -1.25, 3.0))
+            half = np.where(x < -2.5, 1.22, np.where(x < 0, .48, 1.07))
         u = (x - mid) / half
         run = y * .55 + z * .25
         drop = smoothstep(.75, .35, normal[m][:, 2])
@@ -354,6 +388,8 @@ def paint(g, sx, sy, density, bowls, wide=1.):
         h = h - .22 * np.abs(u) ** 3
         color[m] = lava_color(np.clip(h, 0, 1)) * np.clip(1.02 - .03 * np.clip(y - 13, 0, 99), .55, .92)[:, None]
         red[m] = 1
+        if gate:
+            hot[m] = 1
 
     soft = np.clip(ao * 1.15, 0, 1)
     tone = lit * (.30 + .70 * smoothstep(.25, .85, soft))
@@ -363,6 +399,9 @@ def paint(g, sx, sy, density, bowls, wide=1.):
         c, h, _ = floor(p[m][:, 0], p[m][:, 1], extra)
         # The rim throws a soft shade inward, and the whole floor is quieter toward the middle.
         q = np.sqrt((p[m][:, 0] / at.PIT[0]) ** 2 + (p[m][:, 1] / at.PIT[1]) ** 2)
+        if gate:
+            px, py = np.abs(p[m][:, :2]).T
+            q = np.maximum(np.maximum(px / 10.7, py / 7.4), (px + py) / 13.5)
         dark = smoothstep(.50, .30, lit[m] * smoothstep(.2, .7, soft[m]))
         c = np.where((h > .3)[:, None], c, mix(c, c * np.array((.56, .47, .58)), dark * .85))
         c = c * (1 - .30 * smoothstep(.96, 1.03, q))[:, None]
@@ -457,6 +496,10 @@ def paint(g, sx, sy, density, bowls, wide=1.):
         foot = np.clip(shore - thin, 0, 1) * wet * smoothstep(.36, .52, noise2(sx * 3, sy * 3))
         color = mix(color, lava_color(np.full(shape, .80, np.float32)), foot * .75)
         color = mix(color, INK, thin * wet * .9)
+    if gate:
+        # Keep the bright seam where the moving lava meets the masonry.
+        red *= 1 - .87 * foot
+        color = mix(color, (1., .78, .27), foot * .8)
     color = mix(color, INK, np.maximum(lines, spread(bold, density * .015 * wide)) * .94)
     # Toward the foot of a tall screen it all sinks into the dark.
     color = color * (1 - .78 * smoothstep(7.5, 19, sy))[..., None]

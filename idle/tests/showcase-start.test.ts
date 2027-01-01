@@ -2,7 +2,7 @@
 // over and how much of it is kept. And the marks at the fighters' feet.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { browser, fetchedAll, open, plain, settle } from './showcase-harness.ts';
+import { browser, chip, fetchedAll, open, plain, settle } from './showcase-harness.ts';
 
 const breathe = async () => { for (let i = 0; i < 40; i++) await settle(); };
 const packsOf = (at: { fetched: string[] }) => at.fetched.filter(name => name.endsWith('.pack'));
@@ -209,4 +209,21 @@ test('GIVEN a bout that is drawn WHEN a picture is done THEN everyone is back in
   await at.play(6, () => { for (const f of duel.fighters) if (f.action?.blow) assert.ok(f.action.shape !== 'shot' && (f.action.spread !== undefined || f.action.room === null)); });
   assert.deepEqual([...marked], ['shot undefined'], 'the game marks no ground for them');
   assert.ok(moved > 100);
+});
+
+test('GIVEN a 3D bout WHEN the arena link is followed THEN Skull Gate loads its own geometry and shares the fire and crowd', async () => {
+  const search = '?view=3d&bout=sword-axe';
+  const base = await open({ search, gl: chip().gl });
+  const link = base.ids['map']!;
+  assert.equal(link.hidden, false);
+  assert.equal(link.textContent, 'Skull Gate');
+  const gate = await open({ search: link.href, gl: chip().gl });
+  assert.equal(gate.ids['map']!.href, search);
+  assert.equal(gate.ids['map']!.textContent, 'Fire pit');
+  assert.equal(gate.show.hall.solid, true);
+  assert.equal(gate.show.arena.layout.grates.length, 4);
+  assert.deepEqual(gate.fetched.filter(name => name.startsWith('arena/')).sort(), [
+    'arena/dead.webp', 'arena/flames.webp', 'arena/lava.webp', 'arena/skull/arena.json',
+    'arena/skull/beyond.webp', 'arena/skull/floor.webp', 'arena/skull/flow.webp', 'arena/skull/pieces.webp'
+  ]);
 });
