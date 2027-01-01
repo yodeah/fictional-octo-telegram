@@ -26,17 +26,21 @@
   };
   /** The shield a weapon comes with, or '' if it needs both hands. */
   const ownShield = weapon => Object.keys(shields).find(id => shields[id].from === weapon) ?? '';
+  /** What may be in the left hand with a weapon. Only the sword can do without a shield: `none`. */
+  const shieldsFor = weapon => !ownShield(weapon) ? [] : weapon === 'sword' ? [...Object.keys(shields), 'none'] : Object.keys(shields);
   /** The shield that goes with a weapon: the one asked for if there is such a one, else its own. */
-  const shieldFor = (weapon, asked) => ownShield(weapon) && Object.keys(shields).includes(asked) ? asked : ownShield(weapon);
+  const shieldFor = (weapon, asked) => shieldsFor(weapon).includes(asked) ? asked : ownShield(weapon);
 
   /** The finish his weapon has (live-finish.js): only the sword can be had in another. */
   const finishFor = (weapon, asked) => weapon === 'sword' && asked === 'rust' ? 'rust' : 'clean';
 
   /** What a fighter of one's own brings into a bout: everything of the weapon's first owner, but the shield he really holds. */
   function armed({ weapon, shield, finish }) {
-    const own = men[weapon], held = men[shields[shieldFor(weapon, shield)]?.from] ?? own, [main] = own.arms.split(' & ');
-    const arms = held === own ? own.arms : `${main} & ${held.arms.split(' & ')[1]}`;
-    return { ...own, shield: held.shield, arms: finishFor(weapon, finish) === 'rust' ? `Rusty ${arms.toLowerCase()}` : arms };
+    const own = men[weapon], [main] = own.arms.split(' & '), lone = shieldFor(weapon, shield) === 'none';
+    const held = men[shields[shieldFor(weapon, shield)]?.from] ?? own;
+    const arms = lone ? main : held === own ? own.arms : `${main} & ${held.arms.split(' & ')[1]}`;
+    // Without a shield he fights by a list of his own (`lone` in showcase-attacks.js).
+    return { ...own, ...lone && { weapon: 'lonesword' }, shield: lone ? 'none' : held.shield, arms: finishFor(weapon, finish) === 'rust' ? `Rusty ${arms.toLowerCase()}` : arms };
   }
 
   // Who was never baked into pictures and exists as a 3D model only, with his colors as cast.json has them for the others.
@@ -105,5 +109,5 @@
     };
   }
 
-  window.HadesShowcaseLineup = { USUAL, MOST, men, shields, ownShield, shieldFor, finishFor, armed, modelled, sidesOf, lineOf, roster };
+  window.HadesShowcaseLineup = { USUAL, MOST, men, shields, ownShield, shieldsFor, shieldFor, finishFor, armed, modelled, sidesOf, lineOf, roster };
 })();

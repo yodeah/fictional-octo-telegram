@@ -125,9 +125,13 @@
       kick: { room: 2.1, damage: 9, stance: 34, unblockable: true, opens: 1, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, guarding: 1.5 } }
     }
   };
+  // Varro's sword without his shield (`armed` in showcase-lineup.js): the same blows, but none that is dealt with the shield.
+  lists.lone = Object.fromEntries(Object.entries(lists.gladius).filter(([, blow]) => blow.with !== 'scutum'));
   // How far each may be from his man to begin anything, for the game's own choice of the moment. `alt` is the farthest.
   const reaches = {
     skeleton: { weapon: 'bonesword', like: 'gladius', reach: 2.95, alt: { reach: 2.8 } },
+    // Under a name of its own, as the game would parry with a gladius now and then, without a blade to be seen.
+    lone: { weapon: 'lonesword', like: 'gladius', reach: 2.95, alt: { reach: 2.8 } },
     gladius: { weapon: 'gladius', reach: 2.95, alt: { reach: 2.8 } }, maul: { weapon: 'maul', reach: 2.6, radius: 1.2, alt: { reach: 1.9 } },
     flail: { weapon: 'flail', reach: 3.2, alt: { reach: 2.75 } }, arbalest: { weapon: 'heavycrossbow', reach: 9.8, alt: {} },
     axe: { weapon: 'axe', reach: 3, alt: { reach: 2.7 } }, blades: { weapon: 'sword', reach: 3.1, alt: { reach: 4.5, lunge: 0 } },

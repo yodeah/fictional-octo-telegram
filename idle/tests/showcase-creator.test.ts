@@ -456,11 +456,11 @@ test('GIVEN a weapon that leaves a hand free WHEN another shield is chosen THEN 
   await ready(at);
   assert.equal(shown(), '');
   assert.deepEqual(at.node('weapon-set').children.map(one => one.textContent), ['Sword', 'War hammer', 'Axe', 'Sword & dagger', 'Flail', 'Heavy crossbow']);
-  assert.deepEqual(at.node('shield-set').children.map(one => one.textContent), ['Varro’s tall shield', 'Astrid’s round shield', 'Drusus’s round shield']);
   for (const [weapon, own] of [['sword', 'varro'], ['axe', 'astrid'], ['flail', 'drusus'], ['hammer', ''], ['axe', 'astrid']] as const) {
     at.select(weapon);
     assert.equal(shown(), own, weapon);
   }
+  assert.deepEqual(at.node('shield-set').children.map(one => one.textContent), ['Varro’s tall shield', 'Astrid’s round shield', 'Drusus’s round shield']);
   pick('varro');
   at.select('flail');
   assert.equal(shown(), 'varro');
@@ -588,4 +588,33 @@ test('GIVEN the same seed WHEN the sword is clean or rusty THEN the bout is the 
     return [duel.winner, duel.time, events];
   };
   assert.deepEqual(await fight('rust'), await fight('clean'));
+});
+
+test('GIVEN the sword WHEN "No shield" is chosen THEN it is saved and fought with, and another weapon brings its own shield again', async () => {
+  const at = page(), names = () => at.node('shield-set').children.map(one => one.textContent);
+  at.click('create');
+  at.select('sword');
+  assert.equal(names().at(-1), 'No shield');
+  Object.assign(at.node('shield-set'), { value: 'none' });
+  at.node('shield-set').fire('change');
+  await ready(at);
+  assert.ok(!at.node('shield-choice').hidden);
+  at.click('keep-fighter');
+  assert.deepEqual([JSON.parse(at.kept.get(key)!).shield, at.node('custom').children[2]!.textContent], ['none', 'Sword']);
+
+  const restored = page(at.kept.get(key)!);
+  await until(() => !!restored.node('custom').children[0]!.style.backgroundImage);
+  restored.click('custom');
+  restored.node('pool').children[1]!.click();
+  restored.click('fight');
+  const show = restored.scope.HadesShowcase;
+  await show.ready;
+  assert.deepEqual([show.line[0].weapon, show.duel.fighters[0].kit.shield, show.line[1].man], ['lonesword', 'none', 'goblin']);
+
+  at.click('create');
+  await ready(at);
+  assert.equal(at.node('shield-set').value, 'none');
+  at.select('axe');
+  await ready(at);
+  assert.deepEqual([at.node('shield-set').value, names().includes('No shield')], ['astrid', false]);
 });

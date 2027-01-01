@@ -12,7 +12,7 @@
   // What stands behind a shield he strikes with, besides the kilograms above (`behind` in weights.cjs), and how long any hit holds the picture at least.
   const BEHIND = { scutum: 12, round: 9 }, HANGS = .03;
   // What a fighter strikes with, if the blow does not say `with`.
-  const HOLDS = { skeleton: 'gladius', gladius: 'gladius', maul: 'maul', flail: 'ball', arbalest: 'dagger', axe: 'axe', blades: 'sword', knight: 'longsword', wizard: 'staff', demon: 'greatsword' };
+  const HOLDS = { skeleton: 'gladius', gladius: 'gladius', lone: 'gladius', maul: 'maul', flail: 'ball', arbalest: 'dagger', axe: 'axe', blades: 'sword', knight: 'longsword', wizard: 'staff', demon: 'greatsword' };
 
   // Who strikes with more behind it than a man has: how much more his blow counts for whoever stops it.
   const FORCE = { demon: 1.5 };

@@ -1,10 +1,10 @@
 ---
 title: Fight with a sword and no shield in 3D
-status: open
+status: done
 depends_on: []
 priority: 51.5
 tokens: 20k
-tags: [open-issue, ready]
+tags: [done]
 source: docs/game-3d-plan.md
 ---
 

@@ -1,6 +1,6 @@
 // One fighter belongs to this browser. The picker uses the saved look, the editor works on a draft.
 (function () {
-  const { men, shields, ownShield, shieldFor, finishFor, armed } = window.HadesShowcaseLineup;
+  const { men, shields, ownShield, shieldsFor, shieldFor, finishFor, armed } = window.HadesShowcaseLineup;
   const { outfit, slots, appearance, skinTones, hairColors } = window.HadesLiveCreator, { finishes } = window.HadesLiveFinish;
   const key = 'ash.showcase.creator.v1';
   const sets = ['sword', 'hammer', 'axe', 'blades', 'flail', 'crossbow'];
@@ -14,7 +14,7 @@
     const name = typeof value?.name === 'string' ? value.name.trim().slice(0, 16) : '';
     const weapon = sets.includes(value?.weapon) ? value.weapon : '';
     const shield = shieldFor(weapon, value?.shield);
-    return { name: name || 'Gladiator', weapon, shield, finish: finishFor(weapon, value?.finish), rig: weapon ? men[weapon].fighter : '', board: shield ? men[shields[shield].from].fighter : '', ...appearance(value),
+    return { name: name || 'Gladiator', weapon, shield, finish: finishFor(weapon, value?.finish), rig: weapon ? men[weapon].fighter : '', board: shield === 'none' ? shield : shield ? men[shields[shield].from].fighter : '', ...appearance(value),
       torso: value?.torso === true, arms: value?.arms === true, feet: value?.feet === true, head: value?.head === true };
   }
 
@@ -92,7 +92,6 @@
     }
     // A shield is a choice of its own, so its weapon is called without it.
     for (const set of sets) offer(weapon, set, ownShield(set) ? men[set].arms.split(' & ')[0] : men[set].arms);
-    for (const [id, one] of Object.entries(shields)) offer(shield, id, one.name);
     for (const [id, name] of Object.entries(finishes)) offer(finish, id, name);
 
     function card() {
@@ -131,6 +130,9 @@
       showColor();
       $('hair-color').hidden = draft.hair === 'bald';
       $('shield-choice').hidden = !draft.shield;
+      // Only the sword can do without, so the list goes with the weapon.
+      shield.replaceChildren();
+      for (const id of shieldsFor(draft.weapon)) offer(shield, id, shields[id]?.name ?? 'No shield');
       shield.value = draft.shield;
       $('finish-choice').hidden = draft.weapon !== 'sword';
       finish.value = draft.finish;

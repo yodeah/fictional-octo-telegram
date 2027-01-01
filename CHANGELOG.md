@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-01 18:05 +0100 · Sword in hand, no shield
+
+Your own gladiator can leave the shield behind and fight with the sword alone. He slashes, stabs, chops and kicks, and turns blows aside with his blade instead of blocking them. It is the harder way to fight: a goblin is no trouble, but Varro usually wins.
+
+**Check:** open the [showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?view=3d), choose **Edit fighter**, take **Sword**, **Rusty** and **No shield**. Fight the goblin, then Varro in slow motion, and watch the two swords cross.
+
 ### 2027-01-01 17:33 +0100 · A rusty sword
 
 Your own gladiator can now carry Varro’s sword gone to rust: orange and brown patches over dull iron, thickest at the guard, with a worn bright edge. It cuts as well as the clean one, and goes with any of the three shields.

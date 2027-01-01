@@ -1,7 +1,7 @@
 // The creator's packs include the body, rag and optional clothes in the selected weapon's rest pose.
-// The original rig supplies motion. Each look chooses triangles and paints a private copy of the mesh. `board` is the rig whose shield is carried.
+// The original rig supplies motion. Each look chooses triangles and paints a private copy of the mesh. `board` is the rig whose shield is carried, or `none`.
 (function () {
-  const { load } = window.HadesLiveModel, { fitted } = window.HadesLiveShield, Finish = window.HadesLiveFinish;
+  const { load } = window.HadesLiveModel, { fitted, isShield } = window.HadesLiveShield, Finish = window.HadesLiveFinish;
   const slots = ['torso', 'arms', 'feet', 'head'];
   const styles = ['bald', 'cropped', 'tied', 'braided'];
   const skinTones = { Ivory: '#f5cbac', Sand: '#dda57e', Bronze: '#bd7c57', Copper: '#a65e3b', Umber: '#7d4934', Ebony: '#523025' };
@@ -54,8 +54,12 @@
     Finish.paint(mesh, model, look.finish);
     const strands = rgb(hairColors[color]).map(value => value / 158);
     let start = 0;
-    for (const [group, , first, vertices, count] of model.pieces) {
+    for (const [group, name, first, vertices, count] of model.pieces) {
       const end = start + count * 3;
+      if (look.board === 'none' && isShield([group, name])) {
+        start = end;
+        continue;
+      }
       const isHair = styles.includes(group) || group === 'swept';
       if (isHair) {
         if (group === style || (group === 'swept' && (style === 'tied' || style === 'braided'))) {
@@ -75,7 +79,7 @@
   }
 
   async function outfit(look) {
-    const swapped = look.board && look.board !== look.rig;
+    const swapped = look.board && look.board !== 'none' && look.board !== look.rig;
     const model = await (swapped ? fitted(look.rig, look.board) : load(look.rig ? 'custom-' + look.rig : 'custom'));
     return dressed(model, look);
   }

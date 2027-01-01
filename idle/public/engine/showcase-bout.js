@@ -81,7 +81,7 @@
       const by = Attacks.dealtBy(duel, e);
       if (!by) return void stage.guard(e.who, 'deflect');
       const { action: a } = by, victim = duel.fighters[e.who], fighter = Attacks.fighterOf(by), { contact, seconds } = cast[by.index].blows[a.blow], blow = Shield.armed(Attacks.lists[fighter][a.blow], line[by.index].shield);
-      const taken = e.blade ? Ward.weigh(blow, fighter, line[e.who].fighter) : Shield.weigh(blow, fighter, line[e.who].shield, e.perfect);
+      const taken = e.blade ? Ward.weigh(blow, fighter, Attacks.fighterOf(victim)) : Shield.weigh(blow, fighter, line[e.who].shield, e.perfect);
       const spot = stage.stop(by.index, e.who, taken), burst = blow.bursts && !e.blade && !e.perfect;
       if (!e.blade) wits.guile.ended(by, victim, !burst);
       Object.assign(a, { windup: a.t, active: 0, recover: seconds - contact + taken.late, again: undefined });

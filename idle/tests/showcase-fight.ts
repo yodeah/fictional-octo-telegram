@@ -15,7 +15,7 @@ export interface Look { weapon: string; shield?: string; rig: string; board: str
 /** A fighter of one's own with that weapon and shield, as the creator makes him. */
 export function looks(weapon: string, shield?: string): Look {
   const { men, shields, shieldFor } = Lineup, held = shieldFor(weapon, shield);
-  return { weapon, ...shield && { shield }, name: 'Lucan', rig: men[weapon].fighter, board: held && men[shields[held].from].fighter };
+  return { weapon, ...shield && { shield }, name: 'Lucan', rig: men[weapon].fighter, board: shields[held] ? men[shields[held].from].fighter : held };
 }
 
 /** A fighter as the page has him in 3D, on a chip that only writes down what it is to draw. */

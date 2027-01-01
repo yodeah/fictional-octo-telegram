@@ -185,3 +185,56 @@ test('GIVEN a swapped shield in a team WHEN two fight two THEN the bout ends, th
   assert.notEqual(first.winner, null);
   assert.deepEqual(await told('custom,flail-hammer,blades', 11, look), first);
 });
+
+test('GIVEN the sword WHEN no shield is asked for THEN he goes without, by a list of his own, and no other weapon can', () => {
+  assert.equal(Lineup.shieldFor('sword', 'none'), 'none');
+  assert.deepEqual(plain(Lineup.shieldsFor('sword')), [...shields, 'none']);
+  for (const weapon of ['axe', 'flail']) assert.deepEqual([Lineup.shieldFor(weapon, 'none'), plain(Lineup.shieldsFor(weapon))], [ownOf(weapon), shields]);
+  for (const weapon of ['hammer', 'blades', 'crossbow', '']) assert.deepEqual([Lineup.shieldFor(weapon, 'none'), plain(Lineup.shieldsFor(weapon))], ['', []]);
+  const { weapon, shield, arms, fighter, hp, alone } = Lineup.armed({ weapon: 'sword', shield: 'none' });
+  assert.deepEqual([weapon, shield, arms, fighter, hp, alone], ['lonesword', 'none', 'Sword', 'gladius', Lineup.men.sword.hp, Lineup.men.sword.alone]);
+  assert.equal(Lineup.armed({ weapon: 'sword', shield: 'none', finish: 'rust' }).arms, 'Rusty sword');
+  assert.deepEqual(Object.keys(Attacks.lists.lone), ['slash', 'stab', 'rising', 'chop', 'kick']);
+  // What the lab changes of Varro's blows holds for him too.
+  for (const [name, blow] of Object.entries(Attacks.lists.lone)) assert.equal(blow, Attacks.lists.gladius[name]);
+});
+
+test('GIVEN no shield WHEN the figure is put together THEN its pieces are not drawn and all else is as it was', async () => {
+  const look = looks('sword', 'none'), model = await Creator.outfit(look), own = await Model.load('custom-gladius'), full = await Creator.outfit(looks('sword'));
+  const drawn = new Set(model.faces as Uint16Array), seen = ([, , first, count]: Piece) => Array.from({ length: count }, (_, i) => first + i).some(v => drawn.has(v));
+  assert.equal(look.board, 'none');
+  for (const piece of own.pieces as Piece[]) if (['weapon', 'skin', 'rag'].includes(piece[0])) assert.equal(seen(piece), !isShield(piece), piece[1]);
+  assert.equal(model.faces.length, full.faces.length - own.pieces.filter(isShield).reduce((sum: number, piece: Piece) => sum + piece[4] * 3, 0));
+  assert.deepEqual([model.mesh, model.motion, model.clips], [own.mesh, own.motion, own.clips]);
+  // His left hand lay on the shield as he fell. Without it, it comes to lie on the sand.
+  const hand = own.pieces.find((piece: Piece) => piece[1] === 'Hands'), all = spots(model, [hand]), pose = new Float32Array(model.size);
+  for (const name of ['dead', 'dead:knees']) {
+    model.pose(name, 9, pose);
+    const low = Math.min(...all.flatMap((at, i) => model.mesh[(hand[2] + i) * 28 + 20] === 14 ? [Model.carried(pose, 14, at)[2]] : []));
+    assert.ok(low > -.05 && low < .15, `${name}: ${low}`);
+  }
+});
+
+test('GIVEN a sword and no shield WHEN he fights THEN every blow is the sword’s or a kick, he wards with the blade alone, and no hammer is warded off', async () => {
+  const wards: Record<string, number> = {};
+  for (const [foe, seed] of [['goblin', 1], ['goblin', 2], ['sword', 4], ['hammer', 5], ['blades', 6], ['axe', 7]] as const) {
+    const { duel, frame, men, cast } = await bout(`custom-${foe}`, seed, looks('sword', 'none')), dealt = new Set<string>();
+    wards[foe] ??= 0;
+    while (duel.winner === null && duel.time < 150) {
+      frame(e => {
+        assert.ok(e.who !== 0 || !['block', 'guardbreak', 'shieldbreak'].includes(e.type), e.type);
+        // The game’s own parry would show no blade.
+        if (e.type === 'parry' && e.who === 0) { assert.ok(e.blade); wards[foe]!++; }
+      });
+      const { action } = men[0];
+      if (action?.blow) dealt.add(action.blow);
+    }
+    assert.notEqual(duel.winner, null, foe);
+    for (const blow of dealt) assert.ok(blow in Attacks.lists.lone, blow);
+    const { shown } = cast[0], guards = new Set((shown as { name: string }[]).map(({ name }) => name).filter(name => name.startsWith('brace')));
+    for (const guard of guards) assert.equal(guard, 'brace:blade', foe);
+    for (const { bears } of shown) assert.ok(!bears || bears.hands === 1, 'nothing hangs on his left arm');
+  }
+  assert.ok(wards['goblin']! > 0 && wards['sword']! > 0, JSON.stringify(wards));
+  assert.equal(wards['hammer'], 0);
+});

@@ -436,7 +436,8 @@ public/fight.html ── <script> tags ─────────────�
      it was made on, for places, normals, its bounding sphere and its `boards` line. It reads the bone from the vertices and refuses a shield that is not stiff. The pair a weapon comes with never goes
      through it. Only the other pack is fetched, not the other rig's motion (`pack` in `live-model.js`), and each of the six pairs is made once. A shield of another depth would lie in the
      sand or above it after a fall, so `settled` lifts it, with hand and arm, to where the old one came to lie. `live-finish.js` holds the finishes of a weapon: paint, metal and glow
-     of the pieces named in `METALS`, put on the private copy by their place measured from the hand, so that any shield or pose has the same spots. Only the sword offers one (`finishFor` in `showcase-lineup.js`). See the [creator plan](character-creator-plan.md).
+     of the pieces named in `METALS`, put on the private copy by their place measured from the hand, so that any shield or pose has the same spots. Only the sword offers one (`finishFor` in `showcase-lineup.js`).
+     The sword goes without a shield too: `board: 'none'` leaves the shield's pieces out, and `armed` gives him the weapon `lonesword`, so that attacks, wards and weights know him as `lone` and not as Varro (`gladius`). See the [creator plan](character-creator-plan.md).
    - `tools/gladiator/skeleton.py` builds the skeleton in Blender from the legionary's rig and exported motion.
      Its collarbones run from the breastbone to the arm pivots. The shield and sword keep their original grip and reach.
      `skeleton.cjs` extends the windup and recovery around the fast strike. The six pairs of ribs each have their

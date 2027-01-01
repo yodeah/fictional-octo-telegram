@@ -11,12 +11,15 @@
   // spare    his shield does this for him: the blade only turns what weighs less than so much, and only while the shield is not there
   // hands    how many hold the weapon, two if it does not say; `arms` is what they weigh behind it, in kilograms
   // holds    from which load on a blow drives him back, `HEAVY` if it does not say
+  // most     the load of a blow that is too much for his blade: he does not even try. shows: the one guard he has, whichever way a blow comes
   // bars     he also turns off shields, shoulders and pommels; calm: from any side, just after he was hurt himself, and with a sword a shield has thrown back
   // yields   how often he gives up a blow he is winding up himself for one that would land sooner
   // flings   how far whoever he has turned off is thrown back, and by how much longer he is open for it
   const men = {
     knight: { ward: .95, tardy: .16, quick: .6, breath: 5 },
     gladius: { ward: .15, spare: .5, breath: 4, hands: 1, arms: 3.5 },
+    // The same man with an empty left hand: now the blade is all he has.
+    lone: { ward: .7, tardy: .2, quick: .35, breath: 5, hands: 1, arms: 3.5, most: 1.3, shows: 'blade' },
     wizard: { ward: .9, tardy: .1, quick: .3, breath: 5 },
     // One arm, but not a man's: nothing about it costs him any effort.
     demon: { ward: .97, tardy: .04, quick: .12, breath: 1, hands: 1, arms: 16, holds: 9, bars: true, calm: true, yields: .95, flings: .35 }
@@ -107,14 +110,14 @@
       const { action: a } = by, line = own(rival);
       if (!line || line.spare) return;
       const blow = lineOf(by), { meets = a.windup, guard } = blow;
-      if (!wardable(blow, line) || a.t < meets - LEAD) return;
+      if (!wardable(blow, line) || a.t < meets - LEAD || weigh(blow, fighterOf(by), fighterOf(rival)).load > (line.most ?? Infinity)) return;
       const there = ready(duel, rival, by, line.breath, { calm: line.calm, yields: line.yields && gives(rival, a, meets - a.t, line) });
       // For a moment he may still make it.
       if (!there && a.t < meets - LAST) return;
       const lands = duel.time + meets - a.t, tries = there && dice() < line.ward;
       a.fate = tries && !beats(by) && dice() >= line.tardy + (a.windup < QUICK ? line.quick : 0) ? 'turned' : 'late';
       if (!tries) return;
-      const seen = { who: rival.index, how: guard ?? 'wall', by: by.index };
+      const seen = { who: rival.index, how: line.shows ?? guard ?? 'wall', by: by.index };
       rival.action = null;
       // The sword comes up, but the blow is quicker.
       if (a.fate === 'late') {
