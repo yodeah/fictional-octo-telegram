@@ -452,6 +452,9 @@ public/fight.html ── <script> tags ─────────────�
      longer. Only the game's hunts use them so far (`HELD` in `rules/figures.ts`). `paint.metal` in `live-creator.js` gives the metal pieces the color of their tier. `live-finish.js` holds the finishes of a weapon: paint, metal and glow
      of the pieces named in `METALS`, put on the private copy by their place measured from the hand, so that any shield or pose has the same spots. Only the sword offers one (`finishFor` in `showcase-lineup.js`).
      The sword goes without a shield too: `board: 'none'` leaves the shield's pieces out, and `armed` gives him the weapon `lonesword`, so that attacks, wards and weights know him as `lone` and not as Varro (`gladius`). See the [creator plan](character-creator-plan.md).
+   - The archer (`bow.cjs`, `bow.py`) is on that body only, so his rig is saved without one (`bare` in `live_kit.py`) and he is missing from `modelled`. In `blows.cjs` a pose with `stave` is measured from the bow in
+     his left hand: the right one is on the string, at the quiver (`fetch`) or `free`, and an arrow that `stays` waits on the string while he has the dagger out. A blow's `high` is where its arrow leaves the bow (`level` in
+     `showcase-player.js`). One that `draws` is never begun, and is given up, while he is `pressed`: somebody stands next to him, strikes at him from near or has just hit him (`showcase-attacks.js`).
    - `tools/gladiator/skeleton.py` builds the skeleton in Blender from the legionary's rig and exported motion.
      Its collarbones run from the breastbone to the arm pivots. The shield and sword keep their original grip and reach.
      `skeleton.cjs` extends the windup and recovery around the fast strike. The six pairs of ribs each have their

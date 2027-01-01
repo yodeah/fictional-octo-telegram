@@ -1,4 +1,4 @@
-"""Build the showcase creator's neutral figure and the same figure on the eight weapon rigs.
+"""Build the showcase creator's neutral figure and the same figure on the nine weapon rigs.
 Run from the root with Blender, as for skeleton.py. Pass a set after -- to rebuild just that one.
 """
 import json
@@ -20,7 +20,7 @@ from sdf import Field, Part, ellipsoid, smoothstep, solid, tube, vec
 from studio import Studio
 
 MODELS = HERE.parents[1] / 'idle/public/models'
-SETS = ('gladius', 'maul', 'axe', 'blades', 'flail', 'arbalest', 'knight', 'wizard')
+SETS = ('gladius', 'maul', 'axe', 'blades', 'flail', 'arbalest', 'knight', 'wizard', 'bow')
 BUILD = {'trunk': 1.47, 'arm': 1.39, 'leg': 1.32, 'head': 1.96, 'foot': 1.55,
          'face': {'skin': np.array((.86, .79, .75)), 'beard': .16, 'brow': (np.array((.15, .08, .045)), .014),
                   'iris': (.29, .22, .09), 'chin': .12}}
@@ -158,11 +158,7 @@ def bind_braid(model, number):
 
 def armed(weapon):
     """Keep the original rest frame, held pieces and nets. Shape the new person on those joints."""
-    model = live.Model(weapon)
-    keep = [i for i, p in enumerate(model.parts) if i in model.stiff or p.name in model.kit.get('bow', ())]
-    model.parts = [model.parts[i] for i in keep]
-    model.stiff = {n: model.stiff[i] for n, i in enumerate(keep) if i in model.stiff}
-    model.hung = {n: model.hung[i] for n, i in enumerate(keep) if i in model.hung}
+    model = live.Model(weapon).bare()
     s = model.s
     person.GIRTH = {**person.BUILD, **BUILD}
     if 'human' not in person.known:

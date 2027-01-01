@@ -20,6 +20,14 @@
     });
   }
 
+  // How high a shot flies: as high as the blow says it was held, and down to a man's chest within `SINKS` seconds. Half a step nearer to the eye, where
+  // the renderer is told it is, looks as low as that.
+  const CHEST = 1.7, SINKS = .25, NEARER = .80 / .64;
+  function level({ high = CHEST, flight, life }) {
+    const gone = Math.min(1, Math.max(0, flight + .25 - life) / SINKS);
+    return high + (CHEST - high) * gone;
+  }
+
   /** `now` is asked each time for what is shown: { arena, bout, cast }. */
   function player(now) {
     /** What happened in a step, for eyes: `blow` says which one it was (showcase-moves.js) if somebody was `thrown` by it. Answers with how long the
@@ -39,7 +47,7 @@
     }
 
     // The game marks the ground a blow will cover and draws a glow at the hands of whoever aims, where here the pose says it
-    // all, and it looses a bolt from over the head, where this one is held at the shoulder. Both are put right while the
+    // all, and it looses a bolt from over the head, where this one is held lower. Both are put right while the
     // picture is made. Meanwhile everyone is where his hips are, so that ring, shadow and name go along in a lunge.
     function draw(dt) {
       const { arena, cast, bout: { duel, stage } } = now();
@@ -48,7 +56,7 @@
       for (const [i, clips] of cast.entries()) clips.light(arena.stage.sparks.lamp(duel.fighters[i]));
       // Magic keeps its own trail in the sparks. Only the bolts need the renderer's projectile painter.
       const projectiles = duel.projectiles.filter(p => !p.flame && !p.frost && !p.siphon)
-        .map(p => ({ ...p, weapon: duel.fighters[p.owner].weapon, y: p.y + .5 }));
+        .map(p => ({ ...p, weapon: duel.fighters[p.owner].weapon, y: p.y + .5 + (CHEST - level(p)) * NEARER }));
       const striking = duel.fighters.flatMap(f => f.action ? [{ action: f.action, shape: f.action.shape, spread: f.action.spread }] : []);
       for (const { action } of striking) Object.assign(action, { shape: 'shot', spread: undefined });
       const places = duel.fighters.map(({ x, y }) => ({ x, y }));
@@ -65,5 +73,5 @@
     return { tell, draw };
   }
 
-  window.HadesShowcasePlayer = { player };
+  window.HadesShowcasePlayer = { player, level };
 })();

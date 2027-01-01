@@ -17,6 +17,8 @@
     blades: { fighter: 'blades', names: ['Kalypso', 'Thais'], arms: 'Sword & dagger', weapon: 'sword', shield: 'none', pace: 4.4, hp: 680, alone: 820 },
     knight: { fighter: 'knight', names: ['Corvin', 'Roderic'], arms: 'Hand-and-a-half sword', weapon: 'longsword', shield: 'none', pace: 3.8, hp: 450, alone: 555 },
     wizard: { fighter: 'wizard', names: ['Isidor', 'Ambros'], arms: 'Staff & magic', weapon: 'wizardstaff', shield: 'none', pace: 3.6, hp: 560, alone: 430 },
+    // Only as somebody's own gladiator: he has no body but that one (tools/gladiator/bow.py), so he is not in `modelled`.
+    bow: { fighter: 'bow', names: ['Archer', 'Archer'], arms: 'Bow & arrows', weapon: 'longbow', shield: 'none', pace: 4, hp: 560, alone: 600 },
     demon: { fighter: 'demon', names: ['Azramel', 'Malphas'], arms: 'Long sword & hellfire', weapon: 'demonsword', shield: 'none', pace: 4, against: [310, 310, 660, 1110] }
   };
   for (const one of Object.values(men)) one.attributes = window.HadesShowcaseAttributes.defaults();

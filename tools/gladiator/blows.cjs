@@ -206,9 +206,13 @@ function skeleton(c, y = 0) {
     left = along(left);
     if (nock) nock = along(nock);
   }
-  const bow = nock && { at: nock, ...bowAxes(c, nock[2]) }, aim = bow && !(c.free > .5) ? bow.aim : blade;
+  const bow = nock && { at: nock, ...c.stave ? staveAxes(c) : bowAxes(c, nock[2]) }, aim = bow && !((c.stave ? c.stays : c.free) > .5) ? bow.aim : blade;
   if (c.tug) right = add(right, c.tug);
-  if (bow) {
+  if (c.stave) {
+    // The bow is wherever his left hand can hold it, and everything else is measured from there.
+    bow.at = left = within(nock, shoulderL);
+    right = within(drawing(c, bow, hips), shoulderR);
+  } else if (bow) {
     // `free` is how far his right hand has left the bow, for the dagger.
     const [holds, under] = onBow(c, bow, hips), spot = [c.anchor + c.handX, c.handY, c.handZ];
     [right, left] = [within(c.free ? holds.map((v, i) => v + (spot[i] - v) * c.free) : holds, shoulderR), within(under, shoulderL)];
@@ -237,7 +241,7 @@ function skeleton(c, y = 0) {
     right = right.map((v, i) => v + (shoulderR[i] + outR[i] - v) * by);
     left = left.map((v, i) => v + (shoulderL[i] + outL[i] - v) * by);
   }
-  const [elbowR, handR] = limb(shoulderR, right, UPPER, FORE, elbowOf(elbows.R, shoulderR, right));
+  const [elbowR, handR] = limb(shoulderR, right, UPPER, FORE, add(elbowOf(elbows.R, shoulderR, right), PERCH, c.perch ?? 0));
   const [elbowL, handL] = limb(shoulderL, left, UPPER, FORE, elbowOf(elbows.L, shoulderL, left));
   // `open` turns the knees out over the feet, for those who stand wide, and `rearKnee` the back one alone, for a leg that kicks from a turned hip.
   const open = c.open ?? 0;
@@ -246,7 +250,7 @@ function skeleton(c, y = 0) {
     return { knee, foot: add(ankle, [0, 0, -ANKLE]) };
   });
   const made = { hipL, hipR, footL: legs[0].foot, footR: legs[1].foot, kneeL: legs[0].knee, kneeR: legs[1].knee, waist, chest, neck, head,
-    shoulderL, shoulderR, elbowL, elbowR, handL, handR, aim: aim.map(v => v * 1.38), ...bow && { bow } };
+    shoulderL, shoulderR, elbowL, elbowR, handL, handR, aim: aim.map(v => v * 1.38), ...bow && { bow: c.stave ? { ...bow, ...strung(c, bow, handR) } : bow } };
   return c.spin === undefined ? made : twirled(made, c);
 }
 
@@ -280,6 +284,27 @@ function onBow(c, { at, aim, side, draw }, hips) {
   const hold = [add(at, [0, 0, -.05]), add(add(at, aim, BOW.fore - c.slip), [0, 0, -.06])];
   const pull = [add(string, side, .17), add(string, side, -.17)];
   return [mix(mix(hold[0], pull[0], c.span), add(hips, [-.02, .40, .10]), c.fetch), mix(hold[1], pull[1], c.span)];
+}
+
+// A bow that stands upright in the left hand: `aim` is where the arrow goes and `side` the upper limb (bow.py). Its string is `brace` behind the grip at rest
+// and `pull` farther back at full `draw`. The right elbow goes up and back for that, as far as `perch` says.
+const STAVE = { brace: .26, pull: 1.0, arrow: 1.36 }, PERCH = [-.9, .5, 1.3];
+const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+function staveAxes({ bowTurn, bowLift, bowRoll, draw }) {
+  const aim = way(bowTurn, bowLift), up = [-Math.cos(bowTurn) * Math.sin(bowLift), -Math.sin(bowTurn) * Math.sin(bowLift), Math.cos(bowLift)];
+  return { aim, side: add([-Math.sin(bowTurn), Math.cos(bowTurn), 0].map(v => v * Math.sin(bowRoll)), up, Math.cos(bowRoll)), draw };
+}
+// Where the right hand is: on the string, at the quiver on his hip (`fetch`), or wherever the keys have it (`free`).
+function drawing(c, { at, aim, draw }, hips) {
+  const string = add(at, aim, -STAVE.brace - STAVE.pull * draw), quiver = add(hips, [-.20, .50, .42]);
+  return blend(blend(string, quiver, c.fetch), [c.anchor + c.handX, c.handY, c.handZ], c.free);
+}
+// The string's middle goes with the fingers as long as they hold it. The arrow lies in them, `choke` of it behind the fist, and points past the grip, or
+// where the blade channels say while it is not on the string. An arrow that `stays` is kept there by his left hand, and the blade channels are the dagger's.
+function strung(c, { at, aim, side, draw }, handR) {
+  const off = Math.min(1, c.fetch + c.free), own = way(c.bladeTurn, c.bladeLift), home = add(at, aim, -STAVE.brace - STAVE.pull * draw), nock = blend(handR, home, c.stays);
+  const rest = unit(add(add(add(at, side, .10), cross(aim, side), .065), nock, -1)), points = unit(blend(rest, own, off * off * (3 - 2 * off) * (1 - c.stays)));
+  return { stave: true, off, string: off < .02 && c.looses < .5 && !c.sprawl ? handR : home, arrow: { at: add(nock, points, -c.choke), aim: points }, fist: c.stays > .5 ? own : points };
 }
 
 // What a man holds, how he stands with it and what it weighs in which place. `length` is how far along the weapon
@@ -328,7 +353,7 @@ function animate(name) {
     return [{ ...c, x: c.x + ahead + pull * .30, z: c.z - sink, lean: c.lean + ahead * .55 + pull * .55, bank: c.bank + aside * .5 + wide * .35, chest: c.chest - wide * .5, ...tug && { tug } }, aside];
   };
   const joints = time => skeleton(...loaded(time));
-  const tip = time => { const j = joints(time); return add(j.handR, j.aim, kit.length); };
+  const tip = time => { const j = joints(time); return kit.tip?.(j) ?? add(j.handR, j.aim, kit.length); };
   const hung = kit.hang?.(Array.from({ length: steps }, (_, i) => {
     const j = joints(i * STEP);
     return drops !== undefined && i * STEP >= drops ? { ...j, ...placed(i * STEP) } : j;
@@ -363,7 +388,9 @@ function animate(name) {
     const j = joints(drops), before = joints(drops - .02);
     const spot = at => at.bow?.at ?? at.handR;
     // Out of the hand and a little to the side, so that he does not land on it.
-    return falling(spot(j), add([0, 1.3, 0], sub(spot(j), spot(before)), 1 / .02), j.aim, time - drops);
+    const lands = falling(spot(j), add([0, 1.3, 0], sub(spot(j), spot(before)), 1 / .02), j.aim, time - drops);
+    // A bow is let go of upright and tips over on its way down.
+    return j.bow?.stave ? { ...lands, side: unit(blend(j.bow.side, lands.side, Math.min(1, (time - drops) / .28))) } : lands;
   }
 
   const wakeOf = time => {
@@ -392,7 +419,7 @@ function animate(name) {
       joints: { ...j, side: !(c.free > .5) && j.bow?.side || facing(time, unit(j.aim), c) }, ...trail(time), stride: 0, loose: borne(time).loose, weapon,
       board: both ? [0, 0] : [c.shieldTurn, c.shieldTilt], wake: strikes && strikes !== 'thrust' && clean && speed > kit.smear && !(blow.drawn && c.edge < .3) ? wake : null,
       ...hung && { chain: hung[at(time)].points }, ...dropped && { placed: { at: dropped.handR, aim: unit(dropped.aim), side: dropped.side } },
-      ...j.bow && { bow: { ...j.bow, bolt: !!blow.bolts && time >= blow.bolts[0] && time < blow.bolts[1], span: c.span } },
+      ...j.bow && { bow: { ...j.bow, ...j.bow.stave && { nocked: !(blow.empty && time >= blow.empty[0] && time < blow.empty[1]) }, bolt: !!blow.bolts && time >= blow.bolts[0] && time < blow.bolts[1], span: c.span } },
       ...blow.drawn && time >= blow.drawn[0] && time < blow.drawn[1] && { drawn: true },
       ...fall && { tumble: { turn: falls(time), pivot: blow.pivot ?? 0, limp } },
       ...kit.drape && { cloth: cloth(time) }
@@ -432,4 +459,4 @@ function describe(list) {
   });
 }
 
-module.exports = { samples, describe, skeleton, circle, faceOf, animate, speedOf, blows, guard, hammerGuard, kits, BOW, UPPER, FORE, curve, way, add, sub, unit, size };
+module.exports = { samples, describe, skeleton, circle, faceOf, animate, speedOf, blows, guard, hammerGuard, kits, BOW, STAVE, UPPER, FORE, curve, way, add, sub, unit, size };

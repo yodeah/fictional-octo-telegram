@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-01 21:02 +0100 · Bows in 3D hunts
+
+Shades with a bow now hunt in 3D: they haul the string back to the jaw, hold, let go and reach for the next arrow. When an enemy gets to them they don't draw any more: out comes the dagger, or they shove, kick and strike with the bow until there is room again. Slings, bare hands, women and nonbinary shades still hunt in the old arena.
+
+**Check:** put a bow in your main hand, open **Hunt** and watch a few kills in **Full screen**. Arrows fly while the enemy runs in, and up close it is dagger, hand and foot.
+
 ### 2027-01-01 20:25 +0100 · Skull Gate
 
 There’s a new arena for 3D bouts in the showcase. Lava pours through the teeth of a giant skull and runs around an eight-sided platform, where fire lights the bronze inlay and sparks rise from the braziers.

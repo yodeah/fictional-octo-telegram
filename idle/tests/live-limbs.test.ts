@@ -7,7 +7,8 @@ import { browser, plain } from './showcase-harness.ts';
 
 type Matrices = Float32Array;
 interface Clip { count: number; loop: boolean; times: number[]; seconds: number }
-const FIGHTERS = ['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades', 'knight', 'wizard', 'demon', 'skeleton', 'goblin', 'lesser'], MOMENTS = 300, FRAME = 1000 / 60;
+const FIGHTERS = ['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades', 'knight', 'wizard', 'demon', 'skeleton', 'goblin', 'lesser', 'bow'], MOMENTS = 300, FRAME = 1000 / 60;
+const UNSEEN: Record<string, number> = { arbalest: 27, bow: 26 };
 // The legs' bones as tools/gladiator/live.py numbers them.
 const LEGS = [[15, 16, 17], [22, 23, 24]] as const;
 const { scope } = browser({ drawn: false }), { HadesLiveModel: Model, HadesLiveLimbs: Limbs, HadesLiveCast: Cast } = scope;
@@ -31,8 +32,8 @@ const moments = ({ loop, seconds }: Clip, count: number) => Array.from({ length:
 
 for (const fighter of FIGHTERS) test(`GIVEN any moment of any clip of ${fighter} WHEN it is worked out THEN arms, legs and weapons are whole, the knee is one hinge and no foot in the air points back`, async () => {
   const model = await Model.load(fighter), m = new Float32Array(model.size), thin: string[] = [], bent: string[] = [], back: string[] = [];
-  // What a crossbowman has put away is shrunk to nothing.
-  const bones: number[] = model.joints.map(([bone]: number[]) => bone).filter((bone: number) => fighter !== 'arbalest' || bone < 27);
+  // What a crossbowman has put away is shrunk to nothing, and so is an arrow that is on its way.
+  const bones: number[] = model.joints.map(([bone]: number[]) => bone).filter((bone: number) => bone < (UNSEEN[fighter] ?? Infinity));
   // How knee and foot stand to each other in the model itself, where every bone is at rest.
   const spot = model.limbs.spotOf;
   for (const [name, clip] of Object.entries<Clip>(model.clips)) for (const at of moments(clip, MOMENTS)) {
@@ -54,7 +55,7 @@ for (const fighter of FIGHTERS) test(`GIVEN any moment of any clip of ${fighter}
 
 for (const fighter of FIGHTERS) test(`GIVEN ${fighter} in the middle of any move WHEN another begins THEN arms, legs and weapons stay whole on the way from one into the other`, async () => {
   const model = await Model.load(fighter), names = Object.keys(model.clips).filter(name => !/^dead/.test(name)), thin: string[] = [];
-  const bones: number[] = model.joints.map(([bone]: number[]) => bone).filter((bone: number) => fighter !== 'arbalest' || bone < 27);
+  const bones: number[] = model.joints.map(([bone]: number[]) => bone).filter((bone: number) => bone < (UNSEEN[fighter] ?? Infinity));
   let now = 0, seen: Matrices | undefined;
   scope.performance.now = () => now;
   const paint = { canvas: { height: 900 }, draw: (_: object, m: Matrices) => { seen = m; return { x: 0, y: 0, w: 1, h: 1, wide: 64, high: 64 }; } };

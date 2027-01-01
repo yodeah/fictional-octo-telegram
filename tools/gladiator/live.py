@@ -37,7 +37,8 @@ BUDGET = {'Body': 16000, 'Shield face': 6500, 'Shield back': 300, 'Shield rim': 
           'Sash wound': 2000, 'Belt rope': 1400, 'Arm band': 700, 'Wraps': 1500, 'Belt': 1300, 'Manica': 2200}
 BUDGET.update({'Mail': 7000, 'Cloak': 2600, 'Cloak lining': 1300, 'Collar': 3200, 'Scarf': 1500, 'Braid': 2600, 'Hair plait': 420, 'Mantle': 4600, 'Mantle hide': 1300, 'Horn': 460, 'Crest': 2800,
                'Coat': 7000, 'Coif': 2200, 'Sleeve': 1700, 'Helmet tail': 700, 'Hose': 2400, 'Harness': 900, 'Haft': 360, 'Axe head': 1100, 'Maul head': 1200, 'Maul bands': 1100, 'Handle': 420, 'Link': 90, 'Flail head': 1300,
-               'Stock': 1300, 'Stirrup': 500, 'Limbs': 700, 'String': 120, 'Bolt': 220, 'Quiver bolts': 500})
+               'Stock': 1300, 'Stirrup': 500, 'Limbs': 700, 'String': 120, 'Bolt': 220, 'Quiver bolts': 500,
+               'Stave': 700, 'Bow horns': 420, 'Bow grip': 220, 'Arrow': 260, 'Arrow head': 120, 'Arrow case': 700, 'Case arrows': 420})
 # The knight's: the bird on his chest is cut out of the sheet, so its outline is worth more than anything round it.
 BUDGET.update({'Breastplate': 5200, 'Emblem': 4200, 'Gorget': 1500, 'Besagew': 1500, 'Arm plate': 1500, 'Mane': 5200, 'Hair lock': 340, 'Beard': 2000, 'Cross': 900})
 # The wizard's.
@@ -60,7 +61,7 @@ PLATES = {'axe': ('Spaulder',), 'flail': ('Pauldron',), 'arbalest': ('Spaulder',
 
 def options(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('fighters', nargs='+', choices=['gladius', 'blades', 'axe', 'maul', 'flail', 'arbalest', 'knight', 'wizard', 'demon'])
+    p.add_argument('fighters', nargs='+', choices=['gladius', 'blades', 'axe', 'maul', 'flail', 'arbalest', 'knight', 'wizard', 'demon', 'bow'])
     p.add_argument('--output', type=Path, default=ROOT / 'idle/public/models')
     p.add_argument('--mesh', action='store_true', help='make only the model again and keep the motion there is')
     p.add_argument('--share', type=int)
@@ -333,7 +334,7 @@ class Model:
     def __init__(self, weapon):
         import figure
         import person
-        from live_kit import KITS, Rope
+        from live_kit import KITS, On, Rope, beside
         from studio import Studio
         Studio(samples=1)
         self.weapon, self.kit = weapon, KITS[weapon]
@@ -341,7 +342,7 @@ class Model:
         pose = open_stance(next(clip for clip in self.clips if clip['name'] == 'idle')['poses'][0])
         self.s = s = figure.stand(pose)
         self.parts = [part for part in figure.build(pose, who='human', standing=s) if part.name != 'Wake']
-        if weapon == 'arbalest':
+        if weapon in ('arbalest', 'bow'):
             # It is in its sheath, and nothing of it is built.
             import arbalest
             at, axes = arbalest.belted(s)
@@ -368,11 +369,23 @@ class Model:
             if isinstance(net, str):
                 self.hung[number] = self.nets[net, 0]
                 continue
+            if isinstance(net, On):
+                on = Line(part, Rope(beside), lines[net.name][0], self.nets[net.name, 0].first)
+                self.hung[number] = on
+                continue
             key, net = (name, place if isinstance(net, list) else 0), net[place] if isinstance(net, list) else net
             if key not in self.nets:
                 self.nets[key] = Line(part, net, lines[name][place], self.bones) if isinstance(net, Rope) else Net(part, net, self.bones)
                 self.bones += self.nets[key].size
             self.hung[number] = self.nets[key]
+
+    def bare(self):
+        """Leaves only what is held and what hangs on that."""
+        keep = [i for i, p in enumerate(self.parts) if i in self.stiff or p.name in self.kit.get('bow', ())]
+        self.parts = [self.parts[i] for i in keep]
+        self.stiff = {n: self.stiff[i] for n, i in enumerate(keep) if i in self.stiff}
+        self.hung = {n: self.hung[i] for n, i in enumerate(keep) if i in self.hung}
+        return self
 
 
 def bind(model):
@@ -455,7 +468,7 @@ def lightened(model, layers=None):
         offset += len(verts)
     # Weapons lie on nobody's skin: what they shade is themselves.
     if layers is None:
-        layers = [one['number'] in model.stiff and one['part'].name not in ('Belt sheath', 'Quiver', 'Quiver bolts')
+        layers = [one['number'] in model.stiff and one['part'].name not in ('Belt sheath', 'Quiver', 'Quiver bolts', 'Arrow case', 'Case arrows')
                   or one['part'].name in model.kit.get('bow', ()) for one in light]
     for kind in dict.fromkeys(layers):
         pile = [one for one, layer in zip(light, layers) if layer == kind]
@@ -507,6 +520,8 @@ def moved(model, share):
 def make(weapon, args):
     began, clock = time.time(), lambda: f'{time.time() - began:.0f}s'
     model = Model(weapon)
+    if model.kit.get('bare'):
+        model.bare()
     light = None
     if args.share == 0:
         light = lightened(model)

@@ -152,7 +152,7 @@ test('GIVEN a 3D hunt WHEN a watched bout opens over it THEN it stands still unt
 });
 
 test('GIVEN a shade without a figure WHEN he hunts THEN nothing of the 3D page is loaded', async t => {
-  const at = await view(t, { weapon: 'bow@1' });
+  const at = await view(t, { weapon: 'sling@1' });
   assert.deepEqual(at.render(), { solid: null, flat: true });
   assert.equal(page.frames.length, 0);
 });

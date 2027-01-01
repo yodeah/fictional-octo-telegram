@@ -136,6 +136,7 @@
       stage.foresee();
       for (const e of duel.events) {
         wits.openings.hear(e);
+        wits.hear(e);
         if (e.type === 'shoot') Spells.kindle(duel, duel.fighters[e.who], Attacks.magicOf);
         const thrown = e.type === 'hit' && e.dirX !== undefined;
         told(e, thrown ? weigh(e) : undefined, thrown, e.type === 'block' || e.blade ? parted(e, told) : undefined);

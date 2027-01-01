@@ -5,6 +5,7 @@ import numpy as np
 import arbalest
 import armor
 import body
+import bow
 import brawler
 import demon
 import flail
@@ -23,6 +24,7 @@ OUTFITS = {'gladius': (legionary.dress, legionary.carry, legionary.BUILD, None),
            'blades': (kalypso.dress, kalypso.carry, kalypso.BUILD, kalypso.under),
            'knight': (knight.dress, knight.carry, knight.BUILD, knight.under),
            'wizard': (wizard.dress, wizard.carry, wizard.BUILD, wizard.under),
+           'bow': (bow.dress, bow.carry, bow.BUILD, None),
            'demon': (demon.dress, demon.carry, demon.BUILD, demon.under)}
 SHIELD = ('Shield face', 'Shield back', 'Shield rim', 'Boss', 'Grip bar')
 
@@ -113,7 +115,11 @@ def stand(pose):
     joints = {k: v for k, v in pose['joints'].items() if k != 'bow'}
     fallen = pose.get('tumble') or {}
     s = person.stand(joints, pose.get('board', (0, 0)), weapon in BOTH, OUTFITS[weapon][2], grip, (fallen.get('limp', 0), 1 if fallen.get('turn', 1) > 0 else -1))
-    if pose.get('drawn'):
+    if pose.get('bow', {}).get('stave'):
+        # The left fist is round the stave. The right one has the string across it, or the arrow or the dagger once it is off the string.
+        up, along = (unit(vec(x, -y, z)) for x, y, z in (pose['bow']['side'], pose['bow']['fist']))
+        s.aim, s.board = unit(up + (along - up) * pose['bow']['off']), np.stack([s.board[:, 0], up, s.board[:, 2]], axis=1)
+    elif pose.get('drawn'):
         # A dagger in the right hand: the left one alone is round the bow, where a shield's bar would lie.
         x, y, z = pose['bow']['aim']
         s.both, s.board = False, np.stack([s.board[:, 0], unit(vec(x, -y, z)), s.board[:, 2]], axis=1)

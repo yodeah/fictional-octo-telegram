@@ -328,7 +328,10 @@
       return { spot: Shield.middle(board, held, { x: victim.x, y: victim.y, angle: toward }), iron: false };
     }
     /** He looses the bolt of the shot he is at. */
-    const loosed = index => { states[index].shot = blowOf(duel.fighters[index]); };
+    const loosed = index => {
+      const f = duel.fighters[index], shot = states[index].shot = blowOf(f), flying = duel.projectiles.findLast(one => one.owner === index);
+      if (shot && flying) flying.high = lineOf(f, shot).high;
+    };
 
     // The first pictures of whatever he may do next are unpacked while his man comes near, so no windup starts late.
     function foresee() {

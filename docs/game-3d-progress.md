@@ -5,8 +5,7 @@ The log of [game-3d-plan.md](game-3d-plan.md). Read this first when you pick the
 **Now:** steps 1 to 3 are done. The user allowed 3D hunts on 2027-01-01, **without a switch**, and said that the monsters' names and looks don't matter and that missing assets may now be
 developed, reusing what is there.
 
-**Next:** what still keeps a hunt in 2D, in this order: a woman's body on the eight rigs (`tools/gladiator/woman.npz` is there), bows (Cassius's moves with another weapon would look wrong, so
-they need some of their own), bare hands, the sling. After that, armor: every one is drawn as the same leather.
+**Next:** what still keeps a hunt in 2D, in this order: a woman's body on the nine rigs (`tools/gladiator/woman.npz` is there), bare hands, the sling. After that, armor: every one is drawn as the same leather.
 
 **Open for the user:** the [iPhone check](game-3d-plan.md#before-stage-1-one-look-on-the-iphone). No frame rate from a real phone yet.
 
@@ -30,6 +29,9 @@ they need some of their own), bare hands, the sling. After that, armor: every on
 
 - **Another weapon from what there is:** one entry in `recipes` of `idle/public/engine/live-forge.js`, its name in `FigureShape` and a line in `HELD`, both in `idle/src/rules/figures.ts`. `live-forge.test.ts` checks
   every recipe by itself. A piece of metal that is new there needs its brightness in `METALS` of `live-creator.js`, or the tier's color does not show.
+- **A new fighter that only the creator's figure uses** is the archer: moves in `bow.cjs`, a line in `makers` and `solid` of `clips.cjs`, things in `bow.py`, `KITS` with `bare: True` (the rig is saved without a body),
+  `OUTFITS`, `SETS`, then `lists`, `reaches`, `HOLDS` and `men` in the engine, and `HELD`. Not in `modelled`, or he joins the showcase's line-ups.
+- **Check the knees before Blender runs.** `live-limbs.test.ts` refuses a knee whose halves turn away from each other. A stance with the hips far round needs `open` and `rearKnee` to match, and maybe a kick of its own.
 - **Another rig for the creator's body:** add it to `SETS` in `tools/gladiator/creator.py` and run only that one, `… --python tools/gladiator/creator.py -- knight`. Under half a minute each.
 - **Looking at blows in a fast loop:** poses pass into each other by `performance.now()`. Move that along with the bout, or everybody seems to stand in his guard as he hits.
 
@@ -68,3 +70,12 @@ they need some of their own), bare hands, the sling. After that, armor: every on
 - Two-handed weapons show no shield, also if the shade has one with its spear. Spears strike with Corvin's moves, so they cut more than a spear should.
 - Tested: all recipes as models, and real hunts with eight sets at kills of 3, 4 and 12 s. Looked at the contact of spear, trident, glaive and mace, frame by frame.
 - **Not done:** these weapons are not in the showcase's editor.
+
+**2027-01-01 21:02 +0100 · Bows.** The Repeating bow, the longbow and every named bow now have a figure in the hunts.
+
+- **Moves of his own:** full draw, quick half draw, dagger, shove, the stave backhanded, kick, and the shared reactions. The arrow stays on the string while the dagger is out.
+- **No drawing up close,** as the user asked: with somebody next to him, striking at him from near, or within 1.2 s of a hit from there, he uses only the close moves, and gives up a draw he had begun.
+- **Arrows leave from the bow's height** and come down to the chest. Cassius's bolts fly as before.
+- The rig is about 350 KB, as it holds no body nobody sees. The body on it is 1 MB, as for the others.
+- Against the named fighters of the showcase he loses. Not balanced, and in a hunt it does not matter.
+- **Not done:** he is not in the showcase's editor.

@@ -18,7 +18,7 @@
   }
 
   // What of a weapon shows the metal it was made of, and how bright that is as it was sculpted.
-  const METALS = { Blade: 222, 'Axe head': 170, 'Maul head': 146, 'Maul bands': 96, 'Flail head': 114, Limbs: 184 };
+  const METALS = { Blade: 222, 'Axe head': 170, 'Maul head': 146, 'Maul bands': 96, 'Flail head': 114, Limbs: 184, 'Bow horns': 190, 'Arrow head': 170 };
   const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   const base = rgb(skinTones.Bronze);
 

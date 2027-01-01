@@ -34,7 +34,7 @@
   // A staff or demon's projectile is a spell; close weapon strikes are not, even for the wizard.
   /** @param {Fighter} attacker @param {Contact} hit */
   function damageStat(attacker, hit) {
-    if (hit.projectile) return attacker.weapon === 'heavycrossbow' ? 'ranged' : 'magic';
+    if (hit.projectile) return ['heavycrossbow', 'longbow'].includes(attacker.weapon) ? 'ranged' : 'magic';
     return attacker.action?.magic ? 'magic' : 'strength';
   }
 

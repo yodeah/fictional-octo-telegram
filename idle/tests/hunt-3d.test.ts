@@ -34,10 +34,10 @@ test('GIVEN a shade with a sword WHEN his hunt is cast in 3D THEN he keeps his c
 });
 
 test('GIVEN a shade nobody has modelled yet WHEN his hunt is cast THEN it stays in 2D, and the weapon that does the killing decides', () => {
-  for (const weapon of [null, 'bow@1', 'longbow@1', 'sling@1']) assert.equal(huntFigures(shade({ weapon }), goblin, false), null, String(weapon));
+  for (const weapon of [null, 'sling@1']) assert.equal(huntFigures(shade({ weapon }), goblin, false), null, String(weapon));
   for (const gender of ['Woman', 'Nonbinary']) assert.equal(huntFigures(shade({}, { gender }), goblin, false), null, gender);
   assert.equal(huntFigures(shade(), { ...goblin, id: 'nobody' }, false), null);
-  const both = shade({ weapon: 'bow@1', reserve: 'axe@1' });
+  const both = shade({ weapon: 'sling@1', reserve: 'axe@1' });
   assert.equal(huntFigures(both, goblin, false), null);
   assert.equal(huntFigures(both, goblin, true)!.hero.weapon, 'axe');
   // A named blade is the kind of weapon it is made from.
@@ -51,6 +51,7 @@ test('GIVEN a weapon made of others’ pieces WHEN its hunt is cast THEN it has 
   assert.deepEqual(held('spear@1'), ['knight', 'spear', metals[0]]);
   assert.deepEqual(held('mace@3'), ['axe', 'mace', metals[2]]);
   assert.deepEqual(held('greatsword@8'), ['knight', undefined, metals[7]]);
+  for (const bow of ['bow@4', 'longbow@4']) assert.deepEqual(held(bow), ['bow', undefined, metals[3]], bow);
   // Whatever does magic is carried as a staff.
   for (const staff of ['staff@2', 'reedwand@2', 'cinderstaff@2']) assert.deepEqual(held(staff), ['wizard', undefined, metals[1]], staff);
   assert.equal(metals.length, MAX_TIER);
@@ -128,7 +129,7 @@ test('GIVEN every fighter an enemy may be WHEN he is hunted THEN he falls as the
 
 test('GIVEN every weapon a shade can show WHEN he hunts a goblin THEN he wins on time, also in the quick first kills', async () => {
   const sets: [FigureWeapon, 'varro' | 'astrid' | 'none', FigureShape?][] = [['sword', 'none'], ['sword', 'varro', 'khopesh'], ['axe', 'astrid', 'mace'], ['flail', 'varro'], ['hammer', 'none'],
-    ['crossbow', 'none'], ['knight', 'none', 'spear'], ['wizard', 'none']];
+    ['crossbow', 'none'], ['bow', 'none'], ['knight', 'none', 'spear'], ['wizard', 'none']];
   for (const [weapon, shield, shape] of sets) {
     const one = await stage.open(figures('goblin', weapon, shield, shape));
     for (const ttk of [3, 4, 12]) {

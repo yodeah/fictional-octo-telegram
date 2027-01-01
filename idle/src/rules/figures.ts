@@ -7,7 +7,7 @@ import { item } from './gear.ts';
 import type { Shade } from './shade.ts';
 
 /** What he holds, by the names of the showcase's line-up (engine/showcase-lineup.js). */
-export type FigureWeapon = 'sword' | 'axe' | 'flail' | 'hammer' | 'crossbow' | 'knight' | 'wizard';
+export type FigureWeapon = 'sword' | 'axe' | 'flail' | 'hammer' | 'crossbow' | 'bow' | 'knight' | 'wizard';
 /** The weapons made of other ones' pieces, by their names in engine/live-forge.js. */
 export type FigureShape = 'rapier' | 'khopesh' | 'katar' | 'warhammer' | 'mace' | 'falx' | 'spear' | 'trident' | 'glaive';
 export type FigureShield = 'varro' | 'astrid' | 'none';
@@ -21,15 +21,15 @@ export interface HeroFigure {
 }
 export interface HuntFigures { hero: HeroFigure; foe: { man: FigureMan; name: string } }
 
-// Each weapon by the moves it is fought with, and its shape where that is not the sculpted one (engine/live-forge.js). What is missing here, as every bow
-// and the sling are, has no figure yet.
+// Each weapon by the moves it is fought with, and its shape where that is not the sculpted one (engine/live-forge.js). What is missing here, as the sling
+// is, has no figure yet.
 interface Held { weapon: FigureWeapon; shape?: FigureShape }
 const HELD: Partial<Record<string, Held>> = {
   sword: { weapon: 'sword' }, gladius: { weapon: 'sword' }, rapier: { weapon: 'sword', shape: 'rapier' }, khopesh: { weapon: 'sword', shape: 'khopesh' },
   katar: { weapon: 'sword', shape: 'katar' }, axe: { weapon: 'axe' }, hammer: { weapon: 'axe', shape: 'warhammer' }, mace: { weapon: 'axe', shape: 'mace' },
   flail: { weapon: 'flail' }, maul: { weapon: 'hammer' }, greatsword: { weapon: 'knight' }, falx: { weapon: 'knight', shape: 'falx' },
   spear: { weapon: 'knight', shape: 'spear' }, tidelance: { weapon: 'knight', shape: 'spear' }, trident: { weapon: 'knight', shape: 'trident' },
-  glaive: { weapon: 'knight', shape: 'glaive' }, heavycrossbow: { weapon: 'crossbow' }, crossbow: { weapon: 'crossbow' }
+  glaive: { weapon: 'knight', shape: 'glaive' }, heavycrossbow: { weapon: 'crossbow' }, crossbow: { weapon: 'crossbow' }, bow: { weapon: 'bow' }, longbow: { weapon: 'bow' }
 };
 const STAFF: Held = { weapon: 'wizard' };
 /** The metals by their tier, as they look on a blade: Bronze first, Lantern-gold last. */

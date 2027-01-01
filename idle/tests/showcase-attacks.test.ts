@@ -17,7 +17,7 @@ async function through(at: any) {
 
 test('GIVEN the list of attacks WHEN it is held against the plan THEN everybody has at least four of his own, each with all it needs', async () => {
   const { lists, shared } = browser().scope.HadesShowcaseAttacks;
-  assert.deepEqual(Object.keys(lists).sort(), [...everyone, 'knight', 'wizard', 'demon', 'skeleton', 'lone'].sort());
+  assert.deepEqual(Object.keys(lists).sort(), [...everyone, 'knight', 'wizard', 'demon', 'skeleton', 'lone', 'bow'].sort());
   for (const [fighter, own] of Object.entries<any>(lists)) {
     // Varro's blows without his shield may still speak of those he dealt with it.
     const known = fighter === 'lone' ? lists.gladius : own;

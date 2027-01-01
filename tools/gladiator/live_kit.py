@@ -14,6 +14,7 @@ A fighter's entry in KITS:
 import numpy as np
 
 import arbalest
+import bow
 import brawler
 import demon
 import flail
@@ -65,6 +66,13 @@ class Rope:
     def __init__(self, along):
         # Of the piece's points and the frames of the open stance, how far along each point is, counted in frames.
         self.along = along
+
+
+class On:
+    """Something fixed along the line of another piece: it goes with that one's frames."""
+
+    def __init__(self, name):
+        self.name = name
 
 
 def beside(points, frames):
@@ -184,6 +192,38 @@ def strung(pose):
     return {'Limbs': [np.array(steel)], 'String': [np.array(halves)]}
 
 
+def bent_bow(s, fields, pose):
+    """The wooden limbs from horn to horn through the grip, and the string's two halves, as they are for the crossbow."""
+    axes, at = bow.frame(pose)
+    m, draw = affine(axes, at), pose['bow']['draw']
+    sides = {side: bow.limb(draw, side)[[0, 4, 8, 12]] for side in (1, -1)}
+    line, wood = [*sides[1][::-1], *sides[-1]], []
+    for i, spot in enumerate(line):
+        along = unit(line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)])
+        wood.append(m @ affine(np.stack([along, np.cross((0, 0, 1), along), (0, 0, 1)], axis=1), spot))
+    ends, middle = bow.string(draw, bow.drawn(pose))
+    # The fingers are not quite in the plane of the bow, and the string goes where they are.
+    lines = []
+    for end in ends:
+        along = middle - end
+        over = unit(np.cross(along, (0, 1, 0)) * -np.sign(along[0]))
+        lines.append(m @ affine(np.stack([along, np.cross(over, unit(along)), over], axis=1), end))
+    return {'Stave': [np.array(wood)], 'String': [np.array(lines)]}
+
+
+def archery(s, pose):
+    away, (grip, lies) = bool(pose.get('placed')), arbalest.belted(s)
+    belt = affine(lies, grip)
+    if pose.get('drawn'):
+        grip, lies = gear.held(s, pose)
+    knife = affine(lies, grip)
+    (axes, at), (way, nock), (case, hip) = bow.frame(pose), bow.nocked(pose), bow.hip(s)
+    # An arrow that has left is shrunk to nothing, and so is a blade in its sheath.
+    gone = np.diag((1e-4, 1e-4, 1e-4, 1.))
+    return [(affine(axes, at), away), (affine(way, nock) @ (np.eye(4) if pose['bow']['nocked'] else affine(np.eye(3), (.6, 0, 0)) @ gone), away), (affine(case, hip), False),
+            (knife, False), (knife if pose.get('drawn') or pose.get('open') else knife @ gone, False), (belt, False)]
+
+
 def halves(points, frames):
     """Each point of the string to the half it is on."""
     inside = [np.linalg.solve(m, np.c_[points, np.ones(len(points))].T)[0] for m in frames]
@@ -251,6 +291,14 @@ KITS = {
         'pieces': {'Staff': 0, 'Lantern': 0, 'Lantern light': 0, 'Dagger': 1, 'Dagger hilt': 1, 'Dagger grip': 1, 'Belt sheath': 2},
         'nets': {'Cloak': woven(73, False, 6, 5), 'Cloak lining': 'Cloak', 'Braid': Rope(beside)},
         'edges': [(0, 0, 1.42), (1, 0, .74)], 'wakes': lambda pose: [bool(pose.get('wake') and not pose.get('knife')), bool(pose.get('wake') and pose.get('knife'))]
+    },
+    'bow': {
+        # Nobody but the creator's figure is ever seen with it, so the rig is saved without a body (`bare`).
+        'held': archery, 'hands': ['', '', None, '', None, None], 'both': 'LR', 'shield': None, 'hanging': bent_bow, 'bare': True,
+        'pieces': {'Bow grip': 0, 'Arrow': 1, 'Arrow head': 1, 'Arrow case': 2, 'Case arrows': 2, 'Dagger hilt': 3, 'Dagger grip': 3, 'Dagger': 4, 'Belt sheath': 5},
+        'nets': {'Stave': Rope(beside), 'Bow horns': On('Stave'), 'String': Rope(halves)}, 'bow': ('Stave', 'Bow horns', 'String'),
+        # What he strikes with is the dagger or the upper limb.
+        'edges': [(3, 0, .74), (0, .1, 1.17)], 'wakes': lambda pose: [bool(pose.get('wake') and pose.get('drawn')), bool(pose.get('wake') and not pose.get('drawn'))]
     },
     'demon': {
         'held': lambda s, pose: [grip(s, pose)], 'hands': 'R', 'shield': None, 'hanging': winged, 'size': 1.15,

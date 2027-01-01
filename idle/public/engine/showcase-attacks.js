@@ -66,6 +66,16 @@
       shove: { room: 1.8, leap: .3, with: 'arbalest', damage: 6, stance: 34, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, after: ['backslash'] },
       kick: { room: 2.15, damage: 6, stance: 30, unblockable: true, opens: 1, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { guarding: 1.5 } }
     },
+    // The archer: as far away as he can. He never `draws` with somebody at his throat: then it is dagger, bow, hand and foot.
+    bow: {
+      // `high` is where the arrow leaves the bow.
+      shoot: { room: null, best: 7, from: 3.4, to: 9.8, high: 2.27, draws: true, damage: 32, stance: 32, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', often: 1.4, likes: { far: 2 } },
+      snap: { room: null, best: 4, from: 2.4, to: 9.8, high: 1.68, draws: true, damage: 20, stance: 22, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { winding: 1.5 } },
+      dagger: { room: 2.2, from: 1.1, leap: .5, damage: 22, stance: 18, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'high', often: 1.6, likes: { near: 1.5 }, after: ['whip', 'kick'] },
+      shove: { room: 1.85, leap: .5, damage: 6, stance: 34, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, often: 1.3, likes: { near: 2, winding: 2 } },
+      whip: { room: 2.1, from: 1.1, leap: .4, with: 'bow', damage: 13, stance: 26, hurt: 'turn', falls: 'back', kind: 'blunt', guard: 'right', often: 1.3, likes: { winding: 1.5 }, after: ['dagger', 'shove'] },
+      kick: { room: 2.1, damage: 6, stance: 30, unblockable: true, opens: 1, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, guarding: 1.5 } }
+    },
     axe: {
       cleave: { room: 2.6, damage: 31, stance: 50, heavy: true, hurt: 'rock', falls: 'back', guard: 'high', likes: { reeling: 3, far: 1.3 }, after: ['hook'] },
       backhand: { room: 2.3, damage: 16, stance: 28, hurt: 'turn', falls: 'knees', guard: 'right', likes: { winding: 1.5 }, after: ['cleave', 'bash'] },
@@ -133,7 +143,7 @@
     // Under a name of its own, as the game would parry with a gladius now and then, without a blade to be seen.
     lone: { weapon: 'lonesword', like: 'gladius', reach: 2.95, alt: { reach: 2.8 } },
     gladius: { weapon: 'gladius', reach: 2.95, alt: { reach: 2.8 } }, maul: { weapon: 'maul', reach: 2.6, radius: 1.2, alt: { reach: 1.9 } },
-    flail: { weapon: 'flail', reach: 3.2, alt: { reach: 2.75 } }, arbalest: { weapon: 'heavycrossbow', reach: 9.8, alt: {} },
+    flail: { weapon: 'flail', reach: 3.2, alt: { reach: 2.75 } }, arbalest: { weapon: 'heavycrossbow', reach: 9.8, alt: {} }, bow: { weapon: 'longbow', reach: 9.8, alt: {} },
     axe: { weapon: 'axe', reach: 3, alt: { reach: 2.7 } }, blades: { weapon: 'sword', reach: 3.1, alt: { reach: 4.5, lunge: 0 } },
     // A greatsword under a name of this page's own: the game would parry with that one now and then, without a blade to be seen (`PARRY` in sim-damage.js).
     knight: { weapon: 'longsword', like: 'greatsword', reach: 3.2, alt: { reach: 2.9 } },
@@ -147,7 +157,7 @@
   /** What kind of magic a shot is, as `arm` names them, or nothing. */
   const magicOf = (f, weapon) => lists[fighterOf(f)][weapon.split(':')[1]]?.magic;
 
-  const STEP = 1 / 60, ARM = 2.4, CARRY = .9, SLACK = .45, ACTIVE = .1, SPREADS = .30, STRANGE = .9, KINDS = 4, DARING = .4, SETTLED = .12, PATIENCE = 1.3, FLIES = 21, CHANCE = .75, NEAR = 3.2, STANDS = .75, HUNT = 6, COMBO = .5, WOOD = .65, CROWD = 3.4;
+  const STEP = 1 / 60, ARM = 2.4, CARRY = .9, SLACK = .45, ACTIVE = .1, SPREADS = .30, STRANGE = .9, KINDS = 4, DARING = .4, SETTLED = .12, PATIENCE = 1.3, FLIES = 21, CHANCE = .75, NEAR = 3.2, SMARTS = 1.2, LOOSING = .12, STANDS = .75, HUNT = 6, COMBO = .5, WOOD = .65, CROWD = 3.4;
   // The kick is everyone's; a fighter is known by the others.
   const shared = 'kick';
   const shoots = f => table[f.weapon].style === 'ranged';
@@ -173,7 +183,7 @@
 
   /** Directs who does what in one bout. `cast` are the loaded fighters in the duel's order; `seed` is for dice of its own. */
   function wits(duel, cast, seed) {
-    const dice = seeded(seed ^ 0x5bd1e995), past = duel.fighters.map(() => []), ducked = duel.fighters.map(() => 0), daring = duel.fighters.map(() => 0), chance = duel.fighters.map(() => 0), firm = [], met = [];
+    const dice = seeded(seed ^ 0x5bd1e995), past = duel.fighters.map(() => []), ducked = duel.fighters.map(() => 0), daring = duel.fighters.map(() => 0), chance = duel.fighters.map(() => 0), firm = [], met = [], beaten = duel.fighters.map(() => -9);
     let armed = false;
     const roomOf = (f, name) => cast[f.index].blows[name].room ?? lists[fighterOf(f)][name].room;
     const variety = f => new Set(past[f.index].filter(name => name !== shared)).size;
@@ -198,6 +208,25 @@
       };
     }
 
+    // Somebody has him by the throat: whoever stands next to him, strikes at him from near, or has just hit him from there.
+    const pressed = f => foesOf(f).some(o => {
+      const away = dist(f, o), a = o.action, strikes = a?.blow && a.room !== null && a.rival === f.index && a.t <= a.windup + a.active;
+      return away < ARM || away < NEAR && (strikes || duel.time < beaten[f.index] + SMARTS);
+    });
+    /** He hears of every hit: one from near is not forgotten at once. */
+    function hear({ type, who, by, style }) {
+      if (type === 'hit' && by !== undefined && style !== 'ranged' && style !== 'magic' && dist(duel.fighters[who], duel.fighters[by]) < NEAR) beaten[who] = duel.time;
+    }
+    // He gives up drawing when somebody gets to him, unless the arrow is as good as gone and nobody has hit him.
+    function relents(f, a) {
+      if (!lists[fighterOf(f)][a.blow].draws || a.t >= a.windup || !pressed(f)) return false;
+      if (a.windup - a.t < LOOSING && beaten[f.index] < duel.time - a.t) return false;
+      past[f.index].pop();
+      f.action = null;
+      f.readyAt = duel.time + STEP;
+      return true;
+    }
+
     function choose(f, rival) {
       const own = lists[fighterOf(f)], clips = cast[f.index], before = past[f.index], away = dist(f, rival), last = before.at(-1);
       const seen = sight(f, rival, away);
@@ -208,8 +237,8 @@
         return (!needs || seen[needs]) && (!gives || feet.back(f, rival, gives)) && magic.may(f, rival, name, own[name]);
       };
       const have = Object.keys(own).filter(name => clips.loaded(name) && able(name)), off = name => Math.max(nearest(own[name]) - away, away - farthest(own[name]), 0);
-      // Nobody aims at a man within arm's reach.
-      const close = have.filter(name => own[name].room !== null), open = away < ARM && close.length ? close : have;
+      // Nobody aims at a man within arm's reach, nor draws a bow with anybody at his throat.
+      const close = have.filter(name => own[name].room !== null), open = close.length && (away < ARM || have.some(name => own[name].draws) && pressed(f)) ? close : have;
       const fresh = open.filter(name => name !== last || name !== before.at(-2));
       // A man in ice has time for him to call the storm, and whoever would shoot him out of it otherwise has to be in ice.
       const long = fresh.find(name => own[name].casts && off(name) <= 0);
@@ -445,7 +474,7 @@
         hold(f);
         stand(f);
         hunt(f);
-        if (!f.action?.blow || f.stunnedUntil > duel.time) continue;
+        if (!f.action?.blow || f.stunnedUntil > duel.time || relents(f, f.action)) continue;
         feet.aim(f);
         spring(f, f.action, dt);
         spreads(f.action);
@@ -467,7 +496,7 @@
     /** Whether he has made up his mind to take on whoever reached him. */
     const stands = f => !!firm[f.index];
     wait();
-    return { step, bold, openings, guile, stands, past, bandOf, hold(busy) {
+    return { step, hear, pressed, bold, openings, guile, stands, past, bandOf, hold(busy) {
       feet.hold({ bold, busy });
       demon.blind();
     }, demon, get armed() { return ready(); } };
