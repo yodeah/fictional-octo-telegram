@@ -21,9 +21,11 @@
 .turns button { font-size: 20px; }
 #try-move { font-size: 16px; }
 .choices { display: grid; align-content: center; gap: 12px; }
+/* Rows that do not apply just now: the rules above would show them all the same. */
+#creator [hidden] { display: none; }
 .choices h2 { margin: 0; color: #ffce86; font: bold 28px Georgia, serif; }
 .choices label { display: grid; gap: 4px; font-size: 16px; }
-#fighter-name, #weapon-set, #hair-style { width: 100%; padding: 6px 10px; border: 1px solid #76585c; border-radius: 4px; color: inherit; background: #291d2e; font: inherit; }
+#fighter-name, #weapon-set, #shield-set, #hair-style { width: 100%; padding: 6px 10px; border: 1px solid #76585c; border-radius: 4px; color: inherit; background: #291d2e; font: inherit; }
 .palette { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .palette span { display: grid; font-size: 15px; }
 .palette strong { color: #ffce86; font-size: 14px; }

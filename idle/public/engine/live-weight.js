@@ -61,5 +61,13 @@
     return m;
   }
 
-  window.HadesLiveWeight = { bear, bend, lean, swing };
+  /** Takes what he holds on his left straight `up`, or down below 0, and the hand with it as far as the arm goes. */
+  function lift(model, m, up) {
+    const arm = [UPPER, LOWER, HAND].map(model.limbs.spotOf), on = [0, 0, up], short = follow(m, [UPPER, LOWER], arm, plus(carried(m, HAND, arm[2]), on));
+    for (let row = 0; row < 3; row++) m[HAND * PART + row * 4 + 3] += on[row] + short[row];
+    m[HELD * PART + 11] += up;
+    return m;
+  }
+
+  window.HadesLiveWeight = { bear, bend, lean, lift, swing };
 })();

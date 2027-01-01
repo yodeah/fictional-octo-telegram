@@ -109,22 +109,28 @@
     return { ...head, limbs, mesh: new Uint8Array(buffer, 0, from), faces, motion, size, bytes: buffer.byteLength, pose, bone, markAt, smear, box, middle };
   }
 
-  const known = new Map();
+  const packs = new Map(), known = new Map();
   async function read(file) {
     const response = await fetch(new URL(file, folder));
     if (!response.ok) throw new Error(`The model ${file} could not be loaded`);
     return response;
   }
-  /** A fighter by the name of his folder. Fetched once; what failed is asked for again the next time. */
-  function load(fighter) {
-    if (!known.has(fighter)) {
-      const coming = Promise.all([read(`${fighter}.json`).then(r => r.json()), read(`${fighter}.bin`).then(r => r.arrayBuffer())])
-        .then(async ([head, buffer]) => decode(head, buffer, head.rig ? await load(head.rig) : undefined));
-      known.set(fighter, coming);
-      coming.catch(() => known.delete(fighter));
+  // Fetched once; what failed is asked for again the next time.
+  function once(cache, name, fetched) {
+    if (!cache.has(name)) {
+      const coming = fetched();
+      cache.set(name, coming);
+      coming.catch(() => cache.delete(name));
     }
-    return known.get(fighter);
+    return cache.get(name);
   }
+  /** What is in the two files of a model, without the rig it may move on. */
+  const pack = fighter => once(packs, fighter, () => Promise.all([read(`${fighter}.json`).then(r => r.json()), read(`${fighter}.bin`).then(r => r.arrayBuffer())]));
+  /** A fighter by the name of his folder. */
+  const load = fighter => once(known, fighter, async () => {
+    const [head, buffer] = await pack(fighter);
+    return decode(head, buffer, head.rig ? await load(head.rig) : undefined);
+  });
 
-  window.HadesLiveModel = { load, decode, between, carried };
+  window.HadesLiveModel = { load, pack, once, decode, between, carried };
 })();

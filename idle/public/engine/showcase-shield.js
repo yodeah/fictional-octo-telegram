@@ -9,6 +9,8 @@
   const FLINCH = .25;
   // The one table of weights, in kilograms, as the moves are made with them (tools/gladiator/weights.cjs). Behind a shield is an arm.
   const KILOS = { gladius: 1.4, scutum: 11, maul: 13, flail: 1.6, ball: 4.2, round: 4.5, arbalest: 12, axe: 3, sword: 1.5, longsword: 2.4, dagger: .6, staff: 2.8, greatsword: 3 }, ARM = 3;
+  // What stands behind a shield he strikes with, besides the kilograms above (`behind` in weights.cjs), and how long any hit holds the picture at least.
+  const BEHIND = { scutum: 12, round: 9 }, HANGS = .03;
   // What a fighter strikes with, if the blow does not say `with`.
   const HOLDS = { skeleton: 'gladius', gladius: 'gladius', maul: 'maul', flail: 'ball', arbalest: 'dagger', axe: 'axe', blades: 'sword', knight: 'longsword', wizard: 'staff', demon: 'greatsword' };
 
@@ -20,6 +22,16 @@
     const { action: a, kit } = f, busy = a && (a.t < a.windup + a.active || !['attack', 'alt'].includes(a.kind));
     return !f.dead && shieldUp(f) && !busy && f.stunnedUntil <= duel.time && f.guardDownUntil <= duel.time && f.lastHurt < duel.time - FLINCH
       && f.energy >= shields[kit.shield].energy && Math.abs(angleDiff(f.facing, Math.atan2(by.y - f.y, by.x - f.x))) < 1.2;
+  }
+
+  const isShield = thing => Object.hasOwn(BEHIND, thing);
+  /** A blow as it is with the shield he really holds: the lists say what it was made with. */
+  const armed = (blow, shield) => isShield(blow.with) && blow.with !== shield ? { ...blow, with: shield } : blow;
+  /** The same of what it does to whoever it hits (`impact` in weights.cjs): all of that grows with the kilograms behind it. */
+  function impactOf(impact, { with: made }, shield) {
+    if (!isShield(made) || made === shield) return impact;
+    const more = (KILOS[shield] + BEHIND[shield]) / (KILOS[made] + BEHIND[made]);
+    return { ...impact, push: impact.push * more, stagger: impact.stagger * more, freeze: HANGS + (impact.freeze - HANGS) * more };
   }
 
   /** What becomes of both when a blow is stopped: seconds the picture holds, how far shield and bearer give, how far the attacker is
@@ -43,6 +55,13 @@
     flail: { bone: 26, at: [.750, .987, 1.509], way: [.965, .262, .006], round: .62, boss: .15, face: [[0, .338], [.1, .10], [.2, .029], [.3, .006], [.4, -.027], [.5, -.036], [.62, -.08]] },
     gladius: { bone: 26, at: [.714, 1.041, 1.690], way: [.967, .254, .015], half: [.44, .80], boss: .17, face: [[0, .17], [.11, .14], [.2, .07], [.3, .049], [2, .049]] }
   };
+  /** The shield a fighter holds: his own, or the one live-shield.js has put into his hand, carried there as its model was. */
+  function boardOf(fighter, model) {
+    if (!model?.shield) return boards[fighter];
+    const { from, bone, by } = model.shield, board = boards[from], step = [by[3], by[7], by[11]];
+    return { ...board, bone, at: carried(by, 0, board.at), way: carried(by, 0, board.way).map((v, i) => v - step[i]) };
+  }
+
   const RIM = .08;
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   function heightOf(face, r) {
@@ -99,5 +118,5 @@
     return { time: usual, u: 0, v: 0, spot: middle(board, held, hers), iron: true };
   }
 
-  window.HadesShowcaseShield = { LEAD, LAST, FLINCH, KILOS, HOLDS, FORCE, boards, ready, weigh, against, iron, deepest, middle, touch, outOf, into };
+  window.HadesShowcaseShield = { LEAD, LAST, FLINCH, KILOS, HOLDS, FORCE, boards, boardOf, armed, impactOf, ready, weigh, against, iron, deepest, middle, touch, outOf, into };
 })();

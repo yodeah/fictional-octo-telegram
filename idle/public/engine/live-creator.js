@@ -1,7 +1,7 @@
 // The creator's packs include the body, rag and optional clothes in the selected weapon's rest pose.
-// The original rig supplies motion. Each look chooses triangles and paints a private copy of the mesh.
+// The original rig supplies motion. Each look chooses triangles and paints a private copy of the mesh. `board` is the rig whose shield is carried.
 (function () {
-  const { load } = window.HadesLiveModel;
+  const { load } = window.HadesLiveModel, { fitted } = window.HadesLiveShield;
   const slots = ['torso', 'arms', 'feet', 'head'];
   const styles = ['bald', 'cropped', 'tied', 'braided'];
   const skinTones = { Ivory: '#f5cbac', Sand: '#dda57e', Bronze: '#bd7c57', Copper: '#a65e3b', Umber: '#7d4934', Ebony: '#523025' };
@@ -74,7 +74,8 @@
   }
 
   async function outfit(look) {
-    const model = await load(look.rig ? 'custom-' + look.rig : 'custom');
+    const swapped = look.board && look.board !== look.rig;
+    const model = await (swapped ? fitted(look.rig, look.board) : load(look.rig ? 'custom-' + look.rig : 'custom'));
     return dressed(model, look);
   }
 

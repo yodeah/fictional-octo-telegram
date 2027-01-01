@@ -20,6 +20,21 @@
     demon: { fighter: 'demon', names: ['Azramel', 'Malphas'], arms: 'Long sword & hellfire', weapon: 'demonsword', shield: 'none', pace: 4, against: [310, 310, 660, 1110] }
   };
   for (const one of Object.values(men)) one.attributes = window.HadesShowcaseAttributes.defaults();
+  // The shields a fighter of one's own may carry with any of the weapons that go with one. Each is the model and the rules of whoever it is `from`.
+  const shields = {
+    varro: { from: 'sword', name: 'Varro’s tall shield' }, astrid: { from: 'axe', name: 'Astrid’s round shield' }, drusus: { from: 'flail', name: 'Drusus’s round shield' }
+  };
+  /** The shield a weapon comes with, or '' if it needs both hands. */
+  const ownShield = weapon => Object.keys(shields).find(id => shields[id].from === weapon) ?? '';
+  /** The shield that goes with a weapon: the one asked for if there is such a one, else its own. */
+  const shieldFor = (weapon, asked) => ownShield(weapon) && Object.keys(shields).includes(asked) ? asked : ownShield(weapon);
+
+  /** What a fighter of one's own brings into a bout: everything of the weapon's first owner, but the shield he really holds. */
+  function armed({ weapon, shield }) {
+    const own = men[weapon], held = men[shields[shieldFor(weapon, shield)]?.from] ?? own, [main] = own.arms.split(' & ');
+    return { ...own, shield: held.shield, arms: held === own ? own.arms : `${main} & ${held.arms.split(' & ')[1]}` };
+  }
+
   // Who was never baked into pictures and exists as a 3D model only, with his colors as cast.json has them for the others.
   const modelled = { skeleton: ['red', 'blue'], goblin: ['red', 'blue'], lesser: ['red', 'blue'], knight: ['red', 'blue'], wizard: ['red', 'blue'], demon: ['red', 'blue'] };
   const USUAL = [['crossbow', 'flail'], ['hammer', 'sword']], DUEL = [['blades'], ['crossbow']], COLORS = ['red', 'blue'];
@@ -40,7 +55,7 @@
   function lineOf(sides, saved) {
     const duel = sides.every(({ length }) => length === 1);
     const line = sides.flatMap((side, team) => side.map(man => {
-      const profile = man === 'custom' ? { ...men[saved.weapon], names: [saved.name, saved.name], look: saved } : men[man];
+      const profile = man === 'custom' ? { ...armed(saved), names: [saved.name, saved.name], look: saved } : men[man];
       return { ...profile, man, team, color: COLORS[team], hp: healthOf(profile, side.length, sides[1 - team].length, duel) };
     }));
     for (const [i, one] of line.entries()) one.name = one.names[line.slice(0, i).filter(other => other.man === one.man).length % 2];
@@ -86,5 +101,5 @@
     };
   }
 
-  window.HadesShowcaseLineup = { USUAL, MOST, men, modelled, sidesOf, lineOf, roster };
+  window.HadesShowcaseLineup = { USUAL, MOST, men, shields, ownShield, shieldFor, armed, modelled, sidesOf, lineOf, roster };
 })();

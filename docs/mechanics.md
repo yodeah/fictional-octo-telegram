@@ -64,7 +64,8 @@ The main RPG and Fight Sim retain their existing rules.
 ## Custom fighter in the 3D showcase
 
 The [creator](../idle/public/showcase.html?view=3d) holds one fighter per browser. The empty-handed figure can be dressed and saved.
-For a bout, choose a weapon set. The set gives the custom fighter the original's attacks, movement, defenses and health.
+For a bout, choose a weapon. It gives the custom fighter the original's attacks, movement, health and pace.
+Sword, axe and flail go with any of three shields, chosen separately. Hammer, twin blades and crossbow need both hands.
 The four garments affect appearance. Choose the fighter explicitly in the picker to add them to either side.
 
 | Set | Original | Duel health | Team health | Pace |
@@ -77,6 +78,16 @@ The four garments affect appearance. Choose the fighter explicitly in the picker
 | Heavy crossbow | Cassius | 790 | 800 | 3.6 |
 
 These are the defaults from `idle/public/engine/showcase-lineup.js`. The lab can change them for the current tab.
+
+| Shield | Rules | Weight | Blocks in a row before a rival turns to tricks | Reel when it is kicked aside |
+| --- | --- | ---: | ---: | ---: |
+| Varro's tall shield | `scutum` | 11 kg | 2 | 0.35 s |
+| Astrid's round shield | `round` | 4.5 kg | 4 | 0.20 s |
+| Drusus's round shield | `round` | 4.5 kg | 4 | 0.20 s |
+
+The shield decides the defense, the breath a block costs, how far a blow drives him back and where a blade stops. Both round shields share the rules, but each has its own face.
+A slam, shove, rim blow or bash keeps its damage and its balance damage. Its push, reel and pause grow or shrink with the weight of the shield: a tall one throws 1.7 times as far
+as a round one. Each weapon comes with the shield of its original, and that pair fights exactly like the original. Health is not adjusted for a swapped shield.
 
 ## Premise and start
 

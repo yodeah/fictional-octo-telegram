@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-01 12:53 +0100 · Any shield with sword, axe or flail
+
+Your own gladiator now chooses weapon and shield separately. Carry Varro’s tall shield, Astrid’s round one or Drusus’s round one with a sword, an axe or a flail. The shield changes how you block, how hard you shove and where a blade stops.
+
+**Check:** open the [showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?view=3d), choose **Create fighter** or **Edit fighter**, pick **Axe** and **Varro’s tall shield**, save and fight Kalypso in slow motion. Watch her sword stop on the shield.
+
 ### 2027-01-01 08:56 +0100 · Train the 3D fighters
 
 Give each fighter ten editable attributes in the showcase lab, from Strength and Defence to Vitality and Combat Intelligence, and watch how it changes the fight; at 50 everybody fights as before. Strong fighters hit harder and are harder to stagger. A blow that only glances off an agile fighter says GLANCE in grey and no longer knocks him down, but nobody can slip a blow while he is staggered.

@@ -1,18 +1,20 @@
 // One fighter belongs to this browser. The picker uses the saved look, the editor works on a draft.
 (function () {
-  const { men } = window.HadesShowcaseLineup;
+  const { men, shields, ownShield, shieldFor, armed } = window.HadesShowcaseLineup;
   const { outfit, slots, appearance, skinTones, hairColors } = window.HadesLiveCreator;
   const key = 'ash.showcase.creator.v1';
   const sets = ['sword', 'hammer', 'axe', 'blades', 'flail', 'crossbow'];
   const front = Math.PI * .42;
   const $ = id => document.getElementById(id);
 
-  /** @typedef {{name: string, weapon: string, rig: string, torso: boolean, arms: boolean, feet: boolean, head: boolean, skin: string, hair: string, color: string}} Look */
-  /** @param {Partial<Look> | null} value */
+  /** @typedef {{name: string, weapon: string, shield: string, rig: string, board: string, torso: boolean, arms: boolean, feet: boolean, head: boolean, skin: string, hair: string, color: string}} Look */
+  /** A look as it may be worn. `shield` is the one he chose, `rig` and `board` are the models that weapon and shield come from.
+   * @param {Partial<Look> | null} value */
   function clean(value) {
     const name = typeof value?.name === 'string' ? value.name.trim().slice(0, 16) : '';
     const weapon = sets.includes(value?.weapon) ? value.weapon : '';
-    return { name: name || 'Gladiator', weapon, rig: weapon ? men[weapon].fighter : '', ...appearance(value),
+    const shield = shieldFor(weapon, value?.shield);
+    return { name: name || 'Gladiator', weapon, shield, rig: weapon ? men[weapon].fighter : '', board: shield ? men[shields[shield].from].fighter : '', ...appearance(value),
       torso: value?.torso === true, arms: value?.arms === true, feet: value?.feet === true, head: value?.head === true };
   }
 
@@ -27,8 +29,8 @@
 
   function write(look) {
     try {
-      const { name, weapon, torso, arms, feet, head, skin, hair, color } = look;
-      window.localStorage.setItem(key, JSON.stringify({ v: 1, name, weapon, torso, arms, feet, head, skin, hair, color }));
+      const { name, weapon, shield, torso, arms, feet, head, skin, hair, color } = look;
+      window.localStorage.setItem(key, JSON.stringify({ v: 1, name, weapon, shield, torso, arms, feet, head, skin, hair, color }));
       return true;
     } catch {
       return false;
@@ -56,7 +58,7 @@
 
   function creator(changed) {
     const panel = $('creator'), canvas = $('figure'), button = $('create'), status = $('creator-status');
-    const name = $('fighter-name'), weapon = $('weapon-set'), save = $('keep-fighter'), move = $('try-move');
+    const name = $('fighter-name'), weapon = $('weapon-set'), shield = $('shield-set'), save = $('keep-fighter'), move = $('try-move');
     const [portrait, title, arms] = $('custom').children;
     let saved = read(), draft, model, paint, turn, held, request = 0, playing = 0;
     const hair = $('hair-style');
@@ -82,19 +84,22 @@
     }
 
     const showSkin = swatches('skin', skinTones), showColor = swatches('color', hairColors);
-    for (const set of sets) {
+    function offer(list, value, text) {
       const option = document.createElement('option');
-      option.value = set;
-      option.textContent = men[set].arms;
-      weapon.append(option);
+      option.value = value;
+      option.textContent = text;
+      list.append(option);
     }
+    // A shield is a choice of its own, so its weapon is called without it.
+    for (const set of sets) offer(weapon, set, ownShield(set) ? men[set].arms.split(' & ')[0] : men[set].arms);
+    for (const [id, one] of Object.entries(shields)) offer(shield, id, one.name);
 
     function card() {
       $('custom').hidden = !saved;
       button.textContent = saved ? 'Edit fighter' : 'Create fighter';
       if (!saved) return;
       title.textContent = saved.name;
-      arms.textContent = saved.weapon ? men[saved.weapon].arms : 'Choose a weapon';
+      arms.textContent = saved.weapon ? armed(saved).arms : 'Choose a weapon';
       $('custom').disabled = !saved.weapon;
     }
 
@@ -124,6 +129,8 @@
       showSkin();
       showColor();
       $('hair-color').hidden = draft.hair === 'bald';
+      $('shield-choice').hidden = !draft.shield;
+      shield.value = draft.shield;
       save.disabled = move.disabled = true;
       status.textContent = 'Fitting equipment…';
       if (!ready()) {
@@ -204,7 +211,12 @@
       changed(stored);
     });
     weapon.addEventListener('change', () => {
-      draft = clean({ ...draft, weapon: weapon.value });
+      // Another weapon brings its own shield, unless he has picked one himself.
+      draft = clean({ ...draft, weapon: weapon.value, shield: draft.shield === ownShield(draft.weapon) ? '' : draft.shield });
+      refresh();
+    });
+    shield.addEventListener('change', () => {
+      draft = clean({ ...draft, shield: shield.value });
       refresh();
     });
     hair.addEventListener('change', () => {

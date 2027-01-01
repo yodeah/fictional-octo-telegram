@@ -448,3 +448,65 @@ test('GIVEN all six weapon sets WHEN a custom fighter and the original fight wit
     assert.deepEqual(await fight(true), await fight(false), weapon);
   }
 });
+
+test('GIVEN a weapon that leaves a hand free WHEN another shield is chosen THEN it is worn, saved and restored by itself, and a change of weapon only replaces a shield nobody chose', async () => {
+  const at = page(), pick = (shield: string) => { Object.assign(at.node('shield-set'), { value: shield }); at.node('shield-set').fire('change'); };
+  const shown = () => at.node('shield-choice').hidden ? '' : at.node('shield-set').value;
+  at.click('create');
+  await ready(at);
+  assert.equal(shown(), '');
+  assert.deepEqual(at.node('weapon-set').children.map(one => one.textContent), ['Sword', 'War hammer', 'Axe', 'Sword & dagger', 'Flail', 'Heavy crossbow']);
+  assert.deepEqual(at.node('shield-set').children.map(one => one.textContent), ['Varro’s tall shield', 'Astrid’s round shield', 'Drusus’s round shield']);
+  for (const [weapon, own] of [['sword', 'varro'], ['axe', 'astrid'], ['flail', 'drusus'], ['hammer', ''], ['axe', 'astrid']] as const) {
+    at.select(weapon);
+    assert.equal(shown(), own, weapon);
+  }
+  pick('varro');
+  at.select('flail');
+  assert.equal(shown(), 'varro');
+  at.select('axe');
+  at.dress('feet', true);
+  // The last of several quick choices counts.
+  for (const shield of ['drusus', 'astrid', 'varro']) pick(shield);
+  await ready(at);
+  at.click('keep-fighter');
+  assert.equal(at.node('custom').children[2]!.textContent, 'Axe & tall shield');
+  assert.deepEqual((({ v, weapon, shield, feet }) => ({ v, weapon, shield, feet }))(JSON.parse(at.kept.get(key)!)), { v: 1, weapon: 'axe', shield: 'varro', feet: true });
+  // A donor lends his shield, not the megabytes of his own motion.
+  assert.ok(at.fetched.includes('models/custom-gladius.bin') && at.fetched.filter(file => file === 'models/custom-gladius.bin').length === 1);
+
+  const restored = page(at.kept.get(key)!);
+  await until(() => !!restored.node('custom').children[0]!.style.backgroundImage);
+  assert.ok(!restored.fetched.includes('models/gladius.bin'));
+  restored.click('custom');
+  restored.node('pool').children[4]!.click();
+  restored.click('fight');
+  const show = restored.scope.HadesShowcase;
+  await show.ready;
+  assert.deepEqual([show.line[0].shield, show.line[0].arms, show.duel.fighters[0].kit.shield], ['scutum', 'Axe & tall shield', 'scutum']);
+  assert.equal(show.cast[0].model.shield.from, 'gladius');
+  assert.equal(restored.node('cards').children[0]!.children[1]!.textContent, 'Axe & tall shield');
+});
+
+test('GIVEN saves without a shield, with a wrong one or with one no hand is free for WHEN they are opened THEN the fighter stands there with what fits', async () => {
+  for (const [record, shield] of [['"weapon":"sword"', 'varro'], ['"weapon":"flail","shield":"scutum"', 'drusus'], ['"weapon":"axe","shield":["varro"],"board":"demon"', 'astrid'], ['"weapon":"crossbow","shield":"varro"', ''], ['"shield":"varro"', '']]) {
+    const at = page(`{"v":1,"name":"Rufus",${record}}`);
+    at.click('create');
+    await ready(at);
+    assert.equal(at.node('shield-set').value, shield, record);
+    assert.equal(at.node('shield-choice').hidden, !shield, record);
+    at.click('keep-fighter');
+    assert.equal(JSON.parse(at.kept.get(key)!).shield, shield);
+  }
+  const broken = page(null, { broken: 'custom-gladius' });
+  broken.click('create');
+  broken.select('axe');
+  await ready(broken);
+  Object.assign(broken.node('shield-set'), { value: 'varro' });
+  broken.node('shield-set').fire('change');
+  await until(() => broken.node('creator-status').textContent.includes('Could not'));
+  assert.ok(broken.node('keep-fighter').disabled);
+  Object.assign(broken.node('shield-set'), { value: 'drusus' });
+  broken.node('shield-set').fire('change');
+  await ready(broken);
+});

@@ -36,6 +36,7 @@
 
   /** Directs one bout. `cast` are the loaded fighters in the duel's order. */
   function direct(duel, cast) {
+    const boards = duel.fighters.map((f, i) => Shield.boardOf(fighterOf(f), cast[i].model));
     const states = duel.fighters.map(() => ({ view: undefined, stunned: false, guarded: -9, guard: 'brace', low: 0, lowFrom: 9e9, lowUntil: -9, foreseen: -9, next: [0, 0], shift: [0, 0] }));
 
     // He turns to another side only once he is well past it, so he never flickers between two.
@@ -162,7 +163,7 @@
     }
 
     // The shield he guards himself with just now: none if he has none, or wards with his blade.
-    const boardOf = (f, { guard }) => guard === 'brace:blade' ? undefined : Shield.boards[fighterOf(f)];
+    const boardOf = (f, { guard }) => guard === 'brace:blade' ? undefined : boards[f.index];
 
     // Where his sword goes to cross the blow he wards off, and how that drives it back (live-ward.js), if he is at it; if not, `bears` is all he has to bear.
     function crossing(f, state, bears) {
@@ -183,7 +184,7 @@
       state.lowAt = now;
       const away = now - state.guarded;
       const high = state.roof && !f.dead ? soft(clamp(away < 0 ? 1 + away / Shield.LAST : (PLANTED - away) / LIFTS, 0, 1)) : 0;
-      const board = Shield.boards[fighterOf(f)], shove = state.shove?.way ? undefined : state.shove, age = shove ? now - shove.at : 9;
+      const board = boards[f.index], shove = state.shove?.way ? undefined : state.shove, age = shove ? now - shove.at : 9;
       if (!board || age > .8 && !state.low && !high) return;
       return { board, ...shove, age, low: soft(state.low), high };
     }
@@ -259,7 +260,7 @@
       if (e.opening) states[victim.index].stunned = false;
       // How long he has other things to do than to fight back: flying, stumbling or getting up from his knee.
       const down = Math.max(air && air + .25, held.includes(clip) ? clips.blows[clip].seconds - .06 : 0);
-      return { name, line, down, lasts: clips.blows[clip].seconds, impact: cast[by.index].blows[name].impact };
+      return { name, line, down, lasts: clips.blows[clip].seconds, impact: Shield.impactOf(cast[by.index].blows[name].impact, line, by.kit.shield) };
     }
 
     /** Whether he keeps his feet where they are for a guard. */
@@ -320,7 +321,7 @@
     /** A foot in the middle of a shield that is up: it is driven back into the man behind it. Answers with where that is. */
     function slam(by, who) {
       const f = duel.fighters[by], victim = duel.fighters[who], own = states[who];
-      const toward = Math.atan2(f.y - victim.y, f.x - victim.x), hers = cast[who].model, board = Shield.boards[fighterOf(victim)];
+      const toward = Math.atan2(f.y - victim.y, f.x - victim.x), hers = cast[who].model, board = boards[who];
       Object.assign(own, { hurt: undefined, guarded: duel.time, toward, shove: { at: duel.time, give: SLAMS, u: 0, v: -.2 } });
       if (!hers) return {};
       const held = hers.pose(own.guard, standsAt(who), new Float32Array(hers.size)).subarray(board.bone * 12);

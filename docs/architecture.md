@@ -240,10 +240,12 @@ public/fight.html ── <script> tags ─────────────�
      The three warriors have their own portraits in `sprites/showcase/FIGHTER.webp`, drawn from each live model with red above blue.
    - **Create fighter** opens `showcase-creator.js` from the picker. It keeps one named fighter in `ash.showcase.creator.v1` in local storage.
      The saved name, weapon set, four clothing switches, skin, hair and color live apart from the game save. A draft can be turned, reset, tested and cancelled.
+     `shield` is optional in v1 too: `varro`, `astrid` or `drusus` from `shields` in `showcase-lineup.js`, whatever the weapon. `shieldFor` gives the weapon's own one for a missing or
+     unknown name and none for a weapon that takes both hands. Three things stay apart: whose shield it is, its rules (`scutum` or `round`) and the bone it hangs on.
      The three appearance fields are optional in v1. Older or unfamiliar choices fall back to Bronze, bald and Brown. A helmet covers the hair while retaining the style and color.
      The empty-handed figure can be saved and dressed. Equipping one of the six original sets makes the card available to either team.
-     `lineOf` takes the saved look for an explicit `custom` slot. Its `fighter` and `weapon` come from the set so shields, attacks, wards and
-     health use the original profile. The page snapshots the look at team selection, keeps the bout in 3D and leaves the surprise roster alone.
+     `lineOf` takes the saved look for an explicit `custom` slot. Its `fighter` and `weapon` come from the weapon's original, so attacks, wards and
+     health use that profile, and its `shield` from the shield he holds (`armed`). The page snapshots the look at team selection, keeps the bout in 3D and leaves the surprise roster alone.
    - `showcase-lineup.js` says who there is (`men`, with one health for teams, `hp`, and one for a duel, `alone`), reads `?bout=` and gives every bout the next pairing. `sprites/showcase/cast.json` lists the fighters that
      are baked, with their colors: add a new one there. The next bout's packs load while this one fights. `modelled` names those who were never baked and exist
      as 3D models only (the skeleton, goblin, lesser demon, Corvin, Isidor, Azramel): whoever chooses one switches the page to 3D, and by themselves they come only while it is in 3D.
@@ -263,7 +265,8 @@ public/fight.html ── <script> tags ─────────────�
      prints wins, attacks used and repeats, how far apart they stand while neither strikes, how many blows begin where the other could not begin one, and what becomes of the blows aimed at each. **Nobody dashes here**: all start and stay at 0 charges, so whoever is attacked blocks, ducks, parries or walks.
      The game's own fights keep their dashes. `1v1` as its first word plays duels, `1v3` one against three.
    - `showcase-shield.js` knows shields: when one is ready, how far each reaches and stands out (measured on the models, `boards`), where a blade meets it (`touch`)
-     and what the weights on either side do (`weigh`, with the kilograms of `tools/gladiator/weights.cjs`).
+     and what the weights on either side do (`weigh`, with the kilograms of `tools/gladiator/weights.cjs`). `boardOf` gives the face of the shield a model really holds. The lists of attacks say
+     `with: 'scutum'` or `'round'` for what a blow was made with: `armed` and `impactOf` put the weight of the shield in hand in its place.
    - `showcase-ward.js` is fighting without a shield, a line of numbers per fighter in `men` (`knight`, `wizard`, `demon`, and `gladius` for the moments his shield is away): whether he is free to turn a blow off with his blade, by chance or too late (`fence`),
      where the two weapons touch on the strong half of his (`touch`), and what that does to both (`weigh`). His weapon is the page's own `longsword`, so that the game's 8% parry for a `greatsword` never comes on top.
    - `showcase-steps.js` is his feet, again a line per fighter in `men`. `band` is the distance he keeps from a man whose weapon is shorter: just beyond where the other can begin a blow, if he can still begin one there himself. `hold` keeps both
@@ -429,7 +432,10 @@ public/fight.html ── <script> tags ─────────────�
      The accompanying JSON names the pieces, their vertex and triangle ranges, rest transforms and cloth nets. The short rag rides the waist,
      thighs and the rig's own cloth. The cropped cap, swept hair and knot ride the head. The braid follows the head and upper spine with some of Astrid's or Kalypso's hair motion where available.
      `person.py` marks the brow, eyelid and lip paint in the custom model's `details`. `live-creator.js` selects the visible triangles, applies the skin and hair colors to a private copy of the vertex paint and uses the marks to preserve those details. `live-paint.js` releases the buffers
-     of replaced previews and departing custom fighters. See the [creator plan](character-creator-plan.md).
+     of replaced previews and departing custom fighters. `live-shield.js` puts the shield of one pack into another (`join`): the rest transform of the bone that holds it there times the inverse of the one
+     it was made on, for places, normals, its bounding sphere and its `boards` line. It reads the bone from the vertices and refuses a shield that is not stiff. The pair a weapon comes with never goes
+     through it. Only the other pack is fetched, not the other rig's motion (`pack` in `live-model.js`), and each of the six pairs is made once. A shield of another depth would lie in the
+     sand or above it after a fall, so `settled` lifts it, with hand and arm, to where the old one came to lie. See the [creator plan](character-creator-plan.md).
    - `tools/gladiator/skeleton.py` builds the skeleton in Blender from the legionary's rig and exported motion.
      Its collarbones run from the breastbone to the arm pivots. The shield and sword keep their original grip and reach.
      `skeleton.cjs` extends the windup and recovery around the fast strike. The six pairs of ribs each have their
