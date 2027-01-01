@@ -11,9 +11,16 @@ import { hash } from '../rules/rng.ts';
 import type { Shade } from '../rules/shade.ts';
 import { loadHades, type Duel } from '../adapters/arena.ts';
 import { claimArena, showArena } from './FightView.tsx';
-import { huntClock, playHunt } from './hitStop.ts';
+import { flatPicture, huntClock, playHunt } from './hitStop.ts';
 
 const FADE = .35; // seconds the picture takes to fade between one bout and the next
+
+/** How far into its cycle the hunt is. The save ticks four times a second; the time since the last tick keeps the motion even. */
+export const cycleTime = (shade: Shade, cycle: number) => Math.min(cycle, shade.carry + Math.min(1, Math.max(0, (Date.now() - shade.lastSeen) / 1000)));
+/** How much of the picture there is to see: it goes dark between two bouts. */
+export const faded = (t: number, cycle: number) => Math.max(0, Math.min(1, t / FADE, (cycle - t) / FADE));
+/** The seed of the bout shown for a kill. */
+export const huntSeed = (shade: Shade, enemy: Enemy, kills: number) => hash(`${shade.seed}:hunt:${enemy.id}:${kills}`) >>> 0;
 
 export function HuntFight({ shade, enemy, ttk, cycle }: { shade: Shade; enemy: Enemy; ttk: number; cycle: number }) {
   const host = useRef<HTMLDivElement>(null);
@@ -34,20 +41,18 @@ export function HuntFight({ shade, enemy, ttk, cycle }: { shade: Shade; enemy: E
         if (!arena.owns()) return;
         showArena(host.current, Render);
         const { ttk, cycle } = timing.current;
-        // The save ticks four times a second; the time since the last tick keeps the motion even.
-        const t = Math.min(cycle, shade.carry + Math.min(1, Math.max(0, (Date.now() - shade.lastSeen) / 1000)));
+        const t = cycleTime(shade, cycle);
         if (!duel || !bout || shade.kills !== kills) {
           kills = shade.kills;
-          const seed = hash(`${shade.seed}:hunt:${enemy.id}:${kills}`) >>> 0;
-          bout = planBout(Sim, lineup(shadeFighter(shade), enemyFighter(enemy)), seed, enemy.zone);
+          bout = planBout(Sim, lineup(shadeFighter(shade), enemyFighter(enemy)), huntSeed(shade, enemy, kills), enemy.zone);
           duel = Sim.createBattle(bout.slots, bout.seed, enemy.zone);
           clock = huntClock();
           Render.reset();
         }
         const current = duel;
-        const dt = playHunt(Sim, current, bout.kill, clock, t, ttk, !reduced, e => Render.onEvent(e, current));
+        const dt = playHunt(flatPicture(Sim, current, e => Render.onEvent(e, current)), bout.kill, clock, t, ttk, !reduced);
         Render.draw(current, dt);
-        host.current.style.opacity = reduced ? '1' : String(Math.max(0, Math.min(1, t / FADE, (cycle - t) / FADE)));
+        host.current.style.opacity = reduced ? '1' : String(faded(t, cycle));
       };
       if (alive) draw();
     }).catch(error => console.error(error));

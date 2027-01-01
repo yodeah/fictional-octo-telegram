@@ -22,7 +22,7 @@ import type { Game } from '../src/state/store.ts';
 const sim = createRequire(import.meta.url)('../public/engine/sim.js') as SimApi;
 
 // State and refs per component, kept between renders the way React keeps them.
-const screen = { cells: new Map<string, unknown>(), path: '', at: 0, effects: [] as (() => unknown)[], game: null as Game | null,
+const screen = { cells: new Map<string, unknown>(), path: '', at: 0, effects: [] as (() => unknown)[], layouts: [] as (() => unknown)[], game: null as Game | null,
   bout: null as any, warmed: [] as unknown[] };
 Object.assign(globalThis, {
   screenState: screen, screenSim: sim, addEventListener() {}, removeEventListener() {}, scrollTo() {}, dispatchEvent() {},
@@ -78,7 +78,7 @@ registerHooks({
       };
       export const useRef = current => { const key = cell(() => ({ current })); return screen.cells.get(key); };
       export const useEffect = run => { screen.effects.push(run); };
-      export const useLayoutEffect = () => {};
+      export const useLayoutEffect = run => { screen.layouts.push(run); };
       export const useCallback = run => run;
       export const useMemo = make => make();
       export const useReducer = (_, start) => [start, () => {}];
@@ -92,6 +92,7 @@ const { Gloam } = await import('../src/ui/Gloam.tsx');
 const { Grind } = await import('../src/ui/Grind.tsx');
 const { RationPicker } = await import('../src/ui/Hearth.tsx');
 const { Hunt } = await import('../src/ui/Hunt.tsx');
+const { HuntScene } = await import('../src/ui/HuntScene.tsx');
 const { ItemLink } = await import('../src/ui/ItemView.tsx');
 const { Moments } = await import('../src/ui/Moments.tsx');
 const { NavDrawer } = await import('../src/ui/NavDrawer.tsx');
@@ -119,6 +120,7 @@ function expand(node: unknown, path: string, skip: Set<string>): Element[] {
 }
 function render(component: (props: any) => unknown, props: unknown, skip = opaque): Element[] {
   screen.effects = [];
+  screen.layouts = [];
   return expand({ type: component, props }, '', skip);
 }
 const text = (node: unknown): string => Array.isArray(node) ? node.map(text).join('')
@@ -456,3 +458,47 @@ function sampleShadeEntry() {
     stats: { hp: 200, mana: 0, ar: shade.level, dr: 10, d: 10, armor: 1, shield: 0,
       power: { melee: 1, ranged: 1, magic: 1 }, stance: { melee: 1, ranged: 1, magic: 1 } } };
 }
+
+test('GIVEN a live hunt WHEN it is opened full screen and closed again THEN the fight stays the same one in the same dialog', () => {
+  reset();
+  const shade = veteran(5), enemy = enemies[0]!;
+  Object.assign(shade, { kills: 9, huntStartKills: 9, carry: 1 });
+  const dialog = {
+    open: true, modal: false, removeAttribute() { this.open = false; }, setAttribute() { this.open = true; },
+    showModal() { assert.equal(this.open, false, 'one that lies open cannot be raised'); Object.assign(this, { open: true, modal: true }); }, close() { Object.assign(this, { open: false, modal: false }); }
+  };
+  const draw = (): Element[] => {
+    const tree = render(HuntScene, { shade, enemy, ttk: 5, cycle: 12, hurt: .2, swapped: false }, new Set([...opaque, 'HuntView'].filter(name => name !== 'HuntScene')));
+    const node = tree.find(e => e.type === 'dialog');
+    if (node) node.props.ref.current = dialog;
+    for (const run of screen.layouts) run();
+    return tree;
+  };
+  const fight = (tree: Element[]) => find(tree, e => typeof e.type === 'function' && e.type.name === 'HuntView');
+  Object.assign(shade, { huntStartKills: 0 });
+  // Out of sight after a few kills: there is no dialog to open.
+  assert.ok(button(draw(), /^Show live hunt$/));
+  Object.assign(shade, { huntStartKills: 9 });
+  let tree = draw();
+  assert.deepEqual([fight(tree).key, find(tree, e => e.type === 'dialog').props.className, dialog.open, dialog.modal], ['fight', 'hunt-inline', true, false]);
+  button(tree, /^Full screen$/).props.onClick();
+  tree = draw();
+  assert.deepEqual([fight(tree).key, find(tree, e => e.type === 'dialog').props.className, dialog.modal], ['fight', 'hunt-expanded', true]);
+  assert.match(tree.map(text).join(' '), /Drowned Temple · Fighting/);
+  // A close that was for the card's own dialog is no reason to leave the full screen.
+  find(tree, e => e.type === 'dialog').props.onClose();
+  assert.equal(find(draw(), e => e.type === 'dialog').props.className, 'hunt-expanded');
+  shade.carry = 6;
+  assert.match(draw().map(text).join(' '), /Enemy defeated/);
+  button(draw(), /^Close full screen$/).props.onClick();
+  find(tree, e => e.type === 'dialog').props.onClose();
+  tree = draw();
+  assert.deepEqual([find(tree, e => e.type === 'dialog').props.className, dialog.open, dialog.modal], ['hunt-inline', true, false]);
+
+  shade.kills += 5;
+  button(draw(), /^Show live hunt$/).props.onClick();
+  tree = draw();
+  assert.ok(fight(tree));
+  button(tree, /^Hide$/).props.onClick();
+  assert.equal(draw().some(e => e.type === 'dialog'), false);
+});

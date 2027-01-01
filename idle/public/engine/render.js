@@ -361,6 +361,7 @@
   //   pieces            [{ depth, x0, x1, tall, draw(ctx, view) }], sorted among the fighters by the floor's y
   //   front(ctx, view)  optional, over the fighters and under the hits, sparks and names
   //   far               optional, how many times farther off than usual the camera stays
+  //   closer            optional, how many times closer than usual the camera may come on a wide screen, as long as both stay in view
   //   sharpness         optional, a share of the usual canvas resolution. Call resize() after changing it.
   function init(element, { stage = null } = {}) {
     S.canvas = element;

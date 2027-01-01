@@ -1,6 +1,6 @@
 # Fights in 3D, in the real game
 
-How the showcase's 3D fighters replace the game's 2D arena, a piece at a time. Written 2027-01-01 against `2db719c`. Nothing in it is in the game yet.
+How the showcase's 3D fighters replace the game's 2D arena, a piece at a time. Written 2027-01-01 against `2db719c`. The first step is in the game.
 What is done and what comes next is in the [progress log](game-3d-progress.md).
 
 It carries out two decisions of the user's: fights are [real-time 3D only](../AGENTS.md#arena-art-direction) (2026-12-28), and the move **starts with the models we have**,
@@ -178,4 +178,4 @@ The 2D arena goes only when nothing uses it any more **and the user says so**.
 | How do you get the rusty sword? | You wake with it, and the first kill still drops the Bronze sword | You wake bare-handed and the first kill drops the rusty one. Then the very first fight stays in 2D, as there are no moves for bare hands |
 | Are goblins new enemies? | Yes: Goblin at level 3, Skeleton at level 8 | They replace the looks of the Restless Shade and the Shade Reaver, whose names and quests then no longer fit |
 | Where do 3D hunts take place? | In the lava arena, everywhere | 3D fighters on the painted 2D maps; the light on them was made for lava |
-| Is 3D on for everyone at once? | No, a switch on the hunt window, off until the iPhone check | On from the first day |
+| Is 3D on for everyone at once? | Yes: the user chose that on 2027-01-01, without a switch | A switch on the hunt window, off until the iPhone check |

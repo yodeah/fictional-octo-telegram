@@ -166,6 +166,7 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
   for (const part of ['attributes', 'lineup', 'creator', 'picker', 'feet', 'shield', 'ward', 'steps', 'openings', 'spells', 'guile', 'demon', 'attacks', 'tune']) run(`showcase-${part}`);
   run('showcase-moves');
   run('showcase-bout');
+  run('showcase-player');
   if (!drawn) Object.assign(scope.HadesRender, { draw() {}, onEvent() {} });
   return {
     scope, ids, canvas, fetched, bitmaps, on, run, lost, trace: page.trace,

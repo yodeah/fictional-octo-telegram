@@ -65,8 +65,8 @@ Compare the same seed and moment before and after.
 - That covers the fighters, creatures and arenas painted by code (`sprites*.js`, `monsters.js`, `render*.js`), the Fight Sim, and the showcase's 2.5D pictures baked from
   Blender. They get no new art, features, bakes, checks or comparisons, and don't propose any.
   The 3D view draws through `render*.js` too: change those files where it needs it.
-- The game still fights in the 2D arena today. Until 3D replaces it, keep it working: fix what is broken, improve nothing, and don't remove it or put the 3D fighters
-  into the game until I say so.
+- Live hunts are in 3D for everybody since 2027-01-01, without a switch; I allowed that then. The 2D arena is their fallback and still has all other fights. Keep it
+  working: fix what is broken, improve nothing, and don't remove it or move other fights to 3D until I say so.
 - The 3D fighters are modelled in Blender (`tools/gladiator/`) and fight in the lava arena. I like both: keep them and iterate on them.
   This replaces my decision of 2026-12-25 to keep the arena painted by code ([docs/arena-look-plan.md](docs/arena-look-plan.md)).
 - The arena leans gory: stylized blood at the point of impact, stains on the sand, occasional bloody weapon-specific finishes, and injuries readable at the normal

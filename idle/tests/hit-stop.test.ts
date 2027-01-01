@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import type { loadHades } from '../src/adapters/arena.ts';
-import { hitStop, huntClock, MOST_BEHIND, playHunt } from '../src/fight/hitStop.ts';
+import { flatPicture, hitStop, huntClock, MOST_BEHIND, playHunt } from '../src/fight/hitStop.ts';
 import { enemyFighter, lineup, sampleShade, shadeFighter } from '../src/rules/build.ts';
 import { enemyById } from '../src/rules/enemies.ts';
 import { shadeHunt } from '../src/rules/farm.ts';
@@ -30,10 +30,11 @@ function watch(bout: ReturnType<typeof firstBout>, stops: boolean, { from = 0, t
   const seen = { fall: NaN, held: 0, behind: 0, longest: 0, blows: 0 };
   let still = 0, at = 0;
   for (let t = from; t < bout.cycle; t += FRAME) {
-    playHunt(sim, duel, bout.kill, clock, t, ttk, stops, e => {
+    const picture = flatPicture(sim, duel, e => {
       if (e.type === 'death' && Number.isNaN(seen.fall)) seen.fall = t;
       if (e.type === 'hit' && (e.heavy || e.critical) && clock.at < ttk) seen.blows++;
     });
+    playHunt(picture, bout.kill, clock, t, ttk, stops);
     assert.ok(clock.at >= at - 1e-9 && clock.at <= t + 1e-9, 'the picture runs forward, never ahead of the save');
     at = clock.at;
     seen.behind = Math.max(seen.behind, t - clock.at);
@@ -81,7 +82,7 @@ test('GIVEN a hunt with stops WHEN the picture runs between them THEN it gains o
   let behind = 0, stops = 0;
   for (let t = 0; t < bout.ttk; t += FRAME) {
     const before = clock.stop;
-    playHunt(sim, duel, bout.kill, clock, t, bout.ttk, true, () => {});
+    playHunt(flatPicture(sim, duel, () => {}), bout.kill, clock, t, bout.ttk, true);
     const now = t - clock.at;
     if (before === 0 && clock.stop === 0 && behind > .02) assert.ok(now < behind, 'gains on the save between stops');
     if (before === 0 && clock.stop > 0) stops++;
@@ -105,17 +106,17 @@ test('GIVEN a hunt opened after its kill WHEN it first plays THEN it shows the f
 
 test('GIVEN a hunt in a hidden tab WHEN it comes back seconds later THEN the picture is at the present with no stop', () => {
   const bout = firstBout(6, 'reaver'), duel = bout.duel(), clock = huntClock();
-  playHunt(sim, duel, bout.kill, clock, 1, bout.ttk, true, () => {});
-  playHunt(sim, duel, bout.kill, clock, 7, bout.ttk, true, () => {});
+  playHunt(flatPicture(sim, duel, () => {}), bout.kill, clock, 1, bout.ttk, true);
+  playHunt(flatPicture(sim, duel, () => {}), bout.kill, clock, 7, bout.ttk, true);
   assert.deepEqual([clock.at, clock.stop], [7, 0]);
 });
 
 test('GIVEN a picture held mid stop WHEN the time to kill shortens past it THEN the stop ends and the kill is not late', () => {
   const bout = firstBout(6, 'reaver'), duel = bout.duel(), clock = huntClock();
-  playHunt(sim, duel, bout.kill, clock, 7, bout.ttk, true, () => {});
+  playHunt(flatPicture(sim, duel, () => {}), bout.kill, clock, 7, bout.ttk, true);
   clock.stop = .1;
   clock.at = 6.9;
-  playHunt(sim, duel, bout.kill, clock, 7 + FRAME, 7, true, () => {});
+  playHunt(flatPicture(sim, duel, () => {}), bout.kill, clock, 7 + FRAME, 7, true);
   assert.equal(clock.stop, 0);
   assert.ok(clock.at >= 7);
 });

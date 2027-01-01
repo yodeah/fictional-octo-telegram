@@ -31,6 +31,12 @@
   /** The shield that goes with a weapon: the one asked for if there is such a one, else its own. */
   const shieldFor = (weapon, asked) => shieldsFor(weapon).includes(asked) ? asked : ownShield(weapon);
 
+  /** The model he moves as with that weapon, and whose shield he carries (live-creator.js). */
+  function rigged(weapon, asked) {
+    const shield = shieldFor(weapon, asked), { from } = shields[shield] ?? {};
+    return { rig: men[weapon]?.fighter ?? '', board: from ? men[from].fighter : shield };
+  }
+
   /** The finish his weapon has (live-finish.js): only the sword can be had in another. */
   const finishFor = (weapon, asked) => weapon === 'sword' && asked === 'rust' ? 'rust' : 'clean';
 
@@ -109,5 +115,5 @@
     };
   }
 
-  window.HadesShowcaseLineup = { USUAL, MOST, men, shields, ownShield, shieldsFor, shieldFor, finishFor, armed, modelled, sidesOf, lineOf, roster };
+  window.HadesShowcaseLineup = { USUAL, MOST, men, shields, ownShield, shieldsFor, shieldFor, rigged, finishFor, armed, modelled, sidesOf, lineOf, roster };
 })();

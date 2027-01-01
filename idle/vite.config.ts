@@ -13,7 +13,11 @@ const publicDir = resolve(import.meta.dirname, 'public');
 // The Blender experiments are on the site but not part of the game: their pages, the scripts only they
 // load and tens of megabytes of baked sprites. No player downloads them unasked, and the worker lets
 // their requests through untouched.
-const EXPERIMENT = /(^|\/)((sprites|models)\/.+|(varro-compare|blow-compare|team-fight|showcase|showcase-admin)\.html|engine\/((varro|blow)-compare|sculpted-frames|team-fight|(showcase|live)[\w-]*)\.(js|css))$/;
+const EXPERIMENT = /(^|\/)((sprites|models)\/.+|hunt-3d\.html|engine\/hunt-3d\.js|(varro-compare|blow-compare|team-fight|showcase|showcase-admin)\.html|engine\/((varro|blow)-compare|sculpted-frames|team-fight|(showcase|live)[\w-]*)\.(js|css))$/;
+
+// The 3D hunt (public/hunt-3d.html) shares those scripts, models and sprites. They come with the first 3D hunt and are kept from then on, in a cache
+// that outlives the versions of the game, so that a hunt is in 3D offline too.
+const HUNT = /\/hunt-3d\.html$/;
 
 function listFiles(dir: string): string[] {
   return readdirSync(dir).flatMap(name => {
@@ -68,6 +72,7 @@ function serviceWorker(version: string, files: string[]): string {
 const CACHE = 'ash-obol-${version}';
 const FILES = ${JSON.stringify(files, null, 1)};
 const EXPERIMENT = ${EXPERIMENT};
+const HUNT = ${HUNT};
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });
@@ -79,7 +84,12 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== location.origin || EXPERIMENT.test(url.pathname)) return;
+  if (request.method !== 'GET' || url.origin !== location.origin) return;
+  if (EXPERIMENT.test(url.pathname)) {
+    // What the 3D hunt asks for, and nobody else: the newest, and offline what was kept.
+    if (HUNT.test(url.pathname) || HUNT.test(request.referrer.split(/[?#]/)[0])) event.respondWith(kept(url));
+    return;
+  }
   // Hashed build files never change, so they come from the cache. Everything else (the pages, the
   // arena engine, the manifest) comes from the network first, so a new deploy shows on the next
   // load and a page never asks for files an older cache no longer has. Offline, the cache answers.
@@ -97,6 +107,14 @@ self.addEventListener('fetch', event => {
   }).catch(() => caches.open(CACHE).then(cache => cache.match(request, { ignoreSearch: true, ignoreVary: true })
     .then(hit => hit || (request.mode === 'navigate' ? cache.match('./index.html', { ignoreVary: true }) : Response.error())))));
 });
+async function kept(url) {
+  const cache = await caches.open('ash-3d'), old = await cache.match(url.pathname);
+  // Models are large: without a copy it waits as long as it takes.
+  const answer = old ? await fresh(url.href).catch(() => old) : await fetch(url.href, { cache: 'no-cache' });
+  if (!answer.ok && old) return old;
+  if (answer !== old && answer.ok) cache.put(url.pathname, answer.clone());
+  return answer;
+}
 // A slow network counts as offline after four seconds.
 function fresh(href) {
   return Promise.race([fetch(href, { cache: 'no-cache', credentials: 'same-origin' }),

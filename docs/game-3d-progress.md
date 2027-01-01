@@ -2,9 +2,10 @@
 
 The log of [game-3d-plan.md](game-3d-plan.md). Read this first when you pick the work up, and add to it at every step.
 
-**Now:** steps 1 and 2 are done. Nothing is half finished.
+**Now:** steps 1 to 3 are done. The user allowed 3D hunts on 2027-01-01, **without a switch**, and said that the monsters' names and looks don't matter and that missing assets may now be
+developed, reusing what is there.
 
-**Next:** step 3, hunts in 3D ([283](../issues/283-hunts-in-3d.md)). Don't start it yet: steps 3 to 5 put the 3D fighters into the game, and AGENTS.md says to wait until the user says so. They have not said so yet.
+**Next:** missing assets for the shade, so that more hunts leave 2D: weapons built from the pieces we have (mace and hammer heads, greatsword, falx, spear, staff, bow), then a woman's body.
 
 **Open for the user:** the [iPhone check](game-3d-plan.md#before-stage-1-one-look-on-the-iphone). No frame rate from a real phone yet.
 
@@ -12,9 +13,9 @@ The log of [game-3d-plan.md](game-3d-plan.md). Read this first when you pick the
 
 - [x] 1 · Rusty sword in the showcase ([281](../issues/281-rusty-sword-look.md))
 - [x] 2 · Sword without a shield ([282](../issues/282-sword-without-shield.md))
-- [ ] 3 · Hunts in 3D, behind a switch ([283](../issues/283-hunts-in-3d.md)), on hold until the user allows 3D fighters in the game
-- [ ] 4 · Goblins and skeletons ([284](../issues/284-goblins-in-the-temple.md)), on hold with 3
-- [ ] 5 · Wake with the rusty sword ([285](../issues/285-wake-with-a-rusty-sword.md)), on hold with 3
+- [x] 3 · Hunts in 3D, for everybody ([283](../issues/283-hunts-in-3d.md))
+- [ ] 4 · Goblins and skeletons as new enemies ([284](../issues/284-goblins-in-the-temple.md)): not needed for 3D any more, as they stand in for the enemies there are
+- [ ] 5 · Wake with the rusty sword ([285](../issues/285-wake-with-a-rusty-sword.md)): until then the first kill, with bare hands, is in 2D
 
 ## Good to know
 
@@ -42,3 +43,12 @@ The log of [game-3d-plan.md](game-3d-plan.md). Read this first when you pick the
 - Against the goblin he needs 10.6 s on average, so the timing for the hunts holds.
 - 22 bouts of the named fighters and two of the custom one with a shield are the same as before, event by event.
 - Watched frame by frame at 375 × 812: the blades cross where the sparks fly, and the goblin's sword is thrown off. Played to the end against the goblin, no errors.
+
+**2027-01-01 19:49 +0100 · Step 3, hunts in 3D.** On for everybody; what is not in the plan:
+
+- **A page of its own in a frame** instead of a renderer that changes its stage. The showcase's scripts rewrite the weapons table when they load, which would have changed Pit bouts and odds.
+- **Every enemy has a stand-in** (`foes` in `idle/src/rules/figures.ts`), so only the shade decides: sword, rapier, khopesh, axe, flail, war maul and both crossbows are in 3D, on a man's body.
+- An axe or a flail without a shield is still shown with its own round one. Only the sword can do without.
+- Tested with real bouts: all 12 fighters at kills of 9 and 16 s, six weapon sets at 3, 4 and 12 s. He falls within .1 s of the kill.
+- Looked at 375 × 812 and 1280 × 800, small and full screen, and with a watched 2D bout on top.
+- **Not done:** loading only the motion of a rig whose body nobody sees. A first hunt against a goblin is about 5 MB. And still **no frame rate from a real phone**, so nothing new in performance.md.

@@ -1,5 +1,6 @@
 // The creator's packs include the body, rag and optional clothes in the selected weapon's rest pose.
-// The original rig supplies motion. Each look chooses triangles and paints a private copy of the mesh. `board` is the rig whose shield is carried, or `none`.
+// The original rig supplies motion. Each look chooses triangles and paints a private copy of the mesh. `board` is the rig whose shield is carried, or `none`. `paint` has
+// colors of the game's own for skin and hair, in place of the names of these (hunt-3d.js).
 (function () {
   const { load } = window.HadesLiveModel, { fitted, isShield } = window.HadesLiveShield, Finish = window.HadesLiveFinish;
   const slots = ['torso', 'arms', 'feet', 'head'];
@@ -32,7 +33,7 @@
   }
 
   function skinPaint(mesh, model, tone) {
-    const factor = rgb(skinTones[tone]).map((v, i) => v / base[i]);
+    const factor = rgb(tone).map((v, i) => v / base[i]);
     for (const [group, name, first, count] of model.pieces) {
       if (group === 'skin' && name !== 'Eyeball') tint(mesh, first, count, factor);
     }
@@ -47,12 +48,12 @@
 
   function dressed(model, look) {
     const faces = [];
-    const { skin, hair, color } = appearance(look);
+    const { skin: named, hair, color } = appearance(look), skin = look.paint?.skin ?? skinTones[named], bronze = skin === skinTones.Bronze;
     const style = look.head ? 'bald' : hair;
-    const mesh = skin === 'Bronze' && style === 'bald' && look.finish !== 'rust' ? model.mesh : model.mesh.slice();
-    if (skin !== 'Bronze') skinPaint(mesh, model, skin);
+    const mesh = bronze && style === 'bald' && look.finish !== 'rust' ? model.mesh : model.mesh.slice();
+    if (!bronze) skinPaint(mesh, model, skin);
     Finish.paint(mesh, model, look.finish);
-    const strands = rgb(hairColors[color]).map(value => value / 158);
+    const strands = rgb(look.paint?.hair ?? hairColors[color]).map(value => value / 158);
     let start = 0;
     for (const [group, name, first, vertices, count] of model.pieces) {
       const end = start + count * 3;

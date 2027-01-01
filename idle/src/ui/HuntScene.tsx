@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { loadHades, type SpriteSpec, type SpritePose } from '../fight/arena.ts';
-import { HuntFight } from '../fight/HuntFight.tsx';
+import { HuntView } from '../fight/HuntFight3D.tsx';
 import { enemyTier, zones, type Enemy } from '../rules/enemies.ts';
 import { quarryLooks } from '../rules/build.ts';
 import type { Shade } from '../rules/shade.ts';
@@ -57,25 +57,34 @@ export const EnemyPortrait = memo(function EnemyPortrait({ enemy, still = false,
   return <span className="enemy-portrait" aria-hidden="true" style={{ backgroundImage: `url("${stageArt[enemy.zone]}")` }}><canvas ref={ref} width={640} height={160} /></span>;
 });
 
-export function HuntScene({ shade, enemy, ttk, cycle }: { shade: Shade; enemy: Enemy; ttk: number; cycle: number }) {
+export function HuntScene({ shade, enemy, ttk, cycle, hurt, swapped }: { shade: Shade; enemy: Enemy; ttk: number; cycle: number; hurt: number; swapped: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const [manual, setManual] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const count = shade.kills - (shade.huntStartKills ?? 0);
   const visible = count < 5 || manual || expanded;
   useBackCloses(expanded, () => setExpanded(false));
-  useLayoutEffect(() => { if (expanded) dialog.current?.showModal(); }, [expanded]);
+  // The fight stays where it is in the page, in the same dialog, whether that lies in the card or over the screen: moved, the 3D one would load anew.
+  useLayoutEffect(() => {
+    const node = dialog.current;
+    if (!node) return;
+    if (expanded) {
+      node.removeAttribute('open');
+      node.showModal();
+    } else {
+      node.close();
+      node.setAttribute('open', '');
+    }
+  }, [expanded, visible]);
   const label = zones.find(z => z.id === enemy.zone)?.name;
   if (!visible) return <button onClick={() => setManual(true)}>Show live hunt</button>;
   return <div className="hunt-preview">
-    {expanded ? <dialog ref={dialog} className="hunt-expanded" onClose={() => setExpanded(false)}>
-      <div className="row"><h2>{enemy.name}</h2><button onClick={() => dialog.current?.close()}>Close full screen</button></div>
-      <HuntFight shade={shade} enemy={enemy} ttk={ttk} cycle={cycle} />
-      <p>{label} · {shade.carry < ttk ? 'Fighting' : 'Enemy defeated'}</p>
-    </dialog> : <>
-      <HuntFight shade={shade} enemy={enemy} ttk={ttk} cycle={cycle} />
-      <div className="row"><small>{label} · Hunt {count + 1}</small><button onClick={() => setExpanded(true)}>Full screen</button>
-        {manual && <button onClick={() => setManual(false)}>Hide</button>}</div>
-    </>}
+    <dialog ref={dialog} className={expanded ? 'hunt-expanded' : 'hunt-inline'} role={expanded ? undefined : 'group'} aria-label="Live hunt" onClose={() => { if (!dialog.current?.open) setExpanded(false); }}>
+      {expanded && <div className="row"><h2>{enemy.name}</h2><button onClick={() => dialog.current?.close()}>Close full screen</button></div>}
+      <HuntView key="fight" shade={shade} enemy={enemy} ttk={ttk} cycle={cycle} hurt={hurt} swapped={swapped} />
+      {expanded ? <p>{label} · {shade.carry < ttk ? 'Fighting' : 'Enemy defeated'}</p>
+        : <div className="row"><small>{label} · Hunt {count + 1}</small><button onClick={() => setExpanded(true)}>Full screen</button>
+          {manual && <button onClick={() => setManual(false)}>Hide</button>}</div>}
+    </dialog>
   </div>;
 }

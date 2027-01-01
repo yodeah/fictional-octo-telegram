@@ -1,6 +1,6 @@
 // One fighter belongs to this browser. The picker uses the saved look, the editor works on a draft.
 (function () {
-  const { men, shields, ownShield, shieldsFor, shieldFor, finishFor, armed } = window.HadesShowcaseLineup;
+  const { men, shields, ownShield, shieldsFor, shieldFor, rigged, finishFor, armed } = window.HadesShowcaseLineup;
   const { outfit, slots, appearance, skinTones, hairColors } = window.HadesLiveCreator, { finishes } = window.HadesLiveFinish;
   const key = 'ash.showcase.creator.v1';
   const sets = ['sword', 'hammer', 'axe', 'blades', 'flail', 'crossbow'];
@@ -14,7 +14,7 @@
     const name = typeof value?.name === 'string' ? value.name.trim().slice(0, 16) : '';
     const weapon = sets.includes(value?.weapon) ? value.weapon : '';
     const shield = shieldFor(weapon, value?.shield);
-    return { name: name || 'Gladiator', weapon, shield, finish: finishFor(weapon, value?.finish), rig: weapon ? men[weapon].fighter : '', board: shield === 'none' ? shield : shield ? men[shields[shield].from].fighter : '', ...appearance(value),
+    return { name: name || 'Gladiator', weapon, shield, finish: finishFor(weapon, value?.finish), ...rigged(weapon, shield), ...appearance(value),
       torso: value?.torso === true, arms: value?.arms === true, feet: value?.feet === true, head: value?.head === true };
   }
 

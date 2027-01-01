@@ -106,9 +106,9 @@
       return;
     }
     // A page's own stage may want more of itself in the picture, as far as it is painted.
-    const far = S.stage?.far ?? 1;
+    const far = S.stage?.far ?? 1, closer = S.stage?.closer ?? 1;
     const zoom = Math.max(portrait ? 0 : MOST_SEEN, (portrait ? Math.min(fit, duel.winner === null ? 2.85 : 2.45)
-      : clamp(fit, 1 / 1.1, duel.winner === null ? 1.29 : 1.18)) / far);
+      : clamp(fit, 1 / 1.1, (duel.winner === null ? 1.29 : 1.18) * closer)) / far);
     // Never pan far enough to show past the painted scenery.
     const roomX = Math.max(0, 12.4 - S.width / S.unit / zoom / 2), roomY = Math.max(0, 7.6 - S.height / S.unit / zoom / 2);
     const tx = clamp((left + right) / 2, -roomX, roomX);
@@ -126,7 +126,7 @@
     }
     if (kill && !reducedMotion) {
       // The slow motion slows the camera too, so it leans in on a kill faster.
-      const near = 1 - Math.exp(-dt * 9), by = (portrait ? 3.5 : 1.6) / far;
+      const near = 1 - Math.exp(-dt * 9), by = (portrait ? 3.5 : 1.6 * closer) / far;
       // Follow the scatter beyond the point of impact, with enough room for both hands and the skull.
       const scatter = S.finisher.who.bloodless;
       if (scatter) {

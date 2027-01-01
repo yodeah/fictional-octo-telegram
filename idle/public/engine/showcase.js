@@ -3,7 +3,7 @@
 (function () {
   const {
     HadesRender: Render, HadesDraw: { state: drawn },
-    HadesShowcaseArena: Arena, HadesShowcaseBout: Bout, HadesShowcaseCast: Cast, HadesShowcaseFeet: Feet, HadesShowcaseLineup: Lineup, HadesLiveCast: Live, HadesLiveModel: Model, HadesShowcasePace: Pace, HadesShowcasePicker: Picker
+    HadesShowcaseArena: Arena, HadesShowcaseBout: Bout, HadesShowcaseCast: Cast, HadesShowcaseFeet: Feet, HadesShowcaseLineup: Lineup, HadesLiveCast: Live, HadesLiveModel: Model, HadesShowcasePace: Pace, HadesShowcasePicker: Picker, HadesShowcasePlayer: Player
   } = window;
   const $ = id => document.getElementById(id);
   const { STEP } = Bout, SLOW = .3, AFTER = 4.6, PATIENCE = 2000;
@@ -27,6 +27,7 @@
   // What has been fetched, or given up, during this bout, and when to ask for the weapons again.
   const tried = new Set();
   let again = 0;
+  const play = Player.player(() => ({ arena, bout, cast: troupe.cast }));
   const castOf = line => line.map(({ fighter, color, look }) => ({ fighter, team: color, look }));
 
   function begin() {
@@ -111,38 +112,8 @@
     fetching = false;
   }
 
-  // What the game would write over the fight: the names of its own attacks, which are others here.
-  const quiet = ['swing', 'technique', 'bash', 'kick', 'blink', 'bolt', 'broken'];
-
-  // One word at a time over each man, the loudest; the numbers stay.
-  function hush() {
-    // A critical blow says so, whatever else there was to say.
-    const told = new Map(), open = new Set(drawn.floaters.filter(one => one.tag === 'CRITICAL').map(one => one.who));
-    for (const one of drawn.floaters.slice().reverse()) {
-      if (/^[+\d]/.test(one.text)) continue;
-      const other = told.get(one.who);
-      if (!other || one.size > other.size) told.set(one.who, one);
-    }
-    drawn.floaters = drawn.floaters.filter(one => {
-      const number = /^[+\d]/.test(one.text);
-      if (number && told.has(one.who) && !open.has(one.who)) one.tag = '';
-      return number || told.get(one.who) === one && !open.has(one.who);
-    });
-  }
-
-  // What happened in a step, for eyes: `blow` says which one it was (showcase-moves.js) if somebody was `thrown` by it.
-  function tell(e, blow, thrown, parted) {
-    // A foot on a shield draws no blood: it sounds and splinters like a blow the shield has stopped, though that does not hold it.
-    if (blow?.slams) [e, parted] = [{ ...e, type: 'block', x: duel.fighters[e.who].x, y: duel.fighters[e.who].y }, { ...blow.slams, hold: blow.impact.freeze }];
-    // The blows have their own smear, where the game would paint its own weapon's over them. A blunt one leaves no cut.
-    // What a shield stops throws its sparks where they touched (showcase-sparks.js), not where the game thinks.
-    if (!quiet.includes(e.type)) Render.onEvent({ ...e, ...e.opening && { heavy: true }, ...blow?.line.kind === 'blunt' && { kick: true }, ...parted?.spot && { sparks: 0 } }, duel);
-    // His own word for it, where the game has one.
-    if (e.type === 'broken') Render.onEvent({ type: 'interrupt', who: e.who }, duel);
-    if (thrown) pause = Math.max(pause, blow?.impact.freeze ?? .02);
-    // Both stand still for as long as the blow was heavy.
-    if (parted) pause = Math.max(pause, parted.hold);
-    arena.hear(blow?.line.magic ? { ...e, magic: blow.line.magic } : e, duel, blow?.impact, parted);
+  function tell(e, ...how) {
+    pause = Math.max(pause, play.tell(e, ...how));
     if (e.type === 'death') {
       $('cards').children[e.who].dataset.fallen = 'true';
       if (duel.winner !== null) finish();
@@ -170,29 +141,6 @@
     for (owed += dt; owed >= STEP && pause <= 0; owed -= STEP) bout.step(tell);
     if (duel.winner !== null && (over += real) > AFTER) next();
     return dt;
-  }
-
-  // The game marks the ground a blow will cover and draws a glow at the hands of whoever aims, where here the pose says it
-  // all, and it looses a bolt from over the head, where this one is held at the shoulder. Both are put right while the
-  // picture is made. Meanwhile everyone is where his hips are, so that ring, shadow and name go along in a lunge.
-  function draw(dt) {
-    hush();
-    arena.stage.sparks.step(duel, dt);
-    for (const [i, clips] of troupe.cast.entries()) clips.light(arena.stage.sparks.lamp(duel.fighters[i]));
-    // Magic keeps its own trail in the sparks. Only the bolts need the renderer's projectile painter.
-    const projectiles = duel.projectiles.filter(p => !p.flame && !p.frost && !p.siphon)
-      .map(p => ({ ...p, weapon: duel.fighters[p.owner].weapon, y: p.y + .5 }));
-    const striking = duel.fighters.flatMap(f => f.action ? [{ action: f.action, shape: f.action.shape, spread: f.action.spread }] : []);
-    for (const { action } of striking) Object.assign(action, { shape: 'shot', spread: undefined });
-    const places = duel.fighters.map(({ x, y }) => ({ x, y }));
-    for (const f of duel.fighters) {
-      const [x, y] = stage.shift(f.index);
-      f.x += x;
-      f.y += y;
-    }
-    Render.draw({ ...duel, projectiles }, dt, { rigs: duel.fighters.map(() => 'original'), fighterSprite: stage.picture, lifeBars: false });
-    for (const { action, ...own } of striking) Object.assign(action, own);
-    for (const [i, f] of duel.fighters.entries()) Object.assign(f, places[i]);
   }
 
   function ease() {
@@ -226,7 +174,7 @@
     const gap = now - last, real = Math.max(0, Math.min(.05, gap / 1000)) * (slowed ? SLOW : 1);
     last = now;
     const began = performance.now();
-    draw(advance(real));
+    play.draw(advance(real));
     const work = performance.now() - began;
     spent += work;
     if (pace.tell(gap, work)) ease();

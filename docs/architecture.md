@@ -102,6 +102,14 @@ public/fight.html ── <script> tags ─────────────�
   load so the next call starts again. Screens import it through `fight/arena.ts`, without React. One arena
   canvas is shared; the view mounted last has it, except the live hunt, which stays below a watched bout
   (`claimArena` in `fight/FightView.tsx`).
+- **Live hunts are in 3D** where both have a figure. `huntFigures` in `rules/figures.ts` says who stands for whom, or null. `fight/HuntFight3D.tsx` shows it and draws the 2D `HuntFight`
+  until the 3D one is ready and whenever it fails: no WebGL 2, a failed download, an error, or under 24 pictures a second for 12 seconds.
+  - It runs in a frame, `public/hunt-3d.html` with `engine/hunt-3d.js`, reached through `adapters/huntStage.ts`. That is on purpose: `showcase-attacks.js` rewrites the table of weapons
+    as it loads, and the Pit's bouts and odds must never see that. So never load a showcase script into the game's own page.
+  - The game owns the clock. `planSolid` in `rules/huntBout.ts` plays a trial bout with endless life, a little in each picture while the shade rests, and gives the enemy just the life that ends
+    with the blow nearest the kill. So the blows run at .9 to 1.15 of their own speed; a kill too quick for that begins in the middle of the fight.
+  - `ui/HuntScene.tsx` keeps the fight in one dialog for the card and the full screen. A frame that is moved in the page loads anew.
+  - The files are not in the app's install. The service worker keeps what this page asks for in `ash-3d`, a cache that outlives the versions of the game.
 - **The Gloam's practice bouts** run in `public/engine/odds-worker.js`, a classic worker that loads the sim scripts
   alone (`SIM_SCRIPTS` in `adapters/arena.ts`) and fights one bout per message. `adapters/trials.ts` owns the one
   worker. If it can't start or fails, the page fights the rest itself, yielding between bouts. The seeds and

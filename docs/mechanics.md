@@ -167,6 +167,9 @@ points (`shade.ts`).
   one risky; with no hunt, a higher metal of the same style. Failing that, it names the next weapon
   metal. Bare-handed, it sends you to the Pack.
 
+**The live picture.** The fight shown changes nothing of the above. It is in 3D for a man with a sword, rapier, khopesh, axe, flail, war maul or crossbow, and in the 2D arena for everybody else or
+where 3D cannot run. Each enemy is played by one of the 3D fighters (`foes` in `figures.ts`), by looks alone: his numbers stay those of the table below.
+
 ### Enemies and drops
 
 An enemy has every stat at its level, 60% of a shade's life and gear one metal below its level.

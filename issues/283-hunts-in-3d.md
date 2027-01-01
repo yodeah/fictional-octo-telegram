@@ -1,15 +1,15 @@
 ---
 title: Show hunts in 3D when both fighters have a model
-status: on-hold
+status: done
 depends_on: [282]
 priority: 50.8
 tokens: 80k
-tags: [open-issue, on-hold]
+tags: [done]
 source: docs/game-3d-plan.md
 ---
 
-**On hold until the user says that 3D fighters may go into the game** ([AGENTS.md](../AGENTS.md#arena-art-direction)). Before that, look at the
-[iPhone check](../docs/game-3d-plan.md#before-stage-1-one-look-on-the-iphone).
+**Done without a switch, as the user wished.** Point 4 became a page of its own in a frame, and the motion-only download of point 3 and the frame times on a phone are still open:
+see the [log](../docs/game-3d-progress.md#log).
 
 [Stage 1, step 3](../docs/game-3d-plan.md#how-it-fits-together), with the [table of stand-ins](../docs/game-3d-plan.md#who-stands-in-for-whom).
 

@@ -58,32 +58,45 @@ function holdClock(clock: HuntClock, stop: number, ttk: number, killed: boolean)
   clock.stop = stop;
 }
 
-/**
- * Runs the hunt's bout up to the moment to show, `t` seconds into a cycle whose kill lands at `ttk`.
- * `kill` is when the bout's enemy falls. Returns the bout seconds to animate in this frame.
- */
-export function playHunt(sim: { step(duel: Duel, dt: number): void }, duel: Duel, kill: number, clock: HuntClock,
-  t: number, ttk: number, stops: boolean, show: (e: SimEvent) => void): number {
-  const far = moveClock(clock, t, ttk);
-  const target = boutTime(clock.at, ttk, kill);
-  // Far behind: run up to now without drawing it.
-  while (duel.time < target - .5) {
-    sim.step(duel, STEP);
-    for (const e of duel.events) if (e.type === 'death') show(e);
-    duel.events.length = 0;
-  }
-  let dt = 0;
-  // A stop leaves the picture on the step that struck.
-  while (!clock.stop && duel.time + STEP <= target) {
-    sim.step(duel, STEP);
-    dt += STEP;
+/** A hunt's bout as the clock sees it, in 2D or 3D. */
+export interface HuntPicture {
+  readonly time: number;
+  readonly winner: number | null;
+  /** One step on, and for how long the picture stands still for it. `seen` is false while it runs unseen. */
+  step: (seen: boolean) => number;
+}
+
+/** The 2D arena's bout as such a picture. `show` hears what happens; of what runs unseen only the falls. */
+export const flatPicture = (sim: { step(duel: Duel, dt: number): void }, duel: Duel, show: (e: SimEvent) => void): HuntPicture => ({
+  get time() { return duel.time; },
+  get winner() { return duel.winner; },
+  step(seen) {
     let stop = 0;
+    sim.step(duel, STEP);
     for (const e of duel.events) {
-      show(e);
-      stop = Math.max(stop, hitStop(e, isPack(duel), e.type === 'death' && duel.winner !== null));
+      if (seen || e.type === 'death') show(e);
+      if (seen) stop = Math.max(stop, hitStop(e, isPack(duel), e.type === 'death' && duel.winner !== null));
     }
     duel.events.length = 0;
-    if (stop && stops && !far) holdClock(clock, stop, ttk, duel.winner !== null);
+    return stop;
+  }
+});
+
+/**
+ * Runs the hunt's bout up to the moment to show, `t` seconds into a cycle whose kill lands at `ttk`.
+ * `kill` is when the bout's enemy falls, and `rates` how far the bout may be slowed or hurried. Returns the bout seconds to animate in this frame.
+ */
+export function playHunt(picture: HuntPicture, kill: number, clock: HuntClock, t: number, ttk: number, stops: boolean, rates?: [number, number]): number {
+  const far = moveClock(clock, t, ttk);
+  const target = boutTime(clock.at, ttk, kill, rates);
+  // Far behind: run up to now without drawing it.
+  while (picture.time < target - .5) picture.step(false);
+  let dt = 0;
+  // A stop leaves the picture on the step that struck.
+  while (!clock.stop && picture.time + STEP <= target) {
+    const stop = picture.step(true);
+    dt += STEP;
+    if (stop && stops && !far) holdClock(clock, stop, ttk, picture.winner !== null);
   }
   return dt;
 }

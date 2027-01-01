@@ -99,15 +99,19 @@ dialog.enemy-profile::backdrop { background: #041014d9; }
 .arena-host.hunt-arena canvas { height:100%; max-height:none; }
 .hunt-expanded[open] { box-sizing:border-box; display:flex; flex-direction:column; justify-content:center; gap:10px; position:fixed; inset:0;
   width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:16px; border:none; color:var(--text); background:var(--ink); }
-.hunt-expanded .hunt-arena { width:min(100%,125vh); align-self:center; }
-.hunt-preview > .hunt-arena { max-width:615px; margin-inline:auto; }
+.hunt-expanded .hunt-view { width:min(100%,125vh); align-self:center; }
+.hunt-inline { display:block; position:static; width:auto; max-width:none; margin:0; padding:0; border:0; color:inherit; background:none; }
+.hunt-view { position:relative; display:grid; }
+.hunt-inline .hunt-view { max-width:615px; margin-inline:auto; }
+.hunt-solid iframe { display:block; width:100%; height:100%; border:0; pointer-events:none; }
+.hunt-solid.waiting { position:absolute; inset:0; height:100%; visibility:hidden; }
 @media (max-width: 760px) and (orientation: portrait) {
   .modal.watch { padding: 4px; }
   .modal.watch .card { padding: 8px; max-height: 97dvh; }
   .watch .fight { display: flex; flex-direction: column-reverse; gap: 6px; }
   .watch .fight-hud { position: static; }
   .watch .arena-host canvas { aspect-ratio: auto; height: min(60dvh, 132vw); }
-  .hunt-preview > .hunt-arena { aspect-ratio: 1.1; }
+  .hunt-inline .hunt-arena { aspect-ratio: 1.1; }
   .hunt-expanded[open] { padding: 8px; }
   .hunt-expanded .hunt-arena { aspect-ratio: auto; height: min(76dvh, 145vw); }
 }

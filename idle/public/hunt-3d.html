@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Hunt in 3D · Ash &amp; Obol</title>
+  <style>
+    html, body { height: 100%; margin: 0; overflow: hidden; background: #110d16; }
+    canvas { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; }
+  </style>
+  <script src="./engine/data.js" defer></script>
+  <script src="./engine/sim-core.js" defer></script>
+  <script src="./engine/sim-fighter.js" defer></script>
+  <script src="./engine/sim-damage.js" defer></script>
+  <script src="./engine/sim-hazards.js" defer></script>
+  <script src="./engine/sim-actions.js" defer></script>
+  <script src="./engine/sim-decisions.js" defer></script>
+  <script src="./engine/sim.js" defer></script>
+  <script src="./engine/sprites-kit.js" defer></script>
+  <script src="./engine/sprites-effects.js" defer></script>
+  <script src="./engine/sprites-shots.js" defer></script>
+  <script src="./engine/sprites-poses.js" defer></script>
+  <script src="./engine/sprites-limbs.js" defer></script>
+  <script src="./engine/sprites-gear.js" defer></script>
+  <script src="./engine/sprites-weapons.js" defer></script>
+  <script src="./engine/sprites-rig.js" defer></script>
+  <script src="./engine/sprites-shields.js" defer></script>
+  <script src="./engine/sprites-heads.js" defer></script>
+  <script src="./engine/sprites-hats.js" defer></script>
+  <script src="./engine/sprites-armor.js" defer></script>
+  <script src="./engine/sprites-body.js" defer></script>
+  <script src="./engine/sprites.js" defer></script>
+  <script src="./engine/monsters.js" defer></script>
+  <script src="./engine/render-kit.js" defer></script>
+  <script src="./engine/render-blows.js" defer></script>
+  <script src="./engine/render-floor.js" defer></script>
+  <script src="./engine/render-scenery.js" defer></script>
+  <script src="./engine/render-stands.js" defer></script>
+  <script src="./engine/render-ambient.js" defer></script>
+  <script src="./engine/render-themes.js" defer></script>
+  <script src="./engine/render-obstacles.js" defer></script>
+  <script src="./engine/render-fighters.js" defer></script>
+  <script src="./engine/render-ground.js" defer></script>
+  <script src="./engine/render-effects.js" defer></script>
+  <script src="./engine/render-trails.js" defer></script>
+  <script src="./engine/render-hud.js" defer></script>
+  <script src="./engine/render-doors.js" defer></script>
+  <script src="./engine/render-camera.js" defer></script>
+  <script src="./engine/render.js" defer></script>
+  <script src="./engine/showcase-pace.js" defer></script>
+  <script src="./engine/showcase-ground.js" defer></script>
+  <script src="./engine/showcase-crowd.js" defer></script>
+  <script src="./engine/showcase-life.js" defer></script>
+  <script src="./engine/showcase-fire.js" defer></script>
+  <script src="./engine/showcase-blood.js" defer></script>
+  <script src="./engine/showcase-bats.js" defer></script>
+  <script src="./engine/showcase-magic.js" defer></script>
+  <script src="./engine/showcase-sparks.js" defer></script>
+  <script src="./engine/showcase-arena.js" defer></script>
+  <script src="./engine/showcase-cast.js" defer></script>
+  <script src="./engine/live-limbs.js" defer></script>
+  <script src="./engine/live-model.js" defer></script>
+  <script src="./engine/live-weight.js" defer></script>
+  <script src="./engine/live-shield.js" defer></script>
+  <script src="./engine/live-finish.js" defer></script>
+  <script src="./engine/live-creator.js" defer></script>
+  <script src="./engine/live-ward.js" defer></script>
+  <script src="./engine/live-shaders.js" defer></script>
+  <script src="./engine/live-paint.js" defer></script>
+  <script src="./engine/live-skeleton.js" defer></script>
+  <script src="./engine/live-cast.js" defer></script>
+  <script src="./engine/showcase-attributes.js" defer></script>
+  <script src="./engine/showcase-lineup.js" defer></script>
+  <script src="./engine/showcase-feet.js" defer></script>
+  <script src="./engine/showcase-shield.js" defer></script>
+  <script src="./engine/showcase-ward.js" defer></script>
+  <script src="./engine/showcase-steps.js" defer></script>
+  <script src="./engine/showcase-openings.js" defer></script>
+  <script src="./engine/showcase-spells.js" defer></script>
+  <script src="./engine/showcase-guile.js" defer></script>
+  <script src="./engine/showcase-demon.js" defer></script>
+  <script src="./engine/showcase-attacks.js" defer></script>
+  <script src="./engine/showcase-moves.js" defer></script>
+  <script src="./engine/showcase-bout.js" defer></script>
+  <script src="./engine/showcase-player.js" defer></script>
+  <script src="./engine/hunt-3d.js" defer></script>
+</head>
+<body>
+  <canvas id="ground" aria-hidden="true"></canvas>
+  <canvas id="arena" role="img" aria-label="The hunt in the arena, seen from above at an angle"></canvas>
+</body>
+</html>

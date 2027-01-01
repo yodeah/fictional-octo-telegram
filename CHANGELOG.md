@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-01 19:49 +0100 · Hunts in 3D
+
+Your live hunt is now fought by the 3D gladiators in the lava arena. Your shade carries its own sword, axe, flail, war maul or crossbow, with its skin, hair, shield and helmet, and every enemy has a fighter of its own, from goblins to a demon lord. Other weapons, women and nonbinary shades still hunt in the old arena until their 3D figures are made.
+
+**Check:** open **Hunt** with a sword in hand and watch a few kills, small and with **Full screen**. The enemy falls just as the kill is counted.
+
 ### 2027-01-01 18:05 +0100 · Sword in hand, no shield
 
 Your own gladiator can leave the shield behind and fight with the sword alone. He slashes, stabs, chops and kicks, and turns blows aside with his blade instead of blocking them. It is the harder way to fight: a goblin is no trouble, but Varro usually wins.

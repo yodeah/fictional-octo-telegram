@@ -195,7 +195,7 @@ function Current({ game, enemy, inspect, watch }: { game: Game; enemy: Enemy; in
         Risky hunt: <b>{pct(info.fall)}</b> to fall each kill, for {Math.round((RISK_BONUS - 1) * 100)}% more XP and obols.
         {' '}At stake: <b className="gold">{fmt(shade.run?.gold ?? 0)} obols</b>{runItems(shade) ? <> and <b>{runItems(shade)} item{runItems(shade) > 1 ? 's' : ''}</b></> : null}. A fall keeps your XP but loses these and stops the hunt.
       </p>}
-      <HuntScene shade={shade} enemy={enemy} ttk={info.ttk} cycle={info.cycle} />
+      <HuntScene shade={shade} enemy={enemy} ttk={info.ttk} cycle={info.cycle} hurt={info.hurtShare} swapped={info.swapped} />
       <div className="duel">
         <Bar label={shade.name} value={now.myHp} max={me.hp} kind="me" />
         <span className={`phase ${now.label.toLowerCase()}`}>{now.label}</span>
