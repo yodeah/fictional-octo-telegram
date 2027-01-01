@@ -251,8 +251,13 @@ public/fight.html ── <script> tags ─────────────�
    - A bout starts with everybody's `stand` pack, small on every screen: they walk in and circle, and `wits.armed` allows no attack until `struck` and `blows` are
      there. Then come `more`, the large pictures man by man where the screen shows them, and the next line-up.
    - `showcase-admin.html` is the lab, linked from the showcase (team picker and the row under the fight) but not from the game: it changes nothing for anyone else. `showcase-tune.js` lists every number that may be changed (health, walk and attack speed, and each blow's
-     damage, stance and spell numbers), keeps changes in `sessionStorage` and, on the showcase, puts them into `men` and `lists` before `showcase-bout.js` arms the weapons. Attack speed is a faster clock for that man's blows
+     damage, stance and spell numbers, plus individual attributes), keeps changes in `sessionStorage` and, on the showcase, puts them into `men` and `lists` before `showcase-bout.js` arms the weapons. Attack speed is a faster clock for that man's blows
      (`hasten`, around `Sim.step`). `showcase-admin.js` is the page: the live model drawn by `live-paint.js`, and the boxes. Its scripts keep the order of `showcase.html`.
+   - `showcase-attributes.js` owns the ten neutral-at-50 attributes per profile. In a fully 3D bout, `showcase-bout.js` copies
+     them onto each fighter, derives health, pace, stamina, recovery and tactical weights, and supplies the optional `duel.adjustHit`
+     hook used by `sim-damage.js` before damage and stance resolution. The optional stamina and recovery values in `sim.js` fall back
+     to the original values in all other bouts. The hook rolls the glance itself and returns it as `glance`, which `strike` takes over as it does its own roll
+     in a rated bout (both fighters with `stats`), so a bout must use one or the other. `weigh` in `showcase-bout.js` takes the reel, the fall and the ice out of a glance. No RPG save or gear table changes; a custom fighter inherits the chosen weapon set.
    - `showcase-feet.js` draws ring, life and name at each man's feet; the overhead bars are off (`lifeBars: false` in `Render.draw`).
    - `showcase-bout.js` has the rules of a bout here, shared by the page and `node tools/showcase-balance.ts` (in `idle/`), which plays many bouts and
      prints wins, attacks used and repeats, how far apart they stand while neither strikes, how many blows begin where the other could not begin one, and what becomes of the blows aimed at each. **Nobody dashes here**: all start and stay at 0 charges, so whoever is attacked blocks, ducks, parries or walks.

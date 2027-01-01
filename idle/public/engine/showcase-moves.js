@@ -249,7 +249,8 @@
       const line = lineOf(by, name), { hurt: wound, falls, lift = 0 } = line, clips = cast[e.who];
       // From behind there is no fold and no rock: it turns him round.
       const behind = Math.abs(wrap(Math.atan2(-e.dirY, -e.dirX) - victim.facing)) > 2;
-      const clip = `hurt:${behind ? 'turn' : clips.loaded(`hurt:${wound}`) ? wound : lesser[wound]}`, air = airOf(lift);
+      // A glance neither hauls him nor lifts him off his feet.
+      const clip = `hurt:${behind ? 'turn' : clips.loaded(`hurt:${wound}`) && !(e.glance && lesser[wound]) ? wound : lesser[wound]}`, air = e.glance ? 0 : airOf(lift);
       states[victim.index].hurt = { clip, falls: falls === 'back' ? 'dead' : 'dead:knees', at: duel.time, air, open: e.opening };
       if (victim.bloodless && victim.dead) states[victim.index].breakage = {
         age: 0, at: duel.time, x: e.dirX, y: e.dirY, force: cast[by.index].blows[name].impact.push,

@@ -163,7 +163,7 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
   };
   for (const part of ['pace', 'ground', 'crowd', 'life', 'fire', 'blood', 'bats', 'magic', 'sparks', 'arena', 'cast']) run(`showcase-${part}`);
   for (const part of ['limbs', 'model', 'creator', 'weight', 'ward', 'shaders', 'paint', 'skeleton', 'cast']) run(`live-${part}`);
-  for (const part of ['lineup', 'creator', 'picker', 'feet', 'shield', 'ward', 'steps', 'openings', 'spells', 'guile', 'demon', 'attacks', 'tune']) run(`showcase-${part}`);
+  for (const part of ['attributes', 'lineup', 'creator', 'picker', 'feet', 'shield', 'ward', 'steps', 'openings', 'spells', 'guile', 'demon', 'attacks', 'tune']) run(`showcase-${part}`);
   run('showcase-moves');
   run('showcase-bout');
   if (!drawn) Object.assign(scope.HadesRender, { draw() {}, onEvent() {} });

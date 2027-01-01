@@ -51,13 +51,14 @@
   // Resolves one blow. dir is the direction it travels, used for blocking, knockback and blood.
   function strike(duel, attacker, defender, hit) {
     if (defender.dead || attacker.dead && !hit.projectile || rising(duel, defender)) return 'none';
+    if (duel.adjustHit) hit = duel.adjustHit(duel, attacker, defender, hit);
     // Rated blows roll Attack against Defence first. A miss is a glance: a quarter of the damage and
     // half the stance, never critical, and it neither freezes nor knocks a windup aside, so a watched
-    // blow never passes through a body.
+    // blow never passes through a body. The showcase rolls its own (`duel.adjustHit`) and says so with `glance`.
     const rated = !!(attacker.stats && defender.stats);
     // A unique weapon's signature (idle/src/rules/signatures.ts) works in rated bouts only.
     const sig = rated && !hit.kick && !hit.bash && !hit.dot ? (hit.rating || rating(attacker)).sig : null;
-    const glance = rated && !hit.sure && duel.random() >= hitChance((hit.rating || rating(attacker)).ar * blindness(duel, attacker), defender.stats.dr);
+    const glance = !rated ? !!hit.glance : !hit.sure && duel.random() >= hitChance((hit.rating || rating(attacker)).ar * blindness(duel, attacker), defender.stats.dr);
     if (rated) hit = { ...hit, stance: hit.stance * attacker.stats.stance[hit.style] * (glance ? .5 : 1), ...(sig?.pierce ? { pierce: true } : null) };
     if (hit.heavy && attacker.stats?.milestones?.heavyHand) hit.stance *= 1.15;
     const facingBlow = Math.abs(angleDiff(defender.facing, Math.atan2(-hit.dirY, -hit.dirX))) < 1.25;
@@ -73,7 +74,7 @@
     const armor = armors[defender.kit.armor];
     const absorption = rated || hit.style === 'magic' || hit.pierce ? 1 : 1 - Math.max(0, defense(defender) - 45) / 275;
     const rear = Math.abs(angleDiff(defender.facing, Math.atan2(hit.dirY, hit.dirX))) < .9;
-    const critical = !glance && (rear || duel.random() < .09 + (sig?.kind === 'whistle' ? sig.chance : 0));
+    const critical = !glance && (rear || duel.random() < .09 + (sig?.kind === 'whistle' ? sig.chance : 0) + (hit.criticalBonus ?? 0));
     let power = rated && attacker.training ? hitMilestones(duel, attacker, defender, hit, glance) : glance ? .25 : 1;
     // A signature that changes this blow is announced after the blow itself, so its name reads above the number.
     const announce = [];
@@ -101,7 +102,7 @@
     const spell = spells[hit.spellKey];
     emit(duel, 'hit', {
       who: defender.index, by: attacker.index, damage, warded, critical, rear, crowded: !!hit.crowded, style: hit.style, color: spell?.color,
-      dirX: hit.dirX, dirY: hit.dirY, heavy: hit.heavy, kick: hit.kick, x: defender.x, y: defender.y, ...(rated ? { glance } : null)
+      dirX: hit.dirX, dirY: hit.dirY, heavy: hit.heavy, kick: hit.kick, x: defender.x, y: defender.y, ...(rated || glance ? { glance } : null)
     });
     if (spell && damage) {
       if (spell.chill) defender.chilledUntil = duel.time + spell.chill;

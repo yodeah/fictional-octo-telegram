@@ -2,6 +2,7 @@
 // The page draws it; tools/showcase-balance.ts plays hundreds.
 (function () {
   const { HadesSim: Sim, HadesData: { weapons }, HadesShowcaseArena: Arena, HadesShowcaseAttacks: Attacks, HadesShowcaseMoves: Moves, HadesShowcaseShield: Shield, HadesShowcaseWard: Ward, HadesShowcaseSteps: Steps, HadesShowcaseOpenings: Openings, HadesShowcaseSpells: Spells } = window;
+  const Attributes = window.HadesShowcaseAttributes;
   const STEP = 1 / 60;
   // How far rivals and friends keep from each other, and who comes how close now and then for a blow that needs no room.
   const APART = 2.9, CLOSE = 1.9, FRIENDS = 1.6;
@@ -9,14 +10,20 @@
   const BURST = 3.2;
   // What a kick weighs against a shield, for the splinters.
   const KICK = .8;
+  // How much of its throw and its pause is left of a blow that only glanced off him.
+  const GRAZE = .35;
   Attacks.arm(weapons);
 
   /** The bout of a line-up (showcase-lineup.js) and its loaded fighters. The same seed is the same bout. */
   function start(line, cast, seed) {
     const duel = Sim.createBattle(line.map(({ name, weapon, shield, team }) => ({ entry: { kit: 'murmillo', weapon, reserve: weapon, shield }, name, team })), seed, Arena.map);
+    const solid = cast.every(clips => clips.turns);
+    if (solid) duel.adjustHit = Attributes.hit;
     // Nobody dashes here: whoever is attacked blocks, ducks or steps back, and is hit if he is too slow.
     for (const [i, f] of duel.fighters.entries()) {
-      Object.assign(f, { hp: line[i].hp, maxHP: line[i].hp, charges: 0, maxCharges: 0, bloodless: line[i].fighter === 'skeleton' });
+      if (solid) Attributes.prepare(f, line[i]);
+      else Object.assign(f, { hp: line[i].hp, maxHP: line[i].hp });
+      Object.assign(f, { charges: 0, maxCharges: 0, bloodless: line[i].fighter === 'skeleton' });
     }
     const stage = Moves.direct(duel, cast), wits = Attacks.wits(duel, cast, duel.seed);
     const helpless = f => f.dead || f.stunnedUntil > duel.time, busy = f => helpless(f) || !!f.action || stage.guarding(f.index);
@@ -47,6 +54,7 @@
       if (!blow) return;
       // A critical one is felt by both: it throws him farther, the picture holds longer, and he is over it when he has shown what it did to him.
       if (e.opening) blow.impact = { ...blow.impact, push: blow.impact.push * Openings.THROWS, freeze: blow.impact.freeze * Openings.HOLDS };
+      if (e.glance) blow.impact = { ...blow.impact, push: blow.impact.push * GRAZE, freeze: blow.impact.freeze * GRAZE };
       const { push, stagger } = blow.impact, victim = duel.fighters[e.who], way = blow.line.pull ? -1 : 1;
       Spells.shatter(duel, victim);
       if (blow.line.drains) Spells.drain(duel, e, blow.line.drains);
@@ -55,7 +63,8 @@
       // A kick into a shield that is up slams it into him: for a moment he has neither his feet nor his guard, and whoever did it goes on at once.
       const { action: a } = duel.fighters[e.by], kicked = a?.fate === 'kicked' && a.rival === e.who && !victim.dead, reels = Math.max(stagger > .4 ? stagger : 0, blow.down, kicked ? wits.guile.dazed(victim) : 0);
       if (kicked) blow.slams = { load: KICK, ...stage.slam(e.by, e.who) };
-      if (wits.demon.firm(victim)) return blow;
+      // Only what it does to his balance can stagger him then, and no ice takes hold. A foot on his shield cannot glance off.
+      if (wits.demon.firm(victim) || e.glance && !kicked) return blow;
       if (e.opening && !victim.dead) Object.assign(victim, { stunnedUntil: duel.time + Math.max(reels, blow.lasts), readyAt: duel.time + Math.max(reels, blow.lasts) });
       else if (reels && !victim.dead) {
         victim.stunnedUntil = Math.max(victim.stunnedUntil, duel.time + reels);
@@ -80,7 +89,7 @@
       // The game asks the same breath for every blow. Here a light one costs little, a hammer all of it.
       // A ward costs what it weighs, and a heavy blow gets some of itself through; it never kills.
       if (e.blade) Object.assign(victim, { energy: Math.max(0, victim.energy - taken.breath), hp: Math.max(1, victim.hp - taken.costs) });
-      else victim.energy = Math.min(100, victim.energy + taken.eased);
+      else victim.energy = Math.min(victim.maxEnergy ?? 100, victim.energy + taken.eased);
       by.vx = -e.dirX * taken.back * 7;
       by.vy = -e.dirY * taken.back * 7;
       if (burst) {
@@ -114,7 +123,7 @@
     function step(told) {
       for (const [i, f] of duel.fighters.entries()) {
         // Feet set for a blow or a guard stay where they are, and there are no pictures of him without his shield.
-        f.kit.speed = f.action || stage.guarding(i) ? 0 : line[i].pace * (wits.stands(f) ? .35 : 1);
+        f.kit.speed = f.action || stage.guarding(i) ? 0 : (f.attributePace ?? line[i].pace) * (wits.stands(f) ? .35 : 1);
         if (line[i].shield !== 'none') f.shieldHits = 3;
       }
       spread();

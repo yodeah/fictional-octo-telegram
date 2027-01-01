@@ -19,6 +19,7 @@
     wizard: { fighter: 'wizard', names: ['Isidor', 'Ambros'], arms: 'Staff & magic', weapon: 'wizardstaff', shield: 'none', pace: 3.6, hp: 560, alone: 430 },
     demon: { fighter: 'demon', names: ['Azramel', 'Malphas'], arms: 'Long sword & hellfire', weapon: 'demonsword', shield: 'none', pace: 4, against: [310, 310, 660, 1110] }
   };
+  for (const one of Object.values(men)) one.attributes = window.HadesShowcaseAttributes.defaults();
   // Who was never baked into pictures and exists as a 3D model only, with his colors as cast.json has them for the others.
   const modelled = { skeleton: ['red', 'blue'], goblin: ['red', 'blue'], lesser: ['red', 'blue'], knight: ['red', 'blue'], wizard: ['red', 'blue'], demon: ['red', 'blue'] };
   const USUAL = [['crossbow', 'flail'], ['hammer', 'sword']], DUEL = [['blades'], ['crossbow']], COLORS = ['red', 'blue'];

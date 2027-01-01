@@ -31,6 +31,36 @@ recovery than Varro's equivalent. The ribs stay attached until the killing blow 
 the skeleton's bones and gear. Brutus's hammer throws them farther than other weapons. The skeleton sheds no blood.
 The goblin and lesser demon bleed and fall whole.
 
+## Attributes in the 3D showcase
+
+Open the [showcase lab](../idle/public/showcase-admin.html) to tune every fighter independently.
+Each has ten ranks (1–99, default 50). The base fighter and move fields remain editable. Changes
+are kept in the current tab and apply to the next 3D bout; a custom fighter inherits its weapon set.
+
+For a rank `x`, its multiplier is `(50 + x) / 100`. At 50 the previous numbers stay the same.
+
+| Attribute | Effect |
+| --- | --- |
+| Attack | Precision versus the target's Agility. For each rank below it, a contact has 0.5 percentage points more chance to glance (25% base damage, 50% stance); for each rank above it, +0.3 percentage points of natural critical chance. Sure hits cannot glance, and nobody evades while he is staggered or in ice. |
+| Strength | Multiplies melee base damage and stance damage. Also resists staggers, half as much as Defence: incoming stance damage of every kind is divided by `(150 + Strength) / 200`. |
+| Defence | Divides incoming base damage and stance damage by its multiplier. |
+| Ranged | Multiplies crossbow projectile base damage and stance damage. |
+| Magic | Multiplies spell base damage and stance damage, including magical projectiles and waves. |
+| Agility | Multiplies walk speed and contests incoming precision, while he is on his feet. |
+| Endurance | Multiplies the 100-point stamina capacity and 11-per-second regeneration. |
+| Weapon mastery | Multiplies the animation clock in recovery after the last active strike. |
+| Combat intelligence | Raises situational move preferences, combo and shield-tactic weights to its multiplier's power. |
+| Vitality | Multiplies the selected duel or team health. |
+
+Strength and Defence multiply against stance damage: 99 in both takes 54% of it, 1 in both 260%. They slow the build-up to a
+stagger. They do not shorten one, and a very heavy blow, a fall, a kick into a shield or ice still stops a fighter at once.
+
+A glance reads GLANCE in grey. It throws the target 35% as far, cannot haul, lift or freeze him and is never critical. It staggers only if
+its stance damage breaks his balance. A kick into a raised shield is no glance: it drives the shield back as usual.
+
+The initial values are neutral modifiers over the existing archetype numbers, not a new balance pass.
+The main RPG and Fight Sim retain their existing rules.
+
 ## Custom fighter in the 3D showcase
 
 The [creator](../idle/public/showcase.html?view=3d) holds one fighter per browser. The empty-handed figure can be dressed and saved.

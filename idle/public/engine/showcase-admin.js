@@ -15,7 +15,8 @@
   const nameOf = one => men[one].names[0];
   const title = text => text[0].toUpperCase() + text.slice(1);
   const movesOf = one => [...Tune.groups].filter(([group]) => group.startsWith(`${Tune.listOf(one)}/`));
-  const fieldsOf = one => [...Tune.groups.get(one), ...movesOf(one).flatMap(([, fields]) => fields)];
+  const attributesOf = one => Tune.groups.get(`attributes/${one}`);
+  const fieldsOf = one => [...attributesOf(one), ...Tune.groups.get(one), ...movesOf(one).flatMap(([, fields]) => fields)];
   const changed = one => fieldsOf(one).some(({ key }) => key in changes);
 
   const input = ({ key, label, min, max, step, usual }) =>
@@ -36,7 +37,8 @@
       return `<fieldset><legend>${title(name)}</legend><button type="button" data-play="${name}" aria-label="Play ${name}">▶ Play</button>${fields.map(input).join('')}</fieldset>`;
     });
     $('name').textContent = `${nameOf(man)} · ${men[man].arms}`;
-    $('stats').innerHTML = `<fieldset><legend>Fighter</legend>${Tune.groups.get(man).map(input).join('')}</fieldset>`
+    $('stats').innerHTML = `<fieldset><legend>Attributes (50 = baseline)</legend>${attributesOf(man).map(input).join('')}</fieldset>`
+      + `<fieldset><legend>Base fighter numbers</legend>${Tune.groups.get(man).map(input).join('')}</fieldset>`
       + `<h2>Moves${others.length ? ` <small>shared with ${others.join(' and ')}</small>` : ''}</h2>${moves.join('')}`;
   }
 

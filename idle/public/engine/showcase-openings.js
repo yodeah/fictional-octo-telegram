@@ -58,7 +58,7 @@
       if (e.type === 'stagger' || e.type === 'freeze' && !e.aside) gaps[e.who] = { until: duel.fighters[e.who].stunnedUntil };
       else if (e.type === 'hit') {
         e.opening = !!bare[e.who] && !!e.damage;
-        e.critical = e.opening || !!e.rear;
+        e.critical = e.opening || !!e.rear && !e.glance;
         // The gap behind a shield is used up by the first blow into it.
         if (e.opening || gaps[e.who]?.gap && e.damage) gaps[e.who] = bare[e.who] = undefined;
       }

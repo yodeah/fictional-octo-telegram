@@ -58,7 +58,7 @@
     const kit = f.kit, move = moves[f.move];
     if (!f.dead) {
       f.mana = Math.min(f.maxMana, f.mana + dt * (weapons[kit[leadSlot(f)]].style === 'magic' ? 6 : 3));
-      f.energy = clamp(f.energy + dt * 11, 0, 100);
+      f.energy = clamp(f.energy + dt * (f.energyRegen ?? 11), 0, f.maxEnergy ?? 100);
       if (f.charges < f.maxCharges && duel.time >= f.rechargeAt) {
         f.charges++;
         f.rechargeAt = duel.time + move.recharge * f.recharge;
@@ -97,7 +97,7 @@
         a.angle = f.facing;
       }
       const before = a.t;
-      a.t += dt;
+      a.t += dt * (a.t >= Math.max(a.windup, a.again ?? 0) + a.active ? f.recoveryTempo ?? 1 : 1);
       if (before < a.windup && a.t >= a.windup) release(duel, f, a);
       if (a.lunge && a.t >= a.windup && a.lunged < a.lunge && !(f.rootUntil > duel.time)) lungeStep(duel, f, a, rival, dt);
       if (a.t >= a.windup && a.t < a.windup + a.active && !['bolt', 'self'].includes(a.shape)) meleeContact(duel, f, a);

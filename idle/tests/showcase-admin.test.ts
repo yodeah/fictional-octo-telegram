@@ -283,6 +283,25 @@ test('GIVEN the showcase’s scripts load in an order that works WHEN the lab lo
   assert.deepEqual(lab, show.filter(name => lab.includes(name)));
 });
 
+test('GIVEN the attribute lab WHEN a fighter is tuned and reset THEN all ten fields are independent and the tab stores only valid changes', async () => {
+  const { $, type, admin, click, scope, tab } = await lab({ hash: '#goblin' });
+  const stats = Object.keys(scope.HadesShowcaseAttributes.fields);
+  assert.equal(stats.length, 10);
+  for (const stat of stats) assert.match($('stats').innerHTML, new RegExp(`data-key="goblin/attributes\\.${stat}" value="50" min="1" max="99"`));
+  assert.equal(type('goblin/attributes.strength', '0').attributes['aria-invalid'], 'true');
+  type('goblin/attributes.strength', '90');
+  type('goblin/attributes.endurance', '80');
+  click('fighters', { man: 'skeleton' });
+  await settle();
+  assert.match($('stats').innerHTML, /data-key="skeleton\/attributes\.strength" value="50"/);
+  type('skeleton/attributes.strength', '10');
+  click('reset');
+  assert.deepEqual(plain(admin.changes), { 'goblin/attributes.strength': 90, 'goblin/attributes.endurance': 80 });
+  assert.equal((tab as ReturnType<typeof store>).kept.value, JSON.stringify(admin.changes));
+  click('all');
+  assert.deepEqual(plain(admin.changes), {});
+});
+
 test('GIVEN the showcase WHEN teams are chosen or a bout is on THEN the lab can be opened, and leads back', () => {
   const page = (name: string) => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8'), show = page('showcase.html');
   const [deck, picker] = [show.match(/<div class="deck">[^]*?<\/div>/)![0], show.match(/<section id="picker"[^]*?<\/section>/)![0]];

@@ -23,6 +23,9 @@
     }
     add(man, `${man}/pace`, 'Walk speed', one, 'pace', .5, 12, .1);
     add(man, `${man}/tempo`, 'Attack speed (1 is usual)', one, 'tempo', .25, 4, .05, 1);
+    for (const [stat, label] of Object.entries(window.HadesShowcaseAttributes.fields)) {
+      add(`attributes/${man}`, `${man}/attributes.${stat}`, label, one.attributes, stat, 1, 99, 1);
+    }
   }
 
   // What of a blow can be changed, where it has it: name, lowest, highest, step.

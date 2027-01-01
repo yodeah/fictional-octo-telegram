@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-01 08:56 +0100 · Train the 3D fighters
+
+Give each fighter ten editable attributes in the showcase lab, from Strength and Defence to Vitality and Combat Intelligence, and watch how it changes the fight; at 50 everybody fights as before. Strong fighters hit harder and are harder to stagger. A blow that only glances off an agile fighter says GLANCE in grey and no longer knocks him down, but nobody can slip a blow while he is staggered.
+
+**Check:** open the [showcase lab](https://yodeah.github.io/fictional-octo-telegram/idle/showcase-admin.html), raise Varro’s Agility to 99, then fight Brutus in 3D and look for the grey GLANCE. Then try Varro with Strength 99 and count how often he is staggered.
+
 ### 2027-01-01 08:43 +0100 · Azramel freezes the sand
 
 The demon lord is bigger, strikes faster and is much harder to block. He has three new spells for a crowd: ice that locks everyone near him but the one he wants to fight, a pull that drags distant fighters into his reach, and fire that comes up under every enemy's feet. His leap backwards is no longer broken off in the air, and cutting down a shot can no longer stop the fight.

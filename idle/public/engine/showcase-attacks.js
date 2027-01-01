@@ -222,10 +222,10 @@
       const weights = fits.map(name => {
         const { room, best = room, often = 1, likes = {}, after = [] } = own[name], used = before.filter(other => other === name).length;
         let weight = often / (1 + used * .7) / (1 + Math.abs(away - best) * .35);
-        for (const [when, more] of Object.entries(likes)) if (seen[when]) weight *= more;
-        if (after.includes(last)) weight *= 2.5;
+        for (const [when, more] of Object.entries(likes)) if (seen[when]) weight *= more ** (f.tactics ?? 1);
+        if (after.includes(last)) weight *= 2.5 ** (f.tactics ?? 1);
         if (name === last) weight *= .12;
-        weight *= guile.worth(f, rival, own[name]);
+        weight *= guile.worth(f, rival, own[name]) ** (f.tactics ?? 1);
         if (name === shared && !seen.walled) weight *= .5;
         else if (name !== shared && !used && kinds < KINDS) weight *= 1 + before.length;
         return weight;
