@@ -167,7 +167,7 @@ points (`shade.ts`).
   one risky; with no hunt, a higher metal of the same style. Failing that, it names the next weapon
   metal. Bare-handed, it sends you to the Pack.
 
-**The live picture.** The fight shown changes nothing of the above. It is in 3D for a man with any weapon but a sling, and in the 2D arena for everybody else or
+**The live picture.** The fight shown changes nothing of the above. It is in 3D for a shade with any weapon but a sling, and in the 2D arena for everybody else or
 where 3D cannot run. Each enemy is played by one of the 3D fighters (`foes` in `figures.ts`), by looks alone: his numbers stay those of the table below.
 
 ### Enemies and drops

@@ -439,8 +439,8 @@ public/fight.html ── <script> tags ─────────────�
    A shin and a forearm share the axis across the joint with the half above (`hinged` in `body.py`), and an elbow is carried along by its arm (`elbowOf` in `blows.cjs`), so neither jumps
    to the other side however far it bends. `live-limbs.test.ts` holds every limb of all thirteen at 300 moments of every clip.
 
-   - `tools/gladiator/creator.py` builds the neutral figure and fits it to the nine weapon rigs. Run it in Blender after the original models.
-     `custom.bin` includes the neutral pose. Each `custom-SET.bin` ends at the triangles and uses the named rig's motion through `live-model.js`.
+   - `tools/gladiator/creator.py` builds the neutral figure and fits it to the nine weapon rigs, as a man (`custom-SET`), a woman (`woman-SET`) and a build between them (`between-SET`). Run it in Blender after the original models.
+     `body` in a look names the last two; only the game's hunts do, by the shade's gender. `custom.bin` includes the neutral pose. Each `SET.bin` of a body ends at the triangles and uses the named rig's motion through `live-model.js`.
      The accompanying JSON names the pieces, their vertex and triangle ranges, rest transforms and cloth nets. The short rag rides the waist,
      thighs and the rig's own cloth. The cropped cap, swept hair and knot ride the head. The braid follows the head and upper spine with some of Astrid's or Kalypso's hair motion where available.
      `person.py` marks the brow, eyelid and lip paint in the custom model's `details`. `live-creator.js` selects the visible triangles, applies the skin and hair colors to a private copy of the vertex paint and uses the marks to preserve those details. `live-paint.js` releases the buffers

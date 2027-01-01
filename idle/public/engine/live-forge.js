@@ -104,16 +104,16 @@
   }
 
   const known = new Map();
-  /** The two files of the creator's pack for a rig, with the weapon `shape` in his hand if one is named. Made once. */
-  const forged = (rig, shape) => !shape ? pack(`custom-${rig}`) : once(known, shape, async () => {
+  /** The two files of the creator's pack for a rig, with the weapon `shape` in hand if one is named. Made once. `body` says whose packs: `custom` has the man's, `woman` hers, `between` one between the two. */
+  const forged = (rig, shape, body = 'custom') => !shape ? pack(`${body}-${rig}`) : once(known, `${body} ${shape}`, async () => {
     const recipe = recipes[shape], from = [...new Set((recipe.takes ?? []).map(one => one.from))];
-    const [own, ...packs] = await Promise.all([rig, ...from].map(name => pack(`custom-${name}`)));
+    const [own, ...packs] = await Promise.all([rig, ...from].map(name => pack(`${body}-${name}`)));
     return forge(own, recipe, Object.fromEntries(from.map((name, i) => [name, packs[i]])));
   });
 
   const figures = new Map();
   /** The creator's figure with that weapon. */
-  const figure = (rig, shape) => shape ? once(figures, shape, async () => decode(...await forged(rig, shape), await load(rig))) : load(`custom-${rig}`);
+  const figure = (rig, shape, body = 'custom') => shape ? once(figures, `${body} ${shape}`, async () => decode(...await forged(rig, shape, body), await load(rig))) : load(`${body}-${rig}`);
 
   window.HadesLiveForge = { recipes, listed, compose, forge, forged, figure };
 })();

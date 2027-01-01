@@ -35,7 +35,6 @@ test('GIVEN a shade with a sword WHEN his hunt is cast in 3D THEN he keeps his c
 
 test('GIVEN a shade nobody has modelled yet WHEN his hunt is cast THEN it stays in 2D, and the weapon that does the killing decides', () => {
   for (const weapon of [null, 'sling@1']) assert.equal(huntFigures(shade({ weapon }), goblin, false), null, String(weapon));
-  for (const gender of ['Woman', 'Nonbinary']) assert.equal(huntFigures(shade({}, { gender }), goblin, false), null, gender);
   assert.equal(huntFigures(shade(), { ...goblin, id: 'nobody' }, false), null);
   const both = shade({ weapon: 'sling@1', reserve: 'axe@1' });
   assert.equal(huntFigures(both, goblin, false), null);
@@ -44,6 +43,13 @@ test('GIVEN a shade nobody has modelled yet WHEN his hunt is cast THEN it stays 
   assert.equal(huntFigures(shade({ weapon: 'widow@1' }), goblin, false)!.hero.weapon, 'sword');
   delete both.appearance;
   assert.equal(huntFigures(both, goblin, true)!.hero.hair, 'cropped');
+});
+
+test('GIVEN a woman or a nonbinary shade WHEN the hunt is cast THEN each has a body of their own, and all else is as for a man', () => {
+  const look = (gender: string) => huntFigures(shade({ weapon: 'spear@2', armor: 'leather@1' }, { gender, hair: 'Braided' }), goblin, false)!.hero, man = look('Man');
+  assert.ok(!('body' in man));
+  assert.deepEqual(look('Woman'), { ...man, body: 'woman' });
+  assert.deepEqual(look('Nonbinary'), { ...man, body: 'between' });
 });
 
 test('GIVEN a weapon made of others’ pieces WHEN its hunt is cast THEN it has the moves it is fought with, its own shape and the metal of its tier', () => {
@@ -136,6 +142,15 @@ test('GIVEN every weapon a shade can show WHEN he hunts a goblin THEN he wins on
       const { fell } = hunt(one, 20 + ttk, ttk);
       assert.ok(Math.abs(fell - ttk) < .1, `${weapon}: ${fell} for ${ttk}`);
     }
+    one.leave();
+  }
+});
+
+test('GIVEN a woman and a nonbinary shade WHEN they hunt THEN the page draws them in their own bodies, and they win on time as he does', async () => {
+  for (const body of ['woman', 'between'] as const) for (const weapon of ['bow', 'axe'] as const) {
+    const { hero, foe } = figures('goblin', weapon), one = await stage.open({ hero: { ...hero, body }, foe }), { fell } = hunt(one, 24, 4);
+    assert.ok(Math.abs(fell - 4) < .1, `${body} with ${weapon}: ${fell}`);
+    assert.ok(at.fetched.includes(`models/${body}-${weapon}.bin`), `${body} with ${weapon}`);
     one.leave();
   }
 });

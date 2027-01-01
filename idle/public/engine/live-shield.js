@@ -65,8 +65,8 @@
 
   const known = new Map();
   /** The creator's figure on the rig `rig` with the shield of the rig `board`, and the weapon `shape` (live-forge.js) if it is not the rig's own. Made once. */
-  const fitted = (rig, board, shape) => once(known, `${rig} ${board} ${shape}`, async () => {
-    const [own, other, original] = await Promise.all([forged(rig, shape), pack(`custom-${board}`), figure(rig, shape)]);
+  const fitted = (rig, board, shape, body = 'custom') => once(known, `${body} ${rig} ${board} ${shape}`, async () => {
+    const [own, other, original] = await Promise.all([forged(rig, shape, body), pack(`${body}-${board}`), figure(rig, shape, body)]);
     return settled(decode(...join(own, other), await load(rig)), original);
   });
 

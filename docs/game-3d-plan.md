@@ -87,7 +87,8 @@ Only looks. Numbers, names and drops stay those of the real item.
 | Any armor | Leather vest, bracers and sandals, until that armor is modelled |
 | Any helmet | The creator's helmet, until that one is modelled |
 | Skin and hair | The same tones and styles, color for color |
-| Any other weapon, the codex, a woman or nonbinary shade | No stand-in: the fight stays in 2D until stage 2 or 4 |
+| Any other weapon, the codex | No stand-in: the fight stays in 2D until stage 2 or 4 |
+| A woman or nonbinary shade | Her own body, and one between the two, since 2027-01-01 |
 | Restless Shade, Shade Reaver | The creator's figure, ash pale, with axe and round shield |
 
 Weapons get no stand-ins, as an axe that is drawn as a sword would be a lie. Armor does, so that putting on better armor never throws you back to 2D.
@@ -110,7 +111,7 @@ Weapons get no stand-ins, as an axe that is drawn as a sword would be a lie. Arm
 
 Still no new fighters. Each line is its own release.
 
-1. **A woman's body** for the creator, so that no player is left in 2D for it. Nonbinary shades get the build they have in 2D, between the two. The sculptor has the body already (`woman.npz`, Astrid and Kalypso); the six weapon packs are exported again for it.
+1. **A woman's body** for the creator, so that no player is left in 2D for it. Nonbinary shades get the build they have in 2D, between the two. **Done on 2027-01-01,** on all nine rigs.
 2. **A finish for each of the eight metals,** so that a better sword looks better.
 3. **More weapons for the player,** one a release: axe, flail, war maul, heavy crossbow and crossbow.
 4. **Enemies we have a figure for:**

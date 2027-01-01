@@ -5,7 +5,7 @@ The log of [game-3d-plan.md](game-3d-plan.md). Read this first when you pick the
 **Now:** steps 1 to 3 are done. The user allowed 3D hunts on 2027-01-01, **without a switch**, and said that the monsters' names and looks don't matter and that missing assets may now be
 developed, reusing what is there.
 
-**Next:** what still keeps a hunt in 2D, in this order: a woman's body on the nine rigs (`tools/gladiator/woman.npz` is there), bare hands, the sling. After that, armor: every one is drawn as the same leather.
+**Next:** what still keeps a hunt in 2D, in this order: bare hands, the sling. After that, armor: every one is drawn as the same leather.
 
 **Open for the user:** the [iPhone check](game-3d-plan.md#before-stage-1-one-look-on-the-iphone). No frame rate from a real phone yet.
 
@@ -32,7 +32,9 @@ developed, reusing what is there.
 - **A new fighter that only the creator's figure uses** is the archer: moves in `bow.cjs`, a line in `makers` and `solid` of `clips.cjs`, things in `bow.py`, `KITS` with `bare: True` (the rig is saved without a body),
   `OUTFITS`, `SETS`, then `lists`, `reaches`, `HOLDS` and `men` in the engine, and `HELD`. Not in `modelled`, or he joins the showcase's line-ups.
 - **Check the knees before Blender runs.** `live-limbs.test.ts` refuses a knee whose halves turn away from each other. A stance with the hips far round needs `open` and `rearKnee` to match, and maybe a kick of its own.
-- **Another rig for the creator's body:** add it to `SETS` in `tools/gladiator/creator.py` and run only that one, `… --python tools/gladiator/creator.py -- knight`. Under half a minute each.
+- **Another rig for the creator's bodies:** add it to `SETS` in `tools/gladiator/creator.py` and run only that one for all three, `… --python tools/gladiator/creator.py -- knight woman-knight between-knight`. Under half a minute each.
+- **Another body:** an entry in `BUILDS` there, and its name for `body` in `idle/src/rules/figures.ts`. `live-bodies.test.ts` holds each against the man's.
+- **Two previews on one port:** `localhost` may lead to another checkout's server, as one listens on `127.0.0.1` and the other on `[::1]`. Open the address of yours.
 - **Looking at blows in a fast loop:** poses pass into each other by `performance.now()`. Move that along with the bout, or everybody seems to stand in his guard as he hits.
 
 ## Log
@@ -79,3 +81,12 @@ developed, reusing what is there.
 - The rig is about 350 KB, as it holds no body nobody sees. The body on it is 1 MB, as for the others.
 - Against the named fighters of the showcase he loses. Not balanced, and in a hunt it does not matter.
 - **Not done:** he is not in the showcase's editor.
+
+**2027-01-01 23:15 +0100 · Women and nonbinary shades.** Gender does not send anybody back to 2D any more.
+
+- **Two more bodies on all nine rigs:** `woman-RIG` and `between-RIG`. The second is the exact middle of the two others, whose meshes are the same point for point, as the plan asked.
+- They use the man's clips, weapons, hair and clothes. Linen is always bound round the chest, under whatever else they wear.
+- Weapons from other pieces and borrowed shields come from the packs of the same body (`body` in `live-forge.js` and `live-shield.js`), so nobody fetches two bodies.
+- 18 packs of about 1 MB before compression. A hunt fetches one, two or three of them, as before.
+- Brows thinner than the face's mesh break into spots. `.018` is the thinnest that holds.
+- **Not done:** the showcase's editor still has the man's body only.

@@ -18,6 +18,8 @@ export interface HeroFigure {
   name: string; weapon: FigureWeapon; shape?: FigureShape; shield: FigureShield;
   hair: 'cropped' | 'braided' | 'bald'; paint: { skin: string; hair: string; metal: string };
   torso: boolean; arms: boolean; feet: boolean; head: boolean;
+  /** Whose body it is, if not the man's: hers, or a build between the two. */
+  body?: 'woman' | 'between';
 }
 export interface HuntFigures { hero: HeroFigure; foe: { man: FigureMan; name: string } }
 
@@ -57,15 +59,15 @@ function shieldOf(shade: Shade): FigureShield {
   return worn?.kind !== 'shield' ? 'none' : ROUND.includes(worn.type) ? 'astrid' : 'varro';
 }
 
-/** Both of them, or null while the shade has no figure: bare hands, a weapon nobody made yet, or any body but a man's. */
+/** Both of them, or null while the shade has no figure: bare hands or a weapon nobody made yet. */
 export function huntFigures(shade: Shade, enemy: Enemy, swapped: boolean): HuntFigures | null {
   const { skin, hair, color, gender } = shade.appearance ?? defaultAppearance, held = heldBy(shade, swapped), man = foes[enemy.id];
-  if (!held || !man || gender !== 'Man') return null;
+  if (!held || !man) return null;
   const clad = !!shade.equip.armor, { metal, ...weapon } = held;
   return {
     hero: {
       name: shade.name, ...weapon, shield: shieldOf(shade), hair: HAIR[hair], paint: { skin: skinTones[skin], hair: hairColors[color], metal },
-      torso: clad, arms: clad, feet: clad, head: !!shade.equip.head
+      torso: clad, arms: clad, feet: clad, head: !!shade.equip.head, ...gender !== 'Man' && { body: gender === 'Woman' ? 'woman' as const : 'between' as const }
     },
     foe: { man, name: enemy.name }
   };

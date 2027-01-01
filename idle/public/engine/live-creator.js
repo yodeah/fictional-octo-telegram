@@ -1,7 +1,7 @@
 // The creator's packs include the body, rag and optional clothes in the selected weapon's rest pose.
 // The original rig supplies motion. Each look chooses triangles and paints a private copy of the mesh. `board` is the rig whose shield is carried, or `none`. `paint` has
 // colors of the game's own for skin and hair, in place of the names of these, and for the metal of his weapon (hunt-3d.js). `shape` is a weapon of live-forge.js
-// in place of the rig's own.
+// in place of the rig's own, and `body` whose body it is: `woman`, `between`, or the man's if nothing is said.
 (function () {
   const { load } = window.HadesLiveModel, { figure } = window.HadesLiveForge, { fitted, isShield } = window.HadesLiveShield, Finish = window.HadesLiveFinish;
   const slots = ['torso', 'arms', 'feet', 'head'];
@@ -86,7 +86,7 @@
 
   async function outfit(look) {
     const swapped = look.board && look.board !== 'none' && look.board !== look.rig;
-    const model = await (swapped ? fitted(look.rig, look.board, look.shape) : look.rig ? figure(look.rig, look.shape) : load('custom'));
+    const model = await (swapped ? fitted(look.rig, look.board, look.shape, look.body) : look.rig ? figure(look.rig, look.shape, look.body) : load('custom'));
     return dressed(model, look);
   }
 

@@ -1,5 +1,6 @@
-"""Build the showcase creator's neutral figure and the same figure on the nine weapon rigs.
-Run from the root with Blender, as for skeleton.py. Pass a set after -- to rebuild just that one.
+"""Build the showcase creator's neutral figure and the same figure on the nine weapon rigs, as a man (custom-SET), as a woman (woman-SET)
+and with a build between the two (between-SET).
+Run from the root with Blender, as for skeleton.py. Pass sets after -- to rebuild just these, `woman-axe` for hers.
 """
 import json
 import sys
@@ -16,7 +17,7 @@ import kalypso
 import legionary
 import live
 import person
-from sdf import Field, Part, ellipsoid, smoothstep, solid, tube, vec
+from sdf import Field, Part, ellipsoid, smoothstep, solid, tube, unit, vec
 from studio import Studio
 
 MODELS = HERE.parents[1] / 'idle/public/models'
@@ -24,6 +25,14 @@ SETS = ('gladius', 'maul', 'axe', 'blades', 'flail', 'arbalest', 'knight', 'wiza
 BUILD = {'trunk': 1.47, 'arm': 1.39, 'leg': 1.32, 'head': 1.96, 'foot': 1.55,
          'face': {'skin': np.array((.86, .79, .75)), 'beard': .16, 'brow': (np.array((.15, .08, .045)), .014),
                   'iris': (.29, .22, .09), 'chin': .12}}
+# The woman of person.py, as broad as the same joints ask for. Her skin is painted like his, as the page tints both by the same tones.
+SHE = {'body': 'woman', 'trunk': 1.55, 'arm': 1.48, 'leg': 1.42, 'head': 1.90, 'foot': 1.58,
+       'face': {'skin': BUILD['face']['skin'], 'brow': (np.array((.20, .11, .065)), .018), 'lips': np.array((.62, .27, .22)), 'iris': (.20, .27, .15)}}
+
+
+THEY = {'body': 'between', 'trunk': 1.51, 'arm': 1.43, 'leg': 1.37, 'head': 1.93, 'foot': 1.56,
+        'face': {'skin': BUILD['face']['skin'], 'brow': (np.array((.18, .10, .06)), .018), 'iris': (.25, .24, .12)}}
+BUILDS = {'custom': BUILD, 'woman': SHE, 'between': THEY}
 
 
 def neutral():
@@ -65,6 +74,24 @@ def wrap(s, fields):
     knot = kalypso.knot(s, fields)[0]
     knot.paint = armor.mix((.31, .19, .12), (.70, .52, .33), knot.cavity)
     return [cloth, knot]
+
+
+def binding(s, fields):
+    """Linen wound round the chest. It belongs to a body like the rag, under whatever else is worn."""
+    c = s.trunk(.60)
+    up, across = armor.along(c, s.axes(.60)[:, 2]), armor.along(c, s.axes(.60)[:, 1])
+    turn = lambda v: up(*v.T) * 52 + across(*v.T) * 5 * np.sign(armor.along(c, s.axes(.60)[:, 0])(*v.T))
+    # Nothing of it goes down an arm.
+    arms = [tube([s.j['shoulder' + k] + unit(s.j['elbow' + k] - s.j['shoulder' + k]) * .07, s.j['elbow' + k], s.j['hand' + k]], .175)[2] for k in 'LR']
+    off = lambda x, y, z: np.maximum(np.abs(across(x, y, z)) - .34, -np.minimum(arms[0](x, y, z), arms[1](x, y, z)))
+    f = armor.shell(fields['waist'], c, .58, .026, lambda x, y, z: np.maximum(np.abs(up(x, y, z) - .020) - .178, off(x, y, z)))
+
+    def linen(v, n, o):
+        fold = np.sin(turn(v))
+        color = armor.mix((.77, .63, .45), (.34, .23, .16), smoothstep(.1, 1, fold) * .55 + smoothstep(.6, .15, o) * .4)
+        return armor.mix(color, (.86, .72, .52), smoothstep(-.6, -1, fold) * .5)
+
+    return solid('Binding', f, linen, 0, .035)
 
 
 def wardrobe(s, fields):
@@ -156,16 +183,14 @@ def bind_braid(model, number):
     model.hung[number] = SimpleNamespace(first=0, weights=weights)
 
 
-def armed(weapon):
+def armed(weapon, build):
     """Keep the original rest frame, held pieces and nets. Shape the new person on those joints."""
     model = live.Model(weapon).bare()
     s = model.s
-    person.GIRTH = {**person.BUILD, **BUILD}
-    if 'human' not in person.known:
-        person.known['human'] = person.Man()
-    model.man = person.man = person.known['human']
-    s.face = {**person.FACES['human'], **BUILD['face']}
-    s.legs = BUILD['leg']
+    person.GIRTH, who = {**person.BUILD, **build}, build.get('body', 'human')
+    model.man = person.man = person.known[who] = person.known.get(who) or person.Man(who)
+    s.face = {**person.FACES[who], **build['face']}
+    s.legs = build['leg']
     verts, s.eyes = person.posed(s)
     s.man = person.rounded(verts, model.man.faces)
     return model
@@ -202,14 +227,14 @@ def bind_rag(model, cloth, number):
     model.hung[number] = SimpleNamespace(first=0, weights=anchor)
 
 
-def build(weapon):
-    model = armed(weapon) if weapon else neutral()
+def build(weapon, who='custom'):
+    model = armed(weapon, BUILDS[who]) if weapon else neutral()
     s, fields = person.sculpt(model.s)
     detail = np.zeros(len(s.man[0]))
     skin = person.skin(s, fields, details=detail)
     if not weapon:
         skin = [p for p in skin if p.name != 'Hands']
-    rag = wrap(s, fields)
+    rag = [*wrap(s, fields), *([binding(s, fields)] if who != 'custom' else [])]
     groups = {'weapon': getattr(model, 'parts', []), 'skin': skin, 'rag': rag, **wardrobe(s, fields), **hair(s)}
     model.parts = [part for group in groups.values() for part in group]
     if weapon:
@@ -227,7 +252,7 @@ def build(weapon):
                 details = [[first + int(i), int(mask[i])] for i in np.flatnonzero(mask)]
             pieces.append([group, part.name, first, len(one['verts']), len(one['faces'])])
             first += len(one['verts'])
-    model.weapon = 'custom-' + weapon if weapon else 'custom'
+    model.weapon = f'{who}-{weapon}' if weapon else 'custom'
     if weapon:
         rig = json.loads((MODELS / f'{weapon}.json').read_text())
         assert model.bones == rig['bones']
@@ -241,5 +266,6 @@ def build(weapon):
 
 if __name__ == '__main__':
     Studio(samples=1)
-    for name in (sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ('custom', *SETS)):
-        build(None if name == 'custom' else name)
+    for name in (sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ('custom', *SETS, *(f'{who}-{name}' for who in ('woman', 'between') for name in SETS))):
+        who, _, weapon = name.rpartition('-')
+        build(None if name == 'custom' else weapon, who or 'custom')

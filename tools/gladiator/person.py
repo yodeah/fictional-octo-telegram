@@ -18,17 +18,20 @@ LIP, BROW, STUBBLE = np.array((.66, .34, .27)), np.array((.20, .11, .08)), np.ar
 FACES = {'human': {'skin': 1, 'brow': (BROW, .011), 'lips': LIP, 'beard': 1., 'iris': (.20, .13, .09), 'eye': 1., 'chin': .16, 'shade': body.CREASE * .75},
          'woman': {'skin': np.array((1.07, 1.12, 1.18)), 'brow': (np.array((.30, .15, .08)), .0125), 'lips': np.array((.74, .30, .27)), 'beard': 0., 'iris': (.10, .36, .42), 'eye': 1.32, 'chin': .34,
                    'shade': np.array((.56, .27, .21))}}
+# Halfway between the two, whose meshes are the same point for point.
+FACES['between'] = {k: (FACES['human'][k] + FACES['woman'][k]) / 2 for k in ('lips', 'eye', 'chin', 'shade')} | {'skin': 1, 'brow': (BROW, .012), 'beard': 0., 'iris': (.20, .13, .09)}
 
 
 class Man:
     """One body at rest, in the sculpture's axes: x forward, y to the left, z up."""
 
     def __init__(self, name='human'):
-        with np.load(HERE / f'{name}.npz') as d:
-            turn = lambda p: np.stack([-p[:, 1], p[:, 0], p[:, 2]], axis=1).astype(np.float32)
-            self.verts, self.faces, self.eyes = turn(d['verts']), d['faces'], turn(d['eyes'])
-            self.names = {str(n): i for i, n in enumerate(d['bones'])}
-            self.heads, self.tails, self.weights = turn(d['heads']), turn(d['tails']), d['weights']
+        bodies = [dict(np.load(HERE / f'{one}.npz')) for one in (('human', 'woman') if name == 'between' else (name,))]
+        d = {k: bodies[0][k] if k in ('faces', 'bones', 'weights') else sum(body[k] for body in bodies) / len(bodies) for k in bodies[0]}
+        turn = lambda p: np.stack([-p[:, 1], p[:, 0], p[:, 2]], axis=1).astype(np.float32)
+        self.verts, self.faces, self.eyes = turn(d['verts']), d['faces'], turn(d['eyes'])
+        self.names = {str(n): i for i, n in enumerate(d['bones'])}
+        self.heads, self.tails, self.weights = turn(d['heads']), turn(d['tails']), d['weights']
 
         self.verts = self.verts + self.relief() * 1.0
 

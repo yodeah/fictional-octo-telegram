@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-01 23:15 +0100 · Women and nonbinary shades in 3D hunts
+
+Women and nonbinary shades now hunt in 3D too, each with a body of their own, and with every weapon, shield, haircut and skin tone there is. Only slings and bare hands are still fought in the old arena.
+
+**Check:** play a shade that is a woman or nonbinary, put a weapon in the main hand, open **Hunt** and watch a few kills in **Full screen**.
+
 ### 2027-01-01 21:02 +0100 · Bows in 3D hunts
 
 Shades with a bow now hunt in 3D: they haul the string back to the jaw, hold, let go and reach for the next arrow. When an enemy gets to them they don't draw any more: out comes the dagger, or they shove, kick and strike with the bow until there is room again. Slings, bare hands, women and nonbinary shades still hunt in the old arena.
