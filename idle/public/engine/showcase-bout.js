@@ -61,7 +61,7 @@
         victim.stunnedUntil = Math.max(victim.stunnedUntil, duel.time + reels);
         victim.action = null;
       }
-      if (blow.line.freezes) Spells.freeze(duel, victim, blow.line.freezes);
+      if (blow.line.freezes) Spells.freeze(duel, victim, blow.line.freezes, blow.line.aside);
       return blow;
     }
 
@@ -134,7 +134,8 @@
         if (e.type === 'hit' && thrown) landed(e);
         if (e.type === 'guardbreak') stage.lower(e.who, duel.fighters[e.who].guardDownUntil);
         if (e.type === 'parry' && !e.blade && !e.shot) stage.guard(e.who, 'spin');
-        if (e.type === 'dodge') stage.guard(e.who, 'duck');
+        // A shot that passes under his wings needs no ducking.
+        if (e.type === 'dodge' && !wits.demon.aloft(duel.fighters[e.who])) stage.guard(e.who, 'duck');
       }
       duel.events.length = 0;
     }

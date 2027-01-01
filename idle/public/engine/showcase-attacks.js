@@ -113,12 +113,15 @@
     },
     // Made to stand alone against several: he sweeps where two are close, burns off whoever surrounds him, and comes at one of them from behind.
     demon: {
-      cleave: { room: 3.05, leap: .3, damage: 54, stance: 52, heavy: true, hurt: 'rock', falls: 'knees', guard: 'high', likes: { reeling: 3, far: 1.3 }, after: ['kick'] },
-      reap: { room: 2.9, damage: 40, stance: 40, hits: 3, hurt: 'turn', falls: 'back', likes: { pair: 5, crowd: 2 }, after: ['pierce'] },
-      pierce: { room: 3.35, leap: .5, damage: 42, stance: 28, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { winding: 2, open: 2 } },
-      nova: { room: 0, around: 3.8, best: 2, from: 0, to: 3.2, magic: 'flame', rest: 9, first: 4, damage: 56, stance: 52, heavy: true, unblockable: true, low: true, lift: .35, hurt: 'rock', falls: 'back', kind: 'blunt', often: .8, likes: { crowd: 12 } },
-      fire: { room: null, only: true, magic: 'flame', speed: 17, best: 6, from: 3.6, to: 10, damage: 36, stance: 30, hurt: 'rock', falls: 'back', kind: 'blunt', guard: 'deflect' },
-      ambush: { room: 2.95, only: true, leap: .9, damage: 115, stance: 90, heavy: true, hurt: 'knee', falls: 'knees', guard: 'high' },
+      cleave: { room: 3.05, leap: .3, damage: 37, stance: 52, heavy: true, hurt: 'rock', falls: 'knees', guard: 'high', likes: { reeling: 3, far: 1.3 }, after: ['kick'] },
+      reap: { room: 2.9, damage: 27, stance: 40, hits: 3, hurt: 'turn', falls: 'back', likes: { pair: 5, crowd: 2 }, after: ['pierce'] },
+      pierce: { room: 3.35, leap: .5, damage: 28, stance: 28, hurt: 'fold', falls: 'knees', kind: 'point', guard: 'deflect', likes: { winding: 2, open: 2 } },
+      nova: { room: 0, around: 3.8, best: 2, from: 0, to: 3.2, magic: 'flame', rest: 9, first: 4, damage: 40, stance: 52, heavy: true, unblockable: true, low: true, lift: .35, hurt: 'rock', falls: 'back', kind: 'blunt', often: .8, likes: { crowd: 12 } },
+      fire: { room: null, only: true, magic: 'flame', speed: 17, best: 6, from: 3.6, to: 10, damage: 30, stance: 30, hurt: 'rock', falls: 'back', kind: 'blunt', guard: 'deflect' },
+      rime: { room: 0, around: 3.9, only: true, magic: 'frost', freezes: 2.6, aside: true, damage: 14, stance: 10, unblockable: true, low: true, hurt: 'rock', falls: 'back', kind: 'blunt' },
+      gather: { room: 0, around: 5.8, only: true, magic: 'dark', pull: true, damage: 12, stance: 20, unblockable: true, low: true, hurt: 'drag', falls: 'back', kind: 'blunt' },
+      pillars: { room: 0, around: 24, only: true, magic: 'flame', damage: 30, stance: 45, heavy: true, unblockable: true, low: true, lift: .5, hurt: 'rock', falls: 'back', kind: 'blunt' },
+      ambush: { room: 2.95, only: true, leap: .9, damage: 88, stance: 90, heavy: true, hurt: 'knee', falls: 'knees', guard: 'high' },
       kick: { room: 2.1, damage: 9, stance: 34, unblockable: true, opens: 1, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, guarding: 1.5 } }
     }
   };
@@ -173,9 +176,11 @@
     const foesOf = f => duel.fighters.filter(o => o.team !== f.team && !o.dead);
     // The demon goes out of sight, and then nobody has to do with him.
     const demon = Demon.powers(duel, { dice, fighterOf, foesOf, shoots });
-    const own = { dice, fighterOf, foesOf, met, reaches, shoots, lineOf: f => lineOf(f, f.action.blow), free: (f, by, breath) => Ward.ready(duel, f, by, breath) };
+    const own = { dice, fighterOf, foesOf, met, reaches, shoots, lineOf: f => lineOf(f, f.action.blow), beats: demon.beats, free: (f, by, breath) => Ward.ready(duel, f, by, breath) };
     const fence = Ward.fence(duel, own), feet = Steps.feet(duel, own), bandOf = (f, o) => Steps.band(fighterOf(f), fighterOf(o), reaches), openings = Openings.watch(duel, foesOf), magic = Spells.spells(duel, { ...own, foesOf: demon.seenBy }), guile = Guile.guile(duel);
 
+    // Whoever stands in ice is not in the way, and it would be a pity to break it.
+    const iced = o => o.frozenUntil > duel.time;
     // What he sees of the man before him.
     function sight(f, rival, away) {
       const { action } = rival, facing = Math.abs(angleDiff(rival.facing, Math.atan2(f.y - rival.y, f.x - rival.x))) < 1.25;
@@ -184,8 +189,8 @@
         guarding: shieldUp(rival) && facing && !action && !reeling && rival.guardDownUntil <= duel.time,
         walled: guile.walled(rival), tall: guile.tall(rival), reeling: reeling || !!action && action.t > action.windup + action.active,
         open: duel.time < chance[f.index], above: !!action?.blow && action.t < action.windup && lineOf(rival, action.blow).guard === 'high',
-        winding: !!action && action.t < action.windup, far: away > 2.9, near: away < 2, crowd: foesOf(f).filter(o => dist(f, o) < CROWD).length > 1,
-        pair: foesOf(f).some(o => o !== rival && dist(f, o) < 3.4 && Math.abs(angleDiff(Math.atan2(o.y - f.y, o.x - f.x), Math.atan2(rival.y - f.y, rival.x - f.x))) < 1.1)
+        winding: !!action && action.t < action.windup, far: away > 2.9, near: away < 2, crowd: foesOf(f).filter(o => dist(f, o) < CROWD && !iced(o)).length > 1,
+        pair: foesOf(f).some(o => o !== rival && !iced(o) && dist(f, o) < 3.4 && Math.abs(angleDiff(Math.atan2(o.y - f.y, o.x - f.x), Math.atan2(rival.y - f.y, rival.x - f.x))) < 1.1)
       };
     }
 
@@ -324,9 +329,9 @@
       f.y += Math.sin(a.angle) * step;
     }
 
-    // What goes out over the sand is only where it has got to, and whoever stands farther off is hit the later.
+    // What goes out over the sand is only where it has got to, and whoever stands farther off is hit the later. What comes up at its marks does so everywhere at once.
     function spreads(a) {
-      if (a.around) a.reach = a.around * Math.min(1, Math.max(0, a.t + STEP - a.windup) / a.active);
+      if (a.around) a.reach = a.around * (a.marks ? Number(a.t + STEP >= a.windup) : Math.min(1, Math.max(0, a.t + STEP - a.windup) / a.active));
     }
 
     // The second blow of the same movement, at the clip's own moment.
@@ -357,6 +362,7 @@
     function meet(by) {
       const { action: a } = by, rival = duel.fighters[a?.rival];
       if (!a?.blow || a.fate || a.room === null || !rival || rival.dead) return;
+      if (demon.aloft(rival)) return;
       if (!shieldUp(rival)) {
         const gone = feet.dodge(by, rival);
         if (a.step) return gone;
@@ -391,7 +397,7 @@
         return Shield.ready(duel, rival, by) ? { who: rival.index, how: 'low', at: duel.time + drags } : undefined;
       }
       if (a.t < meets - Shield.LEAD) return;
-      const there = Shield.ready(duel, rival, by), turned = there ? undefined : fence.spare(by, rival);
+      const there = Shield.ready(duel, rival, by) && !demon.beats(by), turned = there ? undefined : fence.spare(by, rival);
       if (turned) return turned;
       // For a moment he may still make it.
       if (!there && a.t < meets - Shield.LAST) return;

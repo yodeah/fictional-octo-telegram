@@ -17,7 +17,7 @@
     blades: { fighter: 'blades', names: ['Kalypso', 'Thais'], arms: 'Sword & dagger', weapon: 'sword', shield: 'none', pace: 4.4, hp: 680, alone: 820 },
     knight: { fighter: 'knight', names: ['Corvin', 'Roderic'], arms: 'Hand-and-a-half sword', weapon: 'longsword', shield: 'none', pace: 3.8, hp: 450, alone: 555 },
     wizard: { fighter: 'wizard', names: ['Isidor', 'Ambros'], arms: 'Staff & magic', weapon: 'wizardstaff', shield: 'none', pace: 3.6, hp: 560, alone: 430 },
-    demon: { fighter: 'demon', names: ['Azramel', 'Malphas'], arms: 'Long sword & hellfire', weapon: 'demonsword', shield: 'none', pace: 4, against: [340, 340, 800, 1450] }
+    demon: { fighter: 'demon', names: ['Azramel', 'Malphas'], arms: 'Long sword & hellfire', weapon: 'demonsword', shield: 'none', pace: 4, against: [310, 310, 660, 1110] }
   };
   // Who was never baked into pictures and exists as a 3D model only, with his colors as cast.json has them for the others.
   const modelled = { skeleton: ['red', 'blue'], goblin: ['red', 'blue'], lesser: ['red', 'blue'], knight: ['red', 'blue'], wizard: ['red', 'blue'], demon: ['red', 'blue'] };

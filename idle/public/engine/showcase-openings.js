@@ -55,7 +55,7 @@
      * blow in the back, so that the word means something. */
     function hear(e) {
       // Ice holds him as well as a stagger does.
-      if (e.type === 'stagger' || e.type === 'freeze') gaps[e.who] = { until: duel.fighters[e.who].stunnedUntil };
+      if (e.type === 'stagger' || e.type === 'freeze' && !e.aside) gaps[e.who] = { until: duel.fighters[e.who].stunnedUntil };
       else if (e.type === 'hit') {
         e.opening = !!bare[e.who] && !!e.damage;
         e.critical = e.opening || !!e.rear;

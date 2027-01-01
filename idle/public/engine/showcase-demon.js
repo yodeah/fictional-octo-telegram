@@ -1,5 +1,5 @@
 // What the demon lord of the showcase can do besides fighting: he falls apart into bats and is somewhere else, throws himself back with one beat of
-// his wings, hurls fire at whoever is far away, and goes out of sight to come at somebody's back. Only this page knows of it. His blows stand among
+// his wings, hurls fire at whoever is far away, locks all but one of them in ice, draws them in, lets fire come up under their feet, and goes out of sight to come at somebody's back. Only this page knows of it. His blows stand among
 // the attacks (showcase-attacks.js), which ask here; showcase-bats.js draws the bats and the fire.
 (function () {
   const { HadesData: { armors }, HadesSimCore: { constrain, clamp, dist, emit, unit, angleDiff }, HadesSimActions: Actions, HadesShowcaseSpells: { refuge } } = window;
@@ -9,10 +9,12 @@
   // hunts    how often a second his bats go after somebody who shoots at him from afar; storms: how often they save him from one
   // rests    seconds until he can do each of them again; first: from the beginning of a bout
   // swats    how often he cuts a shot out of the air that would hit him; answers: how often whoever he has turned off gets a thrust or a sweep for it at once
+  // casts    how often a second he thinks of ice, of drawing them in and of the fire under their feet, whenever there is reason to
+  // masters  how many of his blows no blade and no shield is quick enough for
   // poise    how much balance he finds back in a second beyond everyone's share: it takes more than one of them to stagger him. steady: for so many
   //          seconds after he was nobody staggers him again
   const men = {
-    demon: { escapes: .2, swats: .85, answers: .8, crowded: 1.4, veil: .9, after: .75, hunts: 1.6, storms: .8, fire: 1.6, rests: { bats: 6.5, wings: 6, veil: 9, fire: 4.5 }, first: { bats: 3, wings: 2, veil: 5, fire: .5 }, poise: 24, steady: 7 }
+    demon: { escapes: .2, swats: .85, answers: .8, crowded: 1.4, veil: .9, after: .75, hunts: 1.6, storms: .8, fire: 1.6, casts: 7, masters: .45, rests: { bats: 6.5, wings: 6, veil: 9, fire: 4.5, rime: 9, gather: 12, pillars: 11 }, first: { bats: 3, wings: 2, veil: 5, fire: .5, rime: 3, gather: 7, pillars: 2 }, poise: 24, steady: 7 }
   };
   // What he wears, under a name of this page's own: shots do less to a demon's hide and wings, and other people's fire and lightning less still.
   const HIDE = 'demonhide', TAKES = .62, FIREPROOF = .6;
@@ -31,6 +33,12 @@
   const FIRM = -300;
   // For how long before it arrives he raises the sword against a shot, how far beside him it may pass, how near it is as he cuts it, and how soon after a ward he answers and how far.
   const RAISES = .14, WIDE = .75, TOUCH = 1.05, AFTER = .12, WITHIN = 4.2, CLOSE = 2.4;
+  // So near two of them have to be for the ice, and within those distances for him to draw them in; so far off everyone is when he has time for the fire.
+  const CROWDS = 3.9, DRAWS = [2.9, 5.6], CLEAR = 3;
+  // The fire under their feet: how long before it comes up its marks no longer follow them, and how near one it burns.
+  const FIXED = .34, BURNS = 1.25;
+  // Drawn in: how near they end up, how long and how fast at the most they slide, and for how long after it they have not found their feet.
+  const ENDS = 2.1, SLIDES = .55, FASTEST = 12, DIZZY = .3;
   const WALL = .5, ELBOWS = 1.3;
   // How far off somebody who shoots has to be for the bats to go after him, and how far from him they come down.
   const HUNTS = 4.2, BESIDE = 2.7;
@@ -52,6 +60,8 @@
 
     /** Whether nobody can see him just now. */
     const hidden = f => { const own = states[f.index]; return !!own && !f.dead && (!!own.veil && duel.time >= own.veil.from || !!own.flight && duel.time >= own.flight.leaves); };
+    /** Whether a beat of his wings carries him back just now: until he lands he neither strikes nor turns anything off. */
+    const aloft = f => duel.time < (states[f.index]?.lands ?? 0);
     /** Those a man can go for, as far as he sees them. */
     const seenBy = f => foesOf(f).filter(o => !hidden(o));
 
@@ -69,6 +79,49 @@
       own.rested.bats = 0;
       return dice() < line.storms;
     }
+    /** Whether the blow he strikes just now is one that nobody's guard is quick enough for. Settled once for each. */
+    const beats = f => { const line = men[fighterOf(f)]; return !!line && (f.action.beats ??= dice() < line.masters); };
+
+    // What his spells need besides the ring that goes out.
+    const works = {
+      // Everyone near him is out of the way for a while, but not the one he has chosen: that one he takes on alone.
+      rime(f, a) {
+        const man = duel.fighters[a.rival];
+        a.struck ??= new Set(foesOf(f).length > 1 ? [man.index] : []);
+        a.spared ??= new Set(a.struck);
+        if (a.t >= a.windup) Object.assign(f, { target: man, retargetAt: duel.time + 2 });
+      },
+      // The marks go with them until shortly before, and whoever is off them then is not burned.
+      pillars(f, a) {
+        const foes = foesOf(f);
+        if (a.t >= a.windup) {
+          for (const mark of a.told ? [] : a.marks) emit(duel, 'erupt', { who: f.index, ...mark });
+          a.told = true;
+        } else if (a.t >= a.windup - FIXED) {
+          a.marks ??= foes.map(({ x, y }) => ({ x, y }));
+          a.struck = new Set(foes.filter(o => a.marks.every(mark => dist(o, mark) > BURNS)).map(o => o.index));
+        }
+      },
+      // Those it has got hold of slide up to him, and he strikes before they have found their feet.
+      gather(f, a, own, dt) {
+        const left = a.windup + SLIDES - a.t;
+        if (a.t < a.windup || left <= 0) return;
+        const held = foesOf(f).filter(o => a.struck?.has(o.index)), ends = duel.time + a.windup + a.active + a.recover - a.t;
+        for (const o of held) {
+          const on = Math.min(Math.max(0, dist(f, o) - ENDS), FASTEST * dt, Math.max(0, dist(f, o) - ENDS) * dt / Math.max(left, dt)), [x, y] = unit(f.x - o.x, f.y - o.y);
+          Object.assign(o, { x: o.x + x * on, y: o.y + y * on, vx: 0, vy: 0, action: null, stunnedUntil: Math.max(o.stunnedUntil, ends + DIZZY) });
+        }
+        if (held.length) own.answers = { foe: held.reduce((p, q) => dist(f, q) < dist(f, p) ? q : p), at: ends + dt };
+      }
+    };
+    // Which of them there is reason for just now.
+    function reason(f, own, away) {
+      const far = foesOf(f).map(o => dist(f, o)), within = most => far.filter(d => d < most).length;
+      if (within(CROWDS) > 1 && able(own, 'rime')) return 'rime';
+      if (within(DRAWS[1]) > 1 && far.some(d => d > DRAWS[0] && d < DRAWS[1]) && able(own, 'gather')) return 'gather';
+      if (away > CLEAR && able(own, 'pillars')) return 'pillars';
+    }
+
     // A shot that is about to hit him, each looked at once.
     const headed = (f, p) => {
       const speed = Math.hypot(p.vx, p.vy), ahead = ((f.x - p.x) * p.vx + (f.y - p.y) * p.vy) / speed, aside = Math.abs((f.x - p.x) * p.vy - (f.y - p.y) * p.vx) / speed;
@@ -158,7 +211,7 @@
       slips(f, blow);
       rest(f, 'wings');
       Object.assign(f, { action: null, vx: 0, vy: 0, safeUntil: Math.max(f.safeUntil, duel.time + ALOFT), readyAt: duel.time + LANDS });
-      own.away = true;
+      Object.assign(own, { away: true, lands: duel.time + ALOFT, answers: undefined });
       emit(duel, 'wingbeat', { who: f.index, x: f.x, y: f.y });
       return { who: f.index, how: 'wings', at: duel.time + BEAT, over: true };
     }
@@ -236,9 +289,10 @@
       const { action: a } = f, rises = own.dazed && !dazed;
       own.dazed = dazed;
       if (dazed) own.answers = undefined;
+      works[a?.blow]?.(f, a, own, dt);
       const cut = !dazed && f.safeUntil <= duel.time && swat(f, own, line);
       if (cut) return cut;
-      if (own.answers) answers(f, own);
+      if (own.answers && !aloft(f)) answers(f, own);
       if (a && a.t < a.windup + a.active || dazed || f.safeUntil > duel.time) return;
       const blow = threat(f, own), close = foesOf(f).filter(o => dist(f, o) < NEAR).length;
       // Back on his feet among them he does not wait for the next one.
@@ -250,6 +304,12 @@
       if (storm) return storm;
       const foe = nearest(f), away = dist(f, foe);
       if (!free(f)) return;
+      const spell = reason(f, own, away);
+      if (spell && dice() < line.casts * dt) {
+        rest(f, spell);
+        strike(f, own, spell, foe);
+        return;
+      }
       // Once he has got away from them he may be gone altogether.
       const slinks = own.away && dice() < line.after;
       own.away = false;
@@ -280,6 +340,8 @@
     /** Before the game's step: whoever has lost him stands and waits, and whoever has not goes for somebody he sees. */
     function blind() {
       for (const f of duel.fighters) {
+        // Whatever chance he sees from up there, he takes it when he is down.
+        if (aloft(f)) f.readyAt = Math.max(f.readyAt, states[f.index].lands);
         if (misses(f)) {
           lost[f.index] ??= { facing: f.facing, since: duel.time, side: dice() < .5 ? 1 : -1 };
           if (f.action && f.action.t < f.action.windup) f.action = null;
@@ -298,8 +360,8 @@
       for (const [i, one] of lost.entries()) if (one && !duel.fighters[i].dead) duel.fighters[i].facing = one.facing + Math.sin((duel.time - one.since) * TURNS) * LOOKS * one.side;
     }
 
-    return { step, blind, look, wish, hidden, seenBy, firm, answer };
+    return { step, blind, look, wish, hidden, aloft, seenBy, firm, answer, beats };
   }
 
-  window.HadesShowcaseDemon = { men, FLIGHT, FAINT, BACK, powers };
+  window.HadesShowcaseDemon = { men, ALOFT, BURNS, FLIGHT, FAINT, BACK, powers };
 })();

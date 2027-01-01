@@ -20,7 +20,7 @@ const guard = {
 const over = c => [c.bladeTurn + Math.PI, Math.PI - c.bladeLift], ROOF = over(knight.guard), OVER = over(guard);
 const LENGTH = 1.12;
 // How much bigger than the others he is in the end (`size` in live_kit.py). His strides are as much longer.
-const SIZE = 1.08;
+const SIZE = 1.15;
 
 const HANGS = {
   skirt: { ...things.skirt, kilos: 1.5 },
@@ -141,6 +141,55 @@ const blows = {
     wings: { open: [[.20, .45], [.37, .60], [.50, .34], [.80, .24]], lift: [[.20, .10], [.37, .24], [.50, -.20], [.80, 0]] }
   }
 };
+// The sword goes point down into the sand, and from there the ice runs out over it on every side.
+blows.rime = {
+  strikes: 'flame', contact: .56, seconds: 1.22, shape: 'thrust', speed: 14, eases: .05,
+  times: [0, .06, .12, .18, .25, .32, .39, .45, .49, .52, .54, .56, .58, .62, .70, .80, .90, 1.00, 1.09, 1.17],
+  keys: {
+    x: [[.30, -.06], [.44, -.08], [.56, .16], [.66, .18], [.90, .14], [1.10, .02]], z: [[.14, 1.26], [.34, 1.44], [.45, 1.46], [.56, 1.02], [.64, .90], [.90, .92], [1.12, 1.30]],
+    hips: [[.30, .30], [.56, .05], [.90, .05]], chest: [[.30, .42], [.45, .46], [.56, .04], [.66, -.04], [.90, 0], [1.10, .36]], lean: [[.30, -.16], [.45, -.22], [.56, .34], [.66, .44], [.90, .38], [1.10, .04]], nod: [[.32, .10], [.56, .06], [.66, -.18], [.90, -.16]],
+    handTurn: [[.16, .40], [.34, .10], [.46, .06], [.57, .04], [.90, .06], [1.10, .60]], handLift: [[.16, .20], [.32, .74], [.46, .82], [.56, -.16], [.62, -.30], [.90, -.28], [1.10, -.70]], reach: [[.20, .80], [.46, .84], [.57, .80], [.90, .78], [1.10, .86]],
+    bladeTurn: [[.16, -.10], [.34, 0], [.90, 0], [1.10, -.36]], bladeLift: [[.14, -.50], [.30, -1.30], [.46, -1.38], [.57, -1.42], [.90, -1.42], [1.06, -.30]],
+    shieldX: [[.18, .30], [.34, .20], [.45, .18], [.56, -.10], [.66, -.22], [.90, -.18], [1.12, .44]], shieldY: [[.34, -.92], [.45, -.98], [.56, -1.06], [.90, -1.04], [1.12, -.60]], shieldZ: [[.34, 2.10], [.45, 2.16], [.56, 1.60], [.66, 1.44], [.90, 1.46], [1.12, 1.70]],
+    shieldTurn: [[.45, -.8], [.66, -1.4], [.90, -1.3]], shieldTilt: [[.45, .9], [.66, .2], [.90, .3]],
+    leadX: [[.36, .46], [.54, .66], [.92, .66], [1.08, .46]], leadZ: [[.36, 0], [.45, .12], [.54, 0], [.92, 0], [1.00, .08], [1.08, 0]], open: [[.30, .5], [.60, .7], [.92, .7], [1.10, .55]]
+  },
+  wings: { open: [[.16, .40], [.38, .90], [.48, .85], [.60, 1], [.92, .80], [1.14, .30]], lift: [[.34, .55], [.47, .60], [.58, -.30], [.70, -.12], [.92, 0]] }
+};
+// He bends to the sand and lifts something heavy out of it with one hand; as the arm flies up, it comes up under all of them.
+blows.pillars = {
+  strikes: 'flame', contact: .92, seconds: 1.52, shape: 'thrust', speed: 24, eases: .05,
+  times: [0, .07, .14, .21, .29, .38, .47, .57, .67, .75, .81, .85, .88, .90, .92, .95, 1.00, 1.08, 1.18, 1.29, 1.39, 1.47],
+  keys: {
+    x: [[.28, .10], [.76, .06], [.92, -.06], [1.18, -.06]], z: [[.26, 1.02], [.50, .92], [.78, .98], [.92, 1.46], [1.00, 1.50], [1.20, 1.46], [1.42, 1.35]],
+    hips: [[.28, .40], [.78, .46], [.92, -.06], [1.20, 0]], chest: [[.28, .10], [.78, .22], [.92, -.36], [1.00, -.44], [1.20, -.36], [1.42, .30]], lean: [[.28, .46], [.52, .56], [.78, .46], [.92, -.16], [1.00, -.24], [1.20, -.18], [1.42, .02]], nod: [[.28, -.12], [.78, -.16], [.95, -.08]],
+    handTurn: [[.28, 1.10], [.78, 1.20], [.94, 1.36], [1.20, 1.30], [1.42, .80]], handLift: [[.28, -.62], [.78, -.58], [.94, -.36], [1.20, -.44], [1.42, -.76]], reach: [[.28, .84], [1.20, .90]], bladeTurn: [[.28, 1.00], [.78, 1.10], [.94, 1.40], [1.20, 1.30], [1.42, -.20]], bladeLift: [[.28, .10], [.78, .16], [.94, -.20], [1.20, -.14], [1.42, .24]],
+    shieldX: [[.28, .82], [.52, .86], [.78, .80], [.87, .74], [.92, .52], [1.00, .40], [1.20, .42], [1.42, .48]], shieldY: [[.28, -.34], [.78, -.36], [.92, -.44], [1.20, -.46]], shieldZ: [[.28, .92], [.52, .78], [.78, .96], [.86, 1.36], [.92, 2.44], [1.00, 2.62], [1.20, 2.54], [1.42, 1.80]],
+    shieldTurn: [[.28, .2], [.92, 0], [1.20, 0]], shieldTilt: [[.28, 1.5], [.78, 1.5], [.92, 1.3], [1.20, 1.2]], open: [[.28, .9], [.78, .9], [.95, .5], [1.24, .55]]
+  },
+  wings: { open: [[.20, .30], [.52, .40], [.80, .55], [.92, 1], [1.18, 1], [1.42, .35]], lift: [[.30, -.35], [.78, -.45], [.93, .70], [1.04, .80], [1.20, .55], [1.44, .05]] }
+};
+// The open hand goes out to them, closes, and is torn back to his ribs with all of his back behind it. The sword is already drawn for what follows.
+blows.gather = {
+  strikes: 'flame', contact: .46, seconds: 1.02, shape: 'thrust', speed: 12, eases: .05,
+  times: [0, .05, .10, .15, .21, .27, .33, .38, .41, .435, .46, .485, .52, .58, .66, .75, .84, .92, .98],
+  keys: {
+    x: [[.24, .20], [.36, .24], [.48, -.14], [.58, -.22], [.76, -.16], [.94, 0]], z: [[.24, 1.22], [.36, 1.18], [.48, 1.10], [.58, 1.04], [.76, 1.10], [.94, 1.32]],
+    hips: [[.24, -.30], [.36, -.34], [.48, .50], [.60, .66], [.80, .50]], chest: [[.24, -.56], [.36, -.62], [.48, .66], [.58, .98], [.80, .80], [.96, .44]], lean: [[.24, .16], [.36, .20], [.48, -.10], [.58, -.16], [.80, -.04]], nod: [[.36, -.04], [.52, .08], [.80, .04]],
+    handTurn: [[.24, .70], [.36, .66], [.50, 1.30], [.62, 1.62], [.82, 1.40]], handLift: [[.24, -.62], [.36, -.56], [.52, -.26], [.64, -.16], [.82, -.34]], bladeTurn: [[.36, -.20], [.52, 1.10], [.64, 1.90], [.84, 1.30]], bladeLift: [[.36, .30], [.62, .40], [.84, .34]],
+    shieldX: [[.12, .70], [.24, 1.14], [.36, 1.20], [.42, 1.10], [.47, .34], [.54, .10], [.76, .12], [.92, .44]], shieldY: [[.24, -.10], [.36, -.08], [.47, -.42], [.56, -.52], [.78, -.50]], shieldZ: [[.24, 1.80], [.36, 1.82], [.47, 1.44], [.56, 1.34], [.78, 1.40]],
+    shieldTurn: [[.24, .3], [.36, .3], [.54, -.6], [.78, -.5]], shieldTilt: [[.24, .1], [.36, .1], [.50, 1.0], [.78, 1.0]],
+    rearX: [[.36, -.50], [.47, -.74], [.80, -.74], [.96, -.50]], rearZ: [[.36, 0], [.42, .08], [.47, 0], [.80, 0], [.88, .07], [.96, 0]], open: [[.24, .5], [.50, .7], [.80, .7], [.96, .55]]
+  },
+  wings: { open: [[.14, .60], [.34, 1], [.42, 1], [.52, .50], [.80, .30]], lift: [[.24, .20], [.40, .30], [.52, -.35], [.76, 0]], wrap: [[.38, -.15], [.52, .45], [.72, .20], [.92, 0]] }
+};
+// No man is so quick with a blade as long as that: what a man winds up for he does in four fifths of the time, and has himself back sooner too.
+const QUICK = .80, BACK = .85;
+function quicker({ contact, seconds, times, keys, wings, ...blow }) {
+  const at = t => Math.round((t < contact ? t * QUICK : contact * QUICK + (t - contact) * BACK) * 1e4) / 1e4, sooner = tracks => Object.fromEntries(Object.entries(tracks).map(([key, track]) => [key, track.map(([t, value]) => [at(t), value])]));
+  return { ...blow, contact: at(contact), seconds: at(seconds), times: times.map(at), keys: sooner(keys), wings: sooner(wings) };
+}
+for (const name of ['cleave', 'reap', 'pierce', 'ambush', 'fire']) blows[name] = quicker(blows[name]);
 for (const [name, blow] of Object.entries(blows)) Object.assign(blow, { weapon: 'demon', kit, shape: blow.shape ?? 'arc', name });
 
 // The knight's wards with one hand, and without any of his effort: he stands tall where the other crouches, chin up, the left hand behind his back
@@ -212,7 +261,7 @@ function idle(count = 20) {
     shieldX: guard.shieldX + .04 * wave(t, .2), shieldY: guard.shieldY + .03 * wave(2 * t, .1), shieldZ: guard.shieldZ + .06 * wave(t, .3), shieldTurn: guard.shieldTurn + .25 * wave(t, .3), shieldTilt: guard.shieldTilt + .15 * wave(t, .35)
   }, .025 * wave(t)], { wind: breeze(1.0, seconds, 3, .5), who: 'demon', hangs: HANGS, dress: t => ({ wings: { open: .20 + .05 * wave(t, .1), lift: .05 * wave(t, .16), wrap: 0 } }) }), seconds };
 }
-// Long strides, bent forward, the sword trailing and the wings half open behind him.
+// Long strides, bent forward, the wings half open behind him and the sword out before him: he can strike with the next step.
 function run(count = 12) {
   const { strideLength: usual } = loadSprites(), strideLength = usual / SIZE, seconds = .62;
   return cycle('demon:run', seconds, count, t => {
@@ -220,7 +269,7 @@ function run(count = 12) {
     return [{
       ...guard, x: 0, anchor: 0, leadY: -.22, stance: .22, open: .10, leadX: .14 + reach + swung(.10), leadZ: Math.max(0, lift), rearX: -.10 - reach + swung(.60), rearZ: Math.max(0, -lift),
       z: 1.30 - .06 * drop(.08), hips: .40 * swing, chest: .10 - .30 * swing, lean: .42 + .04 * drop(.12), bank: .05 * wave(t), nod: -.02,
-      handTurn: 1.95 - .16 * round(t - .57), handLift: -.58 + .08 * drop(.2), reach: .90, bladeTurn: 2.45 - .10 * round(t - .63), bladeLift: -.04 + .08 * drop(.24),
+      handTurn: .50 - .10 * round(t - .57), handLift: -.44 + .05 * drop(.2), reach: .84, bladeTurn: -.20 - .06 * round(t - .63), bladeLift: .62 + .06 * drop(.24),
       shieldX: .22 + .34 * round(t - .02), shieldY: -.52, shieldZ: 1.46 + .10 * round(t - .02), shieldTurn: .2, shieldTilt: .7
     }, .05 * wave(t)];
   }, {
@@ -251,4 +300,4 @@ const samples = () => [
   ...describe(Object.entries(blows).map(([name, blow]) => [`demon:${name}`, blow])), idle(), run(), ...reactions('demon', 'demon:', { ...guards, ...wounds, kick })
 ].map(told);
 
-module.exports = { samples, blows, guards, guard, kit };
+module.exports = { samples, blows, guards, guard, kit, SIZE };

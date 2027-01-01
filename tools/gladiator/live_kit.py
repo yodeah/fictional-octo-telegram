@@ -253,7 +253,7 @@ KITS = {
         'edges': [(0, 0, 1.42), (1, 0, .74)], 'wakes': lambda pose: [bool(pose.get('wake') and not pose.get('knife')), bool(pose.get('wake') and pose.get('knife'))]
     },
     'demon': {
-        'held': lambda s, pose: [grip(s, pose)], 'hands': 'R', 'shield': None, 'hanging': winged, 'size': 1.08,
+        'held': lambda s, pose: [grip(s, pose)], 'hands': 'R', 'shield': None, 'hanging': winged, 'size': 1.15,
         'pieces': {name: 0 for name in ('Blade', 'Vein', 'Cross', 'Grip')},
         'nets': {'Loincloth': woven(168, True, 12, 4), 'Wing': [demon.fan, demon.fan], 'Tail': Rope(beside)},
         'edges': [(0, 0, 1.56), None], 'wakes': WAKES

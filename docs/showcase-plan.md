@@ -211,9 +211,10 @@ What the next stage must know: names of new functions and files, decisions taken
 ### Azramel, the demon lord (2026-12-28)
 
 - A first version to try out, after a picture of the user's (not in git, don't publish it): ram's horns, ash-violet skin, purple coat with a crimson front, gold bracers and greaves, hooves, bat wings, a tail with a flame, a long sword in one hand.
-- Made to stand alone against two or three. His health depends on how many they are (`against` in `showcase-lineup.js`). He wins 51 in 100 against two (168 bouts), 54 against three (112), 50 against four (48), and every duel (24). Pairs with Isidor beat him about nine times in ten: the storm cannot be parried.
+- Made to stand alone against two or three. His health depends on how many they are (`against` in `showcase-lineup.js`). He won about half of his bouts when he was made. Since the weaker skeleton, goblin and lesser demon joined, it is 76 in 100 against two (110 bouts), 77 against three (165) and 82 against four (330), measured on 2027-01-01. The user wants no new balance pass for now.
 - The user wants him to feel superior and invincible, so he parries about five times as often as at first: some 21 times a bout against two, 47 against three. In return he has less health. How he fences is his line in `showcase-ward.js`, and `swats` and `answers` in `showcase-demon.js`; the proud poses are `proud` in `demon.cjs`.
-- What he can do: `nova` (a ring of fire), `fire`, bats, a beat of his wings, and out of sight to somebody's back for `ambush`, his hardest blow. Rules in `showcase-demon.js`, looks in `showcase-bats.js`.
+- What he can do: `nova` (a ring of fire), `rime` (ice for all but one, so that he can take that one on alone), `gather` (draws them in), `pillars` (fire under everybody's feet), `fire`, bats, a beat of his wings, and out of sight to somebody's back for `ambush`, his hardest blow. Rules in `showcase-demon.js`, looks in `showcase-bats.js`.
+- He is 15% bigger than the others (`SIZE` in `demon.cjs`, `size` in `live_kit.py`), and does with a blade what a man does in four fifths of the time (`quicker`). Both need a new model.
 - Open: the book on his belt has no use, his face does not move, and there are no sounds of his own.
 
 ### Isidor, the wizard (2026-12-28)

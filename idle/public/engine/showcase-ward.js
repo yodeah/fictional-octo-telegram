@@ -2,7 +2,7 @@
 // what it does to both (docs/sword-handling.md). Only this page knows of it. A fighter joins with a line in `men` and the clips it speaks of.
 // The bout (showcase-bout.js), the attacks (showcase-attacks.js) and the moves (showcase-moves.js) ask here; nothing is drawn.
 (function () {
-  const { angleDiff, emit, unit } = window.HadesSimCore, { LEAD, LAST, FLINCH, KILOS, HOLDS, outOf, into } = window.HadesShowcaseShield, { carried } = window.HadesLiveModel;
+  const { angleDiff, emit, unit } = window.HadesSimCore, { LEAD, LAST, FLINCH, KILOS, HOLDS, FORCE, outOf, into } = window.HadesShowcaseShield, { carried } = window.HadesLiveModel;
   const STEP = 1 / 60;
 
   // ward     how often he tries to turn a blow off that he can (0 to 1), and how often of those he is too late
@@ -50,7 +50,7 @@
   /** What becomes of both when a blow is turned off: seconds the picture holds, how far blade and bearer give, by how much the weapon is turned
    * aside, for how much longer its owner is open, and what it costs in breath and life. The weights are those of showcase-shield.js. */
   function weigh({ with: things, rides = 0, heavy, damage }, fighter, own) {
-    const kilos = [things ?? HOLDS[fighter]].flat().reduce((sum, thing) => sum + KILOS[thing], rides), load = kilos / (KILOS[HOLDS[own]] + (men[own].arms ?? ARMS)) * (heavy ? WHOLE : 1), hard = load > (men[own].holds ?? HEAVY), { flings = 0 } = men[own];
+    const kilos = [things ?? HOLDS[fighter]].flat().reduce((sum, thing) => sum + KILOS[thing], rides), load = kilos / (KILOS[HOLDS[own]] + (men[own].arms ?? ARMS)) * (heavy ? WHOLE : 1) * (FORCE[fighter] ?? 1), hard = load > (men[own].holds ?? HEAVY), { flings = 0 } = men[own];
     return {
       load, blade: true, iron: true, perfect: false, hold: Math.min(.12, .045 + .06 * load), give: Math.min(.36, .03 + .17 * load), slide: Math.min(.5, .30 * load ** 1.5),
       back: flings, bounce: 1 / (1 + load), aside: hard ? ASIDE.heavy : ASIDE.light, late: (hard ? .08 : .22) + flings,
@@ -91,8 +91,9 @@
     return best;
   }
 
-  /** Those of one bout who fight like that. `lineOf` tells of a fighter's blow, `foesOf` who is against him, and `met` keeps whom he waits for. */
-  function fence(duel, { dice, fighterOf, lineOf, foesOf, met }) {
+  /** Those of one bout who fight like that. `lineOf` tells of a fighter's blow, `foesOf` who is against him, `met` keeps whom he waits for, and `beats`
+   * says of a man whether his blow is one that nobody's guard is quick enough for. */
+  function fence(duel, { dice, fighterOf, lineOf, foesOf, met, beats = () => false }) {
     const own = f => men[fighterOf(f)];
 
     // His own blow is still far from its man, and he has not begun one he would not give up for anything. Settled once for each that comes.
@@ -111,7 +112,7 @@
       // For a moment he may still make it.
       if (!there && a.t < meets - LAST) return;
       const lands = duel.time + meets - a.t, tries = there && dice() < line.ward;
-      a.fate = tries && dice() >= line.tardy + (a.windup < QUICK ? line.quick : 0) ? 'turned' : 'late';
+      a.fate = tries && !beats(by) && dice() >= line.tardy + (a.windup < QUICK ? line.quick : 0) ? 'turned' : 'late';
       if (!tries) return;
       const seen = { who: rival.index, how: guard ?? 'wall', by: by.index };
       rival.action = null;

@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-01 08:43 +0100 · Azramel freezes the sand
+
+The demon lord is bigger, strikes faster and is much harder to block. He has three new spells for a crowd: ice that locks everyone near him but the one he wants to fight, a pull that drags distant fighters into his reach, and fire that comes up under every enemy's feet. His leap backwards is no longer broken off in the air, and cutting down a shot can no longer stop the fight.
+
+**Check:** open [Azramel against Corvin, Astrid and Varro](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?bout=demon-knight,axe,sword&view=3d) and wait for the ring of ice. When orange circles appear on the sand, fire is about to come up in them.
+
 ### 2026-12-31 20:17 +0100 · The way into the showcase lab
 
 The showcase now has a **Showcase lab** button, both where you choose your fighters and under the fight. There you can turn every fighter around in 3D, play his moves and change his numbers. On a small phone the last row of buttons no longer hides behind the bar with **Fight!**.

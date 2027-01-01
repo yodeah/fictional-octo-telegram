@@ -168,8 +168,8 @@
     function crossing(f, state, bears) {
       const now = duel.time, away = now - state.guarded, { shove, coming } = state;
       if (f.dead || state.name !== state.guard) return bears;
-      // The two still move, so he follows the blow with his eyes until they touch.
-      if (coming && coming.by.action === coming.action && coming.action.fate === 'turned' && away < 0) state.crossed = meeting(coming.by, f, true).on;
+      // The two still move, so he follows the blow with his eyes until they touch. Whoever has only shot at him may be at nothing by now.
+      if (coming?.action && coming.by.action === coming.action && coming.action.fate === 'turned' && away < 0) state.crossed = meeting(coming.by, f, true).on;
       if (!state.crossed) return bears;
       const share = away < 0 ? 1 + away / Shield.LEAD : 1 - (away - STAYS) / (LEAVES - STAYS);
       if (share <= 0) return bears;

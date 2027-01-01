@@ -280,6 +280,10 @@ public/fight.html ── <script> tags ─────────────�
      whoever struck (`flings`). `swat` cuts bolts and fire out of the air (event `parry` with `shot`), and `answer` follows a ward with a thrust or a sweep. Kicks, hooks, chains and the storm are what gets through.
      `seen` on a fighter, 0 to 1, is how much of him is drawn (`live-cast.js`). `showcase-bats.js` draws bats, smoke and the ring, called by `showcase-magic.js`.
      `showcase-magic.js` draws all of it, as part of the sparks; the renderer asks a stage's `sparks.ice` for the block, so that it stands in its place among the fighters.
+     Three spells reach everybody, each a blow with `around` that he begins when `reason` finds one: `rime` locks all near him in ice but the man he has chosen (`aside`: nobody runs to break it, showcase-openings.js), `gather` slides
+     those farther off up to him, and `pillars` lets fire come up at marks under their feet, which stop following them shortly before (event `erupt`). What each needs besides its ring is in `works`.
+     While a beat of his wings carries him back he is `aloft`: until he lands he begins no blow and wards nothing off, so the leap is always seen whole unless he is staggered.
+     He is hard to stop: `beats` says of a blow that no blade and no shield is quick enough for it (`masters`), and `FORCE` in `showcase-shield.js` how much more his blows weigh for whoever does stop one.
      Somebody always closes in on whoever only shoots (`hunt` in `showcase-attacks.js`), but never another who shoots: two such would hunt each other for ever without a shot.
 
    **How a block works here.** The game decides in the instant a blow lands. On this page that is settled .14 s before the touch (`meet` in `showcase-attacks.js`), so

@@ -129,12 +129,13 @@
     if (target.seen !== 0) strike(duel, f, target, { damage: damage * (target.fireproof ?? 1), stance, style: 'ranged', unblockable: true, block: 0, sure: true, projectile: true, push: 0, dirX, dirY });
   }
 
-  /** He is locked in ice as he stands, and can do nothing until it melts or somebody breaks it. */
-  function freeze(duel, victim, seconds) {
+  /** He is locked in ice as he stands, and can do nothing until it melts or somebody breaks it. `aside`: only to be out of the way, and nobody
+   * comes running to strike at him. */
+  function freeze(duel, victim, seconds, aside = false) {
     if (victim.dead) return;
     const until = duel.time + seconds;
     Object.assign(victim, { frozenAt: duel.time, frozenUntil: until, stunnedUntil: until, readyAt: Math.max(victim.readyAt, until + STIFF), action: null, vx: 0, vy: 0 });
-    emit(duel, 'freeze', { who: victim.index });
+    emit(duel, 'freeze', { who: victim.index, aside });
   }
   /** The next blow breaks the ice. What it does to him beyond that is its own affair. */
   function shatter(duel, victim) {

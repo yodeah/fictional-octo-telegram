@@ -12,6 +12,9 @@
   // What a fighter strikes with, if the blow does not say `with`.
   const HOLDS = { skeleton: 'gladius', gladius: 'gladius', maul: 'maul', flail: 'ball', arbalest: 'dagger', axe: 'axe', blades: 'sword', knight: 'longsword', wizard: 'staff', demon: 'greatsword' };
 
+  // Who strikes with more behind it than a man has: how much more his blow counts for whoever stops it.
+  const FORCE = { demon: 1.5 };
+
   /** Whether his shield is up and between him and the other, and he has his hands and his breath free to hold it there. */
   function ready(duel, f, by) {
     const { action: a, kit } = f, busy = a && (a.t < a.windup + a.active || !['attack', 'alt'].includes(a.kind));
@@ -23,7 +26,7 @@
    * thrown (`back` on the sand, `bounce` his weapon), for how much longer he is open, and how much
    * breath (`eased`) the bearer keeps of what the game asks for it. */
   function weigh({ with: things, rides = 0 }, fighter, shield, perfect) {
-    const kilos = [things ?? HOLDS[fighter]].flat().reduce((sum, thing) => sum + KILOS[thing], rides), load = kilos / (KILOS[shield] + ARM);
+    const kilos = [things ?? HOLDS[fighter]].flat().reduce((sum, thing) => sum + KILOS[thing], rides), load = kilos / (KILOS[shield] + ARM) * (FORCE[fighter] ?? 1);
     return {
       load, perfect, hold: Math.min(.11, .035 + .075 * load) + (perfect ? .03 : 0),
       give: perfect ? -.08 : Math.min(.25, .01 + .19 * load), slide: perfect ? 0 : Math.min(.5, .4 * load ** 2),
@@ -96,5 +99,5 @@
     return { time: usual, u: 0, v: 0, spot: middle(board, held, hers), iron: true };
   }
 
-  window.HadesShowcaseShield = { LEAD, LAST, FLINCH, KILOS, HOLDS, boards, ready, weigh, against, iron, deepest, middle, touch, outOf, into };
+  window.HadesShowcaseShield = { LEAD, LAST, FLINCH, KILOS, HOLDS, FORCE, boards, ready, weigh, against, iron, deepest, middle, touch, outOf, into };
 })();

@@ -308,8 +308,8 @@
     }
 
     // The circle under him who is meant: it closes in, turns faster and faster, and is whole as the lightning comes.
-    function circle(ctx, { x, y, part }, sx, sy, unit) {
-      const [line, floor, r] = ['#7fd0ff', '#2f7fe0', 1.45];
+    function circle(ctx, { x, y, part, fire }, sx, sy, unit) {
+      const [line, floor, r] = fire ? ['#ff8a3a', '#d8320c', fire] : ['#7fd0ff', '#2f7fe0', 1.45];
       ctx.save();
       ctx.translate(sx(x), sy(y, 0));
       ctx.scale(unit, unit * K);
@@ -392,6 +392,7 @@
           spit(particles(), f.x + Math.cos(angle) * far, f.y + Math.sin(angle) * far, .1, 2 * part, { speed: .3, up: 3, gravity: -4, cold: true });
           if (Math.random() < dt * (4 + part * 12)) flash(f.x + rand(-.2, .4), f.y, 4.2, .35 + part * .8, true);
         }
+        casts.push(...demon.marks(duel));
         for (const f of duel.fighters) {
           const now = f.frozenUntil > duel.time && !f.dead;
           if (iced[f.index] && !now) crack(f);

@@ -7,10 +7,17 @@
   // The ring: how long it takes to its rim, how long it glows on, and how far it goes (`around` of the blow is a little less than what is seen).
   const SPREADS = .32, GLOWS = .42, TONGUES = 46;
   const MIST = .85;
+  // The ice that runs out over the sand: how many spikes, how high the outermost grow, how fast each shoots up, until when they stand and how long
+  // they take to go. In a gap so wide to either side of the man he has chosen there is none.
+  const SPIKES = 58, TALL = 1.15, SHOOTS = .07, STAYS = .95, MELTS = .45, GAP = .42, ICE = ['#1f7fdc', '#7fd0ff', '#effbff'];
+  // What draws them in: how many strands, how long it lasts, how far each winds round him on its way.
+  const STRANDS = 44, DRAWS = .55, WINDS = 1.5;
+  // Fire out of the sand: how long it stands, how high and how wide, and in how many tongues.
+  const STANDS = .62, HIGHEST = 5.2, WIDE = .80, FLAMES = 9;
 
   /** `tools` are the sparks' own: spit, puff, chip, flash, and `particles()`, where they all go. */
   function dark({ spit, puff, chip, flash, particles }) {
-    let flocks = [], rings = [], mists = [];
+    let flocks = [], rings = [], mists = [], fields = [], pulls = [], columns = [];
 
     function smoke(x, y, count) {
       for (let i = 0; i < count; i++) mists.push({ x: x + rand(-.35, .35), y: y + rand(-.3, .3), z: rand(.2, 2.3), vx: rand(-.9, .9), vy: rand(-.7, .7), vz: rand(.1, .9), size: rand(.35, .75), age: rand(-.08, .05), life: rand(.45, MIST) });
@@ -97,6 +104,136 @@
       ctx.restore();
     }
 
+    // The sword is in the sand, and from there it freezes outward.
+    function frost(f, { around, spared, rival }, duel) {
+      const man = spared?.has(rival) && duel.fighters[rival], free = man ? Math.atan2(man.y - f.y, man.x - f.x) : undefined;
+      const spikes = Array.from({ length: SPIKES }, (_, i) => ({ a: i * 2.4 + rand(-.2, .2), part: Math.sqrt((i + 1.5) / SPIKES) })).filter(({ a }) => free === undefined || Math.cos(a - free) < Math.cos(GAP));
+      fields.push({
+        x: f.x, y: f.y, reach: around, age: 0,
+        spikes: spikes.map(({ a, part }) => ({ x: f.x + Math.cos(a) * part * around, y: f.y + Math.sin(a) * part * around, part, lean: Math.cos(a) * .3, tall: TALL * (.35 + .65 * part) * rand(.6, 1.15), wide: rand(.17, .32), front: false }))
+      });
+      flash(f.x, f.y, .3, 3.6, true);
+      for (let i = 0; i < 10; i++) spit(particles(), f.x, f.y, .2, 3, { dirX: Math.cos(i / 10 * TURN), dirY: Math.sin(i / 10 * TURN), speed: 6, up: 1.4, cold: true });
+    }
+    const upOf = ({ age }, { part }) => Math.min(1, Math.max(0, (age - part * SPREADS) / SHOOTS)) * Math.min(1, Math.max(0, (STAYS + MELTS - age) / MELTS));
+    function rink(ctx, field, sx, sy, unit) {
+      const far = farOf(field) + .2, left = Math.min(1, Math.max(0, (STAYS + MELTS - field.age) / MELTS));
+      ctx.save();
+      ctx.translate(sx(field.x), sy(field.y, 0));
+      ctx.scale(unit, unit * K);
+      const white = ctx.createRadialGradient(0, 0, 0, 0, 0, far);
+      for (const [stop, color] of [[0, 'rgba(190,232,255,.34)'], [.70, 'rgba(110,190,245,.26)'], [.93, 'rgba(225,246,255,.60)'], [1, 'rgba(120,200,255,0)']]) white.addColorStop(stop, color);
+      ctx.globalAlpha = left;
+      ctx.fillStyle = white;
+      ctx.beginPath();
+      ctx.arc(0, 0, far, 0, TURN);
+      ctx.fill();
+      ctx.restore();
+    }
+    // Each is two sides of ice, a dark and a bright one, those in front of everybody over them and the others under.
+    function spiky(ctx, field, sx, sy, unit, front) {
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(1, unit * .022);
+      ctx.strokeStyle = ICE[2];
+      for (const spike of field.spikes) {
+        const up = upOf(field, spike);
+        if (!up || spike.front !== front) continue;
+        const { x, y, wide, lean, tall } = spike, tip = [sx(x + lean), sy(y, tall * up)], foot = [sx(x + wide * .1), sy(y + .08, 0)];
+        ctx.globalAlpha = .88;
+        for (const [side, color] of [[-1, ICE[0]], [1, ICE[1]]]) {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(sx(x + wide * side), sy(y, 0));
+          ctx.lineTo(...tip);
+          ctx.lineTo(...foot);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    const fadeOf = t => Math.min(1, t / .15, (1 - t) / .25);
+    function pit(ctx, { x, y, reach, age }, sx, sy, unit) {
+      const t = age / DRAWS;
+      // The dark itself, that closes in on the sand.
+      ctx.save();
+      ctx.translate(sx(x), sy(y, 0));
+      ctx.scale(unit, unit * K);
+      const far = reach * (1 - t * .75), dark = ctx.createRadialGradient(0, 0, 0, 0, 0, far);
+      for (const [stop, color] of [[0, 'rgba(20,4,34,.75)'], [.75, 'rgba(58,16,92,.45)'], [.94, 'rgba(160,80,240,.55)'], [1, 'rgba(120,40,200,0)']]) dark.addColorStop(stop, color);
+      ctx.globalAlpha = fadeOf(t) * .8;
+      ctx.fillStyle = dark;
+      ctx.beginPath();
+      ctx.arc(0, 0, far, 0, TURN);
+      ctx.fill();
+      ctx.restore();
+    }
+    // Strands of the dark that wind in towards him, and get there with whoever they have hold of.
+    function winding(ctx, { x, y, reach, age, strands }, sx, sy, unit) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      const t = age / DRAWS, fades = fadeOf(t);
+      for (const { a, late, z, wide } of strands) {
+        const at = share => {
+          const part = Math.min(1, Math.max(0, share - late * .3) / .7), far = reach * (1 - part ** 1.6) + .35, way = a + part * WINDS;
+          return [sx(x + Math.cos(way) * far), sy(y + Math.sin(way) * far, z * (.3 + part))];
+        };
+        const [from, middle, to] = [at(t - .16), at(t - .07), at(t)];
+        for (const [color, thick, alpha] of [['#1c0b2b', 1.8, .55], ['#8d3fe0', 1, .8], ['#e9c6ff', .35, .9]]) {
+          ctx.globalAlpha = alpha * fades;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = unit * wide * thick;
+          ctx.beginPath();
+          ctx.moveTo(...from);
+          ctx.quadraticCurveTo(...middle, ...to);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // It comes up under one of them, taller than he is, and is gone again as fast.
+    function pillar(ctx, { x, y, age, turn }, sx, sy, unit) {
+      const t = age / STANDS, tall = HIGHEST * Math.min(1, t / .16) ** .6 * (1 - Math.max(0, t - .45) * .9), left = Math.min(1, (1 - t) / .5);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const [share, color, alpha] of [[1, '#e8340c', .42], [.66, '#ff9a2e', .6], [.32, '#fff0b8', .75]]) {
+        ctx.fillStyle = color;
+        ctx.globalAlpha = alpha * left;
+        for (let i = 0; i < FLAMES; i++) {
+          const across = (i / (FLAMES - 1) * 2 - 1) * WIDE * share, own = .72 + .28 * Math.sin(turn + i * 2.3 + age * 34), up = tall * own * (1 - .5 * (across / WIDE) ** 2) * (.55 + .45 * share), half = WIDE * .30 * share, foot = sy(y + Math.sqrt(1 - (across / WIDE) ** 2 * .96) * WIDE * .8, 0), sway = Math.sin(turn + i + age * 21) * .16;
+          ctx.beginPath();
+          ctx.moveTo(sx(x + across - half), foot - unit * .10);
+          ctx.quadraticCurveTo(sx(x + across * 1.05 - half), sy(y, up * .55), sx(x + across * .55 + sway), sy(y, up));
+          ctx.quadraticCurveTo(sx(x + across * 1.05 + half), sy(y, up * .55), sx(x + across + half), foot - unit * .10);
+          ctx.quadraticCurveTo(sx(x + across), foot + unit * .10, sx(x + across - half), foot - unit * .10);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+    function erupt({ x, y }) {
+      columns.push({ x, y, age: 0, turn: rand(0, TURN) });
+      spit(particles(), x, y, .3, 26, { speed: 3, up: 8 });
+      puff(particles(), x, y, 6, { speed: 2.4, size: .45 });
+      chip(particles(), x, y, 9);
+      flash(x, y, .4, 3);
+      flash(x, y, 2, 1.8);
+    }
+    const swings = {
+      rime: (f, a, duel) => frost(f, a, duel),
+      gather: (f, a) => {
+        pulls.push({ x: f.x, y: f.y, reach: a.around, age: 0, strands: Array.from({ length: STRANDS }, (_, i) => ({ a: i / STRANDS * TURN + rand(-.1, .1), late: rand(0, 1), z: rand(.2, 1.6), wide: rand(.06, .15) })) });
+        smoke(f.x, f.y, 8);
+      },
+      // That comes up at its marks (`erupt`).
+      pillars: () => {},
+      nova: f => burn(f, f.action.around)
+    };
+
     return {
       /** Something happened in the fight. Says whether it was his doing. */
       hear(e, duel) {
@@ -107,7 +244,8 @@
           // The sand goes the other way.
           puff(particles(), e.x, e.y, 12, { dirX: Math.cos(f.facing), dirY: Math.sin(f.facing), speed: 3.4, size: .46, life: 1 });
           chip(particles(), e.x, e.y, 6);
-        } else if (e.type === 'swing' && e.shape === 'nova') burn(f, f.action.around);
+        } else if (e.type === 'erupt') erupt(e);
+        else if (e.type === 'swing' && swings[f.action?.blow]) swings[f.action.blow](f, f.action, duel);
         else return false;
         return true;
       },
@@ -132,21 +270,39 @@
           }
           flash(ring.x + Math.cos(ring.age * 40) * far, ring.y + Math.sin(ring.age * 40) * far, .5, .8);
         }
+        for (const list of [fields, pulls, columns]) for (const one of list) one.age += dt;
+        fields = fields.filter(({ age }) => age < STAYS + MELTS);
+        pulls = pulls.filter(({ age }) => age < DRAWS);
+        columns = columns.filter(({ age }) => age < STANDS);
+        for (const { spikes } of fields) for (const spike of spikes) spike.front = !duel.fighters.some(f => !f.dead && f.y > spike.y && Math.abs(f.x - spike.x) < 1);
         rings = rings.filter(({ age }) => age < SPREADS * .7 + GLOWS);
         for (const f of duel.fighters) {
           const { action: a } = f;
-          if (f.dead || a?.magic !== 'flame' || f.seen === undefined || a.t >= a.windup) continue;
+          if (f.dead || !a?.magic || a.magic === 'dark' || f.seen === undefined || a.t >= a.windup) continue;
           // It gathers between his wings, or over his open hand.
-          const part = a.t / a.windup, ring = a.shape === 'nova', far = ring ? rand(.9, 1.9) * (1.2 - part * .6) : .25, way = rand(0, TURN);
-          spit(particles(), f.x + Math.cos(way) * far, f.y + Math.sin(way) * far, ring ? rand(.2, 1.4) : 2.3, 1 + 2 * part, { dirX: -Math.cos(way) * (ring ? 2 : 0), dirY: -Math.sin(way) * (ring ? 2 : 0), speed: .7, up: 1.6, gravity: -2 });
-          if (Math.random() < dt * (6 + part * 18)) flash(f.x + Math.cos(f.facing) * .3, f.y + Math.sin(f.facing) * .3, ring ? 1 : 2.3, .25 + part * (ring ? .9 : .5));
+          const part = a.t / a.windup, ring = a.shape === 'nova', cold = a.magic === 'frost', far = ring ? rand(.9, 1.9) * (1.2 - part * .6) : .25, way = rand(0, TURN);
+          spit(particles(), f.x + Math.cos(way) * far, f.y + Math.sin(way) * far, ring ? rand(.2, 1.4) : 2.3, 1 + 2 * part, { dirX: -Math.cos(way) * (ring ? 2 : 0), dirY: -Math.sin(way) * (ring ? 2 : 0), speed: .7, up: 1.6, gravity: -2, cold });
+          if (Math.random() < dt * (6 + part * 18)) flash(f.x + Math.cos(f.facing) * .3, f.y + Math.sin(f.facing) * .3, ring ? 1 : 2.3, .25 + part * (ring ? .9 : .5), cold);
         }
       },
       /** Under everyone. */
-      low(ctx, sx, sy, unit) { for (const ring of rings) blaze(ctx, ring, sx, sy, unit, false); },
+      low(ctx, sx, sy, unit) {
+        for (const field of fields) {
+          rink(ctx, field, sx, sy, unit);
+          spiky(ctx, field, sx, sy, unit, false);
+        }
+        for (const pull of pulls) pit(ctx, pull, sx, sy, unit);
+        for (const ring of rings) blaze(ctx, ring, sx, sy, unit, false);
+      },
+      /** Where fire is about to come up, and how soon, for the circles on the sand (showcase-magic.js): `fire` is how far it burns. */
+      marks: duel => duel.fighters.filter(({ dead, action: a }) => !dead && a?.blow === 'pillars' && a.t < a.windup)
+        .flatMap(f => (f.action.marks ?? duel.fighters.filter(o => o.team !== f.team && !o.dead)).map(({ x, y }) => ({ x, y, part: f.action.t / f.action.windup, fire: window.HadesShowcaseDemon.BURNS }))),
       /** Over everyone. */
       high(ctx, sx, sy, unit) {
+        for (const field of fields) spiky(ctx, field, sx, sy, unit, true);
         for (const ring of rings) blaze(ctx, ring, sx, sy, unit, true);
+        for (const pull of pulls) winding(ctx, pull, sx, sy, unit);
+        for (const column of columns) pillar(ctx, column, sx, sy, unit);
         ctx.save();
         for (const { x, y, z, size, age, life } of mists) if (age > 0) {
           const t = age / life, r = unit * size * (.6 + t), cx = sx(x), cy = sy(y, z), soft = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
@@ -168,7 +324,7 @@
         }
         ctx.restore();
       },
-      clear() { [flocks, rings, mists] = [[], [], []]; }
+      clear() { [flocks, rings, mists, fields, pulls, columns] = [[], [], [], [], [], []]; }
     };
   }
 
