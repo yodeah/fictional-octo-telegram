@@ -1,10 +1,10 @@
 ---
 title: Choose weapon and shield separately for the custom gladiator
-status: in-progress
+status: done
 depends_on: [276]
 priority: 54.1
 tokens: 120k
-tags: [open-issue, in-progress]
+tags: [done]
 source: docs/modular-shields-progress.md
 ---
 

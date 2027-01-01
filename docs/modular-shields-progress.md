@@ -1,6 +1,6 @@
 # Modular shields: progress
 
-**Status:** in progress · branch `claude/modular-shields` in `.claude/worktrees/modular-shields`, from `82135d9` · issue [279](../issues/279-modular-shields.md)
+**Status:** done, live as `74551e1` · branch `claude/modular-shields` in `.claude/worktrees/modular-shields`, from `82135d9` · issue [279](../issues/279-modular-shields.md)
 
 **Scope:** sword, axe and flail each with Varro's tall, Astrid's round or Drusus's round shield (nine pairs) in the 3D showcase creator. Hammer, twin blades and
 crossbow keep their sets, empty hands stays a neutral preview. Named fighters, enemies, clips, timing and the original results don't change.
@@ -12,7 +12,7 @@ crossbow keep their sets, empty hands stays a neutral preview. Named fighters, e
 - [x] A · Baseline recorded and the earlier investigation checked against HEAD
 - [x] B · Any of the three shields assembled onto any of the three rigs: transform, normals, triangles, bounds, cache. Defaults take the old path
 - [x] C · Rules, weight, blows with the shield, contact surface and fallen shield follow the shield that is drawn. Selector, portrait, save and reload
-- [ ] D · Tests and coverage, nine pairs looked at in 3D, phone and desktop, a finished team bout, docs, commit, live check
+- [x] D · Tests and coverage, nine pairs looked at in 3D, phone and desktop, a finished team bout, docs, commit, live check
 
 ## Decisions
 
@@ -37,4 +37,8 @@ foreign shield would end up to .2 sunk or afloat, as the three differ in depth, 
 - Played to the end on the page: axe with tall shield in a 2 v 2 (25.8 s, 375 × 812), flail with tall shield against Brutus, sword with Drusus's shield against Azramel, axe with tall shield against Corvin. No errors.
 - **Not measured:** real frames per second and play at normal speed. The browser pane was hidden and held the page at 1 fps, so the page was driven on a virtual clock. No iPhone check.
 
-**Next:** commit hook, push, Pages run, live page, then close issue 279.
+**2027-01-01 13:00 +0100 · D done.** `74551e1` passed the hook: 1,148 tests, 172 of 172 changed lines covered. Pushed to `main`, Pages run 53135180063 succeeded, and the six changed page
+files served live equal the commit. On the live page a flail with Varro's shield fought Kalypso to the end (42.1 s, no errors). A new shade, a hunt and a finished Fight Sim bout were checked
+in the preview beforehand.
+
+**Left:** look at it at normal speed on a desktop and an iPhone. [280](../issues/280-blades-behind-shields.md) is the only follow-up.

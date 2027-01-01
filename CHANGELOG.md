@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-01 13:00 +0100 · Your shield comes along
+
+A shield you picked yourself stays with your gladiator when you switch between sword, axe and flail. Fighters saved before today keep the shield their weapon always had.
+
+**Check:** choose **Edit fighter** in the [showcase](https://yodeah.github.io/fictional-octo-telegram/idle/showcase.html?view=3d), take the sword with **Drusus’s round shield**, then change to the axe. The shield stays.
+
 ### 2027-01-01 12:53 +0100 · Any shield with sword, axe or flail
 
 Your own gladiator now chooses weapon and shield separately. Carry Varro’s tall shield, Astrid’s round one or Drusus’s round one with a sword, an axe or a flail. The shield changes how you block, how hard you shove and where a blade stops.
