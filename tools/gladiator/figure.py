@@ -8,6 +8,7 @@ import body
 import bow
 import brawler
 import demon
+import fists
 import flail
 import gear
 import kalypso
@@ -25,6 +26,7 @@ OUTFITS = {'gladius': (legionary.dress, legionary.carry, legionary.BUILD, None),
            'knight': (knight.dress, knight.carry, knight.BUILD, knight.under),
            'wizard': (wizard.dress, wizard.carry, wizard.BUILD, wizard.under),
            'bow': (bow.dress, bow.carry, bow.BUILD, None),
+           'fists': (fists.dress, fists.carry, fists.BUILD, None),
            'demon': (demon.dress, demon.carry, demon.BUILD, demon.under)}
 SHIELD = ('Shield face', 'Shield back', 'Shield rim', 'Boss', 'Grip bar')
 
@@ -119,6 +121,10 @@ def stand(pose):
         # The left fist is round the stave. The right one has the string across it, or the arrow or the dagger once it is off the string.
         up, along = (unit(vec(x, -y, z)) for x, y, z in (pose['bow']['side'], pose['bow']['fist']))
         s.aim, s.board = unit(up + (along - up) * pose['bow']['off']), np.stack([s.board[:, 0], up, s.board[:, 2]], axis=1)
+    elif weapon == 'fists':
+        # Each closes round its own thumb's way, as there is nothing in it.
+        right, thumb = fists.across(s, 'R', s.aim), fists.across(s, 'L', unit(s.j['off']))
+        s.aim, s.board = right, np.stack([s.board[:, 0], thumb, s.board[:, 2]], axis=1)
     elif pose.get('drawn'):
         # A dagger in the right hand: the left one alone is round the bow, where a shield's bar would lie.
         x, y, z = pose['bow']['aim']

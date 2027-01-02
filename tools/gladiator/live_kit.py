@@ -17,6 +17,7 @@ import arbalest
 import bow
 import brawler
 import demon
+import fists
 import flail
 import gear
 import kalypso
@@ -299,6 +300,12 @@ KITS = {
         'nets': {'Stave': Rope(beside), 'Bow horns': On('Stave'), 'String': Rope(halves)}, 'bow': ('Stave', 'Bow horns', 'String'),
         # What he strikes with is the dagger or the upper limb.
         'edges': [(3, 0, .74), (0, .1, 1.17)], 'wakes': lambda pose: [bool(pose.get('wake') and pose.get('drawn')), bool(pose.get('wake') and not pose.get('drawn'))]
+    },
+    'fists': {
+        # Nothing is held: what goes with each hand is the linen round it, and what cuts the air is as wide as the fist. Saved without a body, as the bow is.
+        'held': lambda s, pose: [(affine(axes, at), False) for axes, at in fists.grips(s)], 'hands': 'RL', 'shield': None, 'hanging': lambda s, fields, pose: {}, 'bare': True,
+        'pieces': {'Hand wrap': [0, 1]}, 'nets': {},
+        'edges': [(0, -.10, .10), (1, -.10, .10)], 'wakes': lambda pose: [bool(pose.get('wake') and pose.get('by') == side) for side in ('right', 'left')]
     },
     'demon': {
         'held': lambda s, pose: [grip(s, pose)], 'hands': 'R', 'shield': None, 'hanging': winged, 'size': 1.15,

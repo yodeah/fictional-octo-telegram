@@ -6,7 +6,7 @@ import { plain } from './showcase-harness.ts';
 
 const { HadesLiveModel: Model, HadesLiveCreator: Creator, HadesLiveForge: Forge, HadesLiveShield: Shield } = scope;
 type Piece = [group: string, name: string, first: number, count: number, corners: number];
-const BYTES = 28, FULL = 32767, rigs = ['gladius', 'maul', 'axe', 'blades', 'flail', 'arbalest', 'knight', 'wizard', 'bow'], bodies = ['woman', 'between'];
+const BYTES = 28, FULL = 32767, rigs = ['gladius', 'maul', 'axe', 'blades', 'flail', 'arbalest', 'knight', 'wizard', 'bow', 'fists'], bodies = ['woman', 'between'];
 const kinds = (model: any) => plain(model.pieces.map(([group, name]: Piece) => `${group} ${name}`)) as string[];
 const mine = (model: any, name: string): Piece => model.pieces.find((piece: Piece) => piece[1] === name);
 

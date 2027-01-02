@@ -5,7 +5,7 @@ The log of [game-3d-plan.md](game-3d-plan.md). Read this first when you pick the
 **Now:** steps 1 to 3 are done. The user allowed 3D hunts on 2027-01-01, **without a switch**, and said that the monsters' names and looks don't matter and that missing assets may now be
 developed, reusing what is there.
 
-**Next:** what still keeps a hunt in 2D, in this order: bare hands, the sling. After that, armor: every one is drawn as the same leather.
+**Next:** what still keeps a hunt in 2D: the sling. After that, armor: every one is drawn as the same leather.
 
 **Open for the user:** the [iPhone check](game-3d-plan.md#before-stage-1-one-look-on-the-iphone). No frame rate from a real phone yet.
 
@@ -15,7 +15,7 @@ developed, reusing what is there.
 - [x] 2 · Sword without a shield ([282](../issues/282-sword-without-shield.md))
 - [x] 3 · Hunts in 3D, for everybody ([283](../issues/283-hunts-in-3d.md))
 - [ ] 4 · Goblins and skeletons as new enemies ([284](../issues/284-goblins-in-the-temple.md)): not needed for 3D any more, as they stand in for the enemies there are
-- [ ] 5 · Wake with the rusty sword ([285](../issues/285-wake-with-a-rusty-sword.md)): until then the first kill, with bare hands, is in 2D
+- [ ] 5 · Wake with the rusty sword ([285](../issues/285-wake-with-a-rusty-sword.md)): until then the first kill is a fist fight, in 3D too
 
 ## Good to know
 
@@ -31,6 +31,8 @@ developed, reusing what is there.
   every recipe by itself. A piece of metal that is new there needs its brightness in `METALS` of `live-creator.js`, or the tier's color does not show.
 - **A new fighter that only the creator's figure uses** is the archer: moves in `bow.cjs`, a line in `makers` and `solid` of `clips.cjs`, things in `bow.py`, `KITS` with `bare: True` (the rig is saved without a body),
   `OUTFITS`, `SETS`, then `lists`, `reaches`, `HOLDS` and `men` in the engine, and `HELD`. Not in `modelled`, or he joins the showcase's line-ups.
+- **Changed blows need only the rig:** `python3 tools/gladiator/live.py fists`, 23 s. The three bodies on it (`creator.py`) only change with the guard or the things he wears.
+- **Does a punch touch?** Measure from the fist to the face as it was drawn just *before* the hit: in the picture of the hit his head is already on its way back. `live-fists.test.ts` does.
 - **Check the knees before Blender runs.** `live-limbs.test.ts` refuses a knee whose halves turn away from each other. A stance with the hips far round needs `open` and `rearKnee` to match, and maybe a kick of its own.
 - **Another rig for the creator's bodies:** add it to `SETS` in `tools/gladiator/creator.py` and run only that one for all three, `… --python tools/gladiator/creator.py -- knight woman-knight between-knight`. Under half a minute each.
 - **Another body:** an entry in `BUILDS` there, and its name for `body` in `idle/src/rules/figures.ts`. `live-bodies.test.ts` holds each against the man's.
@@ -95,3 +97,12 @@ developed, reusing what is there.
 
 - Played a sword hunt as a woman in Chrome at 1280 × 800 and 375 × 812. Reconnected with the hunt page missing on desktop and the fighter missing on mobile. Both switched back to 3D and reopened offline from cache.
 - The arena has separate small and large textures. An offline visit still needs the versions requested by the frame at startup.
+
+**2027-01-02 17:47 +0100 · Bare hands.** A shade without a weapon boxes, in all three bodies. That is the first kill of the game.
+
+- **Moves of his own:** jab, cross, hook, body shot, uppercut, overhand, kick, and the shared reactions. Linen on both hands.
+- **Punches find the face.** Blows are drawn for a man in his guard, and a fist has no blade to make up for one who rears back. It follows the head as last seen: 6 punches in 171 miss it by more than a hand, where it used to be 23 in 178.
+- **Flash and blood at the jaw or the ribs,** not at the belt. Weapons are as they were; `lands` in `lists` would do the same for them.
+- A shield worn with bare hands is not shown, as with two-handed weapons.
+- Against the named fighters he beats the goblin and the skeleton only. Not balanced, and in a hunt it does not matter.
+- **Not done:** he is not in the showcase's editor.

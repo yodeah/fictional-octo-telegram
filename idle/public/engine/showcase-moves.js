@@ -19,6 +19,8 @@
   const PAST = .12, FACES = .30, STAYS = .12, LEAVES = .26;
   // Above this speed he runs, and below that he stands: in between he goes in his guard, if he has a clip of that.
   const STROLL = 2.8, IDLE = .25;
+  // How high a man's hips and his head are, and how far ahead of his feet the head is as he stands in his guard.
+  const HIPS = 1.2, HEAD = 2.45, LEANS = .26, SKIN = .2;
   // How far a kick drives a shield back into its bearer.
   const SLAMS = .32;
   const airOf = lift => 2 * Math.sqrt(2 * lift / GRAVITY);
@@ -50,24 +52,36 @@
 
     const rivalOf = f => duel.fighters.filter(o => o.team !== f.team && !o.dead).sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0];
 
+    // How far up from his hips to his head that is, and the place there.
+    const heightOf = lands => clamp((lands - HIPS) / (HEAD - HIPS), 0, 1), between = ({ hips, head }, up) => hips.map((v, i) => v + (head[i] - v) * up);
+
+    // Where of a man a blow is meant for that `lands` at one height: between his hips and his head, as he was last seen, from the place the game has him at.
+    // In his guard that is what the blow was drawn for, but he may be rearing back, or reeling.
+    function aimed({ seen }, lands, cos, sin) {
+      if (!lands || !seen) return [0, 0];
+      const up = heightOf(lands), [x, y] = between(seen, up);
+      return [x * cos + y * sin + LEANS * up, y * cos - x * sin];
+    }
+
     // A blow is drawn for a man at one distance, straight ahead. What is missing to the real one he makes up while his
     // hips travel in the blow, and gives back as they return.
     function reach(f, state, name, time) {
-      const a = f.action, clip = cast[f.index], { times } = clip.blows[name], marks = clip.marks[name], { room = lineOf(f, name).room } = a;
+      const a = f.action, clip = cast[f.index], { times, contact } = clip.blows[name], marks = clip.marks[name], { leap, lands, room: usual } = lineOf(f, name), { room = usual } = a;
       if (state.action !== a) Object.assign(state, { action: a, aside: [0, 0], rival: duel.fighters[a.rival] ?? rivalOf(f), view: undefined });
       const angle = sideOf(f, state, state.view === undefined ? f.facing : state.view * TURN / 16) * TURN / 16;
       const { rival } = state;
       // The mark is chosen while he still winds up; from there on the blow goes where it goes.
-      if (room && rival && a.t < a.windup * (lineOf(f, name).leap ? 1 : .8)) {
+      if (room && rival && a.t < a.windup * (leap || lands ? 1 : .8)) {
         // Whoever steps out of the way leaves the spot behind it was meant for.
         const his = a.at ? [0, 0] : states[rival.index].shift, x = (a.at ?? rival).x - his[0] - f.x + state.shift[0], y = (a.at ?? rival).y - his[1] - f.y + state.shift[1], cos = Math.cos(angle), sin = Math.sin(angle);
         // What he will still jump himself is not missing, and what his feet still take him back is.
-        const [ends] = Steps.gone(clip.blows[name], clip.blows[name].contact) ?? [0], [now] = Steps.gone(clip.blows[name], time) ?? [0], short = x * cos + y * sin - (ends - now) - room, on = clamp(short - clamp(short, 0, a.leap ?? 0), -.8, .9), side = clamp(y * cos - x * sin, -.6, .6);
+        const [ends] = Steps.gone(clip.blows[name], clip.blows[name].contact) ?? [0], [now] = Steps.gone(clip.blows[name], time) ?? [0], [farther, beside] = a.at ? [0, 0] : aimed(states[rival.index], lands, cos, sin), short = x * cos + y * sin + farther - (ends - now) - room, on = clamp(short - clamp(short, 0, a.leap ?? 0), -.8, .9), side = clamp(y * cos - x * sin + beside, -.6, .6);
         state.aside = [on * cos - side * sin, on * sin + side * cos];
       }
+      // What must touch one spot has all of it behind him as it lands, whatever his hips do after that.
       const i = Math.max(0, times.findLastIndex(t => t <= time)), next = Math.min(times.length - 1, i + 1);
       const part = next > i ? clamp((time - times[i]) / (times[next] - times[i]), 0, 1) : 0;
-      const hip = marks[i][0] + (marks[next][0] - marks[i][0]) * part, far = Math.max(...marks.map(m => m[0]));
+      const hip = marks[i][0] + (marks[next][0] - marks[i][0]) * part, far = lands ? marks[Math.max(0, times.findIndex(t => t >= contact - 1e-6))][0] : Math.max(...marks.map(m => m[0]));
       const gone = clamp((hip - marks[0][0]) / Math.max(.01, far - marks[0][0]), 0, 1);
       state.gone = gone;
       return [state.aside[0] * gone, state.aside[1] * gone];
@@ -236,8 +250,10 @@
       state.name = name;
       state.body = [body[0] + restX, body[1] + restY];
       state.next = f.dead ? [restX, restY] : clip.blows[name] ? state.body : [restX, restY];
+      const over = [x + ahead * Math.cos(turn) - aside * Math.sin(turn), y + ahead * Math.sin(turn) + aside * Math.cos(turn)];
+      state.seen = { hips: [body[0] + restX, body[1] + restY], head: over.map((v, i) => v + state.shift[i]) };
       // The numbers hang clear of the crest.
-      const head = [x + ahead * Math.cos(turn) - aside * Math.sin(turn), (y + ahead * Math.sin(turn) + aside * Math.cos(turn)) * K - high * Z - air - CREST];
+      const head = [over[0], over[1] * K - high * Z - air - CREST];
       // The renderer keeps the shadow of what is up in the air down on the floor.
       return Object.assign(image, { x: image.at[0] + x, y: image.at[1] + y * K - air, air, head });
     }
@@ -260,7 +276,9 @@
       if (e.opening) states[victim.index].stunned = false;
       // How long he has other things to do than to fight back: flying, stumbling or getting up from his knee.
       const down = Math.max(air && air + .25, held.includes(clip) ? clips.blows[clip].seconds - .06 : 0);
-      return { name, line, down, lasts: clips.blows[clip].seconds, impact: Shield.impactOf(cast[by.index].blows[name].impact, line, by.kit.shield) };
+      // On the side of him it comes from, wherever his head has got to.
+      const { seen } = states[e.who], [x, y] = line.lands && seen ? between(seen, heightOf(line.lands)) : [];
+      return { ...x !== undefined && { contact: { x: victim.x + x - e.dirX * SKIN, y: victim.y + y - e.dirY * SKIN, z: line.lands } }, name, line, down, lasts: clips.blows[clip].seconds, impact: Shield.impactOf(cast[by.index].blows[name].impact, line, by.kit.shield) };
     }
 
     /** Whether he keeps his feet where they are for a guard. */

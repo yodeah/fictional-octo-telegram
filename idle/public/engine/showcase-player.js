@@ -38,6 +38,8 @@
       if (blow?.slams) [e, parted] = [{ ...e, type: 'block', x: duel.fighters[e.who].x, y: duel.fighters[e.who].y }, { ...blow.slams, hold: blow.impact.freeze }];
       // The blows have their own smear, where the game would paint its own weapon's over them. A blunt one leaves no cut.
       // What a shield stops throws its sparks where they touched (showcase-sparks.js), not where the game thinks.
+      // Flash and blood begin at the fist.
+      if (blow?.contact) e = { ...e, contact: blow.contact };
       if (!quiet.includes(e.type)) Render.onEvent({ ...e, ...e.opening && { heavy: true }, ...blow?.line.kind === 'blunt' && { kick: true }, ...parted?.spot && { sparks: 0 } }, duel);
       // His own word for it, where the game has one.
       if (e.type === 'broken') Render.onEvent({ type: 'interrupt', who: e.who }, duel);

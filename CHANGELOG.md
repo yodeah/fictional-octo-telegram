@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-02 17:47 +0100 · Bare hands in 3D hunts
+
+A shade without a weapon now boxes its hunts in 3D, from the very first kill of the game: jabs, crosses, hooks, body shots, uppercuts, a heavy overhand and a kick. Punches go for the jaw or the ribs, and flash and blood begin there. Only slings are still fought in the old arena.
+
+**Check:** take the weapon out of the main hand in the **Pack**, open **Hunt** and watch a few kills in **Full screen**.
+
 ### 2027-01-02 08:54 +0100 · Back to 3D when you reconnect
 
 If you start a hunt offline with a fighter you haven’t downloaded yet, you can leave the hunt open. When you reconnect, the fight switches to 3D as soon as the fighters and arena are ready.

@@ -19,6 +19,8 @@
     wizard: { fighter: 'wizard', names: ['Isidor', 'Ambros'], arms: 'Staff & magic', weapon: 'wizardstaff', shield: 'none', pace: 3.6, hp: 560, alone: 430 },
     // Only as somebody's own gladiator: he has no body but that one (tools/gladiator/bow.py), so he is not in `modelled`.
     bow: { fighter: 'bow', names: ['Archer', 'Archer'], arms: 'Bow & arrows', weapon: 'longbow', shield: 'none', pace: 4, hp: 560, alone: 600 },
+    // The same goes for whoever has nothing in his hands (tools/gladiator/fists.py).
+    fists: { fighter: 'fists', names: ['Brawler', 'Brawler'], arms: 'Bare hands', weapon: 'barehands', shield: 'none', pace: 4.6, hp: 620, alone: 700 },
     demon: { fighter: 'demon', names: ['Azramel', 'Malphas'], arms: 'Long sword & hellfire', weapon: 'demonsword', shield: 'none', pace: 4, against: [310, 310, 660, 1110] }
   };
   for (const one of Object.values(men)) one.attributes = window.HadesShowcaseAttributes.defaults();

@@ -7,7 +7,7 @@ import { browser, plain } from './showcase-harness.ts';
 
 type Matrices = Float32Array;
 interface Clip { count: number; loop: boolean; times: number[]; seconds: number }
-const FIGHTERS = ['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades', 'knight', 'wizard', 'demon', 'skeleton', 'goblin', 'lesser', 'bow'], MOMENTS = 300, FRAME = 1000 / 60;
+const FIGHTERS = ['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades', 'knight', 'wizard', 'demon', 'skeleton', 'goblin', 'lesser', 'bow', 'fists'], MOMENTS = 300, FRAME = 1000 / 60;
 const UNSEEN: Record<string, number> = { arbalest: 27, bow: 26 };
 // The legs' bones as tools/gladiator/live.py numbers them.
 const LEGS = [[15, 16, 17], [22, 23, 24]] as const;

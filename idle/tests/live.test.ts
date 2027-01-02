@@ -18,12 +18,12 @@ async function begin({ search = '?bout=sword-blades&view=3d', ...options }: Para
 }
 const until = async (done: () => boolean) => { for (let i = 0; i < 4000 && !done(); i++) await settle(); assert.ok(done()); };
 
-for (const fighter of ['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades', 'knight', 'wizard', 'demon', 'skeleton', 'goblin', 'lesser', 'bow']) test(`GIVEN the shipped model of ${fighter} WHEN it is read THEN it has every move of the pictures and stands where they do`, async () => {
+for (const fighter of ['gladius', 'maul', 'flail', 'arbalest', 'axe', 'blades', 'knight', 'wizard', 'demon', 'skeleton', 'goblin', 'lesser', 'bow', 'fists']) test(`GIVEN the shipped model of ${fighter} WHEN it is read THEN it has every move of the pictures and stands where they do`, async () => {
   const { scope } = browser(), model = await scope.HadesLiveModel.load(fighter);
   assert.equal(await scope.HadesLiveModel.load(fighter), model);
   // Who was never baked has no pictures to be held against.
   const baked = new URL(`../public/sprites/showcase/${fighter}/index.json`, import.meta.url);
-  assert.equal(existsSync(baked), fighter !== 'bow' && !(fighter in scope.HadesShowcaseLineup.modelled));
+  assert.equal(existsSync(baked), !['bow', 'fists'].includes(fighter) && !(fighter in scope.HadesShowcaseLineup.modelled));
   const index = existsSync(baked) ? JSON.parse(readFileSync(baked, 'utf8')) : { marks: {}, blows: {}, sheets: {} };
   // The models go ahead of the pictures: they have moves of their own, and some in another shape.
   const own = moves.of(model.rig ?? fighter), ahead = (name: string) => own.find(clip => clip.name === name)!.ahead;

@@ -234,7 +234,8 @@
         else if (e.type === 'swing' && e.shape === 'slam') pound(f.x + Math.cos(e.angle) * e.reach, f.y + Math.sin(e.angle) * e.reach, 1);
         else if (e.type === 'hit' && e.dirX !== undefined) {
           const { push = 0 } = impact ?? {};
-          if (CLAD.includes(f.weapon)) {
+          // A fist in the face strikes no iron.
+          if (CLAD.includes(f.weapon) && !e.contact) {
             // Out of the plate, back at whoever struck it.
             spit(particles, f.x - e.dirX * .35, f.y - e.dirY * .35, 1.25, 8 + push * 9, { dirX: -e.dirX, dirY: -e.dirY, speed: 3.4, wide: 1.3 });
             flash(f.x - e.dirX * .35, f.y - e.dirY * .35, 1.25, .3 + push * .25);

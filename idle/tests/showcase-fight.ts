@@ -48,9 +48,9 @@ export async function bout(sides: string, seed: number, look?: Look) {
   return {
     duel, stage, wits, men, cast, line, step, draw,
     /** One picture on. `told` hears what happened in it. */
-    frame(told: (e: any, parted: any) => void = () => {}) {
+    frame(told: (e: any, parted: any, blow: any) => void = () => {}) {
       if (hold > 1e-6) hold -= FRAME;
-      else step((e: any, blow: any, thrown: boolean, parted: any) => { hold = Math.max(hold, thrown ? blow?.impact.freeze ?? .02 : 0, parted?.hold ?? 0); told(e, parted); });
+      else step((e: any, blow: any, thrown: boolean, parted: any) => { hold = Math.max(hold, thrown ? blow?.impact.freeze ?? .02 : 0, parted?.hold ?? 0); told(e, parted, blow); });
       draw();
     }
   };

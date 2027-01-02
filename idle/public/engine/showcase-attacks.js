@@ -17,6 +17,7 @@
   // leap     how far he throws himself forward in the windup; back: how far he gives ground in it instead; pull: hauls the man in; lift: how high it throws him;
   // opens    seconds his shield hangs low; bursts: the same, if the shield has stopped it; feints: the moment at which a shield goes up to meet it, though it comes in below; hits: 2 sweeps two men; stops: knocks a windup out of his hands
   // meets    the moment in its clip when the blade touches a raised shield; without it, as it would land. drags: how long before it lands it takes hold of the shield
+  // lands    how high above the sand it hits, so that flash and blood begin there; without it, at the belt
   // off      how much farther away a shield stops him than the man behind it would, so that it meets the middle of the blade
   // with     what he strikes with, if not with his weapon (showcase-shield.js has the weights); rides: kilograms of himself that he throws in behind it
   // magic    what kind it is (showcase-spells.js); freezes: how long it locks him in ice; drains: share of damage returned as health; speed: of this shot alone
@@ -75,6 +76,16 @@
       shove: { room: 1.85, leap: .5, damage: 6, stance: 34, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, often: 1.3, likes: { near: 2, winding: 2 } },
       whip: { room: 2.1, from: 1.1, leap: .4, with: 'bow', damage: 13, stance: 26, hurt: 'turn', falls: 'back', kind: 'blunt', guard: 'right', often: 1.3, likes: { winding: 1.5 }, after: ['dagger', 'shove'] },
       kick: { room: 2.1, damage: 6, stance: 30, unblockable: true, opens: 1, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { near: 1.5, guarding: 1.5 } }
+    },
+    // Bare hands: he has to get inside everybody else's reach, and once he is there one punch brings the next.
+    fists: {
+      jab: { room: 2.15, lands: 2.34, damage: 5, stance: 12, hurt: 'rock', falls: 'back', kind: 'blunt', stops: true, often: 1.3, likes: { far: 1.5, winding: 2.5 } },
+      cross: { room: 2.1, lands: 2.3, damage: 12, stance: 24, hurt: 'rock', falls: 'back', kind: 'blunt', often: 1.2, likes: { reeling: 1.5 }, after: ['jab', 'body'] },
+      hook: { room: 1.85, leap: .4, lands: 2.38, damage: 13, stance: 28, hurt: 'turn', falls: 'knees', kind: 'blunt', guard: 'right', likes: { near: 1.5 }, after: ['cross', 'body'] },
+      body: { room: 1.9, leap: .3, lands: 1.58, damage: 11, stance: 22, hurt: 'fold', falls: 'knees', kind: 'blunt', likes: { guarding: 2, near: 1.3 }, after: ['jab', 'hook'] },
+      upper: { room: 1.88, leap: .4, lands: 2.18, damage: 17, stance: 38, lift: .2, hurt: 'rock', falls: 'back', kind: 'blunt', likes: { near: 1.5, reeling: 1.5 }, after: ['body', 'hook'] },
+      overhand: { room: 2.02, leap: .6, lands: 2.4, damage: 24, stance: 46, heavy: true, hurt: 'knee', falls: 'knees', kind: 'blunt', guard: 'high', often: .8, likes: { reeling: 3 }, after: ['kick', 'cross'] },
+      kick: { room: 2.1, damage: 6, stance: 30, unblockable: true, opens: 1, hurt: 'fold', falls: 'back', kind: 'blunt', stops: true, likes: { guarding: 1.5 } }
     },
     axe: {
       cleave: { room: 2.6, damage: 31, stance: 50, heavy: true, hurt: 'rock', falls: 'back', guard: 'high', likes: { reeling: 3, far: 1.3 }, after: ['hook'] },
@@ -144,6 +155,8 @@
     lone: { weapon: 'lonesword', like: 'gladius', reach: 2.95, alt: { reach: 2.8 } },
     gladius: { weapon: 'gladius', reach: 2.95, alt: { reach: 2.8 } }, maul: { weapon: 'maul', reach: 2.6, radius: 1.2, alt: { reach: 1.9 } },
     flail: { weapon: 'flail', reach: 3.2, alt: { reach: 2.75 } }, arbalest: { weapon: 'heavycrossbow', reach: 9.8, alt: {} }, bow: { weapon: 'longbow', reach: 9.8, alt: {} },
+    // Under a name of its own, as the Tomb Brute of the catacombs has the fists.
+    fists: { weapon: 'barehands', like: 'gladius', reach: 2.5, alt: { reach: 2.5 } },
     axe: { weapon: 'axe', reach: 3, alt: { reach: 2.7 } }, blades: { weapon: 'sword', reach: 3.1, alt: { reach: 4.5, lunge: 0 } },
     // A greatsword under a name of this page's own: the game would parry with that one now and then, without a blade to be seen (`PARRY` in sim-damage.js).
     knight: { weapon: 'longsword', like: 'greatsword', reach: 3.2, alt: { reach: 2.9 } },

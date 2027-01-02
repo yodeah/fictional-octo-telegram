@@ -143,7 +143,7 @@ Then, in this order, as each is less forgiving than the one before: watched hunt
 
 ## Stage 4 · New weapons, armor and enemies
 
-The game has 25 arena weapons, and every named weapon moves like one of them. Twelve sets of moves cover them all, and seven of those exist. The five in bold are new:
+The game has 25 arena weapons, and every named weapon moves like one of them. Twelve sets of moves cover them all, and seven of those exist. The ones in bold are new:
 
 | Moves | Weapons | New work |
 | --- | --- | --- |
@@ -156,9 +156,10 @@ The game has 25 arena weapons, and every named weapon moves like one of them. Tw
 | **Spear** | Spear, trident, tide lance, pilum | New moves and a throw |
 | **Glaive** | Crescent glaive | New moves |
 | **Katar** | Katar | New moves |
+| **Bare hands** | None | Done: a boxer of his own (`fists.cjs`, `fists.py`) |
 | **Sling** | Sling | New moves |
 
-**Since 2027-01-01** every weapon but the sling has a figure in the hunts: bows with moves of their own, the others made from pieces there are (`engine/live-forge.js`). Spear, trident, tide lance and glaive borrow Corvin's
+**Since 2027-01-01** every weapon but the sling has a figure in the hunts: bows, and since 2027-01-02 bare hands, with moves of their own, the others made from pieces there are (`engine/live-forge.js`). Spear, trident, tide lance and glaive borrow Corvin's
 two-handed moves and the katar Varro's, so the new moves above are still worth making.
 
 **In the order players miss them.** First the staff and the bow, as two of the three paths start with them and stay in 2D until then. Then the spear set (four weapons, two enemies), the
@@ -179,7 +180,7 @@ The 2D arena goes only when nothing uses it any more **and the user says so**.
 
 | Question | Chosen | Instead |
 | --- | --- | --- |
-| How do you get the rusty sword? | You wake with it, and the first kill still drops the Bronze sword | You wake bare-handed and the first kill drops the rusty one. Then the very first fight stays in 2D, as there are no moves for bare hands |
+| How do you get the rusty sword? | You wake with it, and the first kill still drops the Bronze sword | You wake bare-handed and the first kill drops the rusty one. Since bare hands have moves, that fight would be in 3D too |
 | Are goblins new enemies? | Yes: Goblin at level 3, Skeleton at level 8 | They replace the looks of the Restless Shade and the Shade Reaver, whose names and quests then no longer fit |
 | Where do 3D hunts take place? | In the lava arena, everywhere | 3D fighters on the painted 2D maps; the light on them was made for lava |
 | Is 3D on for everyone at once? | Yes: the user chose that on 2027-01-01, without a switch | A switch on the hunt window, off until the iPhone check |

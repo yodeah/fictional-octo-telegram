@@ -182,6 +182,17 @@ const within = (hand, shoulder) => {
   return far > most ? add(shoulder, span, most / far) : hand;
 };
 
+// Empty hands (`fist`): each goes where the keys have it, its elbow hanging under it or lifted out to the side by `wingR` and `wingL`.
+const tucked = ({ chest, wingR, wingL }, side) => {
+  const wing = side > 0 ? wingR : wingL, out = side * (.35 + 1.5 * wing);
+  return [-.25 - Math.sin(chest) * out, Math.cos(chest) * out, -1 + 1.15 * wing];
+};
+// Where the thumb of a fist is: toward the shoulder, as the arm bends, and from there turned inward round the forearm by `roll`.
+const thumb = (shoulder, elbow, hand, roll) => {
+  const fore = unit(sub(hand, elbow)), up = sub(shoulder, elbow), rest = unit(add(up, fore, -dot(up, fore)));
+  return add(rest.map(v => v * Math.cos(roll)), cross(rest, fore), Math.sin(roll));
+};
+
 // The skeleton for one set of channels, in the joints the rig would give.
 function skeleton(c, y = 0) {
   const hips = [c.x, y, c.z];
@@ -195,14 +206,14 @@ function skeleton(c, y = 0) {
   const [hipL, hipR] = pair(hips, c.hips, .21, 0);
   const [shoulderL, shoulderR] = pair(add(chest, [0, 0, .11]), c.chest, .48, c.bank);
   const blade = c.heft === undefined ? way(c.bladeTurn, c.bladeLift) : c.yaw === undefined ? circle(c.plane, c.heft) : way(c.yaw, c.heft);
-  let right = c.heft === undefined ? add(shoulderR, way(c.handTurn, c.handLift), c.reach) : [c.anchor + c.handX, c.handY, c.handZ];
+  let right = c.fist ? [c.anchor + c.handX, c.handY, c.handZ] : c.heft === undefined ? add(shoulderR, way(c.handTurn, c.handLift), c.reach) : [c.anchor + c.handX, c.handY, c.handZ];
   let left = [c.anchor + c.shieldX, c.shieldY, c.shieldZ];
   let nock = c.bowX !== undefined && [c.anchor + c.bowX, c.bowY, c.bowZ];
   // Where the hands are given against the ground, a body that is thrown about takes them along.
   if (c.follows) {
     const from = c.follows, a = c.chest - from.turn, middle = shoulderL.map((v, i) => (v + shoulderR[i]) / 2);
     const along = spot => { const [x, y, z] = sub(spot, from.at); return add(middle, [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z]); };
-    if (c.heft !== undefined) right = along(right);
+    if (c.heft !== undefined || c.fist) right = along(right);
     left = along(left);
     if (nock) nock = along(nock);
   }
@@ -241,8 +252,8 @@ function skeleton(c, y = 0) {
     right = right.map((v, i) => v + (shoulderR[i] + outR[i] - v) * by);
     left = left.map((v, i) => v + (shoulderL[i] + outL[i] - v) * by);
   }
-  const [elbowR, handR] = limb(shoulderR, right, UPPER, FORE, add(elbowOf(elbows.R, shoulderR, right), PERCH, c.perch ?? 0));
-  const [elbowL, handL] = limb(shoulderL, left, UPPER, FORE, elbowOf(elbows.L, shoulderL, left));
+  const [elbowR, handR] = limb(shoulderR, right, UPPER, FORE, c.fist ? tucked(c, 1) : add(elbowOf(elbows.R, shoulderR, right), PERCH, c.perch ?? 0));
+  const [elbowL, handL] = limb(shoulderL, left, UPPER, FORE, c.fist ? tucked(c, -1) : elbowOf(elbows.L, shoulderL, left));
   // `open` turns the knees out over the feet, for those who stand wide, and `rearKnee` the back one alone, for a leg that kicks from a turned hip.
   const open = c.open ?? 0;
   const legs = [[hipL, [c.leadX, c.leadY ?? -(c.stance ?? .47), c.leadZ], [.8, -.12 - open, .2]], [hipR, [c.rearX, c.stance ?? .52, c.rearZ], [.8, .28 + open + (c.rearKnee ?? 0), .2]]].map(([hip, foot, hint]) => {
@@ -250,7 +261,7 @@ function skeleton(c, y = 0) {
     return { knee, foot: add(ankle, [0, 0, -ANKLE]) };
   });
   const made = { hipL, hipR, footL: legs[0].foot, footR: legs[1].foot, kneeL: legs[0].knee, kneeR: legs[1].knee, waist, chest, neck, head,
-    shoulderL, shoulderR, elbowL, elbowR, handL, handR, aim: aim.map(v => v * 1.38), ...bow && { bow: c.stave ? { ...bow, ...strung(c, bow, handR) } : bow } };
+    shoulderL, shoulderR, elbowL, elbowR, handL, handR, aim: (c.fist ? thumb(shoulderR, elbowR, handR, c.rollR) : aim).map(v => v * 1.38), ...c.fist && { off: thumb(shoulderL, elbowL, handL, -c.rollL) }, ...bow && { bow: c.stave ? { ...bow, ...strung(c, bow, handR) } : bow } };
   return c.spin === undefined ? made : twirled(made, c);
 }
 
@@ -323,7 +334,7 @@ const shouldersOf = c => {
 function animate(name) {
   const blow = blows[name] ?? name;
   const { seconds, keys = {}, gives, once = {}, weapon = 'gladius', shape: strikes, fall, drops, eases = .08 } = blow;
-  const kit = blow.kit ?? kits[weapon], rests = blow.guard ?? kit.guard, heavy = rests.heft !== undefined, both = heavy || rests.bowX !== undefined;
+  const kit = blow.kit ?? kits[weapon], rests = blow.guard ?? kit.guard, heavy = rests.heft !== undefined, both = heavy || rests.bowX !== undefined || !!rests.fist;
   const curves = Object.fromEntries(Object.entries(rests).map(([key, rest]) => {
     // `keys` say where a part is, `gives` how far it is from where the guard has it, or with a third value where it is.
     const track = keys[key] ?? (gives?.[key] ?? []).map(([time, by, spot]) => [time, spot ? by : rest + by]);
@@ -422,7 +433,7 @@ function animate(name) {
       ...j.bow && { bow: { ...j.bow, ...j.bow.stave && { nocked: !(blow.empty && time >= blow.empty[0] && time < blow.empty[1]) }, bolt: !!blow.bolts && time >= blow.bolts[0] && time < blow.bolts[1], span: c.span } },
       ...blow.drawn && time >= blow.drawn[0] && time < blow.drawn[1] && { drawn: true },
       ...fall && { tumble: { turn: falls(time), pivot: blow.pivot ?? 0, limp } },
-      ...kit.drape && { cloth: cloth(time) }
+      ...kit.drape && { cloth: cloth(time) }, ...blow.by && { by: blow.by }
     };
   };
 }

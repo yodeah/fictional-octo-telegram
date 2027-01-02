@@ -442,9 +442,9 @@ public/fight.html ── <script> tags ─────────────�
    older form, are named in `ahead` in `clips.cjs`; `live.test.ts` holds those against the keys instead.
    Paint and shade lie on the vertices: there are no textures.
    A shin and a forearm share the axis across the joint with the half above (`hinged` in `body.py`), and an elbow is carried along by its arm (`elbowOf` in `blows.cjs`), so neither jumps
-   to the other side however far it bends. `live-limbs.test.ts` holds every limb of all thirteen at 300 moments of every clip.
+   to the other side however far it bends. `live-limbs.test.ts` holds every limb of all fourteen at 300 moments of every clip.
 
-   - `tools/gladiator/creator.py` builds the neutral figure and fits it to the nine weapon rigs, as a man (`custom-SET`), a woman (`woman-SET`) and a build between them (`between-SET`). Run it in Blender after the original models.
+   - `tools/gladiator/creator.py` builds the neutral figure and fits it to the ten weapon rigs, as a man (`custom-SET`), a woman (`woman-SET`) and a build between them (`between-SET`). Run it in Blender after the original models.
      `body` in a look names the last two; only the game's hunts do, by the shade's gender. `custom.bin` includes the neutral pose. Each `SET.bin` of a body ends at the triangles and uses the named rig's motion through `live-model.js`.
      The accompanying JSON names the pieces, their vertex and triangle ranges, rest transforms and cloth nets. The short rag rides the waist,
      thighs and the rig's own cloth. The cropped cap, swept hair and knot ride the head. The braid follows the head and upper spine with some of Astrid's or Kalypso's hair motion where available.
@@ -460,6 +460,8 @@ public/fight.html ── <script> tags ─────────────�
    - The archer (`bow.cjs`, `bow.py`) is on that body only, so his rig is saved without one (`bare` in `live_kit.py`) and he is missing from `modelled`. In `blows.cjs` a pose with `stave` is measured from the bow in
      his left hand: the right one is on the string, at the quiver (`fetch`) or `free`, and an arrow that `stays` waits on the string while he has the dagger out. A blow's `high` is where its arrow leaves the bow (`level` in
      `showcase-player.js`). One that `draws` is never begun, and is given up, while he is `pressed`: somebody stands next to him, strikes at him from near or has just hit him (`showcase-attacks.js`).
+   - The boxer (`fists.cjs`, `fists.py`) is on that body only too. His weapon is `barehands`, as `fists` are the Tomb Brute's. A blow is thrown `by` the left or the right fist, each with a held bone of its own. A blow in `lists`
+     that `lands` at a height is aimed at that part of the man as he was last seen, rearing back or reeling (`aimed` in `showcase-moves.js`), has all its reach as it touches, and its `contact` is where flash and blood begin.
    - `tools/gladiator/skeleton.py` builds the skeleton in Blender from the legionary's rig and exported motion.
      Its collarbones run from the breastbone to the arm pivots. The shield and sword keep their original grip and reach.
      `skeleton.cjs` extends the windup and recovery around the fast strike. The six pairs of ribs each have their

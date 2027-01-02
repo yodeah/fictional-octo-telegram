@@ -8,11 +8,11 @@
   // For so long after a hit nobody has his guard together again.
   const FLINCH = .25;
   // The one table of weights, in kilograms, as the moves are made with them (tools/gladiator/weights.cjs). Behind a shield is an arm.
-  const KILOS = { gladius: 1.4, scutum: 11, maul: 13, flail: 1.6, ball: 4.2, round: 4.5, arbalest: 12, axe: 3, sword: 1.5, longsword: 2.4, dagger: .6, staff: 2.8, greatsword: 3, bow: 1.2 }, ARM = 3;
+  const KILOS = { gladius: 1.4, scutum: 11, maul: 13, flail: 1.6, ball: 4.2, round: 4.5, arbalest: 12, axe: 3, sword: 1.5, longsword: 2.4, dagger: .6, staff: 2.8, greatsword: 3, bow: 1.2, fist: .7 }, ARM = 3;
   // What stands behind a shield he strikes with, besides the kilograms above (`behind` in weights.cjs), and how long any hit holds the picture at least.
   const BEHIND = { scutum: 12, round: 9 }, HANGS = .03;
   // What a fighter strikes with, if the blow does not say `with`.
-  const HOLDS = { skeleton: 'gladius', gladius: 'gladius', lone: 'gladius', maul: 'maul', flail: 'ball', arbalest: 'dagger', bow: 'dagger', axe: 'axe', blades: 'sword', knight: 'longsword', wizard: 'staff', demon: 'greatsword' };
+  const HOLDS = { skeleton: 'gladius', gladius: 'gladius', lone: 'gladius', maul: 'maul', flail: 'ball', arbalest: 'dagger', bow: 'dagger', fists: 'fist', axe: 'axe', blades: 'sword', knight: 'longsword', wizard: 'staff', demon: 'greatsword' };
 
   // Who strikes with more behind it than a man has: how much more his blow counts for whoever stops it.
   const FORCE = { demon: 1.5 };

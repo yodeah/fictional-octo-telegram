@@ -7,7 +7,7 @@ import { item } from './gear.ts';
 import type { Shade } from './shade.ts';
 
 /** What he holds, by the names of the showcase's line-up (engine/showcase-lineup.js). */
-export type FigureWeapon = 'sword' | 'axe' | 'flail' | 'hammer' | 'crossbow' | 'bow' | 'knight' | 'wizard';
+export type FigureWeapon = 'sword' | 'axe' | 'flail' | 'hammer' | 'crossbow' | 'bow' | 'knight' | 'wizard' | 'fists';
 /** The weapons made of other ones' pieces, by their names in engine/live-forge.js. */
 export type FigureShape = 'rapier' | 'khopesh' | 'katar' | 'warhammer' | 'mace' | 'falx' | 'spear' | 'trident' | 'glaive';
 export type FigureShield = 'varro' | 'astrid' | 'none';
@@ -16,7 +16,7 @@ export type FigureMan = 'goblin' | 'skeleton' | 'lesser' | 'sword' | 'axe' | 'fl
 
 export interface HeroFigure {
   name: string; weapon: FigureWeapon; shape?: FigureShape; shield: FigureShield;
-  hair: 'cropped' | 'braided' | 'bald'; paint: { skin: string; hair: string; metal: string };
+  hair: 'cropped' | 'braided' | 'bald'; paint: { skin: string; hair: string; metal?: string };
   torso: boolean; arms: boolean; feet: boolean; head: boolean;
   /** Whose body it is, if not the man's: hers, or a build between the two. */
   body?: 'woman' | 'between';
@@ -33,7 +33,7 @@ const HELD: Partial<Record<string, Held>> = {
   spear: { weapon: 'knight', shape: 'spear' }, tidelance: { weapon: 'knight', shape: 'spear' }, trident: { weapon: 'knight', shape: 'trident' },
   glaive: { weapon: 'knight', shape: 'glaive' }, heavycrossbow: { weapon: 'crossbow' }, crossbow: { weapon: 'crossbow' }, bow: { weapon: 'bow' }, longbow: { weapon: 'bow' }
 };
-const STAFF: Held = { weapon: 'wizard' };
+const STAFF: Held = { weapon: 'wizard' }, BARE: Held = { weapon: 'fists' };
 /** The metals by their tier, as they look on a blade: Bronze first, Lantern-gold last. */
 export const metals = ['#c8894a', '#a2a9b2', '#cfd8e0', '#57506a', '#d9683f', '#58a69c', '#7468c8', '#f2c455'];
 const ROUND = ['round', 'buckler'];
@@ -46,10 +46,10 @@ export const foes: Record<string, FigureMan> = {
   revenant: 'knight', warden: 'hammer', gaoler: 'flail', wraith: 'wizard', reaper: 'demon', murmillo: 'sword', sagittarius: 'crossbow'
 };
 
-/** The weapon a shade fights this hunt with: the secondary one if that hits harder (`swapped`). */
-function heldBy(shade: Shade, swapped: boolean): (Held & { metal: string }) | null {
+/** The weapon a shade fights this hunt with: the secondary one if that hits harder (`swapped`), and its fists if it has none. */
+function heldBy(shade: Shade, swapped: boolean): (Held & { metal?: string }) | null {
   const held = item((swapped ? shade.equip.reserve : shade.equip.weapon) ?? '');
-  if (held?.kind !== 'weapon') return null;
+  if (held?.kind !== 'weapon') return BARE;
   const figure = held.def.style === 'magic' ? STAFF : HELD[held.def.base ?? held.type];
   return figure ? { ...figure, metal: metals[held.tier - 1]! } : null;
 }
@@ -59,14 +59,14 @@ function shieldOf(shade: Shade): FigureShield {
   return worn?.kind !== 'shield' ? 'none' : ROUND.includes(worn.type) ? 'astrid' : 'varro';
 }
 
-/** Both of them, or null while the shade has no figure: bare hands or a weapon nobody made yet. */
+/** Both of them, or null while the shade has no figure: a weapon nobody made yet. */
 export function huntFigures(shade: Shade, enemy: Enemy, swapped: boolean): HuntFigures | null {
   const { skin, hair, color, gender } = shade.appearance ?? defaultAppearance, held = heldBy(shade, swapped), man = foes[enemy.id];
   if (!held || !man) return null;
   const clad = !!shade.equip.armor, { metal, ...weapon } = held;
   return {
     hero: {
-      name: shade.name, ...weapon, shield: shieldOf(shade), hair: HAIR[hair], paint: { skin: skinTones[skin], hair: hairColors[color], metal },
+      name: shade.name, ...weapon, shield: shieldOf(shade), hair: HAIR[hair], paint: { skin: skinTones[skin], hair: hairColors[color], ...metal && { metal } },
       torso: clad, arms: clad, feet: clad, head: !!shade.equip.head, ...gender !== 'Man' && { body: gender === 'Woman' ? 'woman' as const : 'between' as const }
     },
     foe: { man, name: enemy.name }

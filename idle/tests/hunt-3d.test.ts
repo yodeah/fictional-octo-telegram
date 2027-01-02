@@ -34,7 +34,7 @@ test('GIVEN a shade with a sword WHEN his hunt is cast in 3D THEN he keeps his c
 });
 
 test('GIVEN a shade nobody has modelled yet WHEN his hunt is cast THEN it stays in 2D, and the weapon that does the killing decides', () => {
-  for (const weapon of [null, 'sling@1']) assert.equal(huntFigures(shade({ weapon }), goblin, false), null, String(weapon));
+  assert.equal(huntFigures(shade({ weapon: 'sling@1' }), goblin, false), null);
   assert.equal(huntFigures(shade(), { ...goblin, id: 'nobody' }, false), null);
   const both = shade({ weapon: 'sling@1', reserve: 'axe@1' });
   assert.equal(huntFigures(both, goblin, false), null);
@@ -50,6 +50,16 @@ test('GIVEN a woman or a nonbinary shade WHEN the hunt is cast THEN each has a b
   assert.ok(!('body' in man));
   assert.deepEqual(look('Woman'), { ...man, body: 'woman' });
   assert.deepEqual(look('Nonbinary'), { ...man, body: 'between' });
+});
+
+test('GIVEN empty hands WHEN the hunt is cast THEN the shade boxes, without a metal to show, in every body', () => {
+  for (const gender of ['Man', 'Woman', 'Nonbinary']) {
+    const { hero } = huntFigures(shade({ weapon: null }, { gender }), goblin, false)!;
+    assert.equal(hero.weapon, 'fists');
+    assert.ok(!('metal' in hero.paint) && !('shape' in hero));
+  }
+  // Nothing in the second hand either, when that would have hit harder.
+  assert.equal(huntFigures(shade({ reserve: null }), goblin, true)!.hero.weapon, 'fists');
 });
 
 test('GIVEN a weapon made of others’ pieces WHEN its hunt is cast THEN it has the moves it is fought with, its own shape and the metal of its tier', () => {
@@ -135,7 +145,7 @@ test('GIVEN every fighter an enemy may be WHEN he is hunted THEN he falls as the
 
 test('GIVEN every weapon a shade can show WHEN he hunts a goblin THEN he wins on time, also in the quick first kills', async () => {
   const sets: [FigureWeapon, 'varro' | 'astrid' | 'none', FigureShape?][] = [['sword', 'none'], ['sword', 'varro', 'khopesh'], ['axe', 'astrid', 'mace'], ['flail', 'varro'], ['hammer', 'none'],
-    ['crossbow', 'none'], ['bow', 'none'], ['knight', 'none', 'spear'], ['wizard', 'none']];
+    ['crossbow', 'none'], ['bow', 'none'], ['knight', 'none', 'spear'], ['wizard', 'none'], ['fists', 'astrid']];
   for (const [weapon, shield, shape] of sets) {
     const one = await stage.open(figures('goblin', weapon, shield, shape));
     for (const ttk of [3, 4, 12]) {

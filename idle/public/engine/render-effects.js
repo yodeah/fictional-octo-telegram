@@ -280,6 +280,8 @@
   // Only an actual melee hit can redirect a swing. Keep the first victim of a shared
   // strike on the blade and mark other victims at their own positions.
   function strikePoint(duel, e, who) {
+    // The showcase knows where some of its blows land.
+    if (e.contact) return e.contact;
     const body = { x: who.x, y: who.y, z: 1.2 };
     const f = duel.fighters[e.by];
     if (e.style !== 'melee' || !f?.action || e.kick) return body;

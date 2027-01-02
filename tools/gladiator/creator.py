@@ -1,4 +1,4 @@
-"""Build the showcase creator's neutral figure and the same figure on the nine weapon rigs, as a man (custom-SET), as a woman (woman-SET)
+"""Build the showcase creator's neutral figure and the same figure on the ten weapon rigs, as a man (custom-SET), as a woman (woman-SET)
 and with a build between the two (between-SET).
 Run from the root with Blender, as for skeleton.py. Pass sets after -- to rebuild just these, `woman-axe` for hers.
 """
@@ -21,7 +21,7 @@ from sdf import Field, Part, ellipsoid, smoothstep, solid, tube, unit, vec
 from studio import Studio
 
 MODELS = HERE.parents[1] / 'idle/public/models'
-SETS = ('gladius', 'maul', 'axe', 'blades', 'flail', 'arbalest', 'knight', 'wizard', 'bow')
+SETS = ('gladius', 'maul', 'axe', 'blades', 'flail', 'arbalest', 'knight', 'wizard', 'bow', 'fists')
 BUILD = {'trunk': 1.47, 'arm': 1.39, 'leg': 1.32, 'head': 1.96, 'foot': 1.55,
          'face': {'skin': np.array((.86, .79, .75)), 'beard': .16, 'brow': (np.array((.15, .08, .045)), .014),
                   'iris': (.29, .22, .09), 'chin': .12}}
