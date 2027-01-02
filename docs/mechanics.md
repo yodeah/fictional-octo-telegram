@@ -170,6 +170,7 @@ points (`shade.ts`).
 **The live picture.** The fight shown changes nothing of the above. It is in 3D for a shade with any weapon but a sling, or with none, and in the 2D arena with a
 sling or where 3D cannot run. Bare hands box, and a shield worn with them is not shown. Each enemy is played by one of the 3D fighters (`foes` in `figures.ts`), by looks alone: his numbers stay those of the table below.
 Hunts in the Molten Forge are shown at Skull Gate, those of the other stages in the lava arena (`arenas` in `figures.ts`). Map, bout and rewards are the same in both.
+Plate is drawn as plate in the metal of its tier, all other armor as leather (`GARMENTS` in `figures.ts`). That is looks only.
 
 ### Enemies and drops
 

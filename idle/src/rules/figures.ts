@@ -20,6 +20,8 @@ export interface HeroFigure {
   torso: boolean; arms: boolean; feet: boolean; head: boolean;
   /** Whose body it is, if not the man's: hers, or a build between the two. */
   body?: 'woman' | 'between';
+  /** What he wears that has a file of its own (engine/live-garment.js), in the metal of its tier. Without it, or until it is there, he is in leather. */
+  garments?: { name: string; metal: string }[];
 }
 export interface HuntFigures { hero: HeroFigure; foe: { man: FigureMan; name: string } }
 
@@ -36,6 +38,8 @@ const HELD: Partial<Record<string, Held>> = {
 const STAFF: Held = { weapon: 'wizard' }, BARE: Held = { weapon: 'fists' };
 /** The metals by their tier, as they look on a blade: Bronze first, Lantern-gold last. */
 export const metals = ['#c8894a', '#a2a9b2', '#cfd8e0', '#57506a', '#d9683f', '#58a69c', '#7468c8', '#f2c455'];
+/** The items that have a garment, by their type, and its name in public/models. */
+const GARMENTS: Partial<Record<string, string>> = { plate: 'plate' };
 const ROUND = ['round', 'buckler'];
 const HAIR: Record<Appearance['hair'], HeroFigure['hair']> = { Cropped: 'cropped', Braided: 'braided', Shaved: 'bald' };
 
@@ -63,15 +67,23 @@ function shieldOf(shade: Shade): FigureShield {
   return worn?.kind !== 'shield' ? 'none' : ROUND.includes(worn.type) ? 'astrid' : 'varro';
 }
 
+function garmentsOf(shade: Shade): NonNullable<HeroFigure['garments']> {
+  const worn = item(shade.equip.armor ?? '');
+  if (worn?.kind !== 'armor') return [];
+  const name = GARMENTS[worn.type];
+  return name ? [{ name, metal: metals[worn.tier - 1]! }] : [];
+}
+
 /** Both of them, or null while the shade has no figure: a weapon nobody made yet. */
 export function huntFigures(shade: Shade, enemy: Enemy, swapped: boolean): HuntFigures | null {
   const { skin, hair, color, gender } = shade.appearance ?? defaultAppearance, held = heldBy(shade, swapped), man = foes[enemy.id];
   if (!held || !man) return null;
-  const clad = !!shade.equip.armor, { metal, ...weapon } = held;
+  const clad = !!shade.equip.armor, { metal, ...weapon } = held, garments = garmentsOf(shade);
   return {
     hero: {
       name: shade.name, ...weapon, shield: shieldOf(shade), hair: HAIR[hair], paint: { skin: skinTones[skin], hair: hairColors[color], ...metal && { metal } },
-      torso: clad, arms: clad, feet: clad, head: !!shade.equip.head, ...gender !== 'Man' && { body: gender === 'Woman' ? 'woman' as const : 'between' as const }
+      torso: clad, arms: clad, feet: clad, head: !!shade.equip.head, ...garments.length > 0 && { garments },
+      ...gender !== 'Man' && { body: gender === 'Woman' ? 'woman' as const : 'between' as const }
     },
     foe: { man, name: enemy.name }
   };

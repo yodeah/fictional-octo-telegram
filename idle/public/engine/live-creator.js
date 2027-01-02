@@ -2,8 +2,9 @@
 // The original rig supplies motion. Each look chooses triangles and paints a private copy of the mesh. `board` is the rig whose shield is carried, or `none`. `paint` has
 // colors of the game's own for skin and hair, in place of the names of these, and for the metal of his weapon (hunt-3d.js). `shape` is a weapon of live-forge.js
 // in place of the rig's own, and `body` whose body it is: `woman`, `between`, or the man's if nothing is said.
+// `garments` are clothes in files of their own, each a name and the color of its metal (live-garment.js), in place of the pack's.
 (function () {
-  const { load } = window.HadesLiveModel, { figure } = window.HadesLiveForge, { fitted, isShield } = window.HadesLiveShield, Finish = window.HadesLiveFinish;
+  const { load } = window.HadesLiveModel, { figure } = window.HadesLiveForge, { fitted, isShield } = window.HadesLiveShield, Finish = window.HadesLiveFinish, Garment = window.HadesLiveGarment;
   const slots = ['torso', 'arms', 'feet', 'head'];
   const styles = ['bald', 'cropped', 'tied', 'braided'];
   const skinTones = { Ivory: '#f5cbac', Sand: '#dda57e', Bronze: '#bd7c57', Copper: '#a65e3b', Umber: '#7d4934', Ebony: '#523025' };
@@ -54,9 +55,10 @@
     const { skin: named, hair, color } = appearance(look), skin = look.paint?.skin ?? skinTones[named], bronze = skin === skinTones.Bronze;
     const style = look.head ? 'bald' : hair;
     const metal = look.paint?.metal && rgb(look.paint.metal);
-    const mesh = bronze && !metal && style === 'bald' && look.finish !== 'rust' ? model.mesh : model.mesh.slice();
+    const mesh = bronze && !metal && style === 'bald' && look.finish !== 'rust' && !model.coat ? model.mesh : model.mesh.slice();
     if (!bronze) skinPaint(mesh, model, skin);
     Finish.paint(mesh, model, look.finish);
+    Garment.paint(mesh, model);
     const strands = rgb(look.paint?.hair ?? hairColors[color]).map(value => value / 158);
     let start = 0;
     for (const [group, name, first, vertices, count] of model.pieces) {
@@ -86,8 +88,10 @@
 
   async function outfit(look) {
     const swapped = look.board && look.board !== 'none' && look.board !== look.rig;
-    const model = await (swapped ? fitted(look.rig, look.board, look.shape, look.body) : look.rig ? figure(look.rig, look.shape, look.body) : load('custom'));
-    return dressed(model, look);
+    const [model, garments] = await Promise.all([
+      swapped ? fitted(look.rig, look.board, look.shape, look.body) : look.rig ? figure(look.rig, look.shape, look.body) : load('custom'), Garment.fetched(look.garments, look.body)
+    ]);
+    return dressed(garments.length ? Garment.dress(model, garments.map(({ file }) => file), garments.map(({ one }) => one)) : model, look);
   }
 
   window.HadesLiveCreator = { slots, styles, skinTones, hairColors, appearance, outfit };

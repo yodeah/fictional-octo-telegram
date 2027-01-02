@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-02 21:26 +0100 · Plate looks like plate
+
+Plate armor now shows as plate in 3D hunts: a breastplate, shoulder plates, bracers and greaves, in the metal it is forged from, from bronze to lantern-gold. It fits every body and every weapon’s stance. Other armor is still drawn as leather for now.
+
+**Check:** put on a **Plate** in the **Pack**, open **Hunt** and watch a few kills in **Full screen**. Then change to a plate of another metal.
+
 ### 2027-01-02 20:55 +0100 · Forge hunts at Skull Gate
 
 Hunts in the Molten Forge are now fought at Skull Gate: lava pours from the giant skull’s jaws behind your shade, and the inscription across the floor glows underfoot. The rail and the fires in front fade for whoever stands behind them. The Drowned Temple and the Elysian Garden stay in the lava arena for now.

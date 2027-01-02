@@ -5,7 +5,7 @@ The log of [game-3d-plan.md](game-3d-plan.md). Read this first when you pick the
 **Now:** steps 1 to 3 are done. The user allowed 3D hunts on 2027-01-01, **without a switch**, and said that the monsters' names and looks don't matter and that missing assets may now be
 developed, reusing what is there.
 
-**Next:** round 1 of the [parallel plan](game-3d-parallel-plan.md), which has the rest in 16 packages for subagents. Package 3 (Skull Gate) is merged. Slings (1) and plate (2) are being built, on the branches `solid/1` and `solid/2`.
+**Next:** round 1 of the [parallel plan](game-3d-parallel-plan.md), which has the rest in 16 packages for subagents. Packages 2 (plate) and 3 (Skull Gate) are merged. Slings (1) are being built, on the branch `solid/1`.
 
 **Open for the user:** the [iPhone check](game-3d-plan.md#before-stage-1-one-look-on-the-iphone). No frame rate from a real phone yet.
 
@@ -39,6 +39,11 @@ developed, reusing what is there.
 - **Two previews on one port:** `localhost` may lead to another checkout's server, as one listens on `127.0.0.1` and the other on `[::1]`. Open the address of yours.
 - **An arena for another zone:** bake it with `arena.py` into a folder of its own in `sprites/arena/`, its small version at most 1 MB. Then an entry in `ARENAS` of `showcase-arena.js` (`folder`, what it `shares`, `far`, `headroom`, and
   under `hunt` what is different from close by), its name in `HuntArena` and the zone in `arenas` of `figures.ts`, and the lists in `live-arena.test.ts`. Falls, shader and fires of Skull Gate still hang on a `skull` flag in `showcase-arena.js` and `showcase-ground.js`.
+- **The next garment:** (1) `tools/gladiator/garment_NAME.py` after `garment_plate.py`: `TAKES` (what it replaces), `BUDGET`, `BRIGHT`, `UNDER` (bands of the body to sink and darken; `bare` only sinks), `UNDER_PAINT`, and `parts(s, fields)`, which
+  answers with `(slot, Part, hang)`. `hang` is `trunk`, `skin`, a bone or `{bone: share}`; hard plates hang on one bone. (2) Bake under the Blender lock, half a minute a body: `Blender --background --factory-startup --python-exit-code 1 --python tools/gladiator/garment.py -- NAME`.
+  (3) Its item type into `GARMENTS` in `figures.ts`. `live-garment.js` stays as it is, and a new rig needs nothing. (4) Look at raised arms, leaning back and both deaths first.
+- **A helmet as a garment:** `TAKES = ('head',)`, slot and `hang` `head`. `garmentsOf` in `figures.ts` only reads the armor so far, so add `equip.head`. Nothing that swings, such as a robe, has been tried.
+- **A test shade loses what it is too weak for:** armor above its Defence comes off when the save is loaded, and then no garment shows. Raise its stats first.
 - **Looking at blows in a fast loop:** poses pass into each other by `performance.now()`. Move that along with the bout, or everybody seems to stand in his guard as he hits.
 
 ## Log
@@ -117,3 +122,12 @@ developed, reusing what is there.
 - The showcase's ground is the same as before, pixel for pixel, in both arenas. The same seed gives the same hunt bout in both.
 - **Left:** a fire in the corner can cover part of a name. The red `lesser` is the hardest to see before the lava.
 - **Not done:** no real phone, Safari or Firefox.
+
+**2027-01-02 21:26 +0100 · Package 2, plate looks like plate.** The first garment in a file of its own, made once on the swordsman's rig and fitted to all the others bone by bone as it loads.
+
+- **Three files,** one for each body, about 120 KB each (58 KB compressed) and 5,400 triangles in place of the leather's 6,500. Only a shade in plate fetches one. If it is missing, he wears the leather.
+- **The skin below is sunk and painted dark,** so a gap at the waist or shoulder shows a dark coat. In 12,798 pictures of every pose no skin came through on trunk or forearm.
+- The first draft was sent back: iron looked like a silver shirt and bronze like bare skin. Ridges, rolled edges and darker seams fixed both.
+- Looked at in hunts at 375 × 812 and 1280 × 800: all eight metals, all three bodies, sword, axe, spear, mace, greatsword, longbow, staff and fists, with and without a helmet, in both arenas. 28 bouts of the named fighters are the same as before.
+- **Left:** a tear in the creator's own arm skin at the armpit in a few poses, and the archer's forearm passes through his belly. Both were there before, in leather too.
+- **Not done:** no real phone, and no frame rate measured.

@@ -84,7 +84,7 @@ Only looks. Numbers, names and drops stay those of the real item.
 | Round shield, buckler | Astrid's round shield |
 | Scutum, kite and tower shield | Varro's tall shield |
 | No armor | The rag |
-| Any armor | Leather vest, bracers and sandals, until that armor is modelled |
+| Any armor but plate | Leather vest, bracers and sandals, until that armor is modelled |
 | Any helmet | The creator's helmet, until that one is modelled |
 | Skin and hair | The same tones and styles, color for color |
 | Any other weapon, the codex | No stand-in: the fight stays in 2D until stage 2 or 4 |
@@ -165,7 +165,7 @@ two-handed moves and the katar Varro's, so the new moves above are still worth m
 **In the order players miss them.** First the staff and the bow, as two of the three paths start with them and stay in 2D until then. Then the spear set (four weapons, two enemies), the
 greatsword, the glaive, and last katar and sling.
 
-**Armor:** plate, scale, robes and leather first, each in the eight metals where it has them. The other sixteen follow by how early they drop. Helmets the same way.
+**Armor:** plate is there since 2027-01-02. Scale, robes and leather are next, each in the eight metals where it has them. The other sixteen follow by how early they drop. Helmets the same way.
 
 **Arenas:** the Molten Forge has Skull Gate since 2027-01-02. The lava arena serves the other two zones until they have their own: first the Drowned Temple, as everybody starts there, then the garden.
 
