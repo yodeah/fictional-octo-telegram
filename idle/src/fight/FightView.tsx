@@ -29,10 +29,13 @@ let canvas: HTMLCanvasElement | null = null;
 
 // Only the top claim has the arena: a watched bout opened over the live hunt takes it, and
 // the hunt takes it back on close.
-const claims: object[] = [];
+const claims: { under: boolean }[] = [];
+/** The 3D hunt has its own canvas and pauses only for a watched bout above it. */
+export const watchedBoutOpen = () => claims.some(claim => !claim.under);
+
 /** `under` puts the claim below the others, for the live hunt: it may mount anew while a bout is watched over it. */
 export function claimArena(under = false) {
-  const claim = {};
+  const claim = { under };
   if (under) claims.unshift(claim); else claims.push(claim);
   return {
     owns: () => claims[claims.length - 1] === claim,

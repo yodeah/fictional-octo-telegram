@@ -7,7 +7,7 @@ import { huntFigures, type HuntFigures } from '../rules/figures.ts';
 import { planSolid, SOLID_RATE, type SolidPlan } from '../rules/huntBout.ts';
 import type { Shade } from '../rules/shade.ts';
 import { huntStage, type HuntStage, type SolidHunt } from '../adapters/huntStage.ts';
-import { claimArena } from './FightView.tsx';
+import { watchedBoutOpen } from './FightView.tsx';
 import { cycleTime, faded, HuntFight, huntSeed } from './HuntFight.tsx';
 import { huntClock, playHunt } from './hitStop.ts';
 
@@ -17,13 +17,21 @@ const ASIDE = 3, AWAITED = 12;
 // Without WebGL 2, or on a device that is too slow, it is not tried again during this visit.
 let hopeless = false;
 
+interface FailedHunt { id: string; retryOnline: boolean }
+
 interface Props { shade: Shade; enemy: Enemy; ttk: number; cycle: number; hurt: number; swapped: boolean }
 
 /** The live hunt, in 3D if both have a figure and the device can draw them. */
 export function HuntView({ shade, enemy, ttk, cycle, hurt, swapped }: Props) {
   const figures = hopeless ? null : huntFigures(shade, enemy, swapped), key = figures && JSON.stringify(figures);
-  const [shown, setShown] = useState<string | null>(null), [failed, setFailed] = useState<string | null>(null);
-  const solid = !!key && failed !== key, here = solid && shown === key;
+  const [shown, setShown] = useState<string | null>(null), [failed, setFailed] = useState<FailedHunt | null>(null);
+  const solid = !!key && failed?.id !== key, here = solid && shown === key;
+  useEffect(() => {
+    if (!failed?.retryOnline || failed.id !== key) return;
+    const retry = () => { setShown(null); setFailed(null); };
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [failed, key]);
   return <div className="hunt-view">
     {solid && <Solid shade={shade} enemy={enemy} ttk={ttk} cycle={cycle} hurt={hurt} figures={figures!} id={key} here={here} onReady={setShown} onFail={setFailed} />}
     {!here && <HuntFight shade={shade} enemy={enemy} ttk={ttk} cycle={cycle} />}
@@ -32,7 +40,7 @@ export function HuntView({ shade, enemy, ttk, cycle, hurt, swapped }: Props) {
 
 interface SolidProps {
   shade: Shade; enemy: Enemy; ttk: number; cycle: number; hurt: number; figures: HuntFigures; id: string;
-  here: boolean; onReady: (id: string) => void; onFail: (id: string) => void;
+  here: boolean; onReady: (id: string) => void; onFail: (failure: FailedHunt) => void;
 }
 
 function Solid({ shade, enemy, ttk, cycle, hurt, figures, id, here, onReady, onFail }: SolidProps) {
@@ -42,13 +50,13 @@ function Solid({ shade, enemy, ttk, cycle, hurt, figures, id, here, onReady, onF
 
   useEffect(() => {
     let alive = true, frame = 0, hunt: SolidHunt | null = null;
-    const arena = claimArena(true), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const giveUp = (error: unknown, forGood: boolean) => {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const giveUp = (error: unknown, reason: 'load' | 'device' | 'bout') => {
       if (!alive) return;
       alive = false;
-      hopeless ||= forGood;
+      hopeless ||= reason === 'device';
       console.warn('This hunt is shown in 2D.', error);
-      onFail(id);
+      onFail({ id, retryOnline: reason === 'load' });
     };
 
     function play(hunt: SolidHunt) {
@@ -67,17 +75,17 @@ function Solid({ shade, enemy, ttk, cycle, hurt, figures, id, here, onReady, onF
         if (!alive || !host.current) return;
         frame = requestAnimationFrame(draw);
         // Whatever goes wrong in there, nobody is left before an empty window.
-        try { picture(host.current); } catch (error) { giveUp(error, false); }
+        try { picture(host.current); } catch (error) { giveUp(error, 'bout'); }
       };
       const picture = (host: HTMLDivElement) => {
         // A watched bout on top has the eye, and the graphics chip.
-        if (!arena.owns()) return;
+        if (watchedBoutOpen()) return;
         const { ttk, cycle } = timing.current, t = cycleTime(shade, cycle);
         if (now?.kill !== shade.kills) {
           const found = plan(shade.kills, AWAITED);
           host.style.opacity = '0';
           if (found === undefined) return;
-          if (!found) return giveUp(new Error('No bout fits this kill'), false);
+          if (!found) return giveUp(new Error('No bout fits this kill'), 'bout');
           now = { kill: shade.kills, plan: found, bout: hunt.bout(found.seed, found.life) };
           clock = huntClock();
           hunt.show(now.bout);
@@ -85,7 +93,7 @@ function Solid({ shade, enemy, ttk, cycle, hurt, figures, id, here, onReady, onF
         } else if (t > ttk) plan(shade.kills + 1, ASIDE);
         hunt.draw(playHunt(now.bout, now.plan.kill, clock, t, ttk, !still, SOLID_RATE));
         host.style.opacity = still ? '1' : String(faded(t, cycle));
-        if (hunt.slow) giveUp(new Error('This device is too slow for 3D'), true);
+        if (hunt.slow) giveUp(new Error('This device is too slow for 3D'), 'device');
       };
       draw();
     }
@@ -95,11 +103,12 @@ function Solid({ shade, enemy, ttk, cycle, hurt, figures, id, here, onReady, onF
       hunt = one;
       if (alive) play(one);
       else one.leave();
-    }).catch(error => giveUp(error, !!(error as { told?: string }).told));
+    }).catch(error => {
+      giveUp(error, (error as { told?: string }).told ? 'device' : 'load');
+    });
     return () => {
       alive = false;
       cancelAnimationFrame(frame);
-      arena.release(null);
       hunt?.leave();
     };
   }, [shade, enemy, id]);

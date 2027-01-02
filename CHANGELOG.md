@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-02 08:54 +0100 · Back to 3D when you reconnect
+
+If you start a hunt offline with a fighter you haven’t downloaded yet, you can leave the hunt open. When you reconnect, the fight switches to 3D as soon as the fighters and arena are ready.
+
+**Check:** Open **Hunt** offline with a new weapon that supports 3D. Reconnect while the hunt is visible and watch the same encounter return to the lava arena.
+
 ### 2027-01-02 08:00 +0100 · Fire in the jaws of Skull Gate
 
 Lava pours between the skull’s fangs and sends glowing drops skipping across the lake. Flames curl inside the eye sockets and dance over the braziers around a new bronze sun on the arena floor.

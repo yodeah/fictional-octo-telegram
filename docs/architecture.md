@@ -109,6 +109,7 @@ public/fight.html ── <script> tags ─────────────�
   - The game owns the clock. `planSolid` in `rules/huntBout.ts` plays a trial bout with endless life, a little in each picture while the shade rests, and gives the enemy just the life that ends
     with the blow nearest the kill. So the blows run at .9 to 1.15 of their own speed; a kill too quick for that begins in the middle of the fight.
   - `ui/HuntScene.tsx` keeps the fight in one dialog for the card and the full screen. A frame that is moved in the page loads anew.
+  - If the hunt page or its assets fail to load, the open hunt retries on the browser’s next `online` event. The fallback owns the shared canvas until the first 3D bout is ready. The 3D frame checks for a watched bout above it without claiming that canvas.
   - The files are not in the app's install. The service worker keeps what this page asks for in `ash-3d`, a cache that outlives the versions of the game.
 - **The Gloam's practice bouts** run in `public/engine/odds-worker.js`, a classic worker that loads the sim scripts
   alone (`SIM_SCRIPTS` in `adapters/arena.ts`) and fights one bout per message. `adapters/trials.ts` owns the one

@@ -90,3 +90,8 @@ developed, reusing what is there.
 - 18 packs of about 1 MB before compression. A hunt fetches one, two or three of them, as before.
 - Brows thinner than the face's mesh break into spots. `.018` is the thinnest that holds.
 - **Not done:** the showcase's editor still has the man's body only.
+
+**2027-01-02 08:54 +0100 · Reconnect during a live hunt.** A hunt that fell back while fetching its frame or models retries on reconnect. An unavailable WebGL device still uses the fallback for the visit.
+
+- Played a sword hunt as a woman in Chrome at 1280 × 800 and 375 × 812. Reconnected with the hunt page missing on desktop and the fighter missing on mobile. Both switched back to 3D and reopened offline from cache.
+- The arena has separate small and large textures. An offline visit still needs the versions requested by the frame at startup.

@@ -26,7 +26,7 @@ export function huntStage(host: HTMLElement): Promise<HuntStage> {
     frame.tabIndex = -1;
     frame.src = './hunt-3d.html';
     frame.onload = () => {
-      const stage = Object(Reflect.get(frame.contentWindow ?? {}, 'HadesHunt3D')) as HuntStage;
+      const stage = Object(frame.contentDocument && Reflect.get(frame.contentWindow!, 'HadesHunt3D')) as HuntStage;
       if (typeof stage.open === 'function') resolve(stage);
       else reject(new Error('The 3D hunt did not load'));
     };

@@ -31,9 +31,9 @@ interface Hooks { cells: Cell[]; at: number }
 const hooks = { current: { cells: [], at: 0 } as Hooks };
 Object.defineProperty(globalThis, 'hooks', { get: () => hooks.current });
 const page = { now: 0, queued: [] as (() => void)[], frames: [] as Frame[], still: false, warned: [] as unknown[][] };
-class Frame { title = ''; tabIndex = 0; src = ''; contentWindow: object | null = {}; onload: () => void = () => {}; }
+class Frame { title = ''; tabIndex = 0; src = ''; contentDocument: object | null = {}; contentWindow: object | null = {}; onload: () => void = () => {}; }
 Object.assign(globalThis, {
-  window: {},
+  window: new EventTarget(),
   document: { createElement: () => { const made = new Frame(); page.frames.push(made); return made; } },
   matchMedia: () => ({ matches: page.still }),
   requestAnimationFrame: (run: () => void) => page.queued.push(run),
@@ -76,6 +76,7 @@ async function view(t: TestContext, { weapon = 'sword@1' as string | null, still
   Object.assign(shade, { carry: 0, lastSeen: 0, kills: 0 });
   Object.assign(shade.equip, { weapon, reserve: null });
   const host = { style: { opacity: '' }, append() {} };
+  const effects = () => { for (const own of hooks.current.cells) if (own.next) { own.undo?.(); own.undo = own.next(); own.next = undefined; } };
   const run = (name: string, component: (props: any) => Node, props: object) => {
     hooks.current = all.get(name) ?? { cells: [], at: 0 };
     hooks.current.at = 0;
@@ -86,19 +87,26 @@ async function view(t: TestContext, { weapon = 'sword@1' as string | null, still
   /** Draws it once more, and answers with what there is to see. */
   const render = () => {
     const tree = run('view', HuntView, { shade, enemy, ttk: 5, cycle: 12, hurt: .4, swapped: false }), [solid, flat] = tree.props['children'] as (Node | false)[];
+    effects();
     if (!solid) clear('solid');
     else {
       const node = run('solid', solid.type as (props: object) => Node, solid.props);
       if (!node.props['ref'].current) node.props['ref'].current = host;
-      for (const own of hooks.current.cells) if (own.next) { own.undo?.(); own.undo = own.next(); own.next = undefined; }
+      effects();
       return { solid: node.props['className'] as string, flat: !!flat };
     }
     return { solid: null, flat: !!flat };
   };
   const settle = () => new Promise(resolve => setImmediate(resolve));
   return {
-    shade, host, render, settle, leave: () => clear('solid'),
-    arrive: async (stage: unknown) => { const frame = page.frames.at(-1)!; frame.contentWindow = stage === undefined ? null : { HadesHunt3D: stage }; frame.onload(); await settle(); },
+    shade, host, render, settle, leave: () => { clear('solid'); clear('view'); },
+    arrive: async (stage: unknown) => {
+      const frame = page.frames.at(-1)!;
+      frame.contentDocument = stage === undefined ? null : {};
+      frame.contentWindow = stage === undefined ? new Proxy({}, { get() { throw new Error('inaccessible error page'); } }) : { HadesHunt3D: stage };
+      frame.onload();
+      await settle();
+    },
     /** So many pictures, with the save ticking along. */
     play(seconds: number) {
       for (let i = 0; i < seconds * 60; i++) {
@@ -170,8 +178,32 @@ test('GIVEN a page that does not come, a download that fails or a kill no bout f
   }
 });
 
+test('GIVEN an open hunt missing its model offline WHEN the connection returns THEN it shows the fallback until the same hunt is ready in 3D', async t => {
+  const at = await view(t), offline = actors({ fails: new Error('offline') }), online = actors();
+  at.render();
+  await at.arrive(offline.stage);
+  assert.deepEqual(at.render(), { solid: null, flat: true });
+  const { claimArena } = await import('../src/fight/FightView.tsx');
+  const fallback = claimArena(true);
+  t.after(() => fallback.release(null));
+  at.play(2);
+  assert.equal(page.frames.length, 1);
+  window.dispatchEvent(new Event('online'));
+  assert.deepEqual(at.render(), { solid: 'arena-host hunt-arena hunt-solid waiting', flat: true });
+  await at.arrive(online.stage);
+  at.play(.1);
+  assert.deepEqual(at.render(), { solid: 'arena-host hunt-arena hunt-solid', flat: false });
+  assert.deepEqual(online.told.opened, offline.told.opened);
+  window.dispatchEvent(new Event('online'));
+  at.render();
+  assert.equal(page.frames.length, 2);
+  assert.equal(at.shade.kills, 0);
+  at.leave();
+});
+
 test('GIVEN a hunt that is closed while its fighters load WHEN they come or fail THEN they leave again and nobody is told', async t => {
-  for (const { told, stage } of [actors(), actors({ fails: new Error('offline') })]) {
+  const unsupported = Object.assign(new Error('no WebGL 2'), { told: 'WebGL 2 is unavailable' });
+  for (const { told, stage } of [actors(), actors({ fails: new Error('offline') }), actors({ fails: unsupported })]) {
     const at = await view(t);
     at.render();
     at.leave();
