@@ -22,6 +22,7 @@ function fakeGl(calls: Call[], broken: { shaders?: boolean; lost?: boolean } = {
       if (key === 'getProgramInfoLog') return 'no such thing';
       if (key === 'isContextLost') return !!broken.lost;
       if (key === 'getUniformLocation') return args[1];
+      if (key === 'getExtension') return { loseContext: () => { calls.push(['loseContext']); } };
       return key.startsWith('create') ? `${key.slice(6)} ${++made}` : undefined;
     }
   });
@@ -354,7 +355,7 @@ test('GIVEN a computer or a phone WHEN the ground is made ready THEN only on the
 
 test('GIVEN Skull Gate on a phone WHEN the ground opens THEN the small floor and moving falls use the shared lava texture', async () => {
   const at = page({ crowd: true });
-  const arena = await at.load({ skull: true, small: true });
+  const arena = await at.load({ name: 'skull', small: true });
   assert.ok(at.fetched.includes('skull/floor-small.webp'));
   assert.ok(at.fetched.includes('skull/flow.webp'));
   assert.ok(at.fetched.includes('lava.webp'));
@@ -363,9 +364,58 @@ test('GIVEN Skull Gate on a phone WHEN the ground opens THEN the small floor and
   assert.equal(draws(at.calls), 2);
 });
 
+test('GIVEN a name nobody knows WHEN an arena is loaded THEN it is the lava arena, as without a name', async () => {
+  const files = async (options: object) => { const at = page(); await at.load(options); return at.fetched.sort(); };
+  const lava = await files({});
+  assert.deepEqual(await files({ name: 'toString' }), lava);
+  assert.deepEqual(await files({ name: 'lava' }), lava);
+  assert.notDeepEqual(await files({ name: 'skull' }), lava);
+});
+
+test('GIVEN an arena seen from as close as a hunt WHEN it loads THEN the camera and the inscription under the fighters change for the hunt alone', async () => {
+  const seen = async (options: object) => {
+    const at = page(), { stage: { far, headroom, closer } } = await at.load(options);
+    const dimmed = at.calls.filter(([name, , source]) => name === 'shaderSource' && String(source).includes('color *= 1. - 0.58')).length;
+    return { far, headroom, closer, dimmed };
+  };
+  assert.deepEqual(await seen({}), { far: 1.1, headroom: 0, closer: 1, dimmed: 0 });
+  assert.deepEqual(await seen({ hunt: true }), { far: 1.1, headroom: 0, closer: 1.45, dimmed: 0 });
+  assert.deepEqual(await seen({ name: 'skull' }), { far: 1.52, headroom: 3.4, closer: 1, dimmed: 0 });
+  assert.deepEqual(await seen({ name: 'skull', hunt: true }), { far: 1.1, headroom: .7, closer: 1.28, dimmed: 2 }, 'moving and standing still');
+});
+
+test('GIVEN the low rail and the fires at Skull Gate WHEN somebody stands behind them THEN they fade in a hunt, and stay as they are in the showcase', async () => {
+  const fading = async (options: object) => {
+    const { stage } = await page().load(options), pieces = stage.pieces as { tall: boolean; x0: number; x1: number }[];
+    return { fires: pieces.filter(one => one.tall && one.x0 === one.x1).length, walls: pieces.filter(one => one.tall && one.x0 < one.x1).length };
+  };
+  const wide = await fading({ name: 'skull' }), hunt = await fading({ name: 'skull', hunt: true });
+  assert.equal(wide.fires, 0);
+  assert.ok(hunt.fires > 0);
+  assert.ok(hunt.walls > wide.walls);
+  assert.deepEqual(await fading({ hunt: true }), await fading({}), 'the lava arena has no low rail');
+});
+
+test('GIVEN an arena nobody needs any more WHEN it is left THEN its pictures and its graphics context are given back, and it does not ask for them again', async () => {
+  for (const gl of [true, false]) {
+    const at = page({ gl }), arena = await at.load({ name: 'skull' });
+    arena.stage.back(at.ctx, viewed());
+    arena.leave();
+    assert.ok(at.pictures.every(picture => picture.closed), 'every picture is closed');
+    assert.deepEqual([arena.alive, at.canvas.width, at.canvas.height], [false, 0, 0]);
+    if (!gl) continue;
+    assert.ok(at.calls.some(([name, what]) => name === 'getExtension' && what === 'WEBGL_lose_context'));
+    assert.equal(at.calls.at(-1)![0], 'loseContext');
+    const unpacked = at.pictures.length;
+    at.heard['webglcontextlost']!({ preventDefault: () => assert.fail('it must not come back') });
+    await new Promise(setImmediate);
+    assert.equal(at.pictures.length, unpacked);
+  }
+});
+
 test('GIVEN the three Skull Gate spillways WHEN the clock moves and pauses THEN spray arcs from each foot and freezes on pause', async () => {
   for (const small of [true, false]) {
-    const at = page(), { stage, layout, ease } = await at.load({ skull: true, small });
+    const at = page(), { stage, layout, ease } = await at.load({ name: 'skull', small });
     const plunges: [number, number, number][] = layout.plunges;
     assert.equal(plunges.length, 3);
     const spray = (clock: number, y = 380) => {
@@ -389,7 +439,7 @@ test('GIVEN the three Skull Gate spillways WHEN the clock moves and pauses THEN 
 });
 
 test('GIVEN Skull Gate WHEN the eye fires burn THEN each has two smaller tongues around a core anchored in the socket', async () => {
-  const at = page(), { stage, layout } = await at.load({ skull: true });
+  const at = page(), { stage, layout } = await at.load({ name: 'skull' });
   const eyes = layout.bowls.filter(([, y]: [number, number]) => y < -8.7);
   assert.equal(eyes.length, 2);
   for (const eye of eyes) {
@@ -405,7 +455,7 @@ test('GIVEN Skull Gate WHEN the eye fires burn THEN each has two smaller tongues
 });
 
 test('GIVEN the Skull Gate platform WHEN foreground pieces are sorted THEN each covers only its own section of the rail', async () => {
-  const { layout, stage } = await page().load({ skull: true });
+  const { layout, stage } = await page().load({ name: 'skull' });
   const panels: [number, number, number, number, number, number, number][] = layout.pieces;
   assert.ok(panels.length > 12);
   for (const [i, [x, y, , depth]] of layout.bowls.entries()) {

@@ -2,7 +2,7 @@
 // of the game. A shade who has no figure yet is shown in the 2D arena.
 
 import { defaultAppearance, hairColors, skinTones, type Appearance } from './appearance.ts';
-import type { Enemy } from './enemies.ts';
+import type { Enemy, LocationId } from './enemies.ts';
 import { item } from './gear.ts';
 import type { Shade } from './shade.ts';
 
@@ -45,6 +45,10 @@ export const foes: Record<string, FigureMan> = {
   cultist: 'wizard', husk: 'lesser', thrall: 'hammer', duelist: 'blades', marksman: 'crossbow', banshee: 'wizard',
   revenant: 'knight', warden: 'hammer', gaoler: 'flail', wraith: 'wizard', reaper: 'demon', murmillo: 'sword', sagittarius: 'crossbow'
 };
+
+/** The places there are in 3D, by their names in engine/showcase-arena.js, and the one each zone's hunts take place at. */
+export type HuntArena = 'lava' | 'skull';
+export const arenas: Record<LocationId, HuntArena> = { temple: 'lava', forge: 'skull', garden: 'lava' };
 
 /** The weapon a shade fights this hunt with: the secondary one if that hits harder (`swapped`), and its fists if it has none. */
 function heldBy(shade: Shade, swapped: boolean): (Held & { metal?: string }) | null {

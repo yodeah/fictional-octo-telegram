@@ -42,7 +42,7 @@ Object.assign(globalThis, {
 
 /** A stage whose bouts end a life of 30 at `falls` seconds. */
 function actors({ falls = 5, fails = undefined as unknown, crashes = false } = {}) {
-  const told = { opened: [] as HuntFigures[], shown: 0, drawn: 0, left: 0, slow: false, bouts: 0 };
+  const told = { opened: [] as HuntFigures[], arenas: [] as unknown[], shown: 0, drawn: 0, left: 0, slow: false, bouts: 0 };
   const hunt: SolidHunt = {
     bout: () => {
       told.bouts++;
@@ -60,7 +60,7 @@ function actors({ falls = 5, fails = undefined as unknown, crashes = false } = {
     get slow() { return told.slow; },
     leave: () => { told.left++; }
   };
-  const stage: HuntStage = { open: figures => { told.opened.push(figures); return fails ? Promise.reject(fails) : Promise.resolve(hunt); } };
+  const stage: HuntStage = { open: (figures, arena) => { told.opened.push(figures); told.arenas.push(arena); return fails ? Promise.reject(fails) : Promise.resolve(hunt); } };
   return { told, stage };
 }
 
@@ -72,7 +72,8 @@ async function view(t: TestContext, { weapon = 'sword@1' as string | null, still
   t.mock.method(performance, 'now', () => page.now);
   t.mock.method(console, 'warn', (...words: unknown[]) => { page.warned.push(words); });
   const { HuntView } = await import('../src/fight/HuntFight3D.tsx');
-  const shade = sampleShade('Lucan', 5, 'blade'), enemy = enemyById('shade')!, all = new Map<string, Hooks>();
+  let enemy = enemyById('shade')!;
+  const shade = sampleShade('Lucan', 5, 'blade'), all = new Map<string, Hooks>();
   Object.assign(shade, { carry: 0, lastSeen: 0, kills: 0 });
   Object.assign(shade.equip, { weapon, reserve: null });
   const host = { style: { opacity: '' }, append() {} };
@@ -99,7 +100,7 @@ async function view(t: TestContext, { weapon = 'sword@1' as string | null, still
   };
   const settle = () => new Promise(resolve => setImmediate(resolve));
   return {
-    shade, host, render, settle, leave: () => { clear('solid'); clear('view'); },
+    shade, host, render, settle, hunt: (id: string) => { enemy = enemyById(id)!; }, leave: () => { clear('solid'); clear('view'); },
     arrive: async (stage: unknown) => {
       const frame = page.frames.at(-1)!;
       frame.contentDocument = stage === undefined ? null : {};
@@ -231,6 +232,34 @@ test('GIVEN a slow device WHEN a bout takes more than one picture to work out TH
   assert.deepEqual([at.render().flat, told.shown], [true, 0]);
   at.play(3);
   assert.deepEqual([at.render().flat, told.shown], [false, 1]);
+  at.leave();
+});
+
+test('GIVEN an open hunt window WHEN the shade hunts in other zones THEN each hunt opens in the arena of its zone, in the same frame, and 2D bridges the gap', async t => {
+  const { told, stage } = actors(), at = await view(t);
+  at.render();
+  await at.arrive(stage);
+  at.play(.1);
+  for (const [id, arena] of [['thrall', 'skull'], ['banshee', 'skull'], ['warden', 'lava']] as const) {
+    at.hunt(id);
+    assert.deepEqual([at.render().flat, at.render().flat], [true, true], id);
+    await at.settle();
+    at.play(.1);
+    assert.deepEqual([at.render().flat, told.arenas.at(-1)], [false, arena], id);
+  }
+  assert.deepEqual([told.arenas, told.opened.map(({ foe }) => foe.name), page.frames.length], [['lava', 'skull', 'skull', 'lava'], ['Restless Shade', 'Forge Thrall', 'Pale Banshee', 'Grave Warden'], 1]);
+  at.leave();
+  assert.equal(told.left, 4);
+});
+
+test('GIVEN a shade who moves on before the 3D page has come WHEN it comes THEN only the arena of the last hunt is asked for', async t => {
+  const { told, stage } = actors(), at = await view(t);
+  at.render();
+  at.hunt('thrall');
+  at.render();
+  await at.arrive(stage);
+  at.play(.1);
+  assert.deepEqual([at.render().flat, told.arenas, told.opened[0]!.foe.name], [false, ['skull'], 'Forge Thrall']);
   at.leave();
 });
 

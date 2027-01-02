@@ -130,7 +130,7 @@ export function browser({ width = 1200, dots = 2, broken = '', search = '', full
     window: scope, URL, URLSearchParams, location: { search, pathname: '/idle/showcase.html' }, history: { replaceState: (_: null, __: string, address: string) => { scope.location.search = address.replace(/^[^?]*/, ''); } }, innerWidth: width, devicePixelRatio: dots, setTimeout, performance: { now: () => now },
     document: {
       currentScript: { src: new URL('engine/any.js', folder).href }, createElement: (tag: string) => tag === 'button' ? new Element() : make(),
-      getElementById: (id: string) => id === 'arena' ? canvas : id === 'ground' ? { getContext: (): null => null } : ids[id]
+      getElementById: (id: string) => id === 'arena' ? canvas : id === 'ground' ? { getContext: (): null => null, cloneNode() { return this; }, replaceWith() {} } : ids[id]
     },
     fetch: (url: URL) => {
       // As from a network: never at once.

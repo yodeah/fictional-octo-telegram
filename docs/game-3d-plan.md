@@ -33,7 +33,7 @@ Fights that decide something (Cinder Pit, the Gloam, raids, quest fights) come l
 | Shields | Varro's tall one, Astrid's and Drusus's round ones, with sword, axe or flail |
 | Simple enemies | Goblin, skeleton, lesser demon. They share one skeleton and one list of blows, so they fight alike |
 | Named fighters | Varro, Brutus, Astrid, Kalypso, Drusus, Cassius, Corvin, Isidor, Azramel |
-| Arena | The lava arena |
+| Arena | The lava arena, and Skull Gate for the Molten Forge |
 
 Measured on 2027-01-01, on a Mac:
 
@@ -167,7 +167,7 @@ greatsword, the glaive, and last katar and sling.
 
 **Armor:** plate, scale, robes and leather first, each in the eight metals where it has them. The other sixteen follow by how early they drop. Helmets the same way.
 
-**Arenas:** the lava arena serves every zone until then. The Drowned Temple is next, as everybody starts there, then the garden. The lava arena fits the Molten Forge.
+**Arenas:** the Molten Forge has Skull Gate since 2027-01-02. The lava arena serves the other two zones until they have their own: first the Drowned Temple, as everybody starts there, then the garden.
 
 ## Stage 5 · Catacombs and goodbye to 2D
 
@@ -182,5 +182,5 @@ The 2D arena goes only when nothing uses it any more **and the user says so**.
 | --- | --- | --- |
 | How do you get the rusty sword? | You wake with it, and the first kill still drops the Bronze sword | You wake bare-handed and the first kill drops the rusty one. Since bare hands have moves, that fight would be in 3D too |
 | Are goblins new enemies? | Yes: Goblin at level 3, Skeleton at level 8 | They replace the looks of the Restless Shade and the Shade Reaver, whose names and quests then no longer fit |
-| Where do 3D hunts take place? | In the lava arena, everywhere | 3D fighters on the painted 2D maps; the light on them was made for lava |
+| Where do 3D hunts take place? | In the lava arena, and at Skull Gate in the Molten Forge | 3D fighters on the painted 2D maps; the light on them was made for lava |
 | Is 3D on for everyone at once? | Yes: the user chose that on 2027-01-01, without a switch | A switch on the hunt window, off until the iPhone check |

@@ -5,7 +5,7 @@ The log of [game-3d-plan.md](game-3d-plan.md). Read this first when you pick the
 **Now:** steps 1 to 3 are done. The user allowed 3D hunts on 2027-01-01, **without a switch**, and said that the monsters' names and looks don't matter and that missing assets may now be
 developed, reusing what is there.
 
-**Next:** what still keeps a hunt in 2D: the sling. After that, armor: every one is drawn as the same leather. The [parallel plan](game-3d-parallel-plan.md) has both and the rest in 16 packages for subagents. Not started.
+**Next:** round 1 of the [parallel plan](game-3d-parallel-plan.md), which has the rest in 16 packages for subagents. Package 3 (Skull Gate) is merged. Slings (1) and plate (2) are being built, on the branches `solid/1` and `solid/2`.
 
 **Open for the user:** the [iPhone check](game-3d-plan.md#before-stage-1-one-look-on-the-iphone). No frame rate from a real phone yet.
 
@@ -37,6 +37,8 @@ developed, reusing what is there.
 - **Another rig for the creator's bodies:** add it to `SETS` in `tools/gladiator/creator.py` and run only that one for all three, `… --python tools/gladiator/creator.py -- knight woman-knight between-knight`. Under half a minute each.
 - **Another body:** an entry in `BUILDS` there, and its name for `body` in `idle/src/rules/figures.ts`. `live-bodies.test.ts` holds each against the man's.
 - **Two previews on one port:** `localhost` may lead to another checkout's server, as one listens on `127.0.0.1` and the other on `[::1]`. Open the address of yours.
+- **An arena for another zone:** bake it with `arena.py` into a folder of its own in `sprites/arena/`, its small version at most 1 MB. Then an entry in `ARENAS` of `showcase-arena.js` (`folder`, what it `shares`, `far`, `headroom`, and
+  under `hunt` what is different from close by), its name in `HuntArena` and the zone in `arenas` of `figures.ts`, and the lists in `live-arena.test.ts`. Falls, shader and fires of Skull Gate still hang on a `skull` flag in `showcase-arena.js` and `showcase-ground.js`.
 - **Looking at blows in a fast loop:** poses pass into each other by `performance.now()`. Move that along with the bout, or everybody seems to stand in his guard as he hits.
 
 ## Log
@@ -106,3 +108,12 @@ developed, reusing what is there.
 - A shield worn with bare hands is not shown, as with two-handed weapons.
 - Against the named fighters he beats the goblin and the skeleton only. Not balanced, and in a hunt it does not matter.
 - **Not done:** he is not in the showcase's editor.
+
+**2027-01-02 20:55 +0100 · Package 3, the Molten Forge at Skull Gate.** Each zone names its arena. Temple and garden keep the lava arena until they have their own.
+
+- **From as close as a hunt is,** the gate needed four changes, in hunts only: the camera 12% farther off on wide screens, a little more above the ring, 42% of the light of the floor's inscription (at 60% it drowned the red ring and the blood), and a rail and
+  fires in front that fade for whoever stands behind them.
+- Only the arena that is needed is fetched, .95 MB in the small version. It has a canvas of its own and is given back once somebody hunts elsewhere, so a change while one is loading ends in the right place.
+- The showcase's ground is the same as before, pixel for pixel, in both arenas. The same seed gives the same hunt bout in both.
+- **Left:** a fire in the corner can cover part of a name. The red `lesser` is the hardest to see before the lava.
+- **Not done:** no real phone, Safari or Firefox.

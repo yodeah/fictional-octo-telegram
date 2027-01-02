@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-02 20:55 +0100 · Forge hunts at Skull Gate
+
+Hunts in the Molten Forge are now fought at Skull Gate: lava pours from the giant skull’s jaws behind your shade, and the inscription across the floor glows underfoot. The rail and the fires in front fade for whoever stands behind them. The Drowned Temple and the Elysian Garden stay in the lava arena for now.
+
+**Check:** hunt a Forge Thrall in the **Molten Forge**, small and with **Full screen**, then travel to another stage and hunt there.
+
 ### 2027-01-02 20:02 +0100 · What comes next to the 3D hunts
 
 There is now a plan for the rest of the 3D hunts, in four rounds. Slings come first, along with plate armor that looks like plate and the Molten Forge fought at Skull Gate. Spears that thrust, helmets, robes and two new arenas follow. Nothing in the game changes yet.

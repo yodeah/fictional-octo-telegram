@@ -37,8 +37,16 @@
     float shade() {
       return frame() ${skull ? '* (1. - smoothstep(.445, .50, abs(wide.x - .5)))' : ''};
     }`;
-  const still = skull => `${head(skull)}
-    void main() { gl_FragColor = vec4(ground(vec2(0.)) * shade(), 1.); }`;
+  // The burning inscription across Skull Gate's floor is the brightest thing under two fighters. From close by, as in a hunt, only `inlay` of its light is
+  // left, and the stone between the signs stays as it is. Where it burns is in arena_paint.py.
+  const calmed = inlay => inlay < 1 ? `
+      vec2 place = vec2(abs(near.x - .5) * 30., abs(near.y - .5) * 20. / .64);
+      color *= 1. - ${(1 - inlay).toFixed(2)} * smoothstep(2.4, 3., place.x) * smoothstep(1.5, 1.38, place.y) * smoothstep(.3, .62, color.r);` : '';
+  const still = (skull, inlay) => `${head(skull)}
+    void main() {
+      vec3 color = ground(vec2(0.));${calmed(inlay)}
+      gl_FragColor = vec4(color * shade(), 1.);
+    }`;
   // `shimmer`: hot air trembles over the lava, the grates and the cracks, and for a way up from them.
   // Skull Gate marks falling lava in red and green together. Blue measures
   // proximity to a plunge on lava, and reflected firelight on stone.
@@ -67,7 +75,7 @@
       molten += vec3(.43, .48, .24) * (churn + plunge * (1. - cascade) * smoothstep(.62, .99, wave) * .66);
       color += vec3(.15, .052, .009) * what.b * (.62 + .38 * beat);
   `;
-  const flowing = (shimmer, skull) => `${head(skull)}
+  const flowing = (shimmer, skull, inlay) => `${head(skull)}
     uniform sampler2D flowMap, lavaPicture;
     uniform highp float time;
     uniform float heat;
@@ -85,7 +93,7 @@
       float hot = max(max(close.r, close.g * .8), max(deep.r, deep.g) * .55) * (1. + .6 * heat);
       air = hot * vec2(sin(time * 5.1 + at.y * 310. + sin(at.x * 70. + time * 1.7) * 2.), .6 * sin(time * 4.3 + at.y * 230. + at.x * 110.)) * .042;
       at += air / vec2(30., 40.);` : ''}
-      vec3 color = ground(air);
+      vec3 color = ground(air);${calmed(inlay)}
       // The map's two halves lie side by side: which way it flows, and where there is what.
       highp float across = clamp(at.x, .002, .998) * .5;
       vec3 way = texture2D(flowMap, vec2(across, at.y)).rgb;
@@ -147,7 +155,7 @@
   /** The ground on `canvas`. `read(name)` unpacks one of the pictures floor, beyond, flow, lava and, with a `crowd` (see
    * showcase-crowd.js), dead, of which `dots` pixels are one of the crowd's; `lost` hears when the browser took the
    * graphics chip away. The promise is kept once it can be drawn, or it is clear that it can't. */
-  async function open(canvas, { read, lost, sharpest = 1.5, shimmer = false, crowd = null, dots = 1, skull = false }) {
+  async function open(canvas, { read, lost, sharpest = 1.5, shimmer = false, crowd = null, dots = 1, skull = false, inlay = 1 }) {
     const units = crowd ? { ...PICTURES, deadPicture: 'dead' } : PICTURES, names = Object.values(units);
     const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false });
     let alive = false, moving, resting, sitting, sheet, wide = 0, high = 0, spare = 0, skipped = false, shifted = false;
@@ -157,8 +165,8 @@
     async function build() {
       try {
         const pictures = await Promise.all(names.map(read));
-        moving = program(gl, VERTEX, flowing(shimmer, skull), units);
-        resting = program(gl, VERTEX, still(skull), units);
+        moving = program(gl, VERTEX, flowing(shimmer, skull, inlay), units);
+        resting = program(gl, VERTEX, still(skull, inlay), units);
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 2, 0, 0, 2]), gl.STATIC_DRAW);
         gl.enableVertexAttribArray(0);
@@ -254,8 +262,18 @@
       return true;
     }
 
+    let closed = false;
+    /** Gives the graphics chip back at once. Browsers hand out only a few, and are slow to collect them. */
+    function close() {
+      closed = true;
+      alive = false;
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      canvas.width = canvas.height = 0;
+    }
+
     if (gl) {
       canvas.addEventListener('webglcontextlost', event => {
+        if (closed) return;
         // Only then does the browser ever give it back.
         event.preventDefault();
         alive = false;
@@ -264,7 +282,7 @@
       canvas.addEventListener('webglcontextrestored', build);
       await build();
     }
-    return { draw, get alive() { return alive; } };
+    return { draw, close, get alive() { return alive; } };
   }
 
   window.HadesShowcaseGround = { open };

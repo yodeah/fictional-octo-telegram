@@ -245,7 +245,7 @@
 
   // The arena, asked for once; what failed is asked for again.
   let laid = () => {};
-  const lay = () => floor ??= Arena.load($('ground'), { skull, small, progress: part => laid(part) }).then(one => { arena = one; }, error => {
+  const lay = () => floor ??= Arena.load($('ground'), { name: skull ? 'skull' : 'lava', small, progress: part => laid(part) }).then(one => { arena = one; }, error => {
     floor = undefined;
     throw error;
   });

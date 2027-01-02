@@ -106,6 +106,8 @@ public/fight.html ── <script> tags ─────────────�
   until the 3D one is ready and whenever it fails: no WebGL 2, a failed download, an error, or under 24 pictures a second for 12 seconds.
   - It runs in a frame, `public/hunt-3d.html` with `engine/hunt-3d.js`, reached through `adapters/huntStage.ts`. That is on purpose: `showcase-attacks.js` rewrites the table of weapons
     as it loads, and the Pit's bouts and odds must never see that. So never load a showcase script into the game's own page.
+  - **Where:** `arenas` in `rules/figures.ts` names each zone's arena, and `open(figures, arena)` passes it on. `take` in `hunt-3d.js` fetches it once, on a canvas of its own, as two would paint over each other while one loads. It keeps
+    the last one and gives it back (`leave`) when somebody hunts elsewhere. `ARENAS` in `showcase-arena.js` has the files and the camera of each, and under `hunt` what is different from close by.
   - The game owns the clock. `planSolid` in `rules/huntBout.ts` plays a trial bout with endless life, a little in each picture while the shade rests, and gives the enemy just the life that ends
     with the blow nearest the kill. So the blows run at .9 to 1.15 of their own speed; a kill too quick for that begins in the middle of the fight.
   - `ui/HuntScene.tsx` keeps the fight in one dialog for the card and the full screen. A frame that is moved in the page loads anew.

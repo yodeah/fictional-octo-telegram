@@ -8,7 +8,7 @@ in stages 2 and 4. `AGENTS.md` still forbids parallel agents that edit code. The
 ## Where we are
 
 Every hunt is in 3D, except with a sling. What a shade wears does not show: every armor is the same leather, every helmet the same bowl. Spears, tridents and glaives are swung like a greatsword,
-the katar like a sword. All three zones are the lava arena.
+the katar like a sword. All three zones are the lava arena. (So it was before round 1; what is merged since is in the progress log.)
 
 ## How it works
 

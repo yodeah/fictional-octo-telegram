@@ -1,7 +1,7 @@
 // The hunt's 3D picture: a page of its own (public/hunt-3d.html) in a frame, as the showcase's fighters bring weapons and rules that the game's own
 // bouts must never see. Plain scripts have no types, so what they exported is checked here.
 
-import type { HuntFigures } from '../rules/figures.ts';
+import type { HuntArena, HuntFigures } from '../rules/figures.ts';
 import type { HuntTrial, Lives } from '../rules/huntBout.ts';
 
 export interface SolidBout extends HuntTrial { readonly winner: number | null }
@@ -16,7 +16,10 @@ export interface SolidHunt {
   readonly slow: boolean;
   leave: () => void;
 }
-export interface HuntStage { open: (figures: HuntFigures) => Promise<SolidHunt> }
+export interface HuntStage {
+  /** In the lava arena, unless another is named. A hunt that nobody waits for any more only has to be left. */
+  open: (figures: HuntFigures, arena?: HuntArena) => Promise<SolidHunt>;
+}
 
 /** Puts the page into `host` and answers once its scripts have run. */
 export function huntStage(host: HTMLElement): Promise<HuntStage> {

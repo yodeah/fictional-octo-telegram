@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { Enemy } from '../rules/enemies.ts';
-import { huntFigures, type HuntFigures } from '../rules/figures.ts';
+import { arenas, huntFigures, type HuntArena, type HuntFigures } from '../rules/figures.ts';
 import { planSolid, SOLID_RATE, type SolidPlan } from '../rules/huntBout.ts';
 import type { Shade } from '../rules/shade.ts';
 import { huntStage, type HuntStage, type SolidHunt } from '../adapters/huntStage.ts';
@@ -23,7 +23,8 @@ interface Props { shade: Shade; enemy: Enemy; ttk: number; cycle: number; hurt: 
 
 /** The live hunt, in 3D if both have a figure and the device can draw them. */
 export function HuntView({ shade, enemy, ttk, cycle, hurt, swapped }: Props) {
-  const figures = hopeless ? null : huntFigures(shade, enemy, swapped), key = figures && JSON.stringify(figures);
+  const figures = hopeless ? null : huntFigures(shade, enemy, swapped), arena = arenas[enemy.zone];
+  const key = figures && arena + JSON.stringify(figures);
   const [shown, setShown] = useState<string | null>(null), [failed, setFailed] = useState<FailedHunt | null>(null);
   const solid = !!key && failed?.id !== key, here = solid && shown === key;
   useEffect(() => {
@@ -33,17 +34,17 @@ export function HuntView({ shade, enemy, ttk, cycle, hurt, swapped }: Props) {
     return () => window.removeEventListener('online', retry);
   }, [failed, key]);
   return <div className="hunt-view">
-    {solid && <Solid shade={shade} enemy={enemy} ttk={ttk} cycle={cycle} hurt={hurt} figures={figures!} id={key} here={here} onReady={setShown} onFail={setFailed} />}
+    {solid && <Solid shade={shade} enemy={enemy} ttk={ttk} cycle={cycle} hurt={hurt} figures={figures!} arena={arena} id={key} here={here} onReady={setShown} onFail={setFailed} />}
     {!here && <HuntFight shade={shade} enemy={enemy} ttk={ttk} cycle={cycle} />}
   </div>;
 }
 
 interface SolidProps {
-  shade: Shade; enemy: Enemy; ttk: number; cycle: number; hurt: number; figures: HuntFigures; id: string;
+  shade: Shade; enemy: Enemy; ttk: number; cycle: number; hurt: number; figures: HuntFigures; arena: HuntArena; id: string;
   here: boolean; onReady: (id: string) => void; onFail: (failure: FailedHunt) => void;
 }
 
-function Solid({ shade, enemy, ttk, cycle, hurt, figures, id, here, onReady, onFail }: SolidProps) {
+function Solid({ shade, enemy, ttk, cycle, hurt, figures, arena, id, here, onReady, onFail }: SolidProps) {
   const host = useRef<HTMLDivElement>(null), stage = useRef<Promise<HuntStage> | null>(null);
   const timing = useRef({ ttk, cycle, hurt });
   timing.current = { ttk, cycle, hurt };
@@ -99,7 +100,9 @@ function Solid({ shade, enemy, ttk, cycle, hurt, figures, id, here, onReady, onF
     }
 
     stage.current ??= huntStage(host.current!);
-    stage.current.then(one => one.open(figures)).then(one => {
+    // Nobody fetches the arena of a hunt that is over before the page is there.
+    stage.current.then(one => alive ? one.open(figures, arena) : null).then(one => {
+      if (!one) return;
       hunt = one;
       if (alive) play(one);
       else one.leave();
@@ -111,7 +114,7 @@ function Solid({ shade, enemy, ttk, cycle, hurt, figures, id, here, onReady, onF
       cancelAnimationFrame(frame);
       hunt?.leave();
     };
-  }, [shade, enemy, id]);
+  }, [shade, enemy, arena, id]);
 
   return <div className={`arena-host hunt-arena hunt-solid${here ? '' : ' waiting'}`} ref={host} />;
 }
