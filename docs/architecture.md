@@ -347,8 +347,12 @@ public/fight.html ── <script> tags ─────────────�
      camera 10% farther off than in the game (`render-camera.js`).
    - The 3D showcase links to Skull Gate (`?view=3d&arena=skull`). The link starts a new bout and keeps a pairing chosen in the address.
      `arena.py -- --skull` builds the platform, guardian, galleries and falls from `skull_gate.py` into `sprites/arena/skull/`.
-     The map shares the lava, flames and crowd sheets with the fire pit. Its flow map marks falling lava in both red and green,
-     so the ground shader can stretch the streaks down the falls and move them faster than the lake.
+     The map shares the lava, flames and crowd sheets with the fire pit. Red and green together mark falling lava.
+     The ground shader stretches hot streaks down the falls. On lava, blue gives the proximity to the foot of a fall
+     for the waves. On stone it still controls reflected light. The same paths give the layout its `plunges`
+     (screen x, y and half width) for the spray in `showcase-fire.js`. Only the lake spawns bubbles.
+     Add `--blend [path]` for an editable scene with two cameras, packed floor textures and animated fire and lava
+     from `skull_studio.py`. These Blender materials are for preview. The showcase animates its own effects at runtime.
    - `showcase-fire.js` has fire and heat: the bowls' flames and the sparks they spit, tongues on open lava and in cracks, bubbles that burst, glowing air over
      everything hot and falling ash (at most 10 tongues, 6 bubbles, 16 curls of air and 26 flakes, on phones 5, 3, 7 and 10). They choose places the camera
      sees, on the lava only where a flame covers nothing else (`poolsOf` in `showcase-arena.js`). The flames are pictures from `flames.webp`, 40 of each of

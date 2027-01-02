@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-02 08:00 +0100 · Fire in the jaws of Skull Gate
+
+Lava pours between the skull’s fangs and sends glowing drops skipping across the lake. Flames curl inside the eye sockets and dance over the braziers around a new bronze sun on the arena floor.
+
+**Check:** In the showcase, choose **3D fighters** and **Skull Gate**. Switch on **Slow motion** and watch the ripples spread where each fall hits the lake.
+
 ### 2027-01-01 23:15 +0100 · Women and nonbinary shades in 3D hunts
 
 Women and nonbinary shades now hunt in 3D too, each with a body of their own, and with every weapon, shield, haircut and skin tone there is. Only slings and bare hands are still fought in the old arena.

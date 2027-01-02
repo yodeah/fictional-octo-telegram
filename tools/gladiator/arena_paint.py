@@ -16,6 +16,7 @@ TILE = 10.             # floor units that lava.webp covers
 CRACKS, HEADS = at.cracks()
 GRATES = at.GRATES
 gate = False
+FALLS = []
 
 
 def mix(a, b, t):
@@ -144,6 +145,14 @@ def gate_inlay(x, y):
     edging = np.minimum(abs(v - 1.27), key / 11)
     rune = strokes(np.mod(u, 1.85), v, [(.12, 0), (.48, .55), (.9, .55), (.9, .22),
                                          (.65, .22), (.65, 0), (1.22, 0), (1.22, .45), (1.7, 0)])
+    # A bronze sun with four spear points in the central lozenge.
+    sun = abs(np.hypot(u, v) - .48)
+    point = strokes(u, v, [(.58, .22), (1.39, 0), (.58, 0)])
+    centre = np.minimum.reduce([sun, point, abs(d - .19)])
+    seal = np.minimum(seal, np.where(d < 1.12, centre, 9.))
+    # A second set of steps around the outside of the diamond.
+    knot = strokes(u, v, [(2.58, .12), (2.18, .52), (1.94, .28), (2.10, .12)])
+    seal = np.minimum(seal, knot)
     distance = np.where(d < 2.04, seal, np.minimum(edging, rune))
     return .047 - distance
 
@@ -369,7 +378,7 @@ def paint(g, sx, sy, density, bowls, wide=1.):
     if m.any():
         heat = lake(sx[m], ly[m], sy[m])
         if gate:
-            heat = .26 + .74 * heat
+            heat = .39 + .61 * heat
         color[m] = lava_color(heat) * .90
         red[m] = 1
     m = solid & (kind == at.FALL)
@@ -377,8 +386,9 @@ def paint(g, sx, sy, density, bowls, wide=1.):
         x, y, z = p[m].T
         mid, half, _ = at.valley(y)
         if gate:
-            mid = np.where(x < -2.5, -4.5, np.where(x < 0, -1.25, 3.0))
-            half = np.where(x < -2.5, 1.22, np.where(x < 0, .48, 1.07))
+            centres, widths, _ = zip(*FALLS)
+            which = np.argmin(abs(x[:, None] - np.array(centres)), axis=1)
+            mid, half = np.array(centres)[which], np.array(widths)[which]
         u = (x - mid) / half
         run = y * .55 + z * .25
         drop = smoothstep(.75, .35, normal[m][:, 2])
@@ -389,6 +399,11 @@ def paint(g, sx, sy, density, bowls, wide=1.):
         color[m] = lava_color(np.clip(h, 0, 1)) * np.clip(1.02 - .03 * np.clip(y - 13, 0, 99), .55, .92)[:, None]
         red[m] = 1
         if gate:
+            # A bright centre, dark folds, a thread of fresh lava along the curled edges.
+            seam = noise2(q * 7.5, run * 1.7)
+            h = .79 + .38 * (strands - .5) + .22 * (seam - .5) - .23 * np.minimum(1, abs(u)**3)
+            h += .19 * smoothstep(.10, .01, abs(abs(u) - .88))
+            color[m] = lava_color(np.clip(h, 0, 1))
             hot[m] = 1
 
     soft = np.clip(ao * 1.15, 0, 1)
@@ -450,6 +465,11 @@ def paint(g, sx, sy, density, bowls, wide=1.):
             continue
         lean = (dx * normal[..., 0] + dy * normal[..., 1] + dz * normal[..., 2]) / np.sqrt(d2 + .01)
         pools += (size / .66) ** 2 * np.clip(.18 + .9 * lean, 0, 1.1) * 1.25 / (1 + d2 / 1.05) ** 1.25
+    if gate:
+        # Undersides of the teeth and channel walls take the reflected light.
+        for cx, width, path in FALLS:
+            distance = np.hypot(x - cx, y - path[-2][0])
+            warm += .78 * smoothstep(width + 1.5, width, distance) * smoothstep(path[0][1] + 1.1, path[0][1], z)
     warm = warm + pools + glow
     wob = (fbm2(sx * 1.7 + 8, sy * 2.3, 3) - .5)
     band = .55 * smoothstep(.16, .30, warm + wob * .20) + .45 * smoothstep(.46, .60, warm + wob * .26)

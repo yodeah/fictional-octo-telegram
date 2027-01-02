@@ -2,8 +2,8 @@
 
 import numpy as np
 
-from arena_build import (Shapes, FLOOR, STONE, ROCK, BRASS, IRON, BONE, VOID, FALL, COAL,
-                         DEEP, SLATE, GOLD, STEEL, CLIFF, LAKE, stands, swag)
+from arena_build import (Shapes, FLOOR, STONE, ROCK, BRASS, BONE, VOID, FALL, COAL,
+                         DEEP, SLATE, GOLD, CLIFF, LAKE, stands, swag)
 from arena_noise import fbm2, smoothstep
 
 # The eight sides enclose the entire fighting ellipse, including its diagonal reaches.
@@ -17,6 +17,8 @@ def platform(s):
     s.sheet(np.array([np.c_[CORNERS * k, np.zeros(8)] for k in (.001, 1)]), FLOOR, SLATE, closed=True, tag=0.)
     bowls = []
     for a, b in zip(CORNERS, np.roll(CORNERS, -1, axis=0)):
+        last_piece = s.piece
+        s.piece = 0  # The wall below a rail never hides a fighter.
         length = np.linalg.norm(b - a)
         dx, dy = (b - a) / length
 
@@ -37,6 +39,7 @@ def platform(s):
                 s.sheet(np.stack([place(u + sign * r * np.cos(t), t * 0 + .26, -1.16 + r * np.sin(t) * 1.6)
                                   for r in (.38, .52)]), STONE, SLATE)
         # A low stone rail leaves room for the fighters' silhouettes.
+        s.piece = last_piece
         count = round(length / 2)
         for j in range(count):
             s.piece += 1
@@ -49,12 +52,16 @@ def platform(s):
         s.piece += 1
         tip = s.bowl(place, 0, .20, .14, .48, .82)
         bowls.append((tip, .86, s.piece))
-        if length > 8 and a[1] < 0:
+        if abs(dx * dy) > .4:
             s.piece += 1
             u = length / 2
-            s.block(place, (u - .36, -.18, .16), (u + .36, .52, 1.04), color=SLATE)
-            s.lathe(place(u, .17, 1.04), [(.36, 0), (.36, .12), (.27, .15), (.22, .9), (0, 1.21)], color=DEEP, sides=4)
-            s.lathe(place(u, .17, 1.13), [(.36, 0), (.36, .04)], BRASS, GOLD, sides=4)
+            s.block(place, (u - .36, -.18, .16), (u + .36, .52, .94), color=DEEP)
+            post = place(u, .17, .94)
+            s.lathe(post, [(.51, 0), (.51, .10), (.37, .16), (.29, .79), (0, 1.10)], color=SLATE, sides=4)
+            for h, r in [(.09, .52), (.22, .39), (.69, .33)]:
+                s.lathe(post, [(r, h), (r, h + .05)], BRASS, GOLD, sides=4)
+            for sign in (-1, 1):
+                s.lathe(place(u + sign * .15, .02, 1.19), [(.05, 0), (.035, .43)], COAL, GOLD, 6)
     s.piece = 0
     return bowls
 
@@ -70,47 +77,79 @@ def waterfall(s, x, width, path):
     s.sheet(np.stack(rows), FALL, (1, .4, .1), smooth=True, line=0)
 
 
+# x, half width, path from the lip down to the lake (y, z, width multiplier).
+# One source for the spillways, their hot rims and the splash locations.
+FALLS = [
+    (-4.5, 1.23, [(19, 9.5, 1), (14.2, 9.4, 1), (13.8, 8, .97), (13.7, 1, .84),
+                   (13.6, -2.35, .89), (13.45, -2.75, 1.1), (13.25, LAKE, 1.32)]),
+    (-1.6, .46, [(19, 1.35, 1), (14.85, 1.25, 1.1), (14.47, 1, 1), (14.26, .45, .97),
+                 (14, -2.45, .85), (13.87, -2.8, 1.12), (13.65, LAKE, 1.54)]),
+    (3., .78, [(15, -1.05, 1.12), (14.06, -1.12, 1.07), (13.73, -1.35, 1),
+               (13.54, -1.7, .96), (13.32, -2.51, .86), (13.15, -2.84, 1.12), (13, LAKE, 1.45)])
+]
+
+
 def guardian(s):
-    """The carved skull faces the arena. The eyes are hollowed out of the brow and the jaw cradles the flow."""
-    x, y, z = 3.0, 14.0, -.05
-    bone = np.array([.48, .405, .34])
-    a, b = np.meshgrid(np.linspace(0, 2 * np.pi, 96, endpoint=False), np.linspace(-1.48, 1.57, 55))
+    """Tip the brow towards the seats so the sockets, fangs and open throat separate in projection."""
+    x = FALLS[-1][0]
+    bone = np.array([.355, .298, .263])
+
+    def face(u, v, w):
+        u, v, w = np.broadcast_arrays(u, v, w)
+        return np.stack([x + u, 15.26 + .9 * v + .436 * w, -.20 - .436 * v + .9 * w], -1)
+
+    a, b = np.meshgrid(np.linspace(0, 2 * np.pi, 160, endpoint=False), np.linspace(-1.56, 1.57, 91))
     u, v, w = np.cos(a) * np.cos(b), np.sin(a) * np.cos(b), np.sin(b)
-    front = smoothstep(-.2, -.68, v)
-    low = smoothstep(-.15, -.8, w)
-    px = u * (3.15 - 1.3 * low)
-    pz = w * np.where(w < 0, 1.87, 2.7)
-    py = 2.25 * v - .65 * low
-    eye = np.hypot((np.abs(px) - 1.22) / .95, (pz - .18 + .21 * (np.abs(px) - 1.2)) / 1.03)
-    nose = np.hypot(px / (.22 + .26 * smoothstep(-.5, -1.4, pz)), (pz + .86) / .44)
-    socket = smoothstep(1.05, .6, eye) * front
-    hollow = np.maximum(socket, smoothstep(1.05, .75, nose) * front)
-    py += 1.25 * hollow - .35 * np.exp(-((eye - 1.12) / .22) ** 2) * front
-    py -= .55 * np.exp(-((pz + .98) / .42) ** 2 - ((np.abs(px) - 1.83) / .64) ** 2) * front
-    py += .14 * (fbm2(px * 2, pz * 2, 3) - .5)
-    tint = bone * (1 - .92 * hollow[..., None])
-    s.sheet(np.stack([x + px, y + py, z + pz], -1), BONE, tint.reshape(-1, 3), closed=True, smooth=True)
+    front = smoothstep(-.08, -.62, v)
+    low = smoothstep(-.23, -.82, w)
+    px = u * (2.68 - .94 * low)
+    pz = w * np.where(w < 0, 1.55, 2.45)
+    py = 2.03 * v - 1.35 * low
+    dx = np.abs(px) - 1.06
+    eye = np.hypot(dx / .79, (pz - .14 - .33 * dx) / .77)
+    nose = np.hypot(px / (.14 + .26 * smoothstep(-.19, -.94, pz)), (pz + .67) / .49)
+    socket = smoothstep(1.02, .72, eye) * front
+    hollow = np.maximum(socket, smoothstep(1.03, .76, nose) * front)
+    brow = np.exp(-((eye - 1.1) / .2) ** 2) * front
+    py += .89 * hollow - (.13 + .36 * smoothstep(.1, .75, pz)) * brow
+    py -= .55 * np.exp(-((pz + .72) / .32) ** 2 - ((np.abs(px) - 1.62) / .57) ** 2) * front
+    py += .12 * (fbm2(px * 2, pz * 2, 3) - .5)
+    tint = bone * (1 - .97 * hollow[..., None])
+    s.sheet(face(px, py, pz), BONE, tint.reshape(-1, 3), closed=True, smooth=True)
     bowls = []
+    t = np.linspace(0, 2 * np.pi, 32, endpoint=False)
     for sign in (-1, 1):
-        cx = x + sign * 1.22
-        t = np.linspace(0, 2 * np.pi, 32, endpoint=False)
-        s.sheet(np.stack([np.stack([cx + r * np.cos(t), t * 0 + y - 2.06, z + .16 + r * np.sin(t)], -1)
-                          for r in (.01, .44)]), COAL, GOLD, closed=True, line=0)
-        bowls.append((np.array([cx, y - 2.1, z - .06]), .84, 0))
-        s.column(x + sign * 3.65, y + .75, LAKE, 6.5, .61, color=SLATE, broken=False)
-        # Cheek struts and the teeth along both edges of the spillway.
-        s.lump(x + sign * 1.85, y - 1.05, LAKE, .68, 2.7, bone, BONE)
+        cx = sign * 1.06
+        s.sheet(np.stack([face(cx + r * np.cos(t), -1.43, .14 + r * np.sin(t))
+                          for r in (.001, .29)]), COAL, GOLD, closed=True, line=0)
+        bowls.append((face(cx, -1.43, -.045), .51, 0))
+        s.column(x + sign * 3.13, 14.2, LAKE, 6.2, .48, color=SLATE, broken=False)
+        # Separate roots, worn incisors and longer hooked canines.
+        for k, length in enumerate((.39, .44, .47, .77, .44)):
+            q = (k + .5) * .278
+            base = -1.27 + .42 * (q / 1.25) ** 2
+            tooth = [face(sign * (q - .065 * h) + .158 * r * np.cos(t), -2.07 + q * .39 - .18 * np.sin(h * 3) + .17 * r * np.sin(t),
+                          base - h * length)
+                     for h, r in [(1, .095), (.78, .68), (.23, 1), (-.36, .83)]]
+            s.sheet(np.stack(tooth), BONE, bone * 1.18, closed=True, smooth=True)
+        s.lump(x + sign * 1.56, 14.85, LAKE - .3, .71, 3.22, bone * .76, BONE)
+        # A continuous jaw curves around the torrent beneath the lower teeth.
+        rows = []
+        for j in np.linspace(-.6, 6, 16):
+            radius = .25 * smoothstep(-.62, .2, j)
+            rows.append(np.stack([x + sign * (1.09 + .115 * j + radius * np.cos(t)),
+                                  t * 0 + 13.45 + .22 * j, -2.72 + j * .167 + radius * 1.65 * np.sin(t)], -1))
+        s.sheet(np.stack(rows), BONE, bone, closed=True, smooth=True)
         for k in range(5):
-            q = (k + .5) * .34
-            long = .65 if k == 3 else .35 + .10 * np.cos(k)
-            s.lathe((x + sign * q, y - 2.43 + q * .27, z - 1.6),
-                    [(.23, 0), (.19, -.3), (.035, -long)], BONE, bone * 1.28, 9)
-        for k in range(4):
-            s.lathe((x + sign * (1.07 + k * .19), y - 2.38 + k * .38, -2.85 + k * .11),
-                    [(.21, 0), (.23, .14), (.02, .46 + .15 * k)], BONE, bone * 1.23, 9)
-    waterfall(s, x, 1.07, [(13.5, -1.68, .96), (12.6, -1.82, 1), (12.15, -2.05, .96),
-                            (11.93, -2.51, .92), (11.75, -3.1, 1.32)])
+            q = .93 + .14 * k
+            s.lathe((x + sign * q, 13.42 + k * .23, -2.73 + k * .15),
+                    [(.16, 0), (.162, .21), (.08, .37 + .055 * k), (.01, .54 + .055 * k)], BONE,
+                    bone * 1.22, 10, lean=(-sign * .12, -.16))
     return bowls
+
+
+CHAINS = [((-11, 12, 6), (-6.2, 12, 3.1)), ((-3.1, 13, 3.8), (.2, 13, 3.55)),
+          ((5.9, 12, 3.55), (11, 10, 4.1))]
 
 
 def build():
@@ -120,14 +159,12 @@ def build():
     for x in np.arange(-12, 13, 1.1):
         y = 18.5 + s.rng.uniform(-1, 1)
         s.lump(x, y, LAKE - 1, 2.35, s.rng.uniform(11, 19), CLIFF * .76, ROCK, sides=9)
-    for x in (-7.7, -6.4, -2.4, -.75, 7.6):
-        s.lump(x, 14.9, LAKE - .3, 1.46, s.rng.uniform(5, 9), CLIFF, ROCK)
-    for x, width, height in [(-4.5, 1.22, 9.5), (-1.25, .48, 3.8)]:
-        waterfall(s, x, width, [(18, height, 1), (13.7, height - .1, 1), (13.45, height - .36, .97),
-                                (13.33, 1, .88), (13.13, -2.65, 1), (12.7, -3.05, 1.35)])
-    for a, b in [((-11, 12, 6), (-6.2, 12, 3.1)), ((-3.1, 13, 5), (1.4, 13, 4.65)),
-                 ((5.5, 11, 4.9), (11, 10, 4.1))]:
-        s.chain(swag(a, b, 1.45), .21)
+    for x in (-7.7, -6.78, -2.8, -.36, 7.6):
+        s.lump(x, 15.53, LAKE - .3, 1.05, s.rng.uniform(5, 9), CLIFF, ROCK)
+    for fall in FALLS:
+        waterfall(s, *fall)
+    for a, b in CHAINS:
+        s.chain(swag(a, b, 1.65), .23)
     for x, y in [(-12, -4), (12, -4), (-8, -9), (9, -10), (-5, -13), (4, -13), (1, -18), (6, -20)]:
         s.lump(x, y, LAKE - .1, 1.2, s.rng.uniform(.6, 1.8))
     return s, bowls + guardian(s) + more, seats

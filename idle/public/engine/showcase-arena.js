@@ -18,8 +18,9 @@
   maps[MAP] = { name: 'Fire pit', a: 10.2, b: 6.9, obstacles: [] };
 
   // The bowls are drawn among the fighters, so each fire goes just in front of its own.
-  const fireOf = (fire, [x, y, size, depth = y / K + 1], i) => ({
-    depth: depth + .25, x0: x, x1: x, tall: false,
+  const fireOf = (fire, [x, y, size, depth = y / K + 1], i, skull) => ({
+    // The wider pedestals at Skull Gate project almost half a unit toward the camera.
+    depth: depth + (skull ? .5 : .25), x0: x, x1: x, tall: false,
     draw: (ctx, view) => fire.bowl(ctx, x, y, size, view.clock, i)
   });
 
@@ -33,11 +34,16 @@
 
   // Where there is lava, read from the map the ground flows by: a place for every square unit of it, and those over which
   // nothing but lava can be seen as high and as wide as a flame, so that none burns in front of a column or on the shore.
-  function poolsOf(flow) {
+  function poolsOf(flow, skull) {
     const [left, top, across, down] = BEYOND, half = flow.width / 2, wide = across * GRAIN, high = down * GRAIN;
     const g = Object.assign(document.createElement('canvas'), { width: wide, height: high }).getContext('2d', { willReadFrequently: true });
     g.drawImage(flow, half, 0, half, flow.height, 0, 0, wide, high);
-    const { data } = g.getImageData(0, 0, wide, high), molten = (x, y) => x >= 0 && y >= 0 && x < wide && y < high && data[(y * wide + x) * 4] > 200;
+    const { data } = g.getImageData(0, 0, wide, high);
+    // The lake is red. Exclude the yellow falls from the bubble and flame beds.
+    const molten = (x, y) => {
+      const i = (y * wide + x) * 4;
+      return x >= 0 && y >= 0 && x < wide && y < high && data[i] > 200 && !(skull && data[i + 1] > 80);
+    };
     const all = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!molten(x, y)) return false; return true; };
     const lava = [], open = [];
     for (let y = 0; y < high; y++) for (let x = 0; x < wide; x++) {
@@ -84,18 +90,18 @@
     const ground = await Ground.open(canvas, { read, lost: stand, sharpest: small ? 1.3 : 1.5, shimmer: !small, crowd, dots, skull });
     if (!ground.alive) await stand();
 
-    const [atlas, flames, flow] = await Promise.all(['pieces', 'flames', 'flow'].map(read)), { lava, open } = poolsOf(flow);
+    const [atlas, flames, flow] = await Promise.all(['pieces', 'flames', 'flow'].map(read)), { lava, open } = poolsOf(flow, skull);
     const life = Life.wake({ layout: packed.layout, lava, crowd, small });
     const onScreen = places => places.map(([x, y]) => [x, y * K]);
-    const fire = Fire.kindle({ grates: onScreen(grates), cracks: onScreen(cracks), lava, open, small, flames, dots: small ? .5 : 1 });
+    const fire = Fire.kindle({ plunges: packed.layout.plunges, grates: onScreen(grates), cracks: onScreen(cracks), lava, open, small, flames, dots: small ? .5 : 1 });
     flow.close();
     let levels = levelsOf(0);
     const stage = {
       // Keep the skull and the foot of the falls in the wide shot.
-      sharpness: 1, far: skull ? 1.52 : FAR, headroom: skull ? 2.2 : 0,
+      sharpness: 1, far: skull ? 1.52 : FAR, headroom: skull ? 3.4 : 0,
       blood: Blood.pour(),
       sparks: Sparks.strike({ small }),
-      pieces: [...pieces.map(piece => pieceOf(atlas, dots, piece)), ...bowls.map((bowl, i) => fireOf(fire, bowl, i)), ...life.pieces],
+      pieces: [...pieces.map(piece => pieceOf(atlas, dots, piece)), ...bowls.map((bowl, i) => fireOf(fire, bowl, i, skull)), ...life.pieces],
       back(ctx, view) {
         life.step(view);
         fire.step(view, life.mood);

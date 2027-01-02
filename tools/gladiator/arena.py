@@ -34,7 +34,7 @@ MARGIN = .30
 
 p = argparse.ArgumentParser()
 p.add_argument('--skull', action='store_true', help='Build Skull Gate with the shared fire, lava and crowd sheets')
-p.add_argument('--blend', action='store_true', help='Save the editable meshes and camera in work/ and exit')
+p.add_argument('--blend', nargs='?', const=True, type=Path, help='Save the editable meshes and camera in work/ and exit')
 p.add_argument('--draft', action='store_true')
 p.add_argument('--keep', action='store_true')
 p.add_argument('--only', nargs='+', default=['floor', 'beyond', 'flow', 'lava', 'pieces', 'json', 'dead'])
@@ -81,7 +81,7 @@ class Site(Studio):
         self.scene.collection.objects.link(obj)
         say(f'{len(verts)} points, {s.piece} pieces, {s.tags} stones')
 
-    def save_model(self, shapes, path):
+    def save_model(self, shapes, path, bowls, seats):
         """Keep the original coordinates and vertex paint, with a separate object per material."""
         groups = {}
         for i, data in enumerate(shapes.data):
@@ -128,6 +128,9 @@ class Site(Studio):
         self.camera.rotation_euler = (math.pi / 2 - self.elevation, 0, 0)
         self.scene.render.resolution_x, self.scene.render.resolution_y = 1500, 1000
         self.scene.render.film_transparent = False
+        if args.skull:
+            import skull_studio
+            skull_studio.light_stage(self, lake, bowls, skull_gate.FALLS, seats)
         bpy.ops.wm.save_as_mainfile(filepath=str(path))
 
     def passes(self, box, density):
@@ -276,6 +279,7 @@ if args.skull:
     WORK = WORK / 'skull'
     shapes, bowls, seats = skull_gate.build()
     arena_paint.GRATES = skull_gate.GRATES
+    arena_paint.FALLS = skull_gate.FALLS
     arena_paint.CRACKS, arena_paint.HEADS = [], []
     arena_paint.gate = True
     args.only = [item for item in args.only if item not in ('lava', 'dead')]
@@ -286,7 +290,13 @@ WIDE = FULL if args.draft else 100
 FINE = FULL // 2                    # pixels a unit in the finished floor picture
 WORK.mkdir(parents=True, exist_ok=True)
 if args.blend:
-    Site().save_model(shapes, ROOT / 'work' / ('skull-gate.blend' if args.skull else 'arena.blend'))
+    default = ROOT / 'work' / ('skull-gate.blend' if args.skull else 'arena.blend')
+    if args.skull:
+        # Rigging that disappears overhead in the game camera stays visible from the gallery.
+        for span in skull_gate.CHAINS:
+            for x, y, z in span:
+                shapes.chain([(x, y, z), (x, y + 3, z + 6)], .23)
+    Site().save_model(shapes, default if args.blend is True else args.blend.resolve(), bowls, seats)
     sys.exit()
 site = None
 floor = np.zeros((BOUNDS[3] * FINE, BOUNDS[2] * FINE, 3), np.float32)
@@ -408,6 +418,9 @@ if 'beyond' in args.only:
     save('beyond.webp', beyond)
 if 'pieces' in args.only:
     save_cutouts('pieces', atlas)
+if args.skull:
+    info['plunges'] = [[x, round(-path[-1][0] * K - arena_build.LAKE * Z, 3), width]
+                       for x, width, path in skull_gate.FALLS]
 if 'json' in args.only:
     if args.skull:
         info['dead'] = json.loads((OUT.parent / 'arena.json').read_text())['dead']
@@ -421,7 +434,12 @@ if 'flow' in args.only:
     # The falls run straight down and fast.
     drop = (sy < -5.6) & (np.abs(sx) < 5)
     if args.skull:
-        drop = (sy < -5.15) & (np.abs(sx) < 5.3)
+        drop = m[..., 1] * m[..., 0] > .45
+        # On lava the blue channel is free. Pack distance from the nearest
+        # plunge there for expanding ripples and the churn at the foot.
+        for x, y, width in info['plunges']:
+            dist = np.hypot(np.maximum(abs(sx - x) - width * .74, 0), (sy - y) / K)
+            m[..., 2] = np.where(m[..., 0] > .5, np.maximum(m[..., 2], 1 - dist / 1.65), m[..., 2])
     fx, fy = np.where(drop, fx * .25, fx), np.where(drop, .5 + .45 * arena_paint.smoothstep(-6.2, -7.5, sy), fy)
     # Neighbors of the lava keep its direction, so that a page may blend across the edge.
     phase = arena_paint.noise2(sx * .9 + 3, sy * .9 + 8)

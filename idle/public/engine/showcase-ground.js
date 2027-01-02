@@ -23,7 +23,9 @@
     }`;
   // It gets darker toward the corners of the canvas.
   const FRAME = 'float frame() { return 1. - .42 * smoothstep(.5, 1.5, length(screen)); }';
-  const HEAD = `
+  // Extra-wide views of the gate can reach beyond the last seats. Let the
+  // gallery fade into shadow before the texture starts repeating edge pixels.
+  const head = skull => `
     precision mediump float;
     varying highp vec2 screen, near, wide, lava;
     uniform sampler2D floorPicture, beyondPicture;
@@ -31,24 +33,41 @@
       vec2 off = abs(near - .5);
       return max(off.x, off.y) < .5 ? texture2D(floorPicture, near + air / vec2(30., 20.)).rgb : texture2D(beyondPicture, wide + air / vec2(30., 40.)).rgb;
     }
-    ${FRAME}`;
-  const STILL = `${HEAD}
-    void main() { gl_FragColor = vec4(ground(vec2(0.)) * frame(), 1.); }`;
+    ${FRAME}
+    float shade() {
+      return frame() ${skull ? '* (1. - smoothstep(.445, .50, abs(wide.x - .5)))' : ''};
+    }`;
+  const still = skull => `${head(skull)}
+    void main() { gl_FragColor = vec4(ground(vec2(0.)) * shade(), 1.); }`;
   // `shimmer`: hot air trembles over the lava, the grates and the cracks, and for a way up from them.
-  // Skull Gate's flow map marks the falls in both red and green. Stretch the
-  // streaks vertically there and let the lake carry a second, slower skin.
+  // Skull Gate marks falling lava in red and green together. Blue measures
+  // proximity to a plunge on lava, and reflected firelight on stone.
   const gate = `
-      float cascade = what.r * what.g;
-      vec2 uv = lava * vec2(1.7, .55) - vec2(.0, time * .37);
-      float trail = texture2D(lavaPicture, uv).g;
-      float crest = texture2D(lavaPicture, lava * 1.65 - push * sin(time * .8) * .12).g;
-      float veins = smoothstep(.18, .66, crest + molten.g * .45);
-      molten = mix(molten, vec3(1., .48, .09), .38 * veins);
-      molten = mix(molten, vec3(1., .22, .025) + vec3(.1, .8, .44) * trail, cascade);
-      // The glow of the molten rock reaches beyond the edge of the stream.
-      color += vec3(.13, .045, .008) * what.b * (.6 + .4 * beat);
+      float cascade = smoothstep(.08, .85, what.r * what.g);
+      float plunge = what.b * what.r;
+      // The lake carries cooler rafts over a brighter current. Fine fissures
+      // shear past the larger plates instead of rocking back and forth.
+      vec3 skin = texture2D(lavaPicture, lava * vec2(1.34, 2.1) - push * .21 - vec2(.021, .034) * time).rgb;
+      float fissure = smoothstep(.28, .65, skin.g + molten.g * .44);
+      float crust = smoothstep(.13, .46, molten.r + .24 * skin.g);
+      vec3 pool = mix(vec3(.24, .047, .035), vec3(.87, .21, .026), crust);
+      pool += vec3(.26, .58, .12) * (molten.g * .81 + fissure * .55);
+      // The lip moves slowly, then stretches out into long hot ribbons. The
+      // texture's grain runs along x, so sample it on its side for the falls.
+      highp float down = lava.y;
+      highp float acrossFall = lava.x + .007 * sin(13. * down - time * 3. + lava.x * 64.);
+      float fold = texture2D(lavaPicture, vec2(down * .49 - time * .24, acrossFall * 3.2)).g;
+      float thread = texture2D(lavaPicture, vec2(down * .73 - time * .49, acrossFall * 7.6 + fold * .05)).g;
+      float ribbon = smoothstep(.07, .64, fold + .57 * thread);
+      vec3 stream = color * .42 + vec3(.59, .115, .01) + vec3(.22, .45, .19) * ribbon;
+      molten = mix(pool, stream, cascade);
+      // Broken waves expand out of each impact and die into the current.
+      float wave = sin(plunge * 26. + time * 6.4 + skin.g * 7. + thread * 2.);
+      float churn = smoothstep(.70, .97, plunge + .19 * thread);
+      molten += vec3(.43, .48, .24) * (churn + plunge * (1. - cascade) * smoothstep(.62, .99, wave) * .66);
+      color += vec3(.15, .052, .009) * what.b * (.62 + .38 * beat);
   `;
-  const flowing = (shimmer, skull) => `${HEAD}
+  const flowing = (shimmer, skull) => `${head(skull)}
     uniform sampler2D flowMap, lavaPicture;
     uniform highp float time;
     uniform float heat;
@@ -82,7 +101,7 @@
       color *= 1. + (what.b * flicker * (1. + heat) + blaze * 1.6) * vec3(.5, .24, .08);
       color += what.g * (.34 + .22 * beat + .3 * heat + 2.4 * blaze) * vec3(1., .38 + .2 * blaze, .07 + .1 * blaze);
       color = mix(color, molten * (.94 + .1 * beat + .36 * heat), what.r);
-      gl_FragColor = vec4(color * frame(), 1.);
+      gl_FragColor = vec4(color * shade(), 1.);
     }`;
   // The dead: a square of their sheet each, the light of the lava on them.
   const SEATS = `
@@ -139,7 +158,7 @@
       try {
         const pictures = await Promise.all(names.map(read));
         moving = program(gl, VERTEX, flowing(shimmer, skull), units);
-        resting = program(gl, VERTEX, STILL, units);
+        resting = program(gl, VERTEX, still(skull), units);
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 2, 0, 0, 2]), gl.STATIC_DRAW);
         gl.enableVertexAttribArray(0);

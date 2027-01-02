@@ -52,7 +52,7 @@ function page({ gl = true, broken = {}, missing = '', crowd = false }: { gl?: bo
       fetched.push(name);
       return Promise.resolve({
         ok: name !== missing, blob: () => Promise.resolve({ name }),
-        json: () => Promise.resolve({ pieces: [[10, 20, 100, 300, -4, -5, -3], [200, 0, 300, 50, 2, 3, 6]], bowls: [[-9, -4, .5], [9, 3, .8, 7]], seats: [[0, -9, 1, 0]], cracks: [], grates: [[1, 2]], ...crowd && { seats: [[-9, -9, 1.3, .5], [9, -9, 1.3, -.5]], dead } })
+        json: () => Promise.resolve(name === 'skull/arena.json' ? JSON.parse(readFileSync(new URL('sprites/arena/skull/arena.json', folder), 'utf8')) : { pieces: [[10, 20, 100, 300, -4, -5, -3], [200, 0, 300, 50, 2, 3, 6]], bowls: [[-9, -4, .5], [9, 3, .8, 7]], seats: [[0, -9, 1, 0]], cracks: [], grates: [[1, 2]], ...crowd && { seats: [[-9, -9, 1.3, .5], [9, -9, 1.3, -.5]], dead } })
       });
     },
     createImageBitmap: ({ name }: { name: string }) => {
@@ -361,4 +361,61 @@ test('GIVEN Skull Gate on a phone WHEN the ground opens THEN the small floor and
   assert.ok(at.calls.some(([name, , source]) => name === 'shaderSource' && String(source).includes('float cascade')));
   arena.stage.back(at.ctx, viewed());
   assert.equal(draws(at.calls), 2);
+});
+
+test('GIVEN the three Skull Gate spillways WHEN the clock moves and pauses THEN spray arcs from each foot and freezes on pause', async () => {
+  for (const small of [true, false]) {
+    const at = page(), { stage, layout, ease } = await at.load({ skull: true, small });
+    const plunges: [number, number, number][] = layout.plunges;
+    assert.equal(plunges.length, 3);
+    const spray = (clock: number, y = 380) => {
+      at.ctx.lines.length = 0;
+      stage.back(at.ctx, viewed({ clock, y }));
+      return (at.ctx.lines as Call[]).filter(([name]) => name === 'ellipse');
+    };
+    const seen = spray(2);
+    assert.deepEqual(spray(2), seen);
+    assert.notDeepEqual(spray(2.2), seen);
+    for (const [cx, cy, width] of plunges) {
+      const beads = seen.filter(([, x, y]) => Math.abs(x - cx) < width * .72 + .5 && y <= cy && y >= cy - .7);
+      assert.equal(beads.length, Math.ceil(width * (small ? 7 : 14)));
+    }
+    assert.deepEqual(spray(3, 0), [], 'no spray above the frame');
+    ease(1);
+    assert.ok(spray(4).length < seen.length);
+    ease(2);
+    assert.deepEqual(spray(5), []);
+  }
+});
+
+test('GIVEN Skull Gate WHEN the eye fires burn THEN each has two smaller tongues around a core anchored in the socket', async () => {
+  const at = page(), { stage, layout } = await at.load({ skull: true });
+  const eyes = layout.bowls.filter(([, y]: [number, number]) => y < -8.7);
+  assert.equal(eyes.length, 2);
+  for (const eye of eyes) {
+    const [x, y] = eye;
+    const fire = stage.pieces[layout.pieces.length + layout.bowls.indexOf(eye)];
+    at.ctx.lines.length = 0;
+    fire.draw(at.ctx, viewed());
+    const tips = (at.ctx.lines as Call[]).filter(([name]) => name === 'translate');
+    assert.equal(tips.length, 3);
+    assert.ok(tips[0]![1] < x && tips[1]![1] > x);
+    assert.deepEqual(tips[2], ['translate', x, y]);
+  }
+});
+
+test('GIVEN the Skull Gate platform WHEN foreground pieces are sorted THEN each covers only its own section of the rail', async () => {
+  const { layout, stage } = await page().load({ skull: true });
+  const panels: [number, number, number, number, number, number, number][] = layout.pieces;
+  assert.ok(panels.length > 12);
+  for (const [i, [x, y, , depth]] of layout.bowls.entries()) {
+    if (depth < 0) continue;
+    const base = panels.find(([, , w, h, left, top]) => x >= left && x <= left + w / 100 && y >= top && y <= top + h / 100);
+    assert.ok(base && stage.pieces[panels.length + i].depth > base[6], 'each fire is in front of its bowl');
+  }
+  for (const [left, top, width, height, , , depth] of panels) {
+    assert.ok(depth >= 0);
+    assert.ok(width < 300 && height < 220, 'one short rail, brazier or post per cut-out');
+    assert.ok(left + width <= layout.atlas[0] && top + height <= layout.atlas[1]);
+  }
 });
