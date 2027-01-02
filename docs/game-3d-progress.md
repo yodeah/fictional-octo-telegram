@@ -5,7 +5,7 @@ The log of [game-3d-plan.md](game-3d-plan.md). Read this first when you pick the
 **Now:** steps 1 to 3 are done. The user allowed 3D hunts on 2027-01-01, **without a switch**, and said that the monsters' names and looks don't matter and that missing assets may now be
 developed, reusing what is there.
 
-**Next:** what still keeps a hunt in 2D: the sling. After that, armor: every one is drawn as the same leather.
+**Next:** what still keeps a hunt in 2D: the sling. After that, armor: every one is drawn as the same leather. The [parallel plan](game-3d-parallel-plan.md) has both and the rest in 16 packages for subagents. Not started.
 
 **Open for the user:** the [iPhone check](game-3d-plan.md#before-stage-1-one-look-on-the-iphone). No frame rate from a real phone yet.
 

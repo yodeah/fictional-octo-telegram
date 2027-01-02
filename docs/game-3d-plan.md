@@ -1,7 +1,7 @@
 # Fights in 3D, in the real game
 
 How the showcase's 3D fighters replace the game's 2D arena, a piece at a time. Written 2027-01-01 against `2db719c`. The first step is in the game.
-What is done and what comes next is in the [progress log](game-3d-progress.md).
+What is done and what comes next is in the [progress log](game-3d-progress.md). How subagents build what is left of stages 2 and 4 is in the [parallel plan](game-3d-parallel-plan.md).
 
 It carries out two decisions of the user's: fights are [real-time 3D only](../AGENTS.md#arena-art-direction) (2026-12-28), and the move **starts with the models we have**,
 goblins and weapons first, plus a rusty version of Varro's sword. New models come gradually after that (2027-01-01).

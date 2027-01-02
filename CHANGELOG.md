@@ -1,5 +1,11 @@
 # Ash & Obol update log
 
+### 2027-01-02 20:02 +0100 · What comes next to the 3D hunts
+
+There is now a plan for the rest of the 3D hunts, in four rounds. Slings come first, along with plate armor that looks like plate and the Molten Forge fought at Skull Gate. Spears that thrust, helmets, robes and two new arenas follow. Nothing in the game changes yet.
+
+**Check:** read the [plan](https://github.com/yodeah/fictional-octo-telegram/blob/main/docs/game-3d-parallel-plan.md) and its four rounds.
+
 ### 2027-01-02 17:47 +0100 · Bare hands in 3D hunts
 
 A shade without a weapon now boxes its hunts in 3D, from the very first kill of the game: jabs, crosses, hooks, body shots, uppercuts, a heavy overhand and a kick. Punches go for the jaw or the ribs, and flash and blood begin there. Only slings are still fought in the old arena.
